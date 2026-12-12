@@ -31,10 +31,12 @@ The platform reads only the module's definition, exported from its
   ([0010](decisions/0010-permissions-and-role-defaults.md)).
 - [ ] **Routes** from the contract table, each with the access level (view or
   edit) it needs ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
-- [ ] **Live update event types** that reach screens
-  ([live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md)).
-- [ ] **Notification types**, with the member's settings for them
-  ([product 0011](../product/decisions/0011-across-modules.md)).
+- [ ] **Live update event types** that reach screens, each with its audience
+  and the item-shown and item-hidden events for its private items
+  ([live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md),
+  [0003](../live-updates/decisions/0003-permission-filter.md)).
+- [ ] **Notification types**, with the member's settings for them, and its
+  reminders' moments ([notifications](../notifications/spec.md)).
 - [ ] **Today cards** ([product 0011](../product/decisions/0011-across-modules.md)).
 - [ ] **Search:** its results in the search across modules
   ([product 0014](../product/decisions/0014-module-contract-needs.md)).

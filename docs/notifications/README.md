@@ -1,0 +1,30 @@
+# Notifications
+
+How a member hears of something with the app closed: the in-app list, web
+push and later the mobile app's push, settings per type, quiet hours and
+reminders.
+
+- [spec.md](spec.md): channels, settings and quiet hours, reminders and admin alerts.
+
+## Decisions
+
+- [0001-notifications-domain.md](decisions/0001-notifications-domain.md): a platform domain of its own; in-app and web push, no email.
+- [0002-reminder-scheduling.md](decisions/0002-reminder-scheduling.md): reminders stored with their UTC moment and sent by one timer.
+- [0003-quiet-hours-and-settings.md](decisions/0003-quiet-hours-and-settings.md): quiet hours hold back push only; in-app and push switched per type.
+
+## Research
+
+None yet.
+
+## Links
+
+- [Docs index](../README.md)
+- [product 0011](../product/decisions/0011-across-modules.md): notifications in the app and by web push, settings per type and quiet hours.
+- [live-updates](../live-updates/README.md): the socket for open screens, and the permission filter notifications share.
+- [modules](../modules/spec.md#the-module-contract): each module declares its notification types.
+- [tasks](../tasks/spec.md#reminders), [calendar](../calendar/spec.md#reminders): who gets which reminder.
+- [installation](../installation/README.md): when admin alerts fire.
+
+## Open questions
+
+- How does the native mobile app's push reach phones from a self-hosted server, when Apple's and Google's push need the app publisher's keys: a relay run by the publisher, or UnifiedPush? (Research)

@@ -104,8 +104,11 @@ From [0006](decisions/0006-reminders.md):
 - "Anyone" tasks remind nobody; they show on the Today screen
   ([product 0011](../product/decisions/0011-across-modules.md)).
 - No reminders are set per task.
-- How reminders are delivered is asked in
-  [live-updates](../live-updates/README.md#open-questions).
+- Delivery: worked out in the member's own time zone and stored in UTC, sent
+  by the [notifications](../notifications/spec.md#reminders) domain, checked
+  again when sent, and held back from push in quiet hours
+  ([notifications 0002](../notifications/decisions/0002-reminder-scheduling.md),
+  [0003](../notifications/decisions/0003-quiet-hours-and-settings.md)).
 
 ## Who may do what
 

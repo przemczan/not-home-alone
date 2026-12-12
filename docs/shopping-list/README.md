@@ -27,4 +27,5 @@ None yet.
 
 ## Open questions
 
-- How do offline ticks and new items merge with changes made meanwhile? Offline in the shop is [decided](../product/decisions/0011-across-modules.md); the [live-updates](../live-updates/README.md#open-questions) Grilling answers it. (Grilling)
+None yet. How offline changes are queued and merged is in
+[live-updates](../live-updates/spec.md#offline-shopping-list).

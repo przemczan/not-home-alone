@@ -81,8 +81,11 @@ From [0005](decisions/0005-reminders.md):
 - An event a member doesn't take part in reminds them only if they set a
   reminder on it.
 - Reminders fire at the event's real moment, wherever the member is.
-- How reminders are delivered is asked in
-  [live-updates](../live-updates/README.md#open-questions).
+- Delivery: stored with their moment in UTC, moved when the event or its
+  repeats change, sent by the [notifications](../notifications/spec.md#reminders)
+  domain and held back from push in quiet hours
+  ([notifications 0002](../notifications/decisions/0002-reminder-scheduling.md),
+  [0003](../notifications/decisions/0003-quiet-hours-and-settings.md)).
 
 ## The iCal feed
 

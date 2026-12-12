@@ -45,6 +45,7 @@ out of scope; the design only keeps the mobile app possible.
 - [accounts-and-access](accounts-and-access/README.md): sign-in providers, account options, members, roles and permissions.
 - [modules](modules/README.md): features as modules, switched on or off for the whole instance, and the module contract.
 - [live-updates](live-updates/README.md): changes reaching every open screen without a reload.
+- [notifications](notifications/README.md): the in-app list, web push, settings per type, quiet hours and reminders.
 - [shopping-list](shopping-list/README.md): the shopping list module.
 - [notes](notes/README.md): the notes module.
 - [chat](chat/README.md): the chat module, with file and image sharing.

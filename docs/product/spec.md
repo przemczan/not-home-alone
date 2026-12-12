@@ -103,8 +103,9 @@ Across every module:
 - Each module can be switched on or off for the whole instance
   ([modules](../modules/spec.md)); what a module can bring is in
   [0014](decisions/0014-module-contract-needs.md).
-- A **Today** home screen; notifications in the app and by web push; offline
-  for the shopping list only ([0011](decisions/0011-across-modules.md)).
+- A **Today** home screen; notifications in the app and by web push
+  ([notifications](../notifications/spec.md)); offline for the shopping list
+  only ([0011](decisions/0011-across-modules.md)).
 - Changes show up live on every open screen
   ([live-updates](../live-updates/spec.md)).
 

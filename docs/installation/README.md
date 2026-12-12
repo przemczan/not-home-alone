@@ -41,8 +41,8 @@ server: a signed install script with a helper service, or one container image.
 ## Open questions
 
 - What do the Settings screens for updates and backups show: an available update and its progress, "update by pulling the image" in the container, the last backup, the backup target and its failures? (Grilling, with [design-system](../design-system/README.md))
-- Is the admin told when a daily backup or its copy off the server fails, and how? (Grilling)
-- Is the admin told when the data volume's free space nears the reserve under which uploads are refused ([chat 0003](../chat/decisions/0003-file-size-and-free-space-reserve.md)), and how? Asked from [chat](../chat/README.md#open-questions), for the installation leftovers Grilling. (Grilling)
+- Is the admin told when a daily backup or its copy off the server fails? Alerts are sent as notifications to admins ([notifications 0001](../notifications/decisions/0001-notifications-domain.md)). (Grilling)
+- Is the admin told when the data volume's free space nears the reserve under which uploads are refused ([chat 0003](../chat/decisions/0003-file-size-and-free-space-reserve.md))? Asked from [chat](../chat/README.md#open-questions), for the installation leftovers Grilling. Alerts are sent as notifications to admins ([notifications 0001](../notifications/decisions/0001-notifications-domain.md)). (Grilling)
 - Where is the container image published, is it signed like the tarballs ([0013](decisions/0013-release-signing.md)), and how often does the app check for a new release? (Grilling)
 - How does `restore` stop and start the app in the container, where stopping the app stops the container ([0009](decisions/0009-restore-command.md))? (Task)
 - What does the Tailscale guide cover, and does it fit the PWA's HTTPS need with Tailscale's own certificates ([0010](decisions/0010-outside-access.md))? (Task)

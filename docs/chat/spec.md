@@ -10,7 +10,9 @@ in the [README](README.md#open-questions).
   instance ([modules](../modules/spec.md)).
 - familyhub.pl's chat is the model, with files as well as photos and without
   its PIN encryption ([product 0008](../product/decisions/0008-chat-scope.md)).
-- New messages arrive live ([live-updates](../live-updates/spec.md)).
+- Messages, their edits, deletes, reactions and pins, read positions and
+  typing arrive live; a private conversation's events reach only its members
+  ([live-updates](../live-updates/spec.md#who-gets-an-event)).
 
 ## Conversations
 
@@ -50,6 +52,7 @@ in the [README](README.md#open-questions).
   count and a "New messages" line ([0005](decisions/0005-seen-by.md)).
 - **Notifications:** in the app and by web push only, never by email
   ([0006](decisions/0006-no-email.md),
+  [notifications](../notifications/spec.md),
   [product 0011](../product/decisions/0011-across-modules.md)).
 
 ## Files

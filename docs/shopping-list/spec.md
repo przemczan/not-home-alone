@@ -11,9 +11,17 @@ ticks off and clears. Open questions are in the [README](README.md#open-question
 - Members share it, each with their own account
   ([accounts-and-access](../accounts-and-access/spec.md)).
 - It updates live: a change one member makes shows at once on the others'
-  screens ([live-updates](../live-updates/spec.md)).
+  screens; the history and suggestions show on the next load. A private
+  list's events reach only its owner
+  ([live-updates](../live-updates/spec.md#what-is-live-in-each-module)).
 - It works offline in the shop
-  ([product 0011](../product/decisions/0011-across-modules.md)).
+  ([product 0011](../product/decisions/0011-across-modules.md)): adding,
+  ticking, unticking and editing items wait in an outbox on the device and
+  merge field by field on reconnect; deleting, clearing and list changes need
+  a connection. The rules are in
+  [live-updates](../live-updates/spec.md#offline-shopping-list)
+  ([0007](../live-updates/decisions/0007-shopping-list-offline-queue.md),
+  [0008](../live-updates/decisions/0008-shopping-list-offline-merge.md)).
 - familyhub.pl's shopping list is the model; which features are in now and
   later is in [product 0006](../product/decisions/0006-shopping-list-scope.md).
 

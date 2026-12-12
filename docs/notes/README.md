@@ -29,4 +29,4 @@ None yet.
 ## Open questions
 
 None yet. How a note made private again, or saved by another member, reaches
-open screens is asked in [live-updates](../live-updates/README.md#open-questions).
+open screens is in [live-updates 0005](../live-updates/decisions/0005-notes-hidden-and-saved-events.md).

@@ -36,5 +36,7 @@ None yet.
 - Does the sharp build shipped for arm64 and x86-64 decode HEIC, whose HEVC codec its prebuilt binaries leave out, or what makes HEIC copies ([0004](decisions/0004-image-copies-without-metadata.md))? (Task)
 
 How a private conversation's messages and read positions reach only its
-members is asked in [live-updates](../live-updates/README.md#open-questions);
-the free-space alert in [installation](../installation/README.md#open-questions).
+members is in [live-updates 0006](../live-updates/decisions/0006-chat-conversation-audiences.md).
+When the free-space alert fires is asked in
+[installation](../installation/README.md#open-questions); it is sent as a
+notification ([notifications 0001](../notifications/decisions/0001-notifications-domain.md)).

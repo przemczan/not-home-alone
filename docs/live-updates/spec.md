@@ -1,14 +1,8 @@
 # Live updates spec
 
 Changes show up on every open screen as they happen, without a reload, over
-one WebSocket with numbered events. The open questions are in the
-[README](README.md#open-questions).
-
-## What is known
-
-- Live updates are a cross-cutting part of the app, not one module's.
-- The [shopping list](../shopping-list/spec.md) is the first example: an item
-  added or ticked off by one member shows at once for the others.
+one WebSocket with numbered events, filtered per member. The shopping list
+also works offline. Open questions are in the [README](README.md#open-questions).
 
 ## Transport and events
 
@@ -20,13 +14,83 @@ Decided in [0001](decisions/0001-websocket-with-replay.md):
 - The client subscribes by event type; modules declare which domain events
   reach screens.
 - Every event has `type`, `occurredAt` and `sequence`; shapes are zod schemas
-  in `packages/contracts`.
+  in `packages/contracts`. Events carry ids, not content.
+- **Ephemeral events** (chat's typing) have no `sequence`, aren't kept in the
+  replay buffer and aren't replayed ([0002](decisions/0002-live-changes-per-module.md)).
 - Clients invalidate and refetch the affected queries; they don't patch.
 - On reconnect the client sends the stream id and its last `sequence`; the
   server replays from an in-memory buffer, or tells it to refetch everything.
   A server restart starts a new stream, so every client refetches everything.
-- Closed clients get notifications by web push, a separate channel
-  ([product 0011](../product/decisions/0011-across-modules.md)).
+- **Replay buffer** ([0009](decisions/0009-replay-buffer-size.md)): the last
+  30 minutes of events, at most 5,000 (about 2 MB). Further behind, the
+  client refetches everything.
+- Closed clients get notifications by web push, in the
+  [notifications](../notifications/spec.md) domain.
+
+## What is live in each module
+
+From [0002](decisions/0002-live-changes-per-module.md):
+
+| Module | Live | On the next load only |
+|---|---|---|
+| Shopping list | Lists and items | The history and suggestions |
+| Notes | The notes list, checklist items, a banner on an open note | — |
+| Chat | Messages, their edits, deletes, reactions and pins; read positions; typing (ephemeral) | — |
+| Tasks | Tasks, their status, approval and points | — |
+| Calendar | Events and their comments | — |
+| Today | Its cards, from the same events | — |
+
+A member's own settings show on their other devices on the next load.
+
+## Who gets an event
+
+From [0003](decisions/0003-permission-filter.md):
+
+- Every event names its module and an **audience**: everyone with view on the
+  module, or a list of members. The module sets it when it publishes.
+- At sending and at replay, a member gets an event only if the module is on,
+  their permission on it is at least view, and they are in the audience. At
+  replay the filter uses the permission and the module's state now.
+- Gaining or losing sight of an item sends that member an item-shown or
+  item-hidden event, named by the module; the client refetches, or drops the
+  item from its screens and offline copy.
+- A change of a member's permission on a module sends them
+  permissions-changed; the client refetches that module.
+
+| Module | Audience | Shown and hidden |
+|---|---|---|
+| Shopping list | A private list and its items: the owner. A shared list: everyone with view ([0004](decisions/0004-shopping-list-sharing-events.md)) | Sharing a private list sends list-shown to every member with view |
+| Notes | A private note: the owner. A shared note: everyone with view | Making a note private again sends item-hidden to the others, whose screens close it with "This note is no longer shared" ([0005](decisions/0005-notes-hidden-and-saved-events.md)) |
+| Chat | A direct message or private room, read positions and typing included: its members. General and family rooms: everyone with view ([0006](decisions/0006-chat-conversation-audiences.md)) | Added: conversation-shown. Left or removed: conversation-hidden |
+| Tasks, Calendar | A private task or event: the owner. A shared one: everyone with view ([tasks 0007](../tasks/decisions/0007-private-tasks.md), [calendar 0006](../calendar/decisions/0006-edit-and-delete.md)) | Sharing a private one sends item-shown |
+
+- **A note saved by another member:** the event carries the note id, the new
+  version and who saved, never the text; the banner reads "Saved by Anna"
+  ([0005](decisions/0005-notes-hidden-and-saved-events.md)).
+
+## Offline shopping list
+
+From [0007](decisions/0007-shopping-list-offline-queue.md) and
+[0008](decisions/0008-shopping-list-offline-merge.md); only the shopping list
+works offline ([product 0011](../product/decisions/0011-across-modules.md)).
+
+- A service worker caches the app. The lists a member opened, and their
+  pinned lists, are kept in IndexedDB.
+- **Offline:** adding an item, ticking or unticking, and editing an item's
+  fields go into an outbox in IndexedDB, each with an id made on the device.
+  Deleting, clearing bought items and list changes need a connection.
+- **On reconnect:** the outbox is sent in order through the normal API
+  routes, which ignore an id already applied; then the lists are refetched.
+- **Merge:**
+  - fields (name, quantity, unit, category, note): the change the server
+    receives last wins;
+  - tick on tick: the first tick stays, with its buyer and time;
+  - untick: the change the server receives last wins;
+  - new items are always added, never merged by name;
+  - a change to an item deleted or cleared meanwhile, on a list now private
+    to someone else or archived, or after losing edit, is dropped; the member
+    sees "N offline changes couldn't be applied", with the items.
+- Signing out clears the member's offline copy and outbox.
 
 ## The mobile app
 

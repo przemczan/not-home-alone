@@ -28,7 +28,7 @@ None yet.
 
 ## Open questions
 
-None yet. How reminders are delivered is asked in
-[live-updates](../live-updates/README.md#open-questions); the profile
+None yet. How reminders are delivered is in
+[notifications 0002](../notifications/decisions/0002-reminder-scheduling.md); the profile
 birthday, the family time zone and the feed's rate limit in
 [accounts-and-access](../accounts-and-access/README.md#open-questions).
