@@ -77,7 +77,13 @@ export interface TestApp {
 export async function buildTestApp(
   options: Pick<
     AppDependencies,
-    "webRoot" | "extraRoutes" | "clock" | "passwordHasher" | "sessionEnded" | "liveUpdatesTiming"
+    | "webRoot"
+    | "extraRoutes"
+    | "clock"
+    | "passwordHasher"
+    | "sessionEnded"
+    | "liveUpdatesTiming"
+    | "freeSpace"
   > & {
     readonly config?: Config;
     /**
@@ -116,6 +122,7 @@ export async function buildTestApp(
     ...(options.webRoot === undefined ? {} : { webRoot: options.webRoot }),
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),
+    ...(options.freeSpace === undefined ? {} : { freeSpace: options.freeSpace }),
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
   });

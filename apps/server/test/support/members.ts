@@ -51,7 +51,7 @@ export interface Family extends TestApp {
 /** What a family's app is built with besides its fakes; see {@link buildTestApp}. */
 export type FamilyOptions = Pick<
   NonNullable<Parameters<typeof buildTestApp>[0]>,
-  "modules" | "events" | "database" | "liveUpdatesTiming"
+  "modules" | "events" | "database" | "liveUpdatesTiming" | "freeSpace" | "files"
 >;
 
 /**

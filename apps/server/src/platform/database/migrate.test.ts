@@ -52,11 +52,12 @@ describe("migrate", () => {
         "0002_module_switches",
         "0003_shopping_list",
         "0004_files",
+        "0005_uploads",
       ],
       snapshot: undefined,
     });
     expect(tables(database)).toEqual(
-      expect.arrayContaining(["families", "files", "file_deletions"]),
+      expect.arrayContaining(["families", "files", "file_deletions", "file_settings", "uploads"]),
     );
     expect(migrate(database, options).applied).toEqual([]);
     expect(appliedTags(database)).toEqual([
@@ -65,6 +66,7 @@ describe("migrate", () => {
       "0002_module_switches",
       "0003_shopping_list",
       "0004_files",
+      "0005_uploads",
     ]);
     database.sqlite.close();
   });

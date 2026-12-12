@@ -3,11 +3,13 @@ import { modulesRoutes } from "./modules.ts";
 import { platformRoutes } from "./platform.ts";
 import type { RouteDefinition } from "./route.ts";
 import { shoppingListRoutes } from "./shopping-list/routes.ts";
+import { uploadsRoutes } from "./uploads.ts";
 
 /** Every route of the API, which the server registers and the OpenAPI file is generated from. */
 export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(platformRoutes),
   ...Object.values(accountsRoutes),
   ...Object.values(modulesRoutes),
+  ...Object.values(uploadsRoutes),
   ...Object.values(shoppingListRoutes),
 ];

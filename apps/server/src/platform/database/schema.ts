@@ -67,3 +67,57 @@ export const fileDeletions = sqliteTable("file_deletions", {
   /** Milliseconds since the epoch, read as a `Date`. */
   requestedAt: integer("requested_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+/**
+ * The family's file settings (docs/chat/decisions/0003-file-size-and-free-space-reserve.md). No row
+ * means the defaults, which `FileSettings` holds.
+ */
+export const fileSettings = sqliteTable("file_settings", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  /** The largest file a member may upload, in bytes. */
+  sizeLimitBytes: integer("size_limit_bytes").notNull(),
+  /** The free space uploads must leave on the data volume, in bytes. */
+  freeSpaceReserveBytes: integer("free_space_reserve_bytes").notNull(),
+  /** Milliseconds since the epoch, read as a `Date`. */
+  changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  /** The admin who changed them last; no foreign key, as the platform sits below accounts. */
+  changedByMemberId: text("changed_by_member_id").notNull(),
+});
+
+/**
+ * Members' tus uploads, each appending to one incoming file of the storage port. How many bytes an
+ * upload holds is the incoming file's size alone, never stored here, so a dropped connection can't
+ * put the two out of step.
+ */
+export const uploads = sqliteTable(
+  "uploads",
+  {
+    /** A random UUID, the last part of the upload's URL. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The member uploading; no foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The storage port's incoming file the bytes go to. */
+    incomingId: text("incoming_id").notNull().unique(),
+    /** How many bytes the whole upload has, as the client declared. */
+    uploadLength: integer("upload_length").notNull(),
+    fileName: text("file_name").notNull(),
+    mediaType: text("media_type").notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When an unfinished upload is forgotten; milliseconds since the epoch. */
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    /** The stored file, once the upload is finished. */
+    fileId: text("file_id"),
+    /** Milliseconds since the epoch, read as a `Date`; set with `fileId`. */
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("uploads_family_id_member_id_idx").on(table.familyId, table.memberId),
+    index("uploads_expires_at_idx").on(table.expiresAt),
+  ],
+);

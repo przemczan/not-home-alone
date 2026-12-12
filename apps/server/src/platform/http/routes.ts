@@ -1,8 +1,13 @@
+import { Readable } from "node:stream";
 import {
   accessLevels,
   isModuleRoute,
+  isNoContent,
   moduleAccessLevels,
+  problemTypes,
+  type NoContent,
   type RouteDefinition,
+  type StreamBody,
   type SuccessStatus,
 } from "@nothomealone/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -11,34 +16,62 @@ import type { z } from "zod";
 import { systemClock, type Clock } from "../clock.ts";
 import { accessRefusal, type ModuleAccessGuard } from "./access-guard.ts";
 import type { Caller } from "./caller.ts";
-import type { HttpProblem } from "./problems.ts";
+import { HttpProblem } from "./problems.ts";
 import { requestContextOf, type RequestContext } from "./request-context.ts";
+
+declare module "fastify" {
+  interface FastifyContextConfig {
+    /** The media type of a stream route's body, which reaches its handler unread. */
+    readonly streamBody?: string;
+  }
+}
 
 type RequestSchemas<Route extends RouteDefinition> = NonNullable<Route["request"]>;
 
 /** The parsed value of one part of a route's request, or `undefined` when the route has none. */
 type RequestPart<
   Route extends RouteDefinition,
-  Part extends "params" | "query" | "body",
+  Part extends "params" | "query" | "headers" | "body",
 > = RequestSchemas<Route>[Part] extends infer Schema extends z.ZodType
   ? z.output<Schema>
   : undefined;
+
+/** The body as the handler gets it: parsed JSON, or the unread request for a stream route. */
+type BodyInput<Route extends RouteDefinition> = RequestSchemas<Route>["stream"] extends StreamBody
+  ? Readable
+  : RequestPart<Route, "body">;
 
 /** A route's request, validated and parsed against its contract. */
 export interface RouteInput<Route extends RouteDefinition> {
   readonly params: RequestPart<Route, "params">;
   readonly query: RequestPart<Route, "query">;
-  readonly body: RequestPart<Route, "body">;
+  /** The headers the route declares, parsed; the others are there too, unparsed. */
+  readonly headers: RequestPart<Route, "headers">;
+  readonly body: BodyInput<Route>;
 }
 
 type DeclaredStatus<Route extends RouteDefinition> = keyof Route["responses"] & SuccessStatus;
 
-/** One of the success answers the route's contract declares, with its body. */
+/** The body of a declared status: none for {@link NoContent}. */
+type ResultBody<Response> = Response extends NoContent
+  ? { readonly body?: never }
+  : Response extends z.ZodType
+    ? { readonly body: z.output<Response> }
+    : never;
+
+/** The headers a declared status answers with, when the route declares any for it. */
+type ResultHeaders<Route extends RouteDefinition, Status extends SuccessStatus> = NonNullable<
+  Route["responseHeaders"]
+>[Status] extends infer Schema extends z.ZodObject
+  ? { readonly headers: z.output<Schema> }
+  : { readonly headers?: never };
+
+/** One of the success answers the route's contract declares, with its body and headers. */
 export type RouteResult<Route extends RouteDefinition> = {
-  readonly [Status in DeclaredStatus<Route>]: {
-    readonly status: Status;
-    readonly body: z.output<NonNullable<Route["responses"][Status]>>;
-  };
+  readonly [Status in DeclaredStatus<Route>]: { readonly status: Status } & ResultBody<
+    Route["responses"][Status]
+  > &
+    ResultHeaders<Route, Status>;
 }[DeclaredStatus<Route>];
 
 /** Answers one route; an error it throws becomes a problem answer (see error-handler.ts). */
@@ -49,9 +82,18 @@ export type RouteHandler<Route extends RouteDefinition> = (
 
 /** A handler whose route was checked where it was made, with {@link handle}. */
 export type AnyRouteHandler = (
-  input: { readonly params: unknown; readonly query: unknown; readonly body: unknown },
+  input: {
+    readonly params: unknown;
+    readonly query: unknown;
+    readonly headers: unknown;
+    readonly body: unknown;
+  },
   context: RequestContext,
-) => Promise<{ readonly status: SuccessStatus; readonly body: unknown }>;
+) => Promise<{
+  readonly status: SuccessStatus;
+  readonly body?: unknown;
+  readonly headers?: Readonly<Record<string, unknown>>;
+}>;
 
 /** Handlers by their route's `operationId`. */
 export type RouteHandlers = Readonly<Record<string, AnyRouteHandler>>;
@@ -124,7 +166,54 @@ function refusalFor(
 }
 
 function inputOf(request: FastifyRequest): Parameters<AnyRouteHandler>[0] {
-  return { params: request.params, query: request.query, body: request.body };
+  return {
+    params: request.params,
+    query: request.query,
+    headers: request.headers,
+    body: request.body,
+  };
+}
+
+/**
+ * Refuses a stream route's request unless it has the route's media type and its body came through
+ * unread: a body another parser read, such as JSON, isn't the stream.
+ */
+function assertStreamBody(request: FastifyRequest, stream: StreamBody): void {
+  const mediaType = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
+  if (mediaType === stream.mediaType && request.body instanceof Readable) return;
+  throw new HttpProblem(415, problemTypes.unsupportedMediaType, {
+    detail: `The body must be ${stream.mediaType}.`,
+  });
+}
+
+/**
+ * Lets a stream route's body through unread, so no body limit applies to it; any other route
+ * refuses the media type. Added once per app, for every stream route of every table.
+ */
+function addStreamParser(app: FastifyInstance, mediaType: string): void {
+  if (app.hasContentTypeParser(mediaType)) return;
+  app.addContentTypeParser(mediaType, (request, payload, done) => {
+    if (request.routeOptions.config.streamBody === mediaType) done(null, payload);
+    else done(new HttpProblem(415, problemTypes.unsupportedMediaType), undefined);
+  });
+}
+
+/** A header's value as sent: numbers in decimal, absent values left out. */
+function headerValues(headers: Readonly<Record<string, unknown>>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(headers)
+      .filter(([, value]) => value !== undefined)
+      .map(([name, value]) => [name, String(value)]),
+  );
+}
+
+/** The response schemas Fastify serializes with: those of the statuses that have a body. */
+function bodySchemas(route: RouteDefinition): Record<string, z.ZodType> {
+  return Object.fromEntries(
+    Object.entries(route.responses).filter(
+      (entry): entry is [string, z.ZodType] => !isNoContent(entry[1]),
+    ),
+  );
 }
 
 export interface RegisterRoutesOptions {
@@ -166,15 +255,19 @@ export function registerRoutes(
     if (handler === undefined) {
       throw new RouteRegistrationError(`Route ${route.operationId} has no handler`);
     }
-    const { params, query, body } = route.request ?? {};
+    const { params, query, headers, body, stream } = route.request ?? {};
+    if (stream !== undefined) addStreamParser(app, stream.mediaType);
     app.withTypeProvider<ZodTypeProvider>().route({
       method: route.method.toUpperCase(),
       url: route.path,
+      ...(stream === undefined ? {} : { config: { streamBody: stream.mediaType } }),
       schema: {
         ...(params === undefined ? {} : { params }),
         ...(query === undefined ? {} : { querystring: query }),
+        // Loose, as Fastify puts the parsed headers in place of the request's own.
+        ...(headers === undefined ? {} : { headers: headers.loose() }),
         ...(body === undefined ? {} : { body }),
-        response: route.responses,
+        response: bodySchemas(route),
       },
       onRequest: async (request) => {
         const refusal = refusalFor(
@@ -185,9 +278,18 @@ export function registerRoutes(
         );
         if (refusal !== undefined) throw refusal;
       },
+      ...(stream === undefined
+        ? {}
+        : {
+            preValidation: async (request: FastifyRequest) => {
+              assertStreamBody(request, stream);
+            },
+          }),
       handler: async (request, reply) => {
         const result = await handler(inputOf(request), requestContextOf(request));
-        return reply.code(result.status).send(result.body);
+        if (result.headers !== undefined) void reply.headers(headerValues(result.headers));
+        void reply.code(result.status);
+        return result.body === undefined ? reply.send() : reply.send(result.body);
       },
     });
   }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { OPENAPI_FILE } from "./openapi-file.ts";
 import { openApiDocument } from "./openapi.ts";
+import { noContent } from "./route.ts";
 import { routeTable } from "./route-table.ts";
 
 describe("the committed openapi.json", () => {
@@ -90,6 +91,61 @@ describe("openApiDocument", () => {
             },
           },
         },
+      },
+    });
+  });
+
+  it("describes header parameters, a stream body, an answer with no body and response headers", () => {
+    const document = openApiDocument([
+      {
+        method: "patch",
+        path: "/api/v1/uploads/:uploadId",
+        operationId: "appendToUpload",
+        description: "Appends bytes.",
+        access: "member",
+        request: {
+          params: z.object({ uploadId: z.string() }),
+          headers: z.object({
+            "upload-offset": z.string(),
+            "content-length": z.string().optional(),
+          }),
+          stream: { mediaType: "application/offset+octet-stream", description: "The bytes." },
+        },
+        responses: { 204: noContent("Stored.") },
+        responseHeaders: {
+          204: z.object({
+            "upload-offset": z.number().int(),
+            "upload-file-id": z.string().optional(),
+          }),
+        },
+      },
+    ]);
+
+    const operation = document.paths["/api/v1/uploads/{uploadId}"]?.["patch"];
+    expect(operation?.parameters).toEqual([
+      { name: "uploadId", in: "path", required: true, schema: { type: "string" } },
+      { name: "upload-offset", in: "header", required: true, schema: { type: "string" } },
+      { name: "content-length", in: "header", required: false, schema: { type: "string" } },
+    ]);
+    expect(operation?.requestBody).toEqual({
+      required: true,
+      description: "The bytes.",
+      content: {
+        "application/offset+octet-stream": { schema: { type: "string", format: "binary" } },
+      },
+    });
+    expect(operation?.responses["204"]).toEqual({
+      description: "Stored.",
+      headers: {
+        "upload-offset": {
+          required: true,
+          schema: {
+            type: "integer",
+            minimum: Number.MIN_SAFE_INTEGER,
+            maximum: Number.MAX_SAFE_INTEGER,
+          },
+        },
+        "upload-file-id": { required: false, schema: { type: "string" } },
       },
     });
   });

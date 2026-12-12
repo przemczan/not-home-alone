@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
+export type HttpMethod = "get" | "head" | "post" | "put" | "patch" | "delete";
 
 /**
  * Who may call a platform route (docs/accounts-and-access/spec.md, Roles and permissions); the
@@ -20,8 +20,36 @@ export type Access = (typeof accessLevels)[number];
 export const moduleAccessLevels = ["view", "edit"] as const;
 export type ModuleAccess = (typeof moduleAccessLevels)[number];
 
-/** The success statuses a route declares a body for; every error is a problem (problem.ts). */
-export type SuccessStatus = 200 | 201 | 202;
+/** The success statuses a route may declare; every error is a problem (problem.ts). */
+export type SuccessStatus = 200 | 201 | 202 | 204;
+
+/** Marks a success status answered with no body, such as a 204 or a HEAD's 200. */
+export interface NoContent {
+  readonly noContent: true;
+  /** What the answer means, for the OpenAPI file. */
+  readonly description: string;
+}
+
+/** A success status answered with no body; its meaning is in its headers or its status alone. */
+export function noContent(description: string): NoContent {
+  return { noContent: true, description };
+}
+
+/** Whether a declared response is answered with no body. */
+export function isNoContent(response: z.ZodType | NoContent): response is NoContent {
+  return "noContent" in response;
+}
+
+/**
+ * A request body read as a byte stream rather than parsed as JSON, such as an upload's chunk: the
+ * server hands it to the handler unread, so no body limit applies to it.
+ */
+export interface StreamBody {
+  /** The one media type the body must have, such as `application/offset+octet-stream`. */
+  readonly mediaType: string;
+  /** What the bytes are, for the OpenAPI file. */
+  readonly description: string;
+}
 
 interface RouteShape {
   readonly method: HttpMethod;
@@ -35,14 +63,24 @@ interface RouteShape {
    * (docs/accounts-and-access/decisions/0008-session-lifetimes.md); only for a signed-in access.
    */
   readonly recentSignIn?: true;
-  readonly request?: {
-    readonly params?: z.ZodObject;
-    readonly query?: z.ZodObject;
-    readonly body?: z.ZodType;
-  };
-  /** The response body of each success status the route answers with. */
-  readonly responses: Readonly<Partial<Record<SuccessStatus, z.ZodType>>>;
+  readonly request?: RouteRequest;
+  /** The response body of each success status the route answers with, or {@link noContent}. */
+  readonly responses: Readonly<Partial<Record<SuccessStatus, z.ZodType | NoContent>>>;
+  /** The headers a success status answers with, by their lowercase names. */
+  readonly responseHeaders?: Readonly<Partial<Record<SuccessStatus, z.ZodObject>>>;
 }
+
+/** A JSON body, a stream body, or neither; never both. */
+type RouteRequestBody =
+  | { readonly body?: z.ZodType; readonly stream?: never }
+  | { readonly body?: never; readonly stream: StreamBody };
+
+type RouteRequest = {
+  readonly params?: z.ZodObject;
+  readonly query?: z.ZodObject;
+  /** The request headers the route reads, by their lowercase names, as Node gives them. */
+  readonly headers?: z.ZodObject;
+} & RouteRequestBody;
 
 /** A route of the platform or of accounts, open to the callers its `access` names. */
 export interface PlatformRouteDefinition extends RouteShape {

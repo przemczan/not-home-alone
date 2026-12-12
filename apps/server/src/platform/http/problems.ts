@@ -27,6 +27,11 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.moduleNotFound]: "No such module",
   [problemTypes.moduleSwitchedOff]: "The module is switched off",
   [problemTypes.modulePermissionTooLow]: "Your permission on the module is too low",
+  [problemTypes.uploadTooLarge]: "The file is too large",
+  [problemTypes.storageNearlyFull]: "The storage is nearly full",
+  [problemTypes.uploadOffsetMismatch]: "The upload is at another offset",
+  [problemTypes.uploadExpired]: "The upload has expired",
+  [problemTypes.tusVersionUnsupported]: "Unsupported tus version",
 };
 
 export interface ProblemDetails {

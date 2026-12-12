@@ -1,4 +1,5 @@
 import {
+  isNoContent,
   problemMediaType,
   problemSchema,
   problemTypes,
@@ -170,11 +171,12 @@ async function send(route: RouteDefinition, request: UntypedInput): Promise<unkn
   }
   if (!response.ok) throw await toProblem(response);
 
-  const schema = (route.responses as Readonly<Record<number, z.ZodType | undefined>>)[
-    response.status
-  ];
-  if (schema === undefined) throw new Error(`Unexpected status ${String(response.status)}.`);
-  return schema.parse(await readJson(response));
+  const declared = Object.entries(route.responses).find(
+    ([status]) => Number(status) === response.status,
+  )?.[1];
+  if (declared === undefined) throw new Error(`Unexpected status ${String(response.status)}.`);
+  if (isNoContent(declared)) return undefined;
+  return declared.parse(await readJson(response));
 }
 
 /**

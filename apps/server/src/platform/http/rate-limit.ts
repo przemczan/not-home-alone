@@ -33,12 +33,18 @@ export class RateLimiter {
     this.#largestLimit = Math.max(...rules.map((rule) => rule.limit));
   }
 
-  /** Throws a 429 `rate-limited`, with `Retry-After`, when the key is over any rule's limit. */
-  assertAllowed(key: string): void {
+  /**
+   * Throws a 429 `rate-limited`, with `Retry-After`, when the key is over any rule's limit; `detail`
+   * says whose attempts they are.
+   */
+  assertAllowed(
+    key: string,
+    detail = "Too many attempts from this address. Try again later.",
+  ): void {
     const retryAfterMs = this.retryAfterMs(key);
     if (retryAfterMs === 0) return;
     throw new HttpProblem(429, problemTypes.rateLimited, {
-      detail: "Too many attempts from this address. Try again later.",
+      detail,
       headers: { "retry-after": String(Math.ceil(retryAfterMs / 1000)) },
     });
   }

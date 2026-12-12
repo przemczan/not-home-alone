@@ -1183,6 +1183,410 @@
         }
       }
     },
+    "/api/v1/uploads": {
+      "post": {
+        "operationId": "createUpload",
+        "description": "Starts an upload of `Upload-Length` bytes (tus creation). Refused with `upload-too-large` over the instance's file size limit, and with `storage-nearly-full` when it would take the free space under the reserve.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "tus-resumable",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1.0.0",
+              "description": "The tus version the client speaks; anything else is `tus-version-unsupported`."
+            }
+          },
+          {
+            "name": "upload-length",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "description": "How many bytes the whole file has.",
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,15})$"
+            }
+          },
+          {
+            "name": "upload-metadata",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "description": "Comma-separated `key base64value` pairs: `filename` (or `name`) and `filetype` (or `type`).",
+              "type": "string",
+              "maxLength": 4096
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The upload is created; `Location` is where to send its bytes.",
+            "headers": {
+              "location": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The upload's address, such as `/api/v1/uploads/<id>`."
+                }
+              },
+              "upload-expires": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "When an unfinished upload is forgotten, as an HTTP date; 24 hours after its start."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{uploadId}": {
+      "head": {
+        "operationId": "getUploadOffset",
+        "description": "Tells how many bytes the caller's upload holds, to resume it from there (tus core). An unknown upload, or another member's, is `not-found`; an expired one is `upload-expired`.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The upload's id, from the `Location` it was created at."
+            }
+          },
+          {
+            "name": "tus-resumable",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1.0.0",
+              "description": "The tus version the client speaks; anything else is `tus-version-unsupported`."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where the upload stands, in the headers.",
+            "headers": {
+              "upload-offset": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the upload holds so far."
+                }
+              },
+              "upload-length": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the whole upload has."
+                }
+              },
+              "upload-expires": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "When an unfinished upload is forgotten, as an HTTP date; 24 hours after its start."
+                }
+              },
+              "cache-control": {
+                "required": true,
+                "schema": { "type": "string", "const": "no-store" }
+              },
+              "upload-file-id": {
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "The stored file's id, once the upload is finished; other routes refer to it."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "appendToUpload",
+        "description": "Appends bytes to the caller's upload at `Upload-Offset` (tus core); the chunk that completes it stores the file and answers its id in `Upload-File-Id`. Refused with `upload-offset-mismatch` at another offset, with `upload-too-large` past the declared length (the upload is then discarded), and with `storage-nearly-full` under the reserve.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The upload's id, from the `Location` it was created at."
+            }
+          },
+          {
+            "name": "tus-resumable",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1.0.0",
+              "description": "The tus version the client speaks; anything else is `tus-version-unsupported`."
+            }
+          },
+          {
+            "name": "upload-offset",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "description": "Where this chunk starts: the offset HEAD gives.",
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,15})$"
+            }
+          },
+          {
+            "name": "content-length",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "description": "The chunk's size, when known.",
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,15})$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The upload's bytes from `Upload-Offset` on.",
+          "content": {
+            "application/offset+octet-stream": {
+              "schema": { "type": "string", "format": "binary" }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The bytes are stored; `Upload-Offset` is the new offset.",
+            "headers": {
+              "upload-offset": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the upload holds so far."
+                }
+              },
+              "upload-expires": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "When an unfinished upload is forgotten, as an HTTP date; 24 hours after its start."
+                }
+              },
+              "upload-file-id": {
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "The stored file's id, once the upload is finished; other routes refer to it."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelUpload",
+        "description": "Cancels the caller's upload (tus termination): an unfinished upload's bytes are discarded. A finished upload's file stays; the module using it deletes it.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The upload's id, from the `Location` it was created at."
+            }
+          },
+          {
+            "name": "tus-resumable",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1.0.0",
+              "description": "The tus version the client speaks; anything else is `tus-version-unsupported`."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The upload is gone." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shopping-list/lists": {
       "get": {
         "operationId": "listShoppingLists",

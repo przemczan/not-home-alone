@@ -1,19 +1,38 @@
 import { z } from "zod";
 import { problemMediaType, problemSchema } from "./problem.ts";
-import type { RouteDefinition } from "./route.ts";
+import {
+  isNoContent,
+  type NoContent,
+  type RouteDefinition,
+  type StreamBody,
+  type SuccessStatus,
+} from "./route.ts";
 
 type JsonSchema = z.core.JSONSchema.JSONSchema;
 
 interface Parameter {
   readonly name: string;
-  readonly in: "path" | "query";
+  readonly in: "path" | "query" | "header";
   readonly required: boolean;
   /** A property's schema, which JSON Schema also allows to be `true` or `false`. */
   readonly schema: z.core.JSONSchema._JSONSchema;
 }
 
+interface Header {
+  readonly required: boolean;
+  readonly schema: z.core.JSONSchema._JSONSchema;
+}
+
 interface Response {
   readonly description: string;
+  readonly headers?: Readonly<Record<string, Header>>;
+  /** Left out for an answer with no body. */
+  readonly content?: Content;
+}
+
+interface RequestBody {
+  readonly required: true;
+  readonly description?: string;
   readonly content: Content;
 }
 
@@ -27,7 +46,7 @@ interface Operation {
   /** Present when the caller must have signed in within the last 10 minutes. */
   readonly "x-recent-sign-in"?: true;
   readonly parameters?: readonly Parameter[];
-  readonly requestBody?: { readonly required: true; readonly content: Content };
+  readonly requestBody?: RequestBody;
   readonly responses: Readonly<Record<string, Response>>;
 }
 
@@ -53,8 +72,9 @@ function operationOf(route: RouteDefinition): Operation {
   const parameters = [
     ...parametersOf(route.request?.params, "path"),
     ...parametersOf(route.request?.query, "query"),
+    ...parametersOf(route.request?.headers, "header"),
   ];
-  const body = route.request?.body;
+  const requestBody = requestBodyOf(route);
   return {
     operationId: route.operationId,
     description: route.description,
@@ -62,21 +82,64 @@ function operationOf(route: RouteDefinition): Operation {
     "x-access": route.access,
     ...(route.recentSignIn && { "x-recent-sign-in": true }),
     ...(parameters.length > 0 && { parameters }),
-    ...(body && { requestBody: { required: true, content: jsonContent(body, "input") } }),
+    ...(requestBody && { requestBody }),
     responses: {
       ...Object.fromEntries(
-        Object.entries(route.responses).map(([status, schema]) => [
+        Object.entries(route.responses).map(([status, response]) => [
           status,
-          {
-            description: schema.description ?? `${status} response`,
-            content: jsonContent(schema, "output"),
-          },
+          successResponse(
+            status,
+            response,
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries gives the keys of `responses`, which are success statuses.
+            route.responseHeaders?.[Number(status) as SuccessStatus],
+          ),
         ]),
       ),
       // Every error of every route is a problem (0006), whatever its status.
       default: problemResponse(),
     },
   };
+}
+
+function requestBodyOf(route: RouteDefinition): RequestBody | undefined {
+  const { body, stream } = route.request ?? {};
+  if (stream) return streamBody(stream);
+  if (body) return { required: true, content: jsonContent(body, "input") };
+  return undefined;
+}
+
+function streamBody(stream: StreamBody): RequestBody {
+  return {
+    required: true,
+    description: stream.description,
+    content: { [stream.mediaType]: { schema: { type: "string", format: "binary" } } },
+  };
+}
+
+function successResponse(
+  status: string,
+  response: z.ZodType | NoContent,
+  headers: z.ZodObject | undefined,
+): Response {
+  return {
+    ...(isNoContent(response)
+      ? { description: response.description }
+      : {
+          description: response.description ?? `${status} response`,
+          content: jsonContent(response, "output"),
+        }),
+    ...(headers && { headers: headersOf(headers) }),
+  };
+}
+
+function headersOf(schema: z.ZodObject): Record<string, Header> {
+  const { properties = {}, required = [] } = jsonSchemaOf(schema, "output");
+  return Object.fromEntries(
+    Object.entries(properties).map(([name, property]) => [
+      name,
+      { required: required.includes(name), schema: property },
+    ]),
+  );
 }
 
 function problemResponse(): Response {

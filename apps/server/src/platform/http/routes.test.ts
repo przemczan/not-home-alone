@@ -1,5 +1,8 @@
+import { Readable } from "node:stream";
+import { buffer } from "node:stream/consumers";
 import {
   defineRoute,
+  noContent,
   problemMediaType,
   problemTypes,
   type RouteDefinition,
@@ -8,6 +11,7 @@ import Fastify from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { BODY_LIMIT_BYTES } from "../../app.ts";
 import { apiHeaders, buildTestApp, type TestApp } from "../../test-support/test-app.ts";
 import { HttpProblem } from "./problems.ts";
 import { handle, registerRoutes, RouteRegistrationError, type RouteHandlers } from "./routes.ts";
@@ -222,5 +226,109 @@ describe("registerRoutes", () => {
     expect(() => {
       register([moduleRoute], handlers);
     }).toThrow(/of module notes has no module guard/);
+  });
+});
+
+describe("routes beyond JSON", () => {
+  const streamRoutes = {
+    countBytes: defineRoute({
+      method: "put",
+      path: "/api/v1/blobs/:blobId",
+      operationId: "countBytes",
+      description: "Reads a stream body and answers its size in a header, for tests.",
+      access: "public",
+      request: {
+        params: z.object({ blobId: z.string() }),
+        headers: z.object({ "x-chunk": z.string().regex(/^\d+$/).transform(Number) }),
+        stream: { mediaType: "application/x-test-bytes", description: "Any bytes." },
+      },
+      responses: { 204: noContent("Counted.") },
+      responseHeaders: { 204: z.object({ "x-bytes": z.number(), "x-chunk": z.number() }) },
+    }),
+    peekBlob: defineRoute({
+      method: "head",
+      path: "/api/v1/blobs/:blobId",
+      operationId: "peekBlob",
+      description: "Answers a header and no body, for tests.",
+      access: "public",
+      request: { params: z.object({ blobId: z.string() }) },
+      responses: { 200: noContent("The blob's size, in a header.") },
+      responseHeaders: { 200: z.object({ "x-size": z.number() }) },
+    }),
+  } as const;
+  let received: unknown;
+  const streamHandlers: RouteHandlers = {
+    ...handle(streamRoutes.countBytes, async ({ headers, body }) => {
+      received = body;
+      const bytes = (await buffer(body)).length;
+      return { status: 204, headers: { "x-bytes": bytes, "x-chunk": headers["x-chunk"] } };
+    }),
+    ...handle(streamRoutes.peekBlob, () => ({ status: 200, headers: { "x-size": 42 } })),
+  };
+
+  let server: TestApp;
+  beforeEach(async () => {
+    received = undefined;
+    server = await buildTestApp({
+      extraRoutes: { table: Object.values(streamRoutes), handlers: streamHandlers },
+    });
+  });
+  afterEach(async () => {
+    await server.close();
+  });
+
+  it("hands a stream route its body unread, past the JSON body limit, with its parsed headers", async () => {
+    const payload = Buffer.alloc(BODY_LIMIT_BYTES * 2 + 1, 7);
+    const response = await server.app.inject({
+      method: "PUT",
+      url: "/api/v1/blobs/b1",
+      headers: { ...apiHeaders, "content-type": "application/x-test-bytes", "x-chunk": "3" },
+      payload,
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(response.body).toBe("");
+    expect(received).toBeInstanceOf(Readable);
+    expect(response.headers["x-bytes"]).toBe(String(payload.length));
+    expect(response.headers["x-chunk"]).toBe("3");
+  });
+
+  it("refuses a stream route's body of another media type, and its media type on other routes", async () => {
+    const json = await server.app.inject({
+      method: "PUT",
+      url: "/api/v1/blobs/b1",
+      headers: { ...apiHeaders, "x-chunk": "1" },
+      payload: { not: "bytes" },
+    });
+    expect(json.statusCode).toBe(415);
+    expect(json.json()).toMatchObject({ type: problemTypes.unsupportedMediaType });
+
+    const elsewhere = await server.app.inject({
+      method: "POST",
+      url: "/api/v1/session",
+      headers: { ...apiHeaders, "content-type": "application/x-test-bytes" },
+      payload: "bytes",
+    });
+    expect(elsewhere.statusCode).toBe(415);
+  });
+
+  it("refuses a request whose declared headers aren't valid", async () => {
+    const response = await server.app.inject({
+      method: "PUT",
+      url: "/api/v1/blobs/b1",
+      headers: { ...apiHeaders, "content-type": "application/x-test-bytes", "x-chunk": "many" },
+      payload: "bytes",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ type: problemTypes.validationFailed });
+  });
+
+  it("answers a HEAD route's headers with no body", async () => {
+    const response = await server.app.inject({ method: "HEAD", url: "/api/v1/blobs/b1" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["x-size"]).toBe("42");
+    expect(response.body).toBe("");
   });
 });

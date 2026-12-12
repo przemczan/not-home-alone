@@ -59,6 +59,14 @@ function bytes(content: string): Readable {
   return Readable.from([Buffer.from(content)]);
 }
 
+/** Yields one chunk, then fails as a dropped connection does. */
+async function* droppedAfterFirstChunk(): AsyncGenerator<Buffer> {
+  yield Buffer.from("milk, ");
+  // Lets the write stream write the first chunk before the source fails.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  throw new Error("connection dropped");
+}
+
 function rowCount(database: Database, table: "files" | "file_deletions"): number {
   return (
     database.sqlite.prepare<[], { count: number }>(`SELECT count(*) AS count FROM ${table}`).get()
@@ -101,6 +109,18 @@ describe("storing a file", () => {
 
     expect(await readFile(join(paths.files, stored.id), "utf8")).toBe("milk, eggs");
     expect(await files.incomingSize(incomingId)).toBeUndefined();
+  });
+
+  it("keeps the bytes already written when the source fails, so an upload resumes after them", async () => {
+    const { files } = openStorage();
+    const incomingId = await files.startIncoming();
+
+    await expect(
+      files.appendIncoming(incomingId, Readable.from(droppedAfterFirstChunk()), 0),
+    ).rejects.toThrow("connection dropped");
+
+    expect(await files.incomingSize(incomingId)).toBe(6);
+    expect(await files.appendIncoming(incomingId, bytes("eggs"), 6)).toBe(10);
   });
 
   it("refuses an incoming id that isn't one, or is gone", async () => {

@@ -26,7 +26,16 @@ import {
   type LiveUpdatesTiming,
 } from "./platform/live-updates/event-stream.ts";
 import type { Logger } from "./platform/logger.ts";
+import { RateLimiter } from "./platform/http/rate-limit.ts";
+import { FileSettings } from "./platform/storage/file-settings.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
+import { StatfsFreeSpace, type FreeSpace } from "./platform/storage/free-space.ts";
+import { UploadRecords } from "./platform/storage/uploads/upload-records.ts";
+import {
+  createUploadHandlers,
+  registerUploadProtocol,
+} from "./platform/storage/uploads/upload-routes.ts";
+import { TusUploads, UPLOAD_CREATION_LIMIT } from "./platform/storage/uploads/tus-uploads.ts";
 import {
   createModulesPlatform,
   type ModuleFactory,
@@ -49,6 +58,8 @@ export interface AppDependencies {
   readonly events: DomainEventBus;
   /** The storage port, swept before the app is built. */
   readonly files: FileStorage;
+  /** The data volume's free space, which uploads keep the reserve of; the data folder's by default. */
+  readonly freeSpace?: FreeSpace;
   /** The switchable modules, as `src/modules.ts` lists them; tests pass their own. */
   readonly modules: readonly ModuleFactory[];
   /** How often live-updates sockets are pinged and their sessions checked; shorter in tests. */
@@ -76,6 +87,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     // The app listens on loopback behind the admin's proxy, the only one it trusts for the
     // client's address (docs/installation/decisions/0010-outside-access.md).
     trustProxy: "loopback",
+    // No limit on a whole request: an upload's chunk from a phone on a slow network takes long.
+    requestTimeout: 0,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -138,10 +151,29 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...deps.liveUpdatesTiming,
   });
 
+  const uploads = new TusUploads({
+    files: deps.files,
+    records: new UploadRecords(deps.db.db, deps.familyId),
+    settings: new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock }),
+    freeSpace: deps.freeSpace ?? new StatfsFreeSpace(config.dataDir),
+    clock,
+    creationLimiter: new RateLimiter([UPLOAD_CREATION_LIMIT], clock),
+    familyId: deps.familyId,
+    logger: deps.logger,
+  });
+  // The start sweep emptied files-incoming/, so no unfinished upload can go on.
+  uploads.forgetUnfinished();
+  registerUploadProtocol(app, uploads, deps.logger);
+
   registerRoutes(
     app,
     [...routeTable.filter((route) => !isModuleRoute(route)), ...modules.routes],
-    { ...createPlatformHandlers(config), ...accounts.handlers, ...modules.handlers },
+    {
+      ...createPlatformHandlers(config),
+      ...accounts.handlers,
+      ...modules.handlers,
+      ...createUploadHandlers(uploads),
+    },
     { clock, moduleGuard: modules.guard },
   );
   assertModuleRoutesServed(modules.routes);

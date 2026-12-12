@@ -32,6 +32,22 @@ export const problemTypes = {
   moduleSwitchedOff: "/problems/module-switched-off",
   /** The member's permission on the route's module is none, or view on a route that needs edit. */
   modulePermissionTooLow: "/problems/module-permission-too-low",
+  /**
+   * The upload is larger than the instance's file size limit, which `detail` names, or sent more
+   * bytes than it declared; an upload refused mid-way is discarded.
+   */
+  uploadTooLarge: "/problems/upload-too-large",
+  /**
+   * The upload would take the data volume's free space under the reserve the admin keeps for the
+   * database and backups (docs/chat/decisions/0003-file-size-and-free-space-reserve.md).
+   */
+  storageNearlyFull: "/problems/storage-nearly-full",
+  /** An upload's chunk doesn't start where the upload stands; a tus HEAD says where it does. */
+  uploadOffsetMismatch: "/problems/upload-offset-mismatch",
+  /** The upload wasn't finished within 24 hours of its start and is gone; start a new one. */
+  uploadExpired: "/problems/upload-expired",
+  /** The request's `Tus-Resumable` isn't the one tus version served, which `Tus-Version` names. */
+  tusVersionUnsupported: "/problems/tus-version-unsupported",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */
