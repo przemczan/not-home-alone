@@ -1,5 +1,6 @@
 {
   "name": "nothomealone",
+  "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -16,7 +17,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "openapi": "pnpm --filter @nothomealone/contracts openapi",
-    "setup-link": "node apps/server/dist/cli.js setup-link"
+    "setup-link": "node apps/server/dist/cli.js setup-link",
+    "release:build": "node scripts/release/build-tarball.ts --arch x64 --arch arm64",
+    "release:smoke": "node scripts/release/smoke.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

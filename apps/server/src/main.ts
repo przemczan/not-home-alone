@@ -11,6 +11,7 @@ import { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "./platform/family.ts";
 import { createLogger, type Logger } from "./platform/logger.ts";
 import { dataPaths, ensureDataFolders } from "./platform/paths.ts";
+import { notifyReady } from "./platform/systemd-notify.ts";
 
 /** `apps/server/drizzle/`, one level up from both `src/main.ts` and `dist/main.js`. */
 export const defaultMigrationsFolder = fileURLToPath(new URL("../drizzle/", import.meta.url));
@@ -24,6 +25,8 @@ export interface StartOptions {
   readonly migrationsFolder?: string;
   /** The built web app; `null` serves none. */
   readonly webRoot?: string | null;
+  /** Called once the server is ready; tells systemd by default. */
+  readonly notifyReady?: (logger: Logger) => Promise<void>;
 }
 
 export interface ServerHandle {
@@ -34,8 +37,8 @@ export interface ServerHandle {
 
 /**
  * Starts the server: config, logger, data folders, database (snapshot and migrations, before
- * listening), the instance's family, the app, then listens. Throws, after logging why, when any
- * step fails; a {@link ConfigError} is thrown before there is a logger.
+ * listening), the instance's family, the app, then listens and reports ready. Throws, after logging
+ * why, when any step fails; a {@link ConfigError} is thrown before there is a logger.
  */
 export async function startServer(
   environment: Readonly<Record<string, string | undefined>>,
@@ -62,6 +65,8 @@ export async function startServer(
       ...(webRoot === undefined ? {} : { webRoot }),
     });
     await app.listen({ host: config.listenHost, port: config.listenPort });
+    if (options.notifyReady === undefined) await notifyReady({ environment, logger });
+    else await options.notifyReady(logger);
   } catch (error) {
     logger.fatal({ err: error }, "The server could not start");
     await app?.close();

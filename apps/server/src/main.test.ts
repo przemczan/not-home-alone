@@ -1,0 +1,91 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import BetterSqlite3 from "better-sqlite3";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { startServer, type ServerHandle } from "./main.ts";
+import { dataPaths } from "./platform/paths.ts";
+
+async function freePort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  const address = probe.address();
+  await new Promise<void>((resolve) => probe.close(() => resolve()));
+  if (address === null || typeof address === "string") throw new Error("No port was given");
+  return address.port;
+}
+
+function appliedMigrations(databaseFile: string): number {
+  const sqlite = new BetterSqlite3(databaseFile, { readonly: true });
+  try {
+    return (
+      sqlite.prepare<[], { count: number }>("SELECT count(*) AS count FROM schema_migrations").get()
+        ?.count ?? 0
+    );
+  } finally {
+    sqlite.close();
+  }
+}
+
+describe("startServer", () => {
+  let dataDir: string;
+  let server: ServerHandle | undefined;
+
+  beforeEach(async () => {
+    dataDir = await mkdtemp(join(tmpdir(), "nothomealone-start-"));
+  });
+
+  afterEach(async () => {
+    await server?.close();
+    server = undefined;
+    await rm(dataDir, { recursive: true, force: true });
+  });
+
+  it("reports ready once the migrations have run and it is listening", async () => {
+    const port = await freePort();
+    const seenWhenReady: { migrations: number; health: number }[] = [];
+
+    server = await startServer(
+      { DATA_DIR: dataDir, LISTEN_PORT: String(port), LOG_LEVEL: "silent" },
+      {
+        webRoot: null,
+        async notifyReady() {
+          const health = await fetch(`http://127.0.0.1:${String(port)}/api/v1/health`);
+          seenWhenReady.push({
+            migrations: appliedMigrations(dataPaths(dataDir).database),
+            health: health.status,
+          });
+        },
+      },
+    );
+
+    expect(seenWhenReady).toHaveLength(1);
+    expect(seenWhenReady[0]?.migrations).toBeGreaterThan(0);
+    expect(seenWhenReady[0]?.health).toBe(200);
+  });
+
+  it("does not report ready when it can't start", async () => {
+    const port = await freePort();
+    const blocker = createServer();
+    await new Promise<void>((resolve) => blocker.listen(port, "127.0.0.1", resolve));
+    let reportedReady = false;
+
+    try {
+      await expect(
+        startServer(
+          { DATA_DIR: dataDir, LISTEN_PORT: String(port), LOG_LEVEL: "silent" },
+          {
+            webRoot: null,
+            async notifyReady() {
+              reportedReady = true;
+            },
+          },
+        ),
+      ).rejects.toThrow(/EADDRINUSE/);
+    } finally {
+      await new Promise<void>((resolve) => blocker.close(() => resolve()));
+    }
+    expect(reportedReady).toBe(false);
+  });
+});

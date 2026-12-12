@@ -1,0 +1,16 @@
+{
+  "node": {
+    "version": "24.24.0",
+    "sha256": {
+      "x64": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937",
+      "arm64": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8"
+    }
+  },
+  "betterSqlite3": {
+    "version": "13.2.0",
+    "prebuildSha256": {
+      "x64": "1a03a2916dd210925f8a074d460f0f7a2a28b1aeed2a1c3e2bf1a3b0322276cf",
+      "arm64": "bfa8c1f220b9430cb99c1197d5772e255aad3c90847572a202b29872ce1bcb4e"
+    }
+  }
+}

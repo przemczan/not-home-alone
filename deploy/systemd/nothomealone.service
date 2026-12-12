@@ -1,0 +1,61 @@
+# NotHomeAlone (docs/installation/install-script.md, Units), installed as
+# /etc/systemd/system/nothomealone.service. It runs the Node the release ships
+# (docs/installation/decisions/0003-bundled-node.md), never /usr/bin/node.
+[Unit]
+Description=NotHomeAlone family organiser
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=notify
+# The server reports ready through systemd-notify, a child process.
+NotifyAccess=all
+User=nothomealone
+Group=nothomealone
+WorkingDirectory=/opt/nothomealone/current/server
+ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete dist/main.js
+Environment=NODE_ENV=production DATA_DIR=/var/lib/nothomealone LISTEN_HOST=127.0.0.1
+# PUBLIC_ORIGIN and any other setting; read after Environment=, so it overrides the defaults.
+EnvironmentFile=-/etc/nothomealone/config.env
+StateDirectory=nothomealone
+StateDirectoryMode=0700
+RuntimeDirectory=nothomealone
+RuntimeDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+
+# Hardening
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount
+# V8's JIT needs writable and executable memory.
+MemoryDenyWriteExecute=no
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
