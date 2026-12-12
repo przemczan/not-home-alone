@@ -28,6 +28,7 @@ server: a signed install script with a helper service, or one container image.
 - [research/not-unreachable-install.md](research/not-unreachable-install.md): not-unreachable's install script step by step, from preflight to uninstall, marked for NotHomeAlone.
 - [research/not-unreachable-helpers.md](research/not-unreachable-helpers.md): not-unreachable's mount, folder and update helpers and backup unit, how each is triggered and its privilege boundary, marked for NotHomeAlone.
 - [research/the-office-compose-install.md](research/the-office-compose-install.md): the-office's Docker Compose install, set against not-unreachable's script.
+- [research/raspberry-pi-os-release.md](research/raspberry-pi-os-release.md): what 64-bit and 32-bit Raspberry Pi OS report in `/etc/os-release`, and the preflight rule that accepts only 64-bit.
 
 ## Links
 
@@ -37,7 +38,6 @@ server: a signed install script with a helper service, or one container image.
 
 ## Open questions
 
-- Which `/etc/os-release` ID does 64-bit Raspberry Pi OS report, so the preflight accepts it and still refuses the 32-bit one ([0001](decisions/0001-supported-systems.md))? (Research)
 - What do the Settings screens for updates and backups show: an available update and its progress, "update by pulling the image" in the container, the last backup, the backup target and its failures? (Grilling, with [design-system](../design-system/README.md))
 - Is the admin told when a daily backup or its copy off the server fails, and how? (Grilling)
 - Is the admin told when the data volume's free space nears the reserve under which uploads are refused ([chat 0003](../chat/decisions/0003-file-size-and-free-space-reserve.md)), and how? Asked from [chat](../chat/README.md#open-questions), for the installation leftovers Grilling. (Grilling)

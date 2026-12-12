@@ -21,8 +21,15 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
 
 1. **Preflight**, before anything changes: root; a supported system
    ([0001](decisions/0001-supported-systems.md)); systemd 252+; glibc; the
-   tarball's architecture matches `uname -m`; enough free disk space; no
-   update from Settings running.
+   tarball's architecture matches the system's; enough free disk space; no
+   update from Settings running. The system and architecture checks follow
+   the [os-release rule](research/raspberry-pi-os-release.md#the-preflight-rule):
+   - The system is accepted by `/etc/os-release`'s `ID` and `VERSION_ID`,
+     never by `ID_LIKE`. 64-bit Raspberry Pi OS passes as `debian` 12+.
+   - `ID=raspbian`, 32-bit Raspberry Pi OS, is refused by name.
+   - The architecture is checked twice: `uname -m` for the kernel and, on apt
+     systems, `dpkg --print-architecture` for the userland. Both must match the
+     tarball, so a 64-bit kernel under a 32-bit userland is refused.
 2. **Service user** `nothomealone`, a system user whose ID systemd picks,
    made by `systemd-sysusers`.
 3. **Release** unpacked to `/opt/nothomealone/<version>/`, with its own Node
