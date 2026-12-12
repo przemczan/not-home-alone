@@ -9,6 +9,8 @@ future native mobile app share. What only code can answer is in the
 
 - A 64-bit server with 2 GB of memory, such as a Raspberry Pi 4 or 5, on
   arm64 or x86-64 ([0001](decisions/0001-minimum-target-server.md)).
+- The app's memory baseline, and the rule that a part adding more than 50 MB
+  measures again ([0019](decisions/0019-memory-baseline.md)).
 - One Node 24 process serves the API, the web app's static build, live
   updates and uploads, and opens the database.
 - It installs with a script and a helper service

@@ -142,7 +142,7 @@ It measures what ffmpeg adds to the image size and to memory on the Pi,
 against part 1's baseline. If ffmpeg goes in, it updates installation's image
 docs.
 
-**Cites:** [chat/spec.md](chat/spec.md) and its [ADRs](chat/README.md#decisions); [product 0008](product/decisions/0008-chat-scope.md); [live-updates 0006](live-updates/decisions/0006-chat-conversation-audiences.md).
+**Cites:** [chat/spec.md](chat/spec.md) and its [ADRs](chat/README.md#decisions); [product 0008](product/decisions/0008-chat-scope.md); [live-updates 0006](live-updates/decisions/0006-chat-conversation-audiences.md); [architecture 0019](architecture/decisions/0019-memory-baseline.md).
 
 **Waits for:** 1 (the image and the memory baseline), 3, 4, 5. **Size:** L. **Idea:** [Chat](/work/ideas?idea=346a1a57-f420-4c1e-9d6c-97ee1d166811).
 
@@ -191,7 +191,7 @@ It holds:
 - Backup and free-space alerts.
 - The Caddy and Tailscale guides.
 
-**Cites:** [installation/spec.md](installation/spec.md); [installation/install-script.md](installation/install-script.md); [installation/updates-and-backups.md](installation/updates-and-backups.md); [installation ADRs](installation/README.md#decisions); [architecture 0009](architecture/decisions/0009-backups-cover-files.md), [0015](architecture/decisions/0015-openapi-file-published.md).
+**Cites:** [installation/spec.md](installation/spec.md); [installation/install-script.md](installation/install-script.md); [installation/updates-and-backups.md](installation/updates-and-backups.md); [installation ADRs](installation/README.md#decisions); [architecture 0009](architecture/decisions/0009-backups-cover-files.md), [0015](architecture/decisions/0015-openapi-file-published.md), [0019](architecture/decisions/0019-memory-baseline.md).
 
 **Waits for:** 1, 3, 5. **Size:** L. **Idea:** [Installation, updates and backups](/work/ideas?idea=a68b64ec-5b9a-4985-a9e7-d7b4652a612d).
 

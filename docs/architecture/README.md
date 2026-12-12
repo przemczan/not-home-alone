@@ -25,12 +25,14 @@ an API that a future native mobile app can use.
 - [0016-api-documented-for-others.md](decisions/0016-api-documented-for-others.md): the API documented for others by its described OpenAPI file.
 - [0017-write-once-storage-port.md](decisions/0017-write-once-storage-port.md): files written once, deletions held during a snapshot.
 - [0018-webhooks-and-home-assistant-later.md](decisions/0018-webhooks-and-home-assistant-later.md): three rules keep webhooks and Home Assistant possible later.
+- [0019-memory-baseline.md](decisions/0019-memory-baseline.md): the memory baseline in a 2 GB container, and the 50 MB rule for later parts.
 - Live updates transport: [live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md).
 
 ## Research
 
 - [the-office-stack.md](research/the-office-stack.md): the-office's stack against not-unreachable's, layer by layer, marked carry over, adapt or replace.
 - [the-office-code-architecture.md](research/the-office-code-architecture.md): the-office's module layout and live updates push, and what they imply for switching modules.
+- [memory-baseline-run.md](research/memory-baseline-run.md): how the memory baseline was measured, how to rerun it, and every figure.
 
 ## Links
 
@@ -52,4 +54,13 @@ that stays, not a throwaway prototype. They are part 1 of the
 writes the measured memory baseline as an architecture ADR.
 
 - Do the module contract and the live updates fit the chosen architecture, in a walking skeleton? (Prototype)
+  **Answered:** yes. The shopping list is built and switched only through the
+  contract ([modules 0013](../modules/decisions/0013-module-contract-as-built.md)),
+  and the live updates missed no event under a family's load or a stress load
+  ([0019](decisions/0019-memory-baseline.md#the-live-updates)).
 - How much memory does the chosen stack use idle and under a family's load on a 2 GB Raspberry Pi? The research notes only estimate it. (Prototype)
+  **Answered** in [0019](decisions/0019-memory-baseline.md): about 105 MiB
+  under a family's load and 265 MiB at a stress peak, natively on x64. This
+  was measured in a container capped at 2 GB, with arm64 under emulation, not
+  on a real Pi. Measure it again on a real 2 GB Raspberry Pi with
+  [`tools/load`](../../tools/load/README.md).

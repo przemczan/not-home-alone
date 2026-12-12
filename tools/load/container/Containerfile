@@ -1,0 +1,20 @@
+# A stand-in for 64-bit Raspberry Pi OS: it is built on Debian 13 trixie
+# (docs/installation/research/), booted by systemd, with the release installed
+# as deploy/README.md says. run-baseline.sh builds it per architecture.
+FROM docker.io/library/debian:trixie
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends systemd systemd-sysv dbus ca-certificates procps \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG ARCH
+ARG VERSION
+COPY nothomealone-${VERSION}-linux-${ARCH}.tar.gz /tmp/release.tar.gz
+COPY nothomealone.service.d/ /tmp/nothomealone.service.d/
+COPY install.sh /tmp/install.sh
+RUN sh /tmp/install.sh "$VERSION" /tmp/release.tar.gz /tmp/nothomealone.service.d \
+    && rm -rf /tmp/release.tar.gz /tmp/install.sh /tmp/nothomealone.service.d
+
+# systemd stops on SIGRTMIN+3, not SIGTERM.
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]
