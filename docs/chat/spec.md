@@ -40,6 +40,9 @@ in the [README](README.md#open-questions).
 
 - @mentions, replies, reactions, pins, a typing line, and "Send to chat" from
   other modules ([product 0008](../product/decisions/0008-chat-scope.md)).
+- **Reactions** are emoji, six quick ones plus a fuller set, and bubbles
+  carry no member colour ([design-system 0009](../design-system/decisions/0009-emoji.md),
+  [0007](../design-system/decisions/0007-member-colours.md)).
 - **Editing:** only by its author, at any time; marked "edited"
   ([0007](decisions/0007-edit-and-delete.md)).
 - **Deleting:** shows "Message deleted" and removes its files from the disk at

@@ -132,7 +132,9 @@ an admin switches a module on or off ([modules 0004](../modules/decisions/0004-w
 ## Account options
 
 - **Profile** ([0013](decisions/0013-profile-and-avatar.md)): display name;
-  username, unique, changeable; optional email; language; **member colour**.
+  username, unique, changeable; optional email; language; **member colour**,
+  assigned on joining and changed by the member or their parent
+  ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
 - **Birthday** ([calendar 0001](../calendar/decisions/0001-birthdays.md),
   [0020](decisions/0020-profile-birthday.md)): optional day and month, shown
   to every member; the year, when given, shows to every member as "Turns N".

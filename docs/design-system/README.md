@@ -1,18 +1,32 @@
 # Design system
 
-NotHomeAlone's look: the design system, based on not-unreachable's, and the
-logo, as SVG in dark and light variants.
+NotHomeAlone's look: the design system, a one-time copy of not-unreachable's
+with a family's tone, sizes and navigation, and the logo, as SVG in dark and
+light variants.
 
-- [spec.md](spec.md): what is known about the design system and the logo.
+- [spec.md](spec.md): the design system's colours, themes, tone, layout, sizes, member colours, navigation, libraries and logo.
 
 ## Decisions
 
-None yet.
+- [0001-ember-accent.md](decisions/0001-ember-accent.md): not-unreachable's Ember accent and palette, kept as they are.
+- [0002-warm-plain-tone.md](decisions/0002-warm-plain-tone.md): a warm, plain tone, softer corners, Geist kept.
+- [0003-mobile-first.md](decisions/0003-mobile-first.md): phone layout first, breakpoints at 768px and 1024px, tested at 360px.
+- [0004-light-and-dark-themes.md](decisions/0004-light-and-dark-themes.md): light and dark, following the system, Auto / Light / Dark per device.
+- [0005-package-and-prefix.md](decisions/0005-package-and-prefix.md): a one-time copy as `@nothomealone/design-system`, prefix `nha-`, the brand check.
+- [0006-touch-and-text-sizes.md](decisions/0006-touch-and-text-sizes.md): 44px touch targets, 16px body, 14px the smallest text, everywhere.
+- [0007-member-colours.md](decisions/0007-member-colours.md): eight member colours, assigned on joining, changeable, where they show.
+- [0008-phone-navigation.md](decisions/0008-phone-navigation.md): a bottom bar with Today, Shopping, Calendar, Chat and More.
+- [0009-emoji.md](decisions/0009-emoji.md): emoji in members' writing and chat reactions, none in the app's own text.
+- [0010-family-name-screens.md](decisions/0010-family-name-screens.md): the family name in the header, Settings › Family and set-up.
+- [0011-fullcalendar-views.md](decisions/0011-fullcalendar-views.md): FullCalendar 7 for the calendar views, restyled to the tokens.
+- [0012-tiptap-markdown-editor.md](decisions/0012-tiptap-markdown-editor.md): Tiptap 3 with its Markdown extension for notes.
 
 ## Research
 
 - [research/not-unreachable-design-system.md](research/not-unreachable-design-system.md): not-unreachable's tokens, themes, components, layouts, icons, accessibility, lint rules, packaging and branding seam, each marked carry over, adapt or drop for a family hub.
 - [research/family-hub-gaps.md](research/family-hub-gaps.md): the components and patterns a family hub needs that the design system lacks, per module.
+- [research/brand-preview.html](research/brand-preview.html): four palettes in light and dark on phone screens, member colours, phone navigation, family name screens, sizes and tone, with WCAG ratios.
+- [research/calendar-and-editor-libraries.md](research/calendar-and-editor-libraries.md): calendar-view and Markdown-editor libraries compared with building them.
 
 ## Links
 
@@ -22,14 +36,4 @@ None yet.
 
 ## Open questions
 
-- Which brand colours and tone fit a family app, while keeping not-unreachable's base? (Grilling)
 - What does the logo look like: a few drawn options in dark and light, then one chosen? (Prototype)
-- Is the app mobile-first in the browser, since a phone in the shop is a main use? (Grilling)
-- Light and dark themes both, following the system setting? (Grilling)
-- How is the package copied in: a one-time copy renamed like not-unreachable's, and what replaces its `nu-` prefix and brand check? (Grilling)
-- What touch-target size and body text size suit phones and children, given 32px controls and 14px body today? (Grilling)
-- Is a member's colour chosen or assigned, and is it shown on avatars and tasks too? A colour per member on the calendar is [decided](../product/decisions/0010-calendar-scope.md). (Grilling)
-- What navigation does a phone get for five modules: a bottom bar, a menu, or another pattern? (Prototype)
-- Are emoji allowed, in chat reactions and in the app's own copy, against the "no emoji" writing rule? (Grilling)
-- How do the family name in the app header and on the Today screen, Settings › Family (family name and time zone), and the first admin's set-up steps for both look ([product 0016](../product/decisions/0016-family-name.md), [accounts 0021](../accounts-and-access/decisions/0021-family-time-zone.md))? (Grilling)
-- Build or take a library for the calendar views and the Markdown editor? The voice recorder and drawing canvas wait for later ([product 0007](../product/decisions/0007-notes-scope.md)). (Research)

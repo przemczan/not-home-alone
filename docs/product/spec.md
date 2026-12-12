@@ -29,7 +29,8 @@ its ADR.
   admin at set-up and changed by admins in Settings › Family. It shows in the
   app header, on the Today screen, on invitation and set-up link pages and in
   invitation emails, never on the sign-in page; without one the app shows
-  "NotHomeAlone" ([0016](decisions/0016-family-name.md)).
+  "NotHomeAlone" ([0016](decisions/0016-family-name.md)); how those screens
+  look is [design-system 0010](../design-system/decisions/0010-family-name-screens.md).
 
 ## Languages
 
@@ -108,7 +109,8 @@ Across every module:
 - Each module can be switched on or off for the whole instance
   ([modules](../modules/spec.md)); what a module can bring is in
   [0014](decisions/0014-module-contract-needs.md).
-- A **Today** home screen; notifications in the app and by web push
+- A **Today** home screen, first in the phone's bottom bar
+  ([design-system 0008](../design-system/decisions/0008-phone-navigation.md)); notifications in the app and by web push
   ([notifications](../notifications/spec.md)); offline for the shopping list
   only ([0011](decisions/0011-across-modules.md)).
 - Changes show up live on every open screen

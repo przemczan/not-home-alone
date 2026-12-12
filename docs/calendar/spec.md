@@ -20,7 +20,9 @@ Open questions are in the [README](README.md#open-questions).
   weekly, monthly or yearly, with an end
   ([product 0010](../product/decisions/0010-calendar-scope.md)).
 - Day, week, month and list views, with a filter by member and a colour per
-  member; comments with @mentions; send an event to chat.
+  member; comments with @mentions; send an event to chat. The views are
+  FullCalendar 7's, restyled to the design system
+  ([design-system 0011](../design-system/decisions/0011-fullcalendar-views.md)).
 - **Taking part** is a list of members with view or edit on the calendar. It
   decides who gets the default reminder and who sees the event under "Only
   events I take part in", never who may edit it

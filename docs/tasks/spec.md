@@ -18,7 +18,8 @@ may do what. Open questions are in the [README](README.md#open-questions).
 - A task holds a title, description, category, priority, one assignee or
   "anyone", and a due date ([product 0009](../product/decisions/0009-tasks-scope.md)),
   with an optional **due time** ([0006](decisions/0006-reminders.md)), and
-  points ([0003](decisions/0003-approval-and-points.md)).
+  points ([0003](decisions/0003-approval-and-points.md)). The assignee shows
+  in their member colour ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
 - It may hold a **checklist**: ordered steps, each a text and a tick, with no
   assignee, date or points of their own. A task can be marked done whatever
   its steps ([0001](decisions/0001-checklist.md)).

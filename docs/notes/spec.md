@@ -56,6 +56,8 @@ the same time, version history, and who may do what.
 - A checklist's items are rows of their own, not Markdown. Each item saves on
   its own (text, tick, order, indent), outside the version check, so ticks
   never clash.
+- The editor is Tiptap 3: members see formatted text, and the text is stored
+  as Markdown ([design-system 0012](../design-system/decisions/0012-tiptap-markdown-editor.md)).
 
 ## Version history
 

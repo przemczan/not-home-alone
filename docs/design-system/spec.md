@@ -1,12 +1,166 @@
 # Design system spec
 
-The design system is based on not-unreachable's, and NotHomeAlone has its own
-logo in dark and light variants. This page holds only what is known so far;
-the open questions are in the [README](README.md#open-questions).
+NotHomeAlone's design system: a one-time copy of not-unreachable's, with its
+Ember accent, a warm tone, phone-first layout, touch sizes, member colours and
+a bottom bar. The logo is still open in the [README](README.md#open-questions).
 
-## What is known
+## Package
 
-- The design system is the same as not-unreachable's, which is itself a
-  rebranded copy of NotNullSoft Admin's (its `docs/design/README.md`).
-- NotHomeAlone has its own logo, designed for it, as SVG.
-- The logo comes in two variants: one for dark backgrounds and one for light.
+- A **one-time copy** of not-unreachable's `packages/design-system`, itself a
+  rebranded copy of NotNullSoft Admin's. It is never synced again
+  ([0005](decisions/0005-package-and-prefix.md)).
+- Named **`@nothomealone/design-system`**, in `packages/design-system`.
+- **Renamed with the prefix `nha-`:** lint rules `nha-design-system/*`,
+  custom properties `--nha-*`, and the theme key `nha-theme`.
+- **Brand check:** `scripts/check-brand.ts` fails on not-unreachable's and
+  NotNullSoft's names under `apps/`, `packages/` and `deploy/`.
+- Everything else carries over as the
+  [inventory](research/not-unreachable-design-system.md) describes: tokens,
+  semantic aliases, the lint rules, the CSP and no-CDN tests, and the
+  branding seam in `src/brand/`.
+
+## Colours
+
+Screens use only the semantic aliases. The accent is Ember, and every other
+colour is not-unreachable's, unchanged
+([0001](decisions/0001-ember-accent.md)).
+
+| Alias | Light | Dark | Use |
+|---|---|---|---|
+| `--accent` | `#f23d0f` (ember-500) | `#f23d0f` | focus ring, active tab, selection |
+| `--accent-fill` | `#cc2f07` (ember-600) | `#cc2f07` | filled buttons, own chat bubble, today in the calendar |
+| `--fg-on-accent` | `#ffffff` | `#ffffff` | text on the accent fill (5.28:1) |
+| `--accent-subtle` | `#fff2ed` (ember-50) | `rgba(242, 61, 15, 0.16)` | selected chip, active tab pill |
+| `--accent-subtle-fg` | `#9e2406` (ember-700) | `#ff9370` (ember-300) | text on the subtle accent |
+| `--bg` | `#f4f4f2` | `#0f0f0e` | page |
+| `--surface` | `#ffffff` | `#181817` | cards, bars, lists |
+| `--fg-1` / `--fg-2` / `--fg-3` | `#0f0f0e` / `#50504c` / `#6b6b66` | `#f4f4f2` / `#b1b1ab` / `#8a8a84` | text |
+| `--border` / `--border-control` | `#dededa` / `#8a8a84` | `#262624` / `#6b6b66` | dividers / inputs (3:1) |
+| `--primary` / `--primary-fg` | `#181817` / `#ffffff` | `#f4f4f2` / `#0f0f0e` | the main button |
+
+- The status colours (success, warning, danger, info) and the full ramps are
+  not-unreachable's `tokens.css`, unchanged
+  ([inventory](research/not-unreachable-design-system.md#tokens)).
+- Every text and control colour above passes WCAG AA on its background;
+  `--border` is a decorative hairline, never a control's only edge. The
+  ratios are in the [brand preview](research/brand-preview.html#palettes),
+  palette A.
+
+## Themes
+
+- Light and dark. Each device follows the system setting until someone picks
+  **Auto / Light / Dark** on it, kept in `localStorage` under `nha-theme`
+  ([0004](decisions/0004-light-and-dark-themes.md)).
+- not-unreachable's `useTheme` and `applyInitialTheme()` carry over, so
+  there is no flash before the first render.
+
+## Tone and look
+
+- **Warm and plain:** friendly, full sentences that say what happened and
+  what to do next. Sentence case, verb + object buttons, confirm titles as
+  questions, past-tense toasts
+  ([0002](decisions/0002-warm-plain-tone.md)).
+- **No exclamation marks**, except the "Done!" a child sees on finishing a
+  task.
+- **Emoji:** members use them anywhere they write. Chat reactions are emoji:
+  six quick ones plus a fuller set, drawn by the device's own emoji font.
+  The app's own text and labels carry none
+  ([0009](decisions/0009-emoji.md)).
+- **Corners:** `--radius-control` 12px, `--radius-card` 14px; sheets and
+  dialogs on phones 20px at the top.
+- **Font:** Geist and Geist Mono, self-hosted.
+
+## Layout
+
+- **Mobile-first:** base styles are the phone's, and wider layouts are added
+  with `min-width` breakpoints only
+  ([0003](decisions/0003-mobile-first.md)).
+
+| Width | Layout |
+|---|---|
+| under 768px | phone: bottom bar, 16px page padding, safe areas respected |
+| from 768px (`md`) | side bar instead of the bottom bar |
+| from 1024px (`lg`) | wider content, up to `--content-max` |
+
+- Every screen is designed and tested at **360px** wide first; end-to-end
+  tests run at a phone viewport as well as a desktop one.
+
+## Sizes
+
+- **Touch target:** at least 44 × 44px for every control and tappable row,
+  on every screen. An icon smaller than that gets a 44px hit area
+  ([0006](decisions/0006-touch-and-text-sizes.md)).
+- **Body text 16px; no text under 14px**, bottom bar labels included.
+- So the `--control-*` and `--row-*` tokens start at 44px, the body size
+  behind `--text-body` (not-unreachable's `--text-md`, 14px) becomes 16px, and
+  no text token is under 14px.
+
+## Member colours
+
+- Eight colours. A new member gets the first one no member uses (repeating
+  past eight); the member, or their parent, changes it in the profile
+  ([0007](decisions/0007-member-colours.md)).
+- Shown on the avatar (initials in the text tone on the tint, and a ring in
+  the strong tone, around a photo too), on calendar events (tint, text tone
+  and a strong bar), on task assignees and in the member filter. Never on
+  chat bubbles.
+
+| Colour | Light: strong / tint / text | Dark: strong / tint / text |
+|---|---|---|
+| Red | `#d63a3a` / `#fdecec` / `#9e1f1f` | `#f06b6b` / `#432928` / `#ffb3b3` |
+| Orange | `#d15a06` / `#fff0e3` / `#8f3c00` | `#f58a3d` / `#442f1f` / `#ffc196` |
+| Yellow | `#a77c00` / `#fff6d6` / `#6e5200` | `#e8b43a` / `#42371e` / `#f6d88a` |
+| Green | `#2b9149` / `#e6f6ea` / `#1b6331` | `#4cc472` / `#223a29` / `#a3e6b6` |
+| Teal | `#0f8a7e` / `#e1f5f2` / `#0a5c55` | `#33bfb0` / `#1d3936` / `#94e2d9` |
+| Blue | `#2f6bdb` / `#e8effc` / `#1d4699` | `#6a9bf0` / `#283242` / `#b5cdf8` |
+| Violet | `#7c5cd6` / `#f0ebfc` / `#5032a6` | `#a48cf0` / `#342f42` / `#d2c5f8` |
+| Pink | `#cc3d88` / `#fcebf4` / `#951d5d` | `#ef75b4` / `#432b36` / `#f9bcdc` |
+
+- Tokens: `--member-<colour>`, `--member-<colour>-subtle` and
+  `--member-<colour>-fg`. The text is at least 4.5:1 on its tint, and the
+  strong tone at least 3:1 on the surface, in both themes
+  ([brand preview](research/brand-preview.html#members)).
+
+## Navigation
+
+- **Phone:** a bottom bar with **Today, Shopping, Calendar, Chat, More**.
+  More opens a bottom sheet with **Tasks, Notes, Settings**
+  ([0008](decisions/0008-phone-navigation.md)).
+- Switched-off modules leave the bar and the sheet. With four or fewer
+  modules on, the bar holds Today and every module, More goes, and Settings
+  opens from the avatar menu.
+- Each tab has an icon and a label; the active tab is in the accent; unread
+  counts show as a badge.
+- **From 768px:** a side bar with every destination.
+
+## Family name screens
+
+- **Header:** the logo, then the family name, or "NotHomeAlone" without one,
+  and the member's avatar on the right
+  ([0010](decisions/0010-family-name-screens.md),
+  [product 0016](../product/decisions/0016-family-name.md)).
+- **Today:** the date, a greeting to the member by display name, then the
+  day's cards.
+- **Settings › Family** (admins): one page with Family name (optional) and
+  Time zone, and "Save changes".
+- **Set-up:** one "Your family" step with both fields; the time zone is taken
+  from the device, to be checked.
+
+## Libraries
+
+- **Calendar views:** FullCalendar 7, standard MIT packages only, through
+  `@fullcalendar/react`. It is restyled to the tokens and wrapped in a
+  design system component; screens never import it directly
+  ([0011](decisions/0011-fullcalendar-views.md)).
+- **Notes editor:** Tiptap 3 with `@tiptap/markdown`. Members see formatted
+  text, notes are stored as Markdown, and only the marks Markdown can store
+  are offered. It is headless and wrapped in a design system component.
+  The extension's licence and stability are checked when notes are built
+  ([0012](decisions/0012-tiptap-markdown-editor.md)).
+- The comparison is in
+  [calendar-and-editor-libraries.md](research/calendar-and-editor-libraries.md).
+
+## Logo
+
+- NotHomeAlone has its own logo, designed for it, as SVG, in a variant for
+  dark backgrounds and one for light. It goes in the package's `src/brand/`.
