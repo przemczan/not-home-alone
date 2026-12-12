@@ -1,5 +1,5 @@
-// Copied from not-unreachable's apps/server/src/modules/accounts/breached-passwords.ts, generated
-// there by scripts/generate-breached-passwords.ts; do not edit by hand.
+// Copied once from a sibling project's generated breached-passwords list, which a script there
+// generates from the source below; do not edit by hand.
 //
 // Source: SecLists, Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt
 //   https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt

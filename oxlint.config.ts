@@ -1,9 +1,35 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "oxlint";
+import { defineConfig, type Oxlintrc } from "oxlint";
+import designSystemAdherence from "@nothomealone/design-system/lint/adherence.oxlintrc.json" with { type: "json" };
 
 const inRepository = (file: string): string => fileURLToPath(new URL(file, import.meta.url));
 
+// The design system's adherence rules (packages/design-system/README.md, LINT). A JSON import widens
+// its severities to string, so it is typed as the .oxlintrc.json it is; oxlint validates it on load.
+// Its jsPlugins paths are relative to its own file, so they are resolved from there.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const adherenceConfig = designSystemAdherence as Oxlintrc;
+const {
+  $schema: _schema,
+  extends: _extends,
+  jsPlugins: adherencePlugins,
+  ...adherence
+} = adherenceConfig;
+const adherenceFile = import.meta
+  .resolve("@nothomealone/design-system/lint/adherence.oxlintrc.json");
+const fromAdherenceFile = (file: string): string => fileURLToPath(new URL(file, adherenceFile));
+
 export default defineConfig({
+  extends: [
+    {
+      ...adherence,
+      jsPlugins: (adherencePlugins ?? []).map((plugin) =>
+        typeof plugin === "string"
+          ? fromAdherenceFile(plugin)
+          : { ...plugin, specifier: fromAdherenceFile(plugin.specifier) },
+      ),
+    },
+  ],
   // react is on everywhere: oxlint applies the categories to a plugin an override turns on after
   // that override's rules, so a react rule could not be turned off there.
   plugins: [
@@ -19,7 +45,13 @@ export default defineConfig({
   ],
   categories: { correctness: "error", suspicious: "error" },
   options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: "error" },
-  ignorePatterns: ["**/dist/**", "playwright-report/**", "test-results/**"],
+  ignorePatterns: [
+    "**/dist/**",
+    "playwright-report/**",
+    "test-results/**",
+    // Breaks every design system rule on purpose; packages/design-system/lint/fixtures.test.ts lints it.
+    "packages/design-system/lint/fixtures/**",
+  ],
   // The boundary rules of docs/architecture/decisions/0004-module-layers.md; see tools/lint-rules/.
   jsPlugins: [inRepository("./tools/lint-rules/src/plugin.ts")],
   rules: {
