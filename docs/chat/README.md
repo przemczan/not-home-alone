@@ -16,12 +16,12 @@ None yet.
 
 - [Docs index](../README.md)
 - [product](../product/spec.md#features): the feature list.
+- [familyhub.pl's chat](../product/research/familyhub-chat.md): research note on how familyhub.pl does it.
 - [modules](../modules/README.md), [live-updates](../live-updates/README.md).
 - Reference: not-unreachable's resumable uploads and Range downloads (`docs/design/README.md`).
 
 ## Open questions
 
-- How does familyhub.pl's chat work: one family chat, groups, direct messages? (Research)
 - One family conversation, group conversations, direct messages, or all three? (Grilling)
 - Which files may be shared, how large, and is there a storage quota per instance or member? (Grilling)
 - Are images shown as previews and thumbnails, and are they resized or stripped of metadata such as location? (Grilling)

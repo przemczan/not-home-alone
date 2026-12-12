@@ -17,11 +17,11 @@ None yet.
 
 - [Docs index](../README.md)
 - [product](../product/spec.md#features): the feature list.
+- [familyhub.pl's shopping list](../product/research/familyhub-shopping-list.md): research note on how familyhub.pl does it.
 - [modules](../modules/README.md), [live-updates](../live-updates/README.md).
 
 ## Open questions
 
-- How does familyhub.pl's shopping list work: lists, items, categories, quantities, who bought what? (Research)
 - One shared list or many lists (per shop, per occasion), and can a list be private? (Grilling)
 - What does an item hold: name, quantity, unit, category, note, photo, who added it? (Grilling)
 - What happens to ticked-off items: hidden, kept as history, suggested again next time? (Grilling)

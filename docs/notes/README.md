@@ -16,11 +16,11 @@ None yet.
 
 - [Docs index](../README.md)
 - [product](../product/spec.md#features): the feature list.
+- [familyhub.pl's notes](../product/research/familyhub-notes.md): research note on how familyhub.pl does it.
 - [modules](../modules/README.md), [live-updates](../live-updates/README.md).
 
 ## Open questions
 
-- How do familyhub.pl's notes work: format, sharing, pinning, folders? (Research)
 - Plain text, Markdown, or rich text, and can a note hold checklists, images or files? (Grilling)
 - Is a note shared with everyone, with chosen members, or private by default? (Grilling)
 - Can two members edit one note at once, and how are their edits merged? (Grilling)

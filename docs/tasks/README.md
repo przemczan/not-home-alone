@@ -16,11 +16,11 @@ None yet.
 
 - [Docs index](../README.md)
 - [product](../product/spec.md#features): the feature list.
+- [familyhub.pl's tasks](../product/research/familyhub-tasks.md): research note on how familyhub.pl does it.
 - [modules](../modules/README.md), [events](../events/README.md), [live-updates](../live-updates/README.md).
 
 ## Open questions
 
-- How do familyhub.pl's tasks work: chores, assignees, due dates, rewards? (Research)
 - What does a task hold: title, description, assignee or assignees, due date, priority, checklist? (Grilling)
 - Are there recurring tasks, such as weekly chores, and how do they repeat? (Grilling)
 - Are there points or rewards for children who finish their chores? (Grilling)
