@@ -11,7 +11,9 @@ None yet.
 
 ## Research
 
-None yet.
+- [research/not-unreachable-install.md](research/not-unreachable-install.md): not-unreachable's install script step by step, from preflight to uninstall, marked for NotHomeAlone.
+- [research/not-unreachable-helpers.md](research/not-unreachable-helpers.md): not-unreachable's mount, folder and update helpers and backup unit, how each is triggered and its privilege boundary, marked for NotHomeAlone.
+- [research/the-office-compose-install.md](research/the-office-compose-install.md): the-office's Docker Compose install, set against not-unreachable's script.
 
 ## Links
 
@@ -21,10 +23,14 @@ None yet.
 
 ## Open questions
 
-- What do not-unreachable's install script and helper services do, and which parts carry over? (Research)
 - What does NotHomeAlone's helper service do: updating from Settings, backups, anything else? (Grilling)
 - Which systems are supported: Debian, Ubuntu, Fedora, RHEL; x86-64 and arm64 (such as a Raspberry Pi)? (Grilling)
 - Is there a Docker Compose install too, as the-office has? (Grilling)
 - How is it reached from outside the home: a reverse proxy with TLS as in not-unreachable, or something easier for a family? (Grilling)
 - How is the first admin created on a fresh install? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - How are backups made and restored, including shared files? (Grilling)
+- Do backups leave the server (another disk, a NAS, a cloud), given that not-unreachable's stay on the same disk? (Grilling)
+- Does an update's rollback restore uploaded files as well as the database? (Grilling)
+- Which Raspberry Pi systems pass the preflight: Raspberry Pi OS's `/etc/os-release` ID, and 32-bit Pis, which not-unreachable refuses? (Research)
+- Is a Node already on the server at another major version replaced, or refused as not-unreachable does? (Grilling)
+- Who signs NotHomeAlone's releases, and where are its signing keys kept? (Grilling)
