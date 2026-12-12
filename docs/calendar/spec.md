@@ -47,14 +47,17 @@ From [0001](decisions/0001-birthdays.md):
 - Anyone else's birthday is a hand-made yearly event in the "Birthday"
   category.
 - Both show in "Upcoming birthdays", with "Turns {age}" when the year is
-  known. A profile birthday's day and month show to every member.
+  known. A profile birthday's day and month show to every member, and so
+  does its year when given; a Child's is set by the Child or any Parent
+  ([accounts 0020](../accounts-and-access/decisions/0020-profile-birthday.md)).
 
 ## Time zones
 
 From [0004](decisions/0004-time-zones.md):
 
 - The family has one time zone, a family setting, by default the server's at
-  install.
+  install; admins set it in Settings › Family, and the first admin confirms
+  it at set-up ([accounts 0021](../accounts-and-access/decisions/0021-family-time-zone.md)).
 - A timed event keeps its own time zone, by default the family's, and may
   pick another. It is stored as local time plus its IANA zone; repeats are
   worked out in that zone, so they keep their local time across
@@ -104,10 +107,14 @@ From [0002](decisions/0002-ical-feed.md) and
   ends it. An admin may end any member's link.
 - It stops at once when the member is removed, their calendar permission
   becomes none, or the calendar is switched off.
-- The feed has no session, so it needs its own rate limit, asked in
-  [accounts-and-access](../accounts-and-access/README.md#open-questions).
+- The feed has no session, so it has its own rate limit: wrong links 20 a
+  minute per IP, then that IP is blocked for 15 minutes; a valid link 60
+  fetches an hour, then 429 with `Retry-After`
+  ([accounts 0022](../accounts-and-access/decisions/0022-ical-feed-rate-limit.md)).
 
 ## Who may do what
+
+**Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent starts with edit, a Child with view; an admin changes them per member, and a Parent a Child's.
 
 The calendar departs from the default meaning of edit and delete
 ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)) as

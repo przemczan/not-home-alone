@@ -112,6 +112,8 @@ From [0006](decisions/0006-reminders.md):
 
 ## Who may do what
 
+**Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent starts with edit, a Child with view; an admin changes them per member, and a Parent a Child's.
+
 Tasks departs from the default meaning of edit and delete
 ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)) as
 [0008](decisions/0008-edit-and-delete.md) says. On a shared task:
@@ -129,6 +131,6 @@ Tasks departs from the default meaning of edit and delete
 | Manage rewards; mark a purchase given or turn it down | a Parent |
 
 A private task is seen and changed only by its owner
-([0007](decisions/0007-private-tasks.md)). The Parent-only actions are listed
-for the [role table](../accounts-and-access/spec.md#roles-and-permissions) in
-[accounts-and-access](../accounts-and-access/README.md#open-questions).
+([0007](decisions/0007-private-tasks.md)). The Parent-only actions are rows of
+the [role table](../accounts-and-access/spec.md#roles-and-permissions)
+([accounts 0018](../accounts-and-access/decisions/0018-tasks-parent-only-actions.md)).

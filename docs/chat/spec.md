@@ -92,6 +92,8 @@ in the [README](README.md#open-questions).
 
 ## Who may do what
 
+**Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent and a Child both start with edit; an admin changes them per member, and a Parent a Child's.
+
 Chat's departures from the default edit and delete
 ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)) are in
 [0007](decisions/0007-edit-and-delete.md):

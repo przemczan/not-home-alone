@@ -63,6 +63,8 @@ Two methods, with one data layout, one backup format and one command set
   `docker compose exec`.
 - **Locked-out only admin:** `sudo nothomealone reset-admin <username>` prints
   a one-time, 1-hour link where they set a new password and second factor.
+  Both commands write to the audit log, and a reset alerts every other admin
+  ([accounts 0024](../accounts-and-access/decisions/0024-server-commands-in-audit-log.md)).
 
 ## Server commands
 

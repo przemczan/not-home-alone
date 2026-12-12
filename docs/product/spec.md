@@ -2,7 +2,7 @@
 
 NotHomeAlone is a self-hosted family hub, modelled on familyhub.pl, that a
 family runs on its own server. This page holds what is decided; each fact links
-its ADR, and the open questions are in the [README](README.md#open-questions).
+its ADR.
 
 ## Vision
 
@@ -25,6 +25,11 @@ its ADR, and the open questions are in the [README](README.md#open-questions).
   ([0001](decisions/0001-one-family-per-instance.md)).
 - Made for a family first; flatmates or a group of friends can use it as it is
   ([0002](decisions/0002-audience.md)).
+- The family may have a **family name**, such as "Kowalscy", set by the first
+  admin at set-up and changed by admins in Settings › Family. It shows in the
+  app header, on the Today screen, on invitation and set-up link pages and in
+  invitation emails, never on the sign-in page; without one the app shows
+  "NotHomeAlone" ([0016](decisions/0016-family-name.md)).
 
 ## Languages
 
@@ -141,6 +146,9 @@ domain's spec; this list links there.
 |---|---|
 | [**Instance**](../installation/spec.md) | One installation of NotHomeAlone on one server. |
 | [**Family**](decisions/0001-one-family-per-instance.md) | The members of one instance. All data is keyed by family; an instance has one. |
+| [**Family name**](decisions/0016-family-name.md) | The family's optional name, such as "Kowalscy", shown in the app. |
+| [**Family settings**](../accounts-and-access/spec.md#family-settings) | Settings › Family: the family name and the family time zone, changed by admins. |
+| [**Family time zone**](../accounts-and-access/decisions/0021-family-time-zone.md) | The family's one time zone, the default for events and tasks' due times. |
 | [**Member**](decisions/0004-the-word-member.md) | A person with an account on the instance, in the family. Polish UI: "osoba". Never "user". |
 | [**Role**](../accounts-and-access/decisions/0009-roles.md) | What a member is in the family, Parent or Child, which sets what they may do and their starting module permissions. |
 | [**Parent**](../accounts-and-access/decisions/0009-roles.md) | The role of an adult member; a flatmate or grandparent is a Parent too. Manages Children and approves chores. |
@@ -157,6 +165,7 @@ domain's spec; this list links there.
 | [**Shared device**](../accounts-and-access/decisions/0007-shared-devices.md) | A device a member marks at sign-in as used by others, which gives a short session. |
 | [**Member colour**](../accounts-and-access/decisions/0013-profile-and-avatar.md) | A member's own colour, used by the calendar and their avatar. |
 | [**Audit log**](../accounts-and-access/decisions/0015-audit-log.md) | The record of security events that admins read. |
+| [**Integration session**](../accounts-and-access/decisions/0023-integration-session.md) | A named token an admin makes for an outside integration, with its own module permissions; built later. |
 | [**Module**](../modules/spec.md) | A feature that can be switched on or off for the whole instance. |
 | [**Today**](decisions/0011-across-modules.md) | The home screen: what is on today across the modules. |
 | [**Shopping list**](../shopping-list/spec.md) | The module for things to buy; also one named list in it. |

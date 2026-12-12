@@ -30,5 +30,7 @@ None yet.
 
 None yet. How reminders are delivered is in
 [notifications 0002](../notifications/decisions/0002-reminder-scheduling.md); the profile
-birthday, the family time zone and the feed's rate limit in
-[accounts-and-access](../accounts-and-access/README.md#open-questions).
+birthday, the family time zone and the feed's rate limit in accounts
+[0020](../accounts-and-access/decisions/0020-profile-birthday.md),
+[0021](../accounts-and-access/decisions/0021-family-time-zone.md) and
+[0022](../accounts-and-access/decisions/0022-ical-feed-rate-limit.md).

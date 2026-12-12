@@ -110,5 +110,5 @@ Outgoing webhooks and Home Assistant are not built now
 - Webhooks would be a module delivering domain events from a durable outbox,
   signed with HMAC.
 - Home Assistant would be an outside integration on the REST API and
-  `/api/v1/events`, with an integration session an admin makes; that session
-  is an [accounts-and-access question](../accounts-and-access/README.md#open-questions).
+  `/api/v1/events`, with an integration session an admin makes
+  ([accounts 0023](../accounts-and-access/decisions/0023-integration-session.md)).

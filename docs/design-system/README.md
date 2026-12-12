@@ -31,4 +31,5 @@ None yet.
 - Is a member's colour chosen or assigned, and is it shown on avatars and tasks too? A colour per member on the calendar is [decided](../product/decisions/0010-calendar-scope.md). (Grilling)
 - What navigation does a phone get for five modules: a bottom bar, a menu, or another pattern? (Prototype)
 - Are emoji allowed, in chat reactions and in the app's own copy, against the "no emoji" writing rule? (Grilling)
+- How do the family name in the app header and on the Today screen, Settings › Family (family name and time zone), and the first admin's set-up steps for both look ([product 0016](../product/decisions/0016-family-name.md), [accounts 0021](../accounts-and-access/decisions/0021-family-time-zone.md))? (Grilling)
 - Build or take a library for the calendar views and the Markdown editor? The voice recorder and drawing canvas wait for later ([product 0007](../product/decisions/0007-notes-scope.md)). (Research)

@@ -65,6 +65,8 @@ ticks off and clears. Open questions are in the [README](README.md#open-question
 
 ## Who may do what
 
+**Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent and a Child both start with edit; an admin changes them per member, and a Parent a Child's.
+
 The default meaning of edit and delete applies
 ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), with
 one departure ([0004](decisions/0004-ticking-off-and-clearing.md)):

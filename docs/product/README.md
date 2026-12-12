@@ -22,6 +22,7 @@ uses. Every other domain builds on this one.
 - [0013-accounts-modules-platform-candidates.md](decisions/0013-accounts-modules-platform-candidates.md): accounts, modules and platform features from other apps.
 - [0014-module-contract-needs.md](decisions/0014-module-contract-needs.md): what a module must be able to bring.
 - [0015-familyhub-as-the-model.md](decisions/0015-familyhub-as-the-model.md): familyhub.pl's modules and core flows, adapted; its flow is the default unless a reason changes it.
+- [0016-family-name.md](decisions/0016-family-name.md): an optional family name, set by admins, never on the sign-in page.
 
 ## Research
 
@@ -44,4 +45,4 @@ uses. Every other domain builds on this one.
 
 ## Open questions
 
-- Does the family have a name shown in the app, such as "Kowalscy", and who sets it? (Grilling)
+None.

@@ -1,8 +1,8 @@
 # Accounts and access spec
 
 How members join and sign in, what roles and permissions they hold, which
-account options they have, and what the audit log records. Each fact links its
-ADR; the open questions are in the [README](README.md#open-questions).
+account options they have, what the audit log records, family settings and
+integration sessions. Each fact links its ADR.
 
 ## Sign-in
 
@@ -10,7 +10,14 @@ ADR; the open questions are in the [README](README.md#open-questions).
   may sign in with a linked SSO sign-in, a username and password, or a
   passkey, and may have several; the last one can't be removed. Passwords
   follow not-unreachable's rules (12 characters, breached-password list,
-  argon2id, rate limits).
+  argon2id).
+- **Rate limits** ([0019](decisions/0019-sign-in-rate-limits.md)): per IP,
+  30 failed attempts a minute and 100 an hour, changeable by admins;
+  successful sign-ins don't count, so a household behind one router signs in
+  at once. Per account and IP, a delay after 5 failures (1 s doubling to
+  60 s); per account, a 15-minute lock after 20 in an hour. The overall API limit (600 a minute)
+  is keyed by session once signed in. The calendar's iCal feed has its own
+  ([0022](decisions/0022-ical-feed-rate-limit.md)).
 - **SSO providers** ([0002](decisions/0002-sso-providers.md)): Google, GitHub
   and generic OIDC, set up by an admin; only enabled ones show on the sign-in
   page. A sign-in matches on (issuer, subject), never by email.
@@ -47,9 +54,11 @@ ADR; the open questions are in the [README](README.md#open-questions).
 
 - **First admin** ([0005](decisions/0005-first-admin.md)): the installer
   prints a one-time **set-up link** (1 hour); that person sets a username,
-  display name and password, enrols a second factor and saves recovery codes.
-  A server command prints a new link, and is the last resort for a locked-out
-  only admin.
+  display name and password, enrols a second factor and saves recovery codes,
+  then gives the optional family name and confirms the family time zone
+  ([product 0016](../product/decisions/0016-family-name.md),
+  [0021](decisions/0021-family-time-zone.md)). A server command prints a new
+  link, and is the last resort for a locked-out only admin.
 - **Invitation** ([0004](decisions/0004-joining.md)): made by an admin, with
   the role preset; a link to copy or an email when SMTP is set; single use,
   7 days by default, revocable.
@@ -74,7 +83,15 @@ ADR; the open questions are in the [README](README.md#open-questions).
   Parents may hold; there is always at least one.
 - **Module permission** ([0011](decisions/0011-permissions-and-item-ownership.md)):
   edit, view or none, per module per member, starting from the role's
-  defaults. What each role starts with is open.
+  defaults. A Parent changes a Child's, an admin anyone's.
+
+Role defaults per module ([0017](decisions/0017-role-defaults-per-module.md)),
+each also stated in its module's spec:
+
+| Role | [Shopping list](../shopping-list/spec.md#who-may-do-what) | [Notes](../notes/spec.md#who-may-do-what) | [Chat](../chat/spec.md#who-may-do-what) | [Tasks](../tasks/spec.md#who-may-do-what) | [Calendar](../calendar/spec.md#who-may-do-what) |
+|---|---|---|---|---|---|
+| Parent | edit | edit | edit | edit | edit |
+| Child | edit | edit | edit | view | view |
 
 What each role may do beyond its module permissions (Admin is a Parent marked
 admin):
@@ -85,12 +102,16 @@ admin):
 | Delete their own items | yes | yes | yes |
 | Delete another member's shared item | no | yes | yes |
 | Read another member's private items | no | no | no |
-| Approve a finished chore ([product 0009](../product/decisions/0009-tasks-scope.md)) | no | yes | yes |
+| Approve or send back a Child's task; undo an approval ([0018](decisions/0018-tasks-parent-only-actions.md)) | no | yes | yes |
+| Set a task's points; add or take away points by hand ([0018](decisions/0018-tasks-parent-only-actions.md)) | no | yes | yes |
+| Manage rewards; mark a Child's reward given or turn it down ([0018](decisions/0018-tasks-parent-only-actions.md)) | no | yes | yes |
+| Set a Child's profile birthday ([0020](decisions/0020-profile-birthday.md)) | own only | yes | yes |
 | Add a Child directly; manage a Child's account | no | yes | yes |
 | Invite a member | no | no | yes |
 | Manage a Parent's account; mark or unmark an admin | no | no | yes |
 | Delete their own account | no | yes | yes, unless the last admin |
-| Set up sign-in providers, session lifetimes, audit log retention | no | no | yes |
+| Set up sign-in providers, session lifetimes, audit log retention, the sign-in rate limit | no | no | yes |
+| Set the family name and time zone; make and revoke integration sessions | no | no | yes |
 | Read the whole audit log (each member sees their own sign-ins) | no | no | yes |
 
 Any Parent approves a Child's finished task with points; a Parent's is done
@@ -112,6 +133,10 @@ an admin switches a module on or off ([modules 0004](../modules/decisions/0004-w
 
 - **Profile** ([0013](decisions/0013-profile-and-avatar.md)): display name;
   username, unique, changeable; optional email; language; **member colour**.
+- **Birthday** ([calendar 0001](../calendar/decisions/0001-birthdays.md),
+  [0020](decisions/0020-profile-birthday.md)): optional day and month, shown
+  to every member; the year, when given, shows to every member as "Turns N".
+  A Child's is set by the Child or any Parent.
 - **Avatar** ([0013](decisions/0013-profile-and-avatar.md)): an uploaded
   photo, or initials in the member colour.
 - **Sign-in methods:** add and remove linked SSO sign-ins, a password, passkeys
@@ -150,3 +175,27 @@ methods, invitations and set-up links end.
 - Admins read it with filters; each member sees their own sign-ins and
   sessions.
 - Kept 365 days by default, changeable by admins.
+- **Server commands** ([0024](decisions/0024-server-commands-in-audit-log.md)):
+  `reset-admin` writes an "admin reset" entry by "server command", naming the
+  admin, what was reset and that their sessions ended; `setup-link` writes a
+  set-up link made by "server command"; using either link is its own entry.
+  Every other admin gets an admin alert after a reset.
+
+## Family settings
+
+- **Settings › Family**, changed by admins with a recent sign-in: the
+  [family name](../product/decisions/0016-family-name.md) and the family time
+  zone ([0021](decisions/0021-family-time-zone.md)), both first given by the
+  first admin at set-up.
+
+## Integration sessions
+
+The shape a later build follows; nothing is built now
+([0023](decisions/0023-integration-session.md)).
+
+- An admin makes one in Settings › Integrations, with a name and its own
+  permission per module, by default view, never edit on chat.
+- It sees shared items only, never private ones, and never reaches account
+  or admin routes.
+- Its long-lived token is shown once and stored hashed. Any admin revokes
+  it. Making and revoking it are in the audit log.

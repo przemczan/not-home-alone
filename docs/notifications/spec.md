@@ -66,3 +66,6 @@ each module's own ([tasks](../tasks/spec.md#reminders),
   types ([0001](decisions/0001-notifications-domain.md)). When they fire is
   installation's to decide
   ([installation](../installation/README.md#open-questions)).
+- An admin reset from the server by `reset-admin` reaches every other admin
+  as a platform notification type
+  ([accounts 0024](../accounts-and-access/decisions/0024-server-commands-in-audit-log.md)).

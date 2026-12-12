@@ -3,7 +3,7 @@
 How members sign in, what account options they have, and what each member may
 see and do through roles and permissions.
 
-- [spec.md](spec.md): sign-in, sessions, joining, roles and permissions, item ownership, account options and the audit log.
+- [spec.md](spec.md): sign-in and rate limits, sessions, joining, roles and permissions, item ownership, account options, the audit log, family settings and integration sessions.
 
 ## Decisions
 
@@ -23,6 +23,14 @@ see and do through roles and permissions.
 - [0014-leaving-and-removing.md](decisions/0014-leaving-and-removing.md): a Parent may leave; shared items outlive a removed member.
 - [0015-audit-log.md](decisions/0015-audit-log.md): an audit log of security events only, read by admins.
 - [0016-mobile-app-sign-in.md](decisions/0016-mobile-app-sign-in.md): the mobile app signs in through the system browser.
+- [0017-role-defaults-per-module.md](decisions/0017-role-defaults-per-module.md): Parents start with edit everywhere; a Child with view on tasks and the calendar.
+- [0018-tasks-parent-only-actions.md](decisions/0018-tasks-parent-only-actions.md): tasks' approval, points and rewards are three Parent-only rows of the role table.
+- [0019-sign-in-rate-limits.md](decisions/0019-sign-in-rate-limits.md): the per-IP sign-in limit counts failures only, so a household signs in at once.
+- [0020-profile-birthday.md](decisions/0020-profile-birthday.md): a birthday's year shows to everyone when given; a Child or a Parent sets a Child's.
+- [0021-family-time-zone.md](decisions/0021-family-time-zone.md): admins set the family time zone in Settings › Family, confirmed at set-up.
+- [0022-ical-feed-rate-limit.md](decisions/0022-ical-feed-rate-limit.md): the iCal feed allows 60 fetches an hour per link; wrong links block an IP.
+- [0023-integration-session.md](decisions/0023-integration-session.md): an integration session has a name, its own permissions and a token, built later.
+- [0024-server-commands-in-audit-log.md](decisions/0024-server-commands-in-audit-log.md): `reset-admin` and `setup-link` are in the audit log; other admins are alerted.
 
 ## Research
 
@@ -38,12 +46,4 @@ see and do through roles and permissions.
 
 ## Open questions
 
-- Which module permission (edit, view or none) does each role start with, per module, such as a Child with view only on the Calendar ([0009](decisions/0009-roles.md))? (Grilling, with [modules](../modules/README.md))
-- Which tasks actions go in the role table for Parents only: approving or sending back a Child's task, undoing an approval, setting a task's points, adding or taking away points by hand, managing rewards, and marking a Child's reward given or turning it down ([tasks 0003](../tasks/decisions/0003-approval-and-points.md), [tasks 0004](../tasks/decisions/0004-rewards.md))? Asked from [tasks](../tasks/README.md). (Grilling)
-- Does a Child start with view or edit on tasks? With view they still do their own tasks, take "anyone" tasks and comment ([tasks 0008](../tasks/decisions/0008-edit-and-delete.md)). Asked from [tasks](../tasks/README.md). (Grilling)
-- How do per-IP sign-in rate limits, carried over from not-unreachable, let several members of a household behind one router sign in at once ([0001](decisions/0001-sign-in-methods.md))? (Task)
-- The profile gets an optional birthday, day and month with an optional year, whose day and month every member sees ([calendar 0001](../calendar/decisions/0001-birthdays.md)): does the year show to other members, and who sets a Child's birthday? Asked from [calendar](../calendar/README.md). (Grilling)
-- Where is the family time zone set, and by whom: a family setting, by default the server's at install, used by the calendar and tasks' due times ([calendar 0004](../calendar/decisions/0004-time-zones.md))? Asked from [calendar](../calendar/README.md). (Grilling)
-- What rate limit guards the calendar's iCal feed, the only calendar read with no session, whose secret is in its link ([calendar 0003](../calendar/decisions/0003-feed-secret-link.md))? Asked from [calendar](../calendar/README.md). (Grilling)
-- What is an integration session, for Home Assistant or a script later ([architecture 0018](../architecture/decisions/0018-webhooks-and-home-assistant-later.md)): who creates it, what it may reach, and how it is revoked? Asked from [architecture](../architecture/README.md). (Grilling)
-- Does an admin reset by `sudo nothomealone reset-admin` ([installation 0011](../installation/decisions/0011-admin-commands.md)) show in the audit log ([0015](decisions/0015-audit-log.md))? (Grilling)
+None.

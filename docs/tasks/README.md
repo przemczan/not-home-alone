@@ -32,5 +32,6 @@ None yet.
 
 None yet. How reminders are delivered is in
 [notifications 0002](../notifications/decisions/0002-reminder-scheduling.md); the Parent-only
-actions and a Child's default on tasks in
-[accounts-and-access](../accounts-and-access/README.md#open-questions).
+actions and a Child's default on tasks in accounts
+[0018](../accounts-and-access/decisions/0018-tasks-parent-only-actions.md) and
+[0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md).
