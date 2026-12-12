@@ -1,0 +1,51 @@
+# NotHomeAlone docs
+
+NotHomeAlone is a self-hosted family hub, modelled on familyhub.pl: a shopping
+list, notes, chat, tasks and events for a family, on its own server. These
+docs are its spec and design, written before any app code.
+
+## Destination and scope
+
+The [Initial idea Initiative](/work/initiatives/faec017a-b1a4-4b7c-8b83-e45778fab357)
+in The Office holds the agreed outcome: a full spec and design for every initial feature and
+cross-cutting part, every decision an ADR, and the build split into follow-up
+Initiatives that cite these docs by path. Writing app code and the native
+mobile app are out of scope; the design only keeps the mobile app possible.
+
+## How these docs are laid out
+
+- **One folder per domain**, each with a `README.md` (purpose, decisions,
+  research, links, open questions) and a `spec.md` (what the domain does).
+- **One home per fact.** A fact lives in one file; every other file links to
+  it instead of restating it.
+- **Every doc opens with a 1–3 line summary** and stays under about 200 lines;
+  a longer topic splits into more files.
+- **Decisions are ADRs** in the domain's `decisions/` folder, named
+  `NNNN-short-title.md`: context, decision, reasons, alternatives rejected.
+  An ADR is immutable once agreed; a change of mind is a new ADR that
+  supersedes it.
+- **Research notes** go in the domain's `research/` folder. They inform
+  decisions and are not the spec.
+- **Indexes list files, one line each.** A domain's `README.md` lists its
+  ADRs and research notes; this file lists the domains.
+- **Open questions** live in their domain's `README.md`, one line each, tagged
+  with the kind of decision Task that answers them: Research, Prototype,
+  Grilling or Task. A question leaves the list when an ADR or the spec answers
+  it.
+- **One language:** the terms in the [glossary](product/spec.md#glossary) are
+  used as written, in every doc and later in the UI, the API and the code.
+
+## Domains
+
+- [product](product/README.md): vision, familyhub.pl as the model, the feature list and the glossary.
+- [accounts-and-access](accounts-and-access/README.md): sign-in providers, account options, members, roles and permissions.
+- [modules](modules/README.md): features as modules, switched on or off for the whole instance, and the module contract.
+- [live-updates](live-updates/README.md): changes reaching every open screen without a reload.
+- [shopping-list](shopping-list/README.md): the shopping list module.
+- [notes](notes/README.md): the notes module.
+- [chat](chat/README.md): the chat module, with file and image sharing.
+- [tasks](tasks/README.md): the tasks module.
+- [events](events/README.md): the events module, a calendar.
+- [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
+- [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
+- [installation](installation/README.md): the install script and the helper service, like not-unreachable's.
