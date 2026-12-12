@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+# Supply-chain controls: exact versions, no release younger than three days, and no install
+# script runs unless allowBuilds lets it. No dependency has one yet.
+saveExact: true
+minimumReleaseAge: 4320
+strictDepBuilds: true
+allowBuilds: {}

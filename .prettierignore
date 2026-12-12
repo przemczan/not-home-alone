@@ -1,0 +1,4 @@
+pnpm-lock.yaml
+# The agreed docs keep the wording and wrapping they were decided in.
+docs/
+.office/

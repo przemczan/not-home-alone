@@ -1,0 +1,8 @@
+{
+  // The root's config files and the end-to-end tests; each workspace checks its own files.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom"]
+  },
+  "include": ["*.ts", "e2e"]
+}
