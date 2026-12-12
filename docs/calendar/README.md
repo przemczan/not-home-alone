@@ -2,11 +2,16 @@
 
 The Calendar module: the family's events, what happens when.
 
-- [spec.md](spec.md): what is known about the calendar.
+- [spec.md](spec.md): what an event holds, who sees it, birthdays, time zones, reminders, the iCal feed, and who may do what.
 
 ## Decisions
 
-None yet.
+- [0001-birthdays.md](decisions/0001-birthdays.md): birthdays come from members' profiles and from hand-made events.
+- [0002-ical-feed.md](decisions/0002-ical-feed.md): the iCal feed holds what its member may see, or only events they take part in.
+- [0003-feed-secret-link.md](decisions/0003-feed-secret-link.md): the feed's secret link lasts until it is replaced or ended.
+- [0004-time-zones.md](decisions/0004-time-zones.md): events keep their own time zone, screens show the device's.
+- [0005-reminders.md](decisions/0005-reminders.md): each member sets their own event reminders.
+- [0006-edit-and-delete.md](decisions/0006-edit-and-delete.md): with view, a member comments, sets reminders and sends to chat; events may be private.
 
 ## Research
 
@@ -23,8 +28,7 @@ None yet.
 
 ## Open questions
 
-- Where does a birthday come from: an event made by hand, or a member's profile? (Grilling)
-- Does the iCal feed hold every event the member may see, and how is its secret link renewed? (Grilling)
-- How are time zones handled for members who travel? (Grilling)
-- Which reminder times are offered, and who sets them: the event's creator or each member? (Grilling)
-- Where does the calendar depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may change an event they were invited to, and can an event be shared with chosen members? (Grilling)
+None yet. How reminders are delivered is asked in
+[live-updates](../live-updates/README.md#open-questions); the profile
+birthday, the family time zone and the feed's rate limit in
+[accounts-and-access](../accounts-and-access/README.md#open-questions).

@@ -30,5 +30,6 @@ None yet.
 - Where do push notifications live: a domain of their own for web push and, later, the mobile app's push? Web push is separate from the socket ([0001](decisions/0001-websocket-with-replay.md)). (Grilling)
 - How do a private room's or direct message's events, and the read positions behind "Seen by", reach only the conversation's members, and how do a new member's screens get the room and a leaving member's drop it ([chat 0001](../chat/decisions/0001-direct-messages-and-private-rooms.md), [chat 0005](../chat/decisions/0005-seen-by.md))? Asked from [chat](../chat/README.md#open-questions). (Grilling)
 - How is a task reminder sent at the time its member chose, and how does it respect quiet hours ([tasks 0006](../tasks/decisions/0006-reminders.md))? Asked from [tasks](../tasks/README.md). (Grilling)
+- How is a calendar reminder sent at its event's real moment, up to 3 per member per event plus birthday reminders, how does it respect quiet hours, and how are reminders moved when an event or its repeats change ([calendar 0005](../calendar/decisions/0005-reminders.md))? Asked from [calendar](../calendar/README.md). (Grilling)
 - Does a live update respect permissions, so a member only gets events for what they may see? (Task)
 - How many events, or how many minutes, does the replay buffer keep before a client must refetch everything? (Task)

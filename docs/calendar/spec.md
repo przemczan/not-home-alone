@@ -1,14 +1,125 @@
 # Calendar spec
 
-The Calendar module keeps the family's events. This page holds only
-what is known so far; the open questions are in the
-[README](README.md#open-questions).
+The Calendar module keeps the family's events: what an event holds, who sees
+it, birthdays, time zones, reminders, the iCal feed, and who may do what.
+Open questions are in the [README](README.md#open-questions).
 
-## What is known
+## The module
 
 - It is one of the five initial modules, and can be switched off for the
   whole instance ([modules](../modules/spec.md)).
-- It is a calendar: each event happens at a time.
 - Members use it, each with their own account
   ([accounts-and-access](../accounts-and-access/spec.md)).
-- familyhub.pl's calendar is the model ([product](../product/spec.md)).
+- familyhub.pl's calendar is the model; which features are in now and later
+  is in [product 0010](../product/decisions/0010-calendar-scope.md).
+
+## An event
+
+- An event holds a title, a start and an end or all day, a place, a
+  description, a category and the members taking part; it may repeat daily,
+  weekly, monthly or yearly, with an end
+  ([product 0010](../product/decisions/0010-calendar-scope.md)).
+- Day, week, month and list views, with a filter by member and a colour per
+  member; comments with @mentions; send an event to chat.
+- **Taking part** is a list of members with view or edit on the calendar. It
+  decides who gets the default reminder and who sees the event under "Only
+  events I take part in", never who may edit it
+  ([0006](decisions/0006-edit-and-delete.md)).
+
+## Who sees an event
+
+- Every event has an owner, the member who made it. An event is **shared** by
+  default: every member with view on the calendar sees it
+  ([0006](decisions/0006-edit-and-delete.md)).
+- The owner may make an event **private**: only they see it, never a Parent
+  or an admin, and nobody else takes part
+  ([accounts 0011](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md)).
+- The owner may share a private event later; a shared event stays shared.
+- Events aren't shared with chosen members; surprise events are Later.
+
+## Birthdays
+
+From [0001](decisions/0001-birthdays.md):
+
+- A member's optional profile birthday (day and month, year optional) shows
+  by itself as a yearly all-day event. It is changed only in the profile,
+  never edited or deleted from the calendar.
+- Anyone else's birthday is a hand-made yearly event in the "Birthday"
+  category.
+- Both show in "Upcoming birthdays", with "Turns {age}" when the year is
+  known. A profile birthday's day and month show to every member.
+
+## Time zones
+
+From [0004](decisions/0004-time-zones.md):
+
+- The family has one time zone, a family setting, by default the server's at
+  install.
+- A timed event keeps its own time zone, by default the family's, and may
+  pick another. It is stored as local time plus its IANA zone; repeats are
+  worked out in that zone, so they keep their local time across
+  daylight-saving changes.
+- Screens show times in the device's time zone; when that differs from the
+  family's, a note such as "Times in New York time" shows, with a switch to
+  family time.
+- All-day events and birthdays are dates, the same everywhere.
+
+## Reminders
+
+From [0005](decisions/0005-reminders.md):
+
+- **Default**, in each member's calendar notification settings, for events
+  they take part in: timed events 1 hour before; all-day events the day
+  before at 18:00.
+- **Per event**, on any event they can see, a member may change their own
+  reminders, up to 3, or turn them off. The creator never sets others'.
+- **Times offered:** at start, 5, 10, 15 or 30 minutes, 1 or 2 hours, 1 or 2
+  days, or 1 week before; for all-day events, on the day, 1 day, 2 days or 1
+  week before, at a time the member chooses.
+- **Birthdays** remind every member who sees them, by default on the day at
+  08:00, switchable off.
+- An event a member doesn't take part in reminds them only if they set a
+  reminder on it.
+- Reminders fire at the event's real moment, wherever the member is.
+- How reminders are delivered is asked in
+  [live-updates](../live-updates/README.md#open-questions).
+
+## The iCal feed
+
+From [0002](decisions/0002-ical-feed.md) and
+[0003](decisions/0003-feed-secret-link.md):
+
+- Each member may have one read-only feed link for their phone's calendar.
+- It holds every event the member may see (shared events, their own private
+  ones, birthdays), or with "Only events I take part in", just those. It uses
+  the same view check as the screens.
+- Repeats go as repeat rules, each event with its time zone; comments are
+  left out; past events go 1 year back.
+- **The secret:** at least 128 bits of randomness, stored hashed, shown once
+  when made, compared in constant time, never shown in full in server logs.
+- **No expiry.** "Make a new link" ends the old one at once; "Turn off feed"
+  ends it. An admin may end any member's link.
+- It stops at once when the member is removed, their calendar permission
+  becomes none, or the calendar is switched off.
+- The feed has no session, so it needs its own rate limit, asked in
+  [accounts-and-access](../accounts-and-access/README.md#open-questions).
+
+## Who may do what
+
+The calendar departs from the default meaning of edit and delete
+([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)) as
+[0006](decisions/0006-edit-and-delete.md) says. On a shared event:
+
+| Action | Needs |
+|---|---|
+| Make, edit or move an event (one occurrence, this and the following ones, or the series); choose who takes part | edit |
+| Comment | view |
+| Set one's own reminders | view |
+| Send an event to chat | view |
+| Delete a comment | its author, a Parent or an admin |
+| Delete an event | its owner, a Parent or an admin |
+
+A private event is seen and changed only by its owner. A profile birthday is
+changed only in the profile ([0001](decisions/0001-birthdays.md)). Only an
+admin may end another member's feed link
+([0003](decisions/0003-feed-secret-link.md)).
