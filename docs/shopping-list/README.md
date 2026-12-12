@@ -18,6 +18,7 @@ None yet.
 - [Docs index](../README.md)
 - [product](../product/spec.md#features): the feature list.
 - [familyhub.pl's shopping list](../product/research/familyhub-shopping-list.md): research note on how familyhub.pl does it.
+- [Other apps compared](../product/research/other-apps-comparison.md): feature-by-app table of other family-organizer apps and candidate features to adopt.
 - [modules](../modules/README.md), [live-updates](../live-updates/README.md).
 
 ## Open questions
