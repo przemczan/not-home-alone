@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { OPENAPI_FILE } from "./openapi-file.ts";
 import { openApiDocument } from "./openapi.ts";
-import { noContent } from "./route.ts";
+import { binary, noContent } from "./route.ts";
 import { routeTable } from "./route-table.ts";
 
 describe("the committed openapi.json", () => {
@@ -148,5 +148,30 @@ describe("openApiDocument", () => {
         "upload-file-id": { required: false, schema: { type: "string" } },
       },
     });
+  });
+
+  it("describes a binary answer as bytes of its media type", () => {
+    const document = openApiDocument([
+      {
+        method: "get",
+        path: "/api/v1/files/:fileId",
+        operationId: "downloadFile",
+        description: "Streams a file.",
+        access: "member",
+        responses: {
+          200: binary({ mediaType: "*/*", description: "The whole file." }),
+          304: noContent("Unchanged."),
+        },
+        responseHeaders: { 200: z.object({ etag: z.string() }) },
+      },
+    ]);
+
+    const responses = document.paths["/api/v1/files/{fileId}"]?.["get"]?.responses;
+    expect(responses?.["200"]).toEqual({
+      description: "The whole file.",
+      content: { "*/*": { schema: { type: "string", format: "binary" } } },
+      headers: { etag: { required: true, schema: { type: "string" } } },
+    });
+    expect(responses?.["304"]).toEqual({ description: "Unchanged." });
   });
 });

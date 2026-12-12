@@ -48,6 +48,8 @@ export const problemTypes = {
   uploadExpired: "/problems/upload-expired",
   /** The request's `Tus-Resumable` isn't the one tus version served, which `Tus-Version` names. */
   tusVersionUnsupported: "/problems/tus-version-unsupported",
+  /** The `Range` starts past the file's end; `Content-Range: bytes *\/<size>` gives its size. */
+  rangeNotSatisfiable: "/problems/range-not-satisfiable",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

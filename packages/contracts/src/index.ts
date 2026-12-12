@@ -25,6 +25,7 @@ export {
   type SignedInMember,
   type SignedInSession,
 } from "./accounts.ts";
+export { filesRoutes } from "./files.ts";
 export * from "./live-updates/index.ts";
 export {
   MODULE_KEY_PATTERN,
@@ -54,12 +55,17 @@ export {
 } from "./problem.ts";
 export {
   accessLevels,
+  binary,
   defineRoute,
+  isBinary,
+  isJsonResponse,
   isModuleRoute,
   isNoContent,
   moduleAccessLevels,
   noContent,
   type Access,
+  type BinaryBody,
+  type DeclaredResponse,
   type HttpMethod,
   type ModuleAccess,
   type ModuleRouteDefinition,

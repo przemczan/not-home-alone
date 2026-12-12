@@ -27,6 +27,7 @@ import {
 } from "./platform/live-updates/event-stream.ts";
 import type { Logger } from "./platform/logger.ts";
 import { RateLimiter } from "./platform/http/rate-limit.ts";
+import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
 import { StatfsFreeSpace, type FreeSpace } from "./platform/storage/free-space.ts";
@@ -173,6 +174,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...accounts.handlers,
       ...modules.handlers,
       ...createUploadHandlers(uploads),
+      ...createDownloadHandlers(deps.files),
     },
     { clock, moduleGuard: modules.guard },
   );

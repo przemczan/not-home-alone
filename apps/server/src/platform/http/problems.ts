@@ -32,6 +32,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.uploadOffsetMismatch]: "The upload is at another offset",
   [problemTypes.uploadExpired]: "The upload has expired",
   [problemTypes.tusVersionUnsupported]: "Unsupported tus version",
+  [problemTypes.rangeNotSatisfiable]: "The range is not satisfiable",
 };
 
 export interface ProblemDetails {

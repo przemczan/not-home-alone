@@ -1,16 +1,18 @@
 import { Readable } from "node:stream";
 import {
   accessLevels,
+  isBinary,
+  isJsonResponse,
   isModuleRoute,
-  isNoContent,
   moduleAccessLevels,
   problemTypes,
+  type BinaryBody,
   type NoContent,
   type RouteDefinition,
   type StreamBody,
   type SuccessStatus,
 } from "@nothomealone/contracts";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { z } from "zod";
 import { systemClock, type Clock } from "../clock.ts";
@@ -52,12 +54,24 @@ export interface RouteInput<Route extends RouteDefinition> {
 
 type DeclaredStatus<Route extends RouteDefinition> = keyof Route["responses"] & SuccessStatus;
 
-/** The body of a declared status: none for {@link NoContent}. */
+/**
+ * The body of a declared status: none for {@link NoContent}. A {@link BinaryBody} status has no
+ * result of its own: the handler sends it on the reply.
+ */
 type ResultBody<Response> = Response extends NoContent
   ? { readonly body?: never }
   : Response extends z.ZodType
     ? { readonly body: z.output<Response> }
     : never;
+
+/** Whether one of the route's statuses answers bytes. */
+type HasBinaryResponse<Route extends RouteDefinition> = {
+  [Status in keyof Route["responses"]]: Route["responses"][Status] extends BinaryBody
+    ? Status
+    : never;
+}[keyof Route["responses"]] extends never
+  ? false
+  : true;
 
 /** The headers a declared status answers with, when the route declares any for it. */
 type ResultHeaders<Route extends RouteDefinition, Status extends SuccessStatus> = NonNullable<
@@ -66,18 +80,33 @@ type ResultHeaders<Route extends RouteDefinition, Status extends SuccessStatus> 
   ? { readonly headers: z.output<Schema> }
   : { readonly headers?: never };
 
-/** One of the success answers the route's contract declares, with its body and headers. */
-export type RouteResult<Route extends RouteDefinition> = {
-  readonly [Status in DeclaredStatus<Route>]: { readonly status: Status } & ResultBody<
-    Route["responses"][Status]
-  > &
-    ResultHeaders<Route, Status>;
-}[DeclaredStatus<Route>];
+/**
+ * One of the success answers the route's contract declares, with its body and headers; for a route
+ * that answers bytes, also the reply the handler sent them on.
+ */
+export type RouteResult<Route extends RouteDefinition> =
+  | {
+      readonly [Status in DeclaredStatus<Route>]: { readonly status: Status } & ResultBody<
+        Route["responses"][Status]
+      > &
+        ResultHeaders<Route, Status>;
+    }[DeclaredStatus<Route>]
+  | (HasBinaryResponse<Route> extends true ? FastifyReply : never);
+
+/**
+ * The request and reply themselves, for a route that answers bytes: its handler streams them on
+ * the reply and returns it. Other handlers leave them alone.
+ */
+export interface HttpExchange {
+  readonly request: FastifyRequest;
+  readonly reply: FastifyReply;
+}
 
 /** Answers one route; an error it throws becomes a problem answer (see error-handler.ts). */
 export type RouteHandler<Route extends RouteDefinition> = (
   input: RouteInput<Route>,
   context: RequestContext,
+  exchange: HttpExchange,
 ) => RouteResult<Route> | Promise<RouteResult<Route>>;
 
 /** A handler whose route was checked where it was made, with {@link handle}. */
@@ -89,11 +118,15 @@ export type AnyRouteHandler = (
     readonly body: unknown;
   },
   context: RequestContext,
-) => Promise<{
+  exchange: HttpExchange,
+) => Promise<RouteAnswer | FastifyReply>;
+
+/** A handler's answer, which registration sends. */
+interface RouteAnswer {
   readonly status: SuccessStatus;
   readonly body?: unknown;
   readonly headers?: Readonly<Record<string, unknown>>;
-}>;
+}
 
 /** Handlers by their route's `operationId`. */
 export type RouteHandlers = Readonly<Record<string, AnyRouteHandler>>;
@@ -113,9 +146,9 @@ export function handle<const Route extends RouteDefinition>(
 export function untypedHandler<Route extends RouteDefinition>(
   handler: RouteHandler<Route>,
 ): AnyRouteHandler {
-  return async (input, context) =>
+  return async (input, context, exchange) =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Fastify parsed the input with this route's own schemas before the handler runs.
-    handler(input as RouteInput<Route>, context);
+    handler(input as RouteInput<Route>, context, exchange);
 }
 
 /** Thrown at start when the routes and handlers don't match; the server then refuses to start. */
@@ -207,13 +240,31 @@ function headerValues(headers: Readonly<Record<string, unknown>>): Record<string
   );
 }
 
-/** The response schemas Fastify serializes with: those of the statuses that have a body. */
+/** The response schemas Fastify serializes with: those of the statuses with a JSON body. */
 function bodySchemas(route: RouteDefinition): Record<string, z.ZodType> {
   return Object.fromEntries(
-    Object.entries(route.responses).filter(
-      (entry): entry is [string, z.ZodType] => !isNoContent(entry[1]),
+    Object.entries(route.responses).filter((entry): entry is [string, z.ZodType] =>
+      isJsonResponse(entry[1]),
     ),
   );
+}
+
+/**
+ * The methods a route answers. A GET that answers bytes answers HEAD itself, so its handler can
+ * give the headers without opening them, where Fastify's own HEAD would run the GET and send a
+ * `Content-Length` of 0.
+ */
+function methodsOf(route: RouteDefinition): string[] {
+  const method = route.method.toUpperCase();
+  const answersBytes = Object.values(route.responses).some((response) => isBinary(response));
+  return method === "GET" && answersBytes ? ["GET", "HEAD"] : [method];
+}
+
+function isSentReply(
+  answer: RouteAnswer | FastifyReply,
+  reply: FastifyReply,
+): answer is FastifyReply {
+  return answer === reply;
 }
 
 export interface RegisterRoutesOptions {
@@ -257,9 +308,12 @@ export function registerRoutes(
     }
     const { params, query, headers, body, stream } = route.request ?? {};
     if (stream !== undefined) addStreamParser(app, stream.mediaType);
+    const methods = methodsOf(route);
     app.withTypeProvider<ZodTypeProvider>().route({
-      method: route.method.toUpperCase(),
+      method: methods,
       url: route.path,
+      // Fastify's own HEAD of a GET would clash with one the route answers itself.
+      ...(methods.includes("HEAD") ? { exposeHeadRoute: false } : {}),
       ...(stream === undefined ? {} : { config: { streamBody: stream.mediaType } }),
       schema: {
         ...(params === undefined ? {} : { params }),
@@ -286,7 +340,11 @@ export function registerRoutes(
             },
           }),
       handler: async (request, reply) => {
-        const result = await handler(inputOf(request), requestContextOf(request));
+        const result = await handler(inputOf(request), requestContextOf(request), {
+          request,
+          reply,
+        });
+        if (isSentReply(result, reply)) return reply;
         if (result.headers !== undefined) void reply.headers(headerValues(result.headers));
         void reply.code(result.status);
         return result.body === undefined ? reply.send() : reply.send(result.body);

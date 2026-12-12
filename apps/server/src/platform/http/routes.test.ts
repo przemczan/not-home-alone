@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import {
+  binary,
   defineRoute,
   noContent,
   problemMediaType,
@@ -255,7 +256,17 @@ describe("routes beyond JSON", () => {
       responses: { 200: noContent("The blob's size, in a header.") },
       responseHeaders: { 200: z.object({ "x-size": z.number() }) },
     }),
+    readBlob: defineRoute({
+      method: "get",
+      path: "/api/v1/blobs/:blobId/bytes",
+      operationId: "readBlob",
+      description: "Streams bytes on the reply itself, for tests.",
+      access: "public",
+      request: { params: z.object({ blobId: z.string().length(2) }) },
+      responses: { 200: binary({ mediaType: "*/*", description: "The bytes." }) },
+    }),
   } as const;
+  const BLOB_BYTES = Buffer.from("raw bytes, not JSON:");
   let received: unknown;
   const streamHandlers: RouteHandlers = {
     ...handle(streamRoutes.countBytes, async ({ headers, body }) => {
@@ -264,6 +275,12 @@ describe("routes beyond JSON", () => {
       return { status: 204, headers: { "x-bytes": bytes, "x-chunk": headers["x-chunk"] } };
     }),
     ...handle(streamRoutes.peekBlob, () => ({ status: 200, headers: { "x-size": 42 } })),
+    ...handle(streamRoutes.readBlob, async ({ params }, _context, { request, reply }) => {
+      void reply.code(200).header("content-type", "application/x-test-bytes");
+      void reply.header("content-length", String(BLOB_BYTES.length));
+      if (request.method === "HEAD") return reply.send();
+      return reply.send(Readable.from([BLOB_BYTES, Buffer.from(params.blobId)]));
+    }),
   };
 
   let server: TestApp;
@@ -330,5 +347,23 @@ describe("routes beyond JSON", () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers["x-size"]).toBe("42");
     expect(response.body).toBe("");
+  });
+
+  it("lets a binary route stream its bytes on the reply, and answer HEAD itself", async () => {
+    const get = await server.app.inject({ method: "GET", url: "/api/v1/blobs/b1/bytes" });
+    expect(get.statusCode).toBe(200);
+    expect(get.headers["content-type"]).toBe("application/x-test-bytes");
+    expect(get.body).toBe("raw bytes, not JSON:b1");
+
+    const head = await server.app.inject({ method: "HEAD", url: "/api/v1/blobs/b1/bytes" });
+    expect(head.statusCode).toBe(200);
+    expect(head.headers["content-length"]).toBe(String(BLOB_BYTES.length));
+    expect(head.body).toBe("");
+  });
+
+  it("validates a binary route's request like any other", async () => {
+    const invalid = await server.app.inject({ method: "GET", url: "/api/v1/blobs/too-long/bytes" });
+    expect(invalid.statusCode).toBe(400);
+    expect(invalid.json()).toMatchObject({ type: problemTypes.validationFailed });
   });
 });

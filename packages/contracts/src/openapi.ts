@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { problemMediaType, problemSchema } from "./problem.ts";
 import {
+  isBinary,
   isNoContent,
-  type NoContent,
+  type DeclaredResponse,
   type RouteDefinition,
   type StreamBody,
   type SuccessStatus,
@@ -112,23 +113,26 @@ function streamBody(stream: StreamBody): RequestBody {
   return {
     required: true,
     description: stream.description,
-    content: { [stream.mediaType]: { schema: { type: "string", format: "binary" } } },
+    content: binaryContent(stream.mediaType),
   };
 }
 
 function successResponse(
   status: string,
-  response: z.ZodType | NoContent,
+  response: DeclaredResponse,
   headers: z.ZodObject | undefined,
 ): Response {
+  return { ...responseBody(status, response), ...(headers && { headers: headersOf(headers) }) };
+}
+
+function responseBody(status: string, response: DeclaredResponse): Response {
+  if (isNoContent(response)) return { description: response.description };
+  if (isBinary(response)) {
+    return { description: response.description, content: binaryContent(response.mediaType) };
+  }
   return {
-    ...(isNoContent(response)
-      ? { description: response.description }
-      : {
-          description: response.description ?? `${status} response`,
-          content: jsonContent(response, "output"),
-        }),
-    ...(headers && { headers: headersOf(headers) }),
+    description: response.description ?? `${status} response`,
+    content: jsonContent(response, "output"),
   };
 }
 
@@ -158,6 +162,10 @@ function parametersOf(schema: z.ZodObject | undefined, location: Parameter["in"]
     required: location === "path" || required.includes(name),
     schema: property,
   }));
+}
+
+function binaryContent(mediaType: string): Content {
+  return { [mediaType]: { schema: { type: "string", format: "binary" } } };
 }
 
 function jsonContent(schema: z.ZodType, io: "input" | "output"): Content {

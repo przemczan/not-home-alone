@@ -75,6 +75,12 @@ The port lives in `apps/server/src/platform/storage/`, and modules get it as
   So every file a snapshot's database names is in it.
 - **Start sweep:** unlinks pending files, removes files with no row and clears
   `files-incoming/`, after a crash or a restore alike.
+- **Downloads:** `GET` and `HEAD /api/v1/files/:fileId` stream a file through
+  the port to members of its family. A single byte range answers 206; several
+  ranges or a malformed `Range` answer the whole file. The file's ID is its
+  strong ETag, for `If-None-Match` and `If-Range`, with
+  `Cache-Control: private, no-cache` so nothing stays readable after sign-out.
+  Another family's file answers 404, as an unknown one does.
 
 ## API lifecycle
 

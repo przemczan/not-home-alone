@@ -20,8 +20,11 @@ export type Access = (typeof accessLevels)[number];
 export const moduleAccessLevels = ["view", "edit"] as const;
 export type ModuleAccess = (typeof moduleAccessLevels)[number];
 
-/** The success statuses a route may declare; every error is a problem (problem.ts). */
-export type SuccessStatus = 200 | 201 | 202 | 204;
+/**
+ * The statuses a route may declare: its successes, and 304 for a conditional request whose copy is
+ * still fresh. Every error is a problem (problem.ts).
+ */
+export type SuccessStatus = 200 | 201 | 202 | 204 | 206 | 304;
 
 /** Marks a success status answered with no body, such as a 204 or a HEAD's 200. */
 export interface NoContent {
@@ -35,9 +38,42 @@ export function noContent(description: string): NoContent {
   return { noContent: true, description };
 }
 
+/**
+ * Marks a success status answered with bytes rather than JSON, such as a stored file: the server
+ * streams them, and a client reads them through a link, an `<img>` or a `<video>`.
+ */
+export interface BinaryBody {
+  readonly binary: true;
+  /** The media type range the bytes are in, such as `image/png`, or the any-type range for a file. */
+  readonly mediaType: string;
+  /** What the bytes are, for the OpenAPI file. */
+  readonly description: string;
+}
+
+/** A success status answered with bytes of `mediaType`. */
+export function binary(options: {
+  readonly mediaType: string;
+  readonly description: string;
+}): BinaryBody {
+  return { binary: true, ...options };
+}
+
+/** What a route declares for a success status: a JSON body's schema, no body, or bytes. */
+export type DeclaredResponse = z.ZodType | NoContent | BinaryBody;
+
 /** Whether a declared response is answered with no body. */
-export function isNoContent(response: z.ZodType | NoContent): response is NoContent {
+export function isNoContent(response: DeclaredResponse): response is NoContent {
   return "noContent" in response;
+}
+
+/** Whether a declared response is answered with bytes rather than JSON. */
+export function isBinary(response: DeclaredResponse): response is BinaryBody {
+  return "binary" in response;
+}
+
+/** Whether a declared response is a JSON body, parsed and serialized with its schema. */
+export function isJsonResponse(response: DeclaredResponse): response is z.ZodType {
+  return !isNoContent(response) && !isBinary(response);
 }
 
 /**
@@ -64,8 +100,11 @@ interface RouteShape {
    */
   readonly recentSignIn?: true;
   readonly request?: RouteRequest;
-  /** The response body of each success status the route answers with, or {@link noContent}. */
-  readonly responses: Readonly<Partial<Record<SuccessStatus, z.ZodType | NoContent>>>;
+  /**
+   * The response body of each success status the route answers with, or {@link noContent}, or
+   * {@link binary}.
+   */
+  readonly responses: Readonly<Partial<Record<SuccessStatus, DeclaredResponse>>>;
   /** The headers a success status answers with, by their lowercase names. */
   readonly responseHeaders?: Readonly<Partial<Record<SuccessStatus, z.ZodObject>>>;
 }

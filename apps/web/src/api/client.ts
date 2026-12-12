@@ -1,5 +1,7 @@
 import {
+  isBinary,
   isNoContent,
+  type BinaryBody,
   problemMediaType,
   problemSchema,
   problemTypes,
@@ -27,11 +29,16 @@ type InputArgs<Route extends RouteDefinition> =
     ? [input?: RouteInput<Route>]
     : [input: RouteInput<Route>];
 
-/** The parsed body of any success status the route declares. */
+/**
+ * The parsed body of any success status the route declares; the bytes of a binary one, which a
+ * page usually reads through a link, an `<img>` or a `<video>` instead.
+ */
 export type RouteOutput<Route extends RouteDefinition> = {
   [Status in keyof Route["responses"]]: Route["responses"][Status] extends z.ZodType
     ? z.output<Route["responses"][Status]>
-    : never;
+    : Route["responses"][Status] extends BinaryBody
+      ? Blob
+      : never;
 }[keyof Route["responses"]];
 
 /** The server answered with an error status. */
@@ -176,6 +183,7 @@ async function send(route: RouteDefinition, request: UntypedInput): Promise<unkn
   )?.[1];
   if (declared === undefined) throw new Error(`Unexpected status ${String(response.status)}.`);
   if (isNoContent(declared)) return undefined;
+  if (isBinary(declared)) return response.blob();
   return declared.parse(await readJson(response));
 }
 
