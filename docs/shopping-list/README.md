@@ -28,3 +28,4 @@ None yet.
 - Does an item show who added it, and can it hold a photo? Name, quantity, unit, category and note are [decided](../product/decisions/0006-shopping-list-scope.md). (Grilling)
 - How long are cleared items kept as history for suggestions, and what makes an item a favourite? (Grilling)
 - How do offline ticks and new items merge with changes made meanwhile? Offline in the shop is [decided](../product/decisions/0011-across-modules.md). (Grilling, with [live-updates](../live-updates/README.md))
+- Where does the shopping list depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may tick off an item or clear bought ones, and can a list be shared with chosen members? (Grilling)

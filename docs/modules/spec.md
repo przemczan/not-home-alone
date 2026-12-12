@@ -1,17 +1,119 @@
 # Modules spec
 
-Every feature of NotHomeAlone is a module that can be switched on or off for
-the whole instance. This page holds only what is known so far; the open
-questions are in the [README](README.md#open-questions).
+Every feature of NotHomeAlone is a module, built into every release and
+switched on or off for the whole instance: the contract every module meets and
+the rules for switching one. Open questions are in the [README](README.md#open-questions).
 
-## What is known
+## Modules
 
-- Each feature is a module: [shopping list](../shopping-list/spec.md),
+- The initial modules: [shopping list](../shopping-list/spec.md),
   [notes](../notes/spec.md), [chat](../chat/spec.md),
-  [tasks](../tasks/spec.md) and [calendar](../events/spec.md).
-- A module is switched on or off globally, for the whole instance, not per
-  member.
-- More modules are expected later, so the module contract must let a new one
-  be added without changing the others.
-- The code architecture starts from the-office's, where modules are bounded
-  contexts ([architecture](../architecture/spec.md)).
+  [tasks](../tasks/spec.md) and [calendar](../events/spec.md); later ones are
+  in [product](../product/spec.md#later-modules).
+- A module is code in the monorepo, built into every release; third-party
+  plugins are out of scope ([0002](decisions/0002-built-in-modules.md)).
+- A server module has four layers and one public `index.ts`
+  ([architecture 0004](../architecture/decisions/0004-module-layers.md)).
+- A new module is added without changing the others: it brings its own
+  definition and web surface ([0001](decisions/0001-module-definition.md)).
+
+## The module contract
+
+Every module meets this checklist ([0001](decisions/0001-module-definition.md)).
+The platform reads only the module's definition, exported from its
+`index.ts`, and its web surface; it never imports a module's internals.
+
+**Module definition (server, data plus handlers)**
+
+- [ ] **Key and name**, the name translated in its namespace.
+- [ ] **Permissions:** a default of edit, view or none for each role, Parent
+  and Child; no permissions of its own
+  ([0010](decisions/0010-permissions-and-role-defaults.md)).
+- [ ] **Routes** from the contract table, each with the access level (view or
+  edit) it needs ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
+- [ ] **Live update event types** that reach screens
+  ([live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md)).
+- [ ] **Notification types**, with the member's settings for them
+  ([product 0011](../product/decisions/0011-across-modules.md)).
+- [ ] **Today cards** ([product 0011](../product/decisions/0011-across-modules.md)).
+- [ ] **Search:** its results in the search across modules
+  ([product 0014](../product/decisions/0014-module-contract-needs.md)).
+- [ ] **Link targets:** given a member and an item id, the item's title and
+  address, or nothing if the member can't see it
+  ([0008](decisions/0008-links-between-modules.md)).
+- [ ] **Settings:** family settings (set by admins) and member settings.
+- [ ] **Part switches**, declared when the module has parts; switching them
+  comes later ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)).
+- [ ] **Member-removed handler** ([0012](decisions/0012-removed-member-handler.md)).
+- [ ] **Delete-data handler** ([0006](decisions/0006-data-of-a-switched-off-module.md)).
+
+**Web surface (registered under the same key)**
+
+- [ ] Navigation entry, screens, Today card and settings screen.
+
+**Shared packages and data**
+
+- [ ] Routes and event shapes in `packages/contracts`, so the mobile app gets
+  them from the OpenAPI file
+  ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md#how-a-native-mobile-app-uses-it)).
+- [ ] Its own translation namespace in `packages/translations`.
+- [ ] Its own tables with `family_id`
+  ([architecture 0010](../architecture/decisions/0010-family-key.md)) and its
+  migrations, run at start whether it is on or off.
+
+**Its spec states**
+
+- [ ] Where it departs from the default meaning of edit and delete, and
+  whether it shares items with chosen members
+  ([0011](decisions/0011-edit-and-delete-default.md)).
+- [ ] Which of its parts need another module, hidden while that one is off
+  ([0007](decisions/0007-no-module-dependencies.md)).
+
+## Permissions and items
+
+- A member has edit, view or none per module, starting from their role's
+  default; admins change it per member
+  ([0010](decisions/0010-permissions-and-role-defaults.md)). Role-only actions
+  are in the [role table](../accounts-and-access/spec.md#roles-and-permissions).
+- By default, every change to a shared item needs edit, and deleting it is for
+  its owner, a Parent or an admin
+  ([0011](decisions/0011-edit-and-delete-default.md)).
+- **None** hides the module from that member everywhere: navigation, Today,
+  search, notifications; its links show "Not available" and its routes refuse
+  them. There is no personal hide ([0009](decisions/0009-none-hides-the-module.md)).
+- When a member is removed, the platform calls every module's member-removed
+  handler, switched off or not, in one transaction: private items go, shared
+  items, messages and history stay under the name marked removed. Private
+  files are removed after the commit
+  ([0012](decisions/0012-removed-member-handler.md)).
+
+## Switching a module on or off
+
+- **New instance:** every module is on
+  ([0005](decisions/0005-modules-on-in-a-new-instance.md)).
+- **Who:** admins only, with a recent sign-in, recorded in the audit log
+  ([0004](decisions/0004-who-switches.md)).
+- **Restart:** none; the switch takes effect at once. Every module is always
+  loaded and migrated ([0003](decisions/0003-switching-at-run-time.md)).
+- **While a module is off** ([0003](decisions/0003-switching-at-run-time.md)):
+  - its routes answer 404 `application/problem+json` with the problem type
+    `module-switched-off`;
+  - its navigation entry, Today cards, search results and notifications
+    disappear, and its live update events aren't sent;
+  - its scheduled reminders are skipped, not caught up later;
+  - parts of other modules that need it are hidden
+    ([0007](decisions/0007-no-module-dependencies.md));
+  - links into it show "*Module* is switched off" and can't be opened, and
+    actions that would make one are hidden
+    ([0008](decisions/0008-links-between-modules.md)).
+- **Clients:** `GET /api/v1/modules` returns each module with whether it is on
+  and the calling member's permission; a live event tells open clients when a
+  module is switched ([0003](decisions/0003-switching-at-run-time.md)).
+- **Data** ([0006](decisions/0006-data-of-a-switched-off-module.md)): kept,
+  hidden, with no time limit, and in backups. Switched back on, the module
+  shows it as it was.
+- **Deleting a module's data**: an admin action, only on a switched-off
+  module, confirmed, with a recent sign-in and recorded in the audit log. The
+  module's delete-data handler removes its rows; files go after the commit.
+- No module requires another, so a switch is never refused or cascaded
+  ([0007](decisions/0007-no-module-dependencies.md)).

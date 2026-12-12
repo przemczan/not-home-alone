@@ -93,8 +93,8 @@ admin):
 | Set up sign-in providers, session lifetimes, audit log retention | no | no | yes |
 | Read the whole audit log (each member sees their own sign-ins) | no | no | yes |
 
-Who approves which chores and who switches modules on or off are open in
-[tasks](../tasks/README.md) and [modules](../modules/README.md).
+Who approves which chores is open in [tasks](../tasks/README.md). Only an
+admin switches a module on or off ([modules 0004](../modules/decisions/0004-who-switches.md)).
 
 ## Item ownership
 
@@ -103,9 +103,9 @@ Who approves which chores and who switches modules on or off are open in
 - A **private item** is seen only by its owner, never by a Parent or an admin.
 - A **shared item** is seen by every member with view on its module and edited
   by every member with edit; only its owner, a Parent or an admin deletes it.
-- Sharing with chosen members, and what edit and delete mean for a module's
-  own items, are each module's to decide (open in
-  [modules](../modules/README.md#open-questions)).
+- Sharing with chosen members, and where a module departs from the default
+  meaning of edit and delete, are each module's to decide
+  ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)).
 
 ## Account options
 

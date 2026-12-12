@@ -87,7 +87,7 @@ switched on or off. Facts and trade-offs, read on 2026-12-12; no decisions.
   - Tables stay in one database either way; migrations run for every module,
     on or off, under both repos' "migrate at start" (`apps/service/src/platform/database/migrations.ts`;
     `apps/server/src/modules/platform/migrations.ts`).
-- The choice is in [modules](../../modules/README.md#open-questions).
+- The choice, gating at run time, is [modules 0003](../../modules/decisions/0003-switching-at-run-time.md).
 
 ## Live updates
 

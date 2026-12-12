@@ -28,3 +28,4 @@ None yet.
 - Whose finished tasks need a parent's approval, who sets the points, and who manages rewards? Points and rewards are [decided](../product/decisions/0009-tasks-scope.md). (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - Who may give a task to whom: anyone, or only some roles? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - Does a member get a reminder before a task is due? (Grilling)
+- Where do tasks depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as whether the member a task is given to may mark it done with view only, and can a task be shared with chosen members? (Grilling)

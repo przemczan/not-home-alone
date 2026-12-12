@@ -27,3 +27,4 @@ None yet.
 - Are folders each member's own, or shared with the family along with shared notes? (Grilling)
 - Can two members edit one shared note at once, and how are their edits merged? (Grilling)
 - Is there a history of a note's versions? (Grilling)
+- Where do notes depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may move a shared note between folders? Sharing with chosen members is asked above. (Grilling)

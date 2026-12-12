@@ -30,3 +30,4 @@ None yet.
 - Are images shown as previews and thumbnails, and are they resized or stripped of metadata such as location? (Grilling)
 - Are there read receipts? Typing, reactions, replies, editing and deleting are [decided](../product/decisions/0008-chat-scope.md). (Grilling)
 - Is email also used to tell a member of a new message while the app is closed? Web push is [decided](../product/decisions/0011-across-modules.md). (Grilling)
+- Where does chat depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may edit or delete another member's message, or post with view only? (Grilling)

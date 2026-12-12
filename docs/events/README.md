@@ -29,3 +29,4 @@ None yet.
 - Does the iCal feed hold every event the member may see, and how is its secret link renewed? (Grilling)
 - How are time zones handled for members who travel? (Grilling)
 - Which reminder times are offered, and who sets them: the event's creator or each member? (Grilling)
+- Where does the calendar depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may change an event they were invited to, and can an event be shared with chosen members? (Grilling)
