@@ -40,8 +40,8 @@ None yet.
 
 This Prototype question needs code, so it left Open questions: the user
 decided it becomes the first Task of the first build Initiative, with code
-that stays, not a throwaway prototype. The hand-off Task of
-[NotHomeAlone: finish spec and design](/work/initiatives/eb30c590-2d94-412f-be35-43f43d5b6a83)
-carries it there.
+that stays, not a throwaway prototype. It is part 1 of the
+[build plan](../build-plan.md#1-walking-skeleton), the walking skeleton, which
+writes the contract as built as a modules ADR.
 
 - Does the module contract hold up in code: one sample module switched on and off end to end? (Prototype)

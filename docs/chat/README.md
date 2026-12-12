@@ -32,8 +32,20 @@ None yet.
 
 ## Open questions
 
-- How are a video's metadata, location included, stripped without re-encoding, which needs ffmpeg in the image, and does video get a thumbnail ([0004](decisions/0004-image-copies-without-metadata.md))? (Task)
-- Does the sharp build shipped for arm64 and x86-64 decode HEIC, whose HEVC codec its prebuilt binaries leave out, or what makes HEIC copies ([0004](decisions/0004-image-copies-without-metadata.md))? (Task)
+None.
+
+## Handed to the build
+
+These Prototype questions depend on the real container image and library
+builds, so the CTO handed them to the first Task of the
+[chat build part](../build-plan.md#8-chat). It writes its answers as chat ADRs
+and measures what ffmpeg adds to the image size and to memory on the 2 GB
+Raspberry Pi. Nothing waits on them meanwhile: a HEIC or video the server can't
+process is still shared as a plain file
+([0002](decisions/0002-any-file-type.md)).
+
+- How are a video's metadata, location included, stripped without re-encoding, which needs ffmpeg in the image, and does video get a poster-frame thumbnail ([0004](decisions/0004-image-copies-without-metadata.md))? (Prototype)
+- Does the sharp build shipped for arm64 and x86-64 decode HEIC, whose HEVC codec its prebuilt binaries leave out, or else is it sharp with a system libvips/libheif, or HEIC shown as a file only ([0004](decisions/0004-image-copies-without-metadata.md))? (Prototype)
 
 How a private conversation's messages and read positions reach only its
 members is in [live-updates 0006](../live-updates/decisions/0006-chat-conversation-audiences.md).

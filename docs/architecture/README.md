@@ -47,9 +47,9 @@ None.
 
 These Prototype questions need code, so they left Open questions: the user
 decided they become the first Task of the first build Initiative, with code
-that stays, not a throwaway prototype. The hand-off Task of
-[NotHomeAlone: finish spec and design](/work/initiatives/eb30c590-2d94-412f-be35-43f43d5b6a83)
-carries them there.
+that stays, not a throwaway prototype. They are part 1 of the
+[build plan](../build-plan.md#1-walking-skeleton), the walking skeleton, which
+writes the measured memory baseline as an architecture ADR.
 
 - Do the module contract and the live updates fit the chosen architecture, in a walking skeleton? (Prototype)
 - How much memory does the chosen stack use idle and under a family's load on a 2 GB Raspberry Pi? The research notes only estimate it. (Prototype)

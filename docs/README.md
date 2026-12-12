@@ -12,8 +12,10 @@ Initiatives that cite these docs by path. The
 [Initial idea Initiative](/work/initiatives/faec017a-b1a4-4b7c-8b83-e45778fab357)
 in The Office did the first part; the Initiative
 [NotHomeAlone: finish spec and design](/work/initiatives/eb30c590-2d94-412f-be35-43f43d5b6a83)
-holds the remaining outcome. Writing app code and the native mobile app are
-out of scope; the design only keeps the mobile app possible.
+finished it: the spec and design are complete. The build continues in the
+follow-up Initiatives listed, in order, in the [build plan](build-plan.md),
+each captured as an Idea in The Office. The native mobile app is left for
+later; the design only keeps it possible.
 
 ## How these docs are laid out
 
@@ -38,6 +40,10 @@ out of scope; the design only keeps the mobile app possible.
   can answer it.
 - **One language:** the terms in the [glossary](product/spec.md#glossary) are
   used as written, in every doc and later in the UI, the API and the code.
+
+## Build plan
+
+- [build-plan.md](build-plan.md): the build in 13 parts, in order, each with its outcome, the docs it cites and what it waits for.
 
 ## Domains
 

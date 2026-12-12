@@ -27,4 +27,13 @@ None yet.
 
 ## Open questions
 
-- How does the native mobile app's push reach phones from a self-hosted server, when Apple's and Google's push need the app publisher's keys: a relay run by the publisher, or UnifiedPush? (Research)
+None.
+
+## Later: mobile app
+
+The native mobile app is out of scope for now, and web push is decided
+([0001](decisions/0001-notifications-domain.md)). This question is left for
+whatever Initiative builds the native app
+([build plan](../build-plan.md#left-for-later)):
+
+- How does the native mobile app's push reach phones from a self-hosted server, when Apple's and Google's push need the app publisher's keys: a relay run by the publisher, or UnifiedPush?
