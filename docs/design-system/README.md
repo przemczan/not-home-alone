@@ -11,7 +11,8 @@ None yet.
 
 ## Research
 
-None yet.
+- [research/not-unreachable-design-system.md](research/not-unreachable-design-system.md): not-unreachable's tokens, themes, components, layouts, icons, accessibility, lint rules, packaging and branding seam, each marked carry over, adapt or drop for a family hub.
+- [research/family-hub-gaps.md](research/family-hub-gaps.md): the components and patterns a family hub needs that the design system lacks, per module.
 
 ## Links
 
@@ -21,9 +22,13 @@ None yet.
 
 ## Open questions
 
-- What is in not-unreachable's design system (tokens, components, layouts, lint rules), and how does it come into NotHomeAlone? (Research)
-- What does a family hub need that a file-sharing app's design system lacks: calendar, chat bubbles, checklists, avatars? (Research)
 - Which brand colours and tone fit a family app, while keeping not-unreachable's base? (Grilling)
 - What does the logo look like: a few drawn options in dark and light, then one chosen? (Prototype)
 - Is the app mobile-first in the browser, since a phone in the shop is a main use? (Grilling)
 - Light and dark themes both, following the system setting? (Grilling)
+- How is the package copied in: a one-time copy renamed like not-unreachable's, and what replaces its `nu-` prefix and brand check? (Grilling)
+- What touch-target size and body text size suit phones and children, given 32px controls and 14px body today? (Grilling)
+- Does every member get a fixed colour, chosen or assigned, shown on avatars, events and tasks? (Grilling)
+- What navigation does a phone get for five modules: a bottom bar, a menu, or another pattern? (Prototype)
+- Are emoji allowed, in chat reactions and in the app's own copy, against the "no emoji" writing rule? (Grilling)
+- Build or take a library for the calendar views, the rich-text editor, the voice recorder and the drawing canvas? (Research)
