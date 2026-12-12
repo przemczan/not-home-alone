@@ -10,7 +10,7 @@ import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { problemTypes } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   makeFamily,
   type Family,
@@ -288,6 +288,70 @@ describe("resuming an upload", () => {
     expect(rest.statusCode).toBe(204);
     const fileId = String(rest.headers["upload-file-id"]);
     expect(await storedSha256(fixture, fileId)).toBe(sha256(bytes));
+  });
+
+  it("lets one PATCH at a time write, even when two wait for the same running one to end", async () => {
+    const fixture = await uploadsFixture();
+    const { familyId, clock } = fixture.family;
+    const memberId = fixture.member.member.id;
+    const uploads = new TusUploads({
+      files: fixture.storage.files,
+      records: new UploadRecords(fixture.database.db, familyId),
+      settings: fixture.settings,
+      freeSpace: fixture.freeSpace,
+      clock,
+      creationLimiter: new RateLimiter([UPLOAD_CREATION_LIMIT], clock),
+      familyId,
+      logger: silentLogger,
+    });
+    // Counts the appends writing at once, and keeps the first from ending until the others wait.
+    const appendIncoming = fixture.storage.files.appendIncoming.bind(fixture.storage.files);
+    const firstMayEnd = Promise.withResolvers<void>();
+    let calls = 0;
+    let writing = 0;
+    let mostWriting = 0;
+    vi.spyOn(fixture.storage.files, "appendIncoming").mockImplementation(async (...args) => {
+      const isFirst = calls === 0;
+      calls += 1;
+      writing += 1;
+      mostWriting = Math.max(mostWriting, writing);
+      try {
+        return await appendIncoming(...args);
+      } finally {
+        writing -= 1;
+        if (isFirst) await firstMayEnd.promise;
+      }
+    });
+    const { location } = await uploads.create(memberId, 4, undefined);
+    const uploadId = location.split("/").at(-1) ?? "";
+    const appendStalled = () => {
+      const body = new Readable({ read: () => undefined });
+      const outcome = uploads
+        .append(memberId, uploadId, { offset: 0, contentLength: undefined, body })
+        .then(
+          (status) => status,
+          () => "ended" as const,
+        );
+      return { body, outcome };
+    };
+
+    const first = appendStalled();
+    await until(async () => writing === 1);
+    const later = [appendStalled(), appendStalled()];
+    await until(async () => first.body.destroyed);
+    // Both wait for the first to end.
+    await sleep(20);
+    firstMayEnd.resolve();
+    expect(await first.outcome).toBe("ended");
+
+    await until(async () => later.some(({ body }) => body.destroyed), 1_000);
+    const goingOn = later.find(({ body }) => !body.destroyed);
+    goingOn?.body.push(randomBytes(4));
+    goingOn?.body.push(null);
+    const outcomes = await Promise.all(later.map(async ({ outcome }) => outcome));
+    expect(outcomes.filter((outcome) => outcome === "ended")).toHaveLength(1);
+    expect(outcomes.find((outcome) => outcome !== "ended")?.fileId).toBeDefined();
+    expect(mostWriting).toBe(1);
   });
 });
 

@@ -1,10 +1,8 @@
+import { GIB, MIB } from "@nothomealone/contracts";
 import { eq } from "drizzle-orm";
 import type { Clock } from "../clock.ts";
 import type { Db } from "../database/open.ts";
 import { fileSettings } from "../database/schema.ts";
-
-const MEGABYTE = 1024 * 1024;
-const GIGABYTE = 1024 * MEGABYTE;
 
 /** The family's limits on uploads (docs/chat/decisions/0003-file-size-and-free-space-reserve.md). */
 export interface FileSettingsValues {
@@ -16,8 +14,8 @@ export interface FileSettingsValues {
 
 /** The settings of a family that never changed them: 100 MB per file and a 2 GB reserve. */
 export const DEFAULT_FILE_SETTINGS: FileSettingsValues = {
-  sizeLimitBytes: 100 * MEGABYTE,
-  freeSpaceReserveBytes: 2 * GIGABYTE,
+  sizeLimitBytes: 100 * MIB,
+  freeSpaceReserveBytes: 2 * GIB,
 };
 
 /** Thrown for a setting that isn't a positive whole number of bytes. */

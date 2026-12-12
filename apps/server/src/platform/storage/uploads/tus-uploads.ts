@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pipeline, Transform, type Readable, type TransformCallback } from "node:stream";
-import { problemTypes, UPLOADS_PATH } from "@nothomealone/contracts";
+import { MIB, problemTypes, UPLOADS_PATH } from "@nothomealone/contracts";
 import type { Clock } from "../../clock.ts";
 import { HttpProblem } from "../../http/problems.ts";
 import type { RateLimiter } from "../../http/rate-limit.ts";
@@ -20,8 +20,6 @@ export const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 /** At most 60 uploads started per member in any 10 minutes. */
 export const UPLOAD_CREATION_LIMIT = { limit: 60, windowMs: 10 * 60 * 1000 } as const;
-
-const MEGABYTE = 1024 * 1024;
 
 export interface TusUploadsDependencies {
   readonly files: FileStorage;
@@ -183,15 +181,11 @@ export class TusUploads {
   async append(memberId: string, uploadId: string, chunk: UploadChunk): Promise<UploadStatus> {
     // Checked before waiting for a running PATCH, so another member can't end someone's upload.
     await this.#liveRecord(memberId, uploadId);
-    await this.#endRunning(uploadId);
-    // No await between the wait above and this, so one PATCH at a time writes to the upload.
-    const { promise, resolve } = Promise.withResolvers<void>();
-    this.#running.set(uploadId, { body: chunk.body, finished: promise });
+    const release = await this.#takeOver(uploadId, chunk.body);
     try {
       return await this.#appendAlone(memberId, uploadId, chunk);
     } finally {
-      this.#running.delete(uploadId);
-      resolve();
+      release();
     }
   }
 
@@ -230,6 +224,21 @@ export class TusUploads {
       running.body.destroy();
       await running.finished;
     }
+  }
+
+  /**
+   * Ends the PATCH running on the upload and makes `body`'s PATCH the one running; answers how to
+   * end its turn. The last check and the claim run with no await between them, so one PATCH at a
+   * time writes to the upload even when several waited for the same one to end.
+   */
+  async #takeOver(uploadId: string, body: Readable): Promise<() => void> {
+    while (this.#running.has(uploadId)) await this.#endRunning(uploadId);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.#running.set(uploadId, { body, finished: promise });
+    return () => {
+      this.#running.delete(uploadId);
+      resolve();
+    };
   }
 
   async #appendAlone(
@@ -357,5 +366,5 @@ function offsetMismatch(expected: number, given: number): HttpProblem {
 
 /** Megabytes as the admin sets them (2^20 bytes each), with at most one decimal. */
 function formatMegabytes(bytes: number): string {
-  return String(Math.round((bytes / MEGABYTE) * 10) / 10);
+  return String(Math.round((bytes / MIB) * 10) / 10);
 }

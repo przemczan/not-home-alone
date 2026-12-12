@@ -11,6 +11,8 @@ test-results/
 .env.*
 *.sqlite
 *.sqlite-*
+# Core dumps of a crashed process, such as Chromium during an e2e run.
+/core.[0-9]*
 
 # pnpm puts its store here when the run environment has no other place for it.
 .pnpm-store/
