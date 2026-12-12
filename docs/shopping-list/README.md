@@ -3,11 +3,14 @@
 The shopping list module: what the family needs to buy, shared between
 members and updated live.
 
-- [spec.md](spec.md): what is known about the shopping list.
+- [spec.md](spec.md): lists and who sees them, items, history and favourites, and who may do what.
 
 ## Decisions
 
-None yet.
+- [0001-private-lists.md](decisions/0001-private-lists.md): lists are shared unless their owner makes one private.
+- [0002-item-fields.md](decisions/0002-item-fields.md): an item shows who added it and holds no photo.
+- [0003-history-and-favourites.md](decisions/0003-history-and-favourites.md): one history entry per item name, kept 12 months; favourites starred by hand.
+- [0004-ticking-off-and-clearing.md](decisions/0004-ticking-off-and-clearing.md): ticking off needs edit; any member with edit clears bought items.
 
 ## Research
 
@@ -24,8 +27,4 @@ None yet.
 
 ## Open questions
 
-- Can a list be private to one member, or does every list belong to the family? (Grilling)
-- Does an item show who added it, and can it hold a photo? Name, quantity, unit, category and note are [decided](../product/decisions/0006-shopping-list-scope.md). (Grilling)
-- How long are cleared items kept as history for suggestions, and what makes an item a favourite? (Grilling)
-- How do offline ticks and new items merge with changes made meanwhile? Offline in the shop is [decided](../product/decisions/0011-across-modules.md). (Grilling, with [live-updates](../live-updates/README.md))
-- Where does the shopping list depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may tick off an item or clear bought ones, and can a list be shared with chosen members? (Grilling)
+- How do offline ticks and new items merge with changes made meanwhile? Offline in the shop is [decided](../product/decisions/0011-across-modules.md); the [live-updates](../live-updates/README.md#open-questions) Grilling answers it. (Grilling)

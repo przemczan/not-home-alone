@@ -1,10 +1,10 @@
 # Shopping list spec
 
-The shopping list is a module for the things the family needs to buy. This
-page holds only what is known so far; the open questions are in the
-[README](README.md#open-questions).
+The shopping list is a module for the things the family needs to buy: who
+owns and sees a list, what an item holds, history and favourites, and who
+ticks off and clears. Open questions are in the [README](README.md#open-questions).
 
-## What is known
+## The module
 
 - It is one of the five initial modules, and can be switched off for the
   whole instance ([modules](../modules/spec.md)).
@@ -12,4 +12,75 @@ page holds only what is known so far; the open questions are in the
   ([accounts-and-access](../accounts-and-access/spec.md)).
 - It updates live: a change one member makes shows at once on the others'
   screens ([live-updates](../live-updates/spec.md)).
-- familyhub.pl's shopping list is the model ([product](../product/spec.md)).
+- It works offline in the shop
+  ([product 0011](../product/decisions/0011-across-modules.md)).
+- familyhub.pl's shopping list is the model; which features are in now and
+  later is in [product 0006](../product/decisions/0006-shopping-list-scope.md).
+
+## Lists
+
+- Every list has an owner, the member who made it. A list is **shared** by
+  default: every member with view on the shopping list sees it
+  ([0001](decisions/0001-private-lists.md)).
+- The owner may make a list **private**: only they see it, never a Parent or
+  an admin ([accounts 0011](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md)).
+  Its items are private with it.
+- The owner may share a private list later; a shared list stays shared.
+- Lists aren't shared with chosen members.
+- A private list shows only for its owner everywhere: Today, search and
+  notifications.
+- When a member is removed, their private lists go and their shared lists
+  stay, under their name marked removed
+  ([modules 0012](../modules/decisions/0012-removed-member-handler.md)).
+
+## Items
+
+- An item holds a name, quantity, unit, category and note
+  ([product 0006](../product/decisions/0006-shopping-list-scope.md)), and
+  **who added it**: the item shows their avatar or member colour, its details
+  their name ([0002](decisions/0002-item-fields.md)).
+- Ticking it off records who bought it and when.
+- Items hold no photos now; a photo is Later.
+
+## History and favourites
+
+- **History** ([0003](decisions/0003-history-and-favourites.md)): one entry
+  per item name per family, matched trimmed and case-insensitive. It holds the
+  category, unit, last quantity, times bought and when last bought.
+- Ticking an item off on a shared list adds to its entry. Private lists never
+  add to the history, but get suggestions from it.
+- An entry not bought for 12 months is dropped. A member with edit may remove
+  an entry.
+- **Favourites:** starred by hand, one set for the whole family. Frequent buys
+  are ranked by the history, not starred automatically.
+- Suggestions come from favourites and the history.
+
+## Who may do what
+
+The default meaning of edit and delete applies
+([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), with
+one departure ([0004](decisions/0004-ticking-off-and-clearing.md)):
+
+| Action | Needs |
+|---|---|
+| See shared lists and their items | view |
+| Pin or unpin a list (per member) | view |
+| Make, rename, archive or restore a list | edit |
+| Add, edit, tick off or untick an item | edit |
+| Star or unstar a favourite; remove a history entry | edit |
+| Change the shared category order | edit |
+| **Clear bought items from a shared list** (departure) | edit |
+| Delete an item or a list | its owner, a Parent or an admin |
+
+- **Departure:** clearing removes every bought item from the list, including
+  other members' items, which the delete default would keep to their owner, a
+  Parent or an admin. Cleared items leave the list for good and stay in the
+  history.
+- A private list is seen and changed only by its owner.
+- The shopping list doesn't share lists with chosen members.
+
+## Later
+
+- A photo on an item ([0002](decisions/0002-item-fields.md)).
+- Item tiles, the "going shopping" heads-up, an activity log and a category
+  order per shop ([product 0006](../product/decisions/0006-shopping-list-scope.md)).
