@@ -3,7 +3,7 @@
 NotHomeAlone's stack and code architecture, starting from the-office's, and
 an API that a future native mobile app can use.
 
-- [spec.md](spec.md): the chosen stack, code layout and data, and how the mobile app uses the API.
+- [spec.md](spec.md): the chosen stack, code layout and data, the storage port, the API lifecycle, how the mobile app uses the API, and later extension points.
 
 ## Decisions
 
@@ -19,6 +19,12 @@ an API that a future native mobile app can use.
 - [0010-family-key.md](decisions/0010-family-key.md): `family_id` on every module table.
 - [0011-checks-and-tooling.md](decisions/0011-checks-and-tooling.md): pnpm, Node 24, oxlint, type check, Prettier, Vitest, Playwright.
 - [0012-translations.md](decisions/0012-translations.md): i18next with JSON files per language.
+- [0013-api-version-lifetime.md](decisions/0013-api-version-lifetime.md): an old API version kept at least 12 months after the next one.
+- [0014-telling-old-apps-to-update.md](decisions/0014-telling-old-apps-to-update.md): public `GET /api/meta`, `Deprecation` and `Sunset` headers, `410 Gone` when retired.
+- [0015-openapi-file-published.md](decisions/0015-openapi-file-published.md): the OpenAPI file attached to each release and served by the instance.
+- [0016-api-documented-for-others.md](decisions/0016-api-documented-for-others.md): the API documented for others by its described OpenAPI file.
+- [0017-write-once-storage-port.md](decisions/0017-write-once-storage-port.md): files written once, deletions held during a snapshot.
+- [0018-webhooks-and-home-assistant-later.md](decisions/0018-webhooks-and-home-assistant-later.md): three rules keep webhooks and Home Assistant possible later.
 - Live updates transport: [live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md).
 
 ## Research
@@ -35,10 +41,7 @@ an API that a future native mobile app can use.
 
 ## Open questions
 
-- How long is `/api/v1` kept once `/api/v2` exists, and how is an old mobile app told to update? (Grilling)
-- Where is the OpenAPI file published for a mobile app built outside this repository, and is the API documented for others? (Grilling)
-- How does the storage port keep files write-once ([installation 0006](../installation/decisions/0006-update-rollback-with-files.md)), and hold deletions while a snapshot links files, so every file a snapshot's database names is in it? (Task)
-- Outgoing webhooks and Home Assistant ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)), later: how do they fit the API and domain events? (Grilling)
+None.
 
 ## Handed to the build
 

@@ -61,7 +61,8 @@ copy off the server, and one command restores them.
 - **Write-once files:** the storage port writes a file once under its ID and
   never changes it in place, so a snapshot's files cost no space. Snapshots
   stay on the same filesystem as `files/`
-  ([0006](decisions/0006-update-rollback-with-files.md)).
+  ([0006](decisions/0006-update-rollback-with-files.md)); how the port does it
+  is [architecture 0017](../architecture/decisions/0017-write-once-storage-port.md).
 - **Kept on the server:** in `/var/lib/nothomealone/backups/`, the newest 7
   daily snapshots, and the newest 3 pre-update ones apart.
 - **Off the server:** `sudo nothomealone backup-target <folder>` sets a folder

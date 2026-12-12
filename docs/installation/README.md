@@ -34,6 +34,8 @@ server: a signed install script with a helper service, or one container image.
 
 - [Docs index](../README.md)
 - [architecture](../architecture/README.md): what the install runs.
+- [architecture 0015](../architecture/decisions/0015-openapi-file-published.md): each release also carries its OpenAPI files, listed in `SHA256SUMS`.
+- [architecture 0013](../architecture/decisions/0013-api-version-lifetime.md): release notes name a retired API version.
 - Reference: not-unreachable's `docs/install.md` and `docs/design/deployment.md`; the-office's `README.md` (direct and Compose installs).
 
 ## Open questions

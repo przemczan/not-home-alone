@@ -41,7 +41,9 @@ in the [README](README.md#open-questions).
 - **Editing:** only by its author, at any time; marked "edited"
   ([0007](decisions/0007-edit-and-delete.md)).
 - **Deleting:** shows "Message deleted" and removes its files from the disk at
-  once. They stay in backups until those backups rotate out
+  once, or once a running snapshot ends
+  ([architecture 0017](../architecture/decisions/0017-write-once-storage-port.md)).
+  They stay in backups until those backups rotate out
   ([installation 0007](../installation/decisions/0007-backups.md)).
 - **Seen by:** each member's avatar shows under the last message they read, in
   every conversation. The same read position gives each member their unread

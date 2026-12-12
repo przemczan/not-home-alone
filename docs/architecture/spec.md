@@ -2,7 +2,8 @@
 
 NotHomeAlone's stack and code architecture: one Node process with one SQLite
 file and one data volume, serving a versioned API that the web app and a
-future native mobile app share. The open questions are in the [README](README.md#open-questions).
+future native mobile app share. What only code can answer is in the
+[README](README.md#handed-to-the-build).
 
 ## Target
 
@@ -23,7 +24,7 @@ future native mobile app share. The open questions are in the [README](README.md
 | API | REST and JSON under `/api/v1`, zod route table, OpenAPI | [0006](decisions/0006-api-shape-and-versioning.md) |
 | Sessions | server-side; cookie in browsers, bearer token in native apps | [0007](decisions/0007-mobile-app-authentication.md) |
 | Live updates | WebSocket with numbered events and replay | [live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md) |
-| Files | disk in the data volume, storage port, tus and Range | [0008](decisions/0008-file-storage.md) |
+| Files | disk in the data volume, write-once storage port, tus and Range | [0008](decisions/0008-file-storage.md), [0017](decisions/0017-write-once-storage-port.md) |
 | Web app | React 19, Vite, TanStack Router and Query | [0005](decisions/0005-web-app-stack.md) |
 | Translations | i18next, JSON per language | [0012](decisions/0012-translations.md) |
 | Checks | oxlint, `tsc --noEmit`, Prettier, Vitest, Playwright | [0011](decisions/0011-checks-and-tooling.md) |
@@ -56,9 +57,58 @@ future native mobile app share. The open questions are in the [README](README.md
   ([0009](decisions/0009-backups-cover-files.md)); how and where stays with
   [installation](../installation/README.md).
 
+## Storage port
+
+([0008](decisions/0008-file-storage.md), [0017](decisions/0017-write-once-storage-port.md))
+
+- **Write-once:** an upload lands in `<data>/files-incoming/` on the same
+  filesystem, then is renamed to `<data>/files/<id>` read-only, before its row
+  is committed; it is never written again, and a new version is a new ID. So a
+  snapshot's hard links cost no space
+  ([installation 0006](../installation/decisions/0006-update-rollback-with-files.md),
+  [0007](../installation/decisions/0007-backups.md)).
+- **Held deletions:** deleting a file adds a pending deletion row with the row
+  removal; the port unlinks it later, never while a snapshot holds the port.
+  So every file a snapshot's database names is in it.
+- **Start sweep:** unlinks pending files, removes files with no row and clears
+  `files-incoming/`, after a crash or a restore alike.
+
+## API lifecycle
+
+- **Versions:** additive changes stay in a version; a breaking change opens
+  the next one ([0006](decisions/0006-api-shape-and-versioning.md)). An old
+  version is kept at least 12 months after the release that adds the next,
+  and retired only by a release whose notes say so
+  ([0013](decisions/0013-api-version-lifetime.md)).
+- **Telling apps:** a public `GET /api/meta` answers the API versions the
+  server speaks and its release; an old version's responses carry
+  `Deprecation` and `Sunset`; a retired one answers `410 Gone`, type
+  `api-version-retired` ([0014](decisions/0014-telling-old-apps-to-update.md)).
+- **OpenAPI file:** the committed file of each live version is attached to
+  each GitHub Release, listed in the signed `SHA256SUMS`, and served publicly
+  at `/api/v<n>/openapi.json` ([0015](decisions/0015-openapi-file-published.md)).
+- **For others:** that file, with a description on every route and field, is
+  the API's documentation; the version rules are its stability promise
+  ([0016](decisions/0016-api-documented-for-others.md)).
+
 ## The mobile app
 
 A native mobile app comes later; its code is out of scope. It uses the same
-`/api/v1` as the web app, with a client generated from the committed OpenAPI
+`/api/v1` as the web app, with a client generated from the published OpenAPI
 file, a bearer token on the same sessions, the same live updates socket and
 tus uploads ([0006](decisions/0006-api-shape-and-versioning.md#how-a-native-mobile-app-uses-it)).
+At start it checks `GET /api/meta` and tells the member to update the app or
+the server when they share no API version.
+
+## Extension points, later
+
+Outgoing webhooks and Home Assistant are not built now
+([0018](decisions/0018-webhooks-and-home-assistant-later.md)):
+
+- Event shapes are public, versioned with the API in `packages/contracts`,
+  and carry IDs, not whole records.
+- Webhooks would be a module delivering domain events from a durable outbox,
+  signed with HMAC.
+- Home Assistant would be an outside integration on the REST API and
+  `/api/v1/events`, with an integration session an admin makes; that session
+  is an [accounts-and-access question](../accounts-and-access/README.md#open-questions).
