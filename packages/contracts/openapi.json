@@ -14,7 +14,13 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": { "status": { "type": "string", "const": "ok" } },
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "ok",
+                      "description": "Always `ok` while the server answers."
+                    }
+                  },
                   "required": ["status"],
                   "additionalProperties": false,
                   "description": "The server is up and answering."
@@ -130,6 +136,182 @@
         }
       }
     },
+    "/api/meta": {
+      "get": {
+        "operationId": "getApiMeta",
+        "description": "Answers the API versions the server speaks and its release, outside every version, so an app can check before signing in whether it speaks one of them, and tell the member to update the app or the server when it doesn't.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "Which API versions the server speaks, and its release.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "apiVersions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "string",
+                            "pattern": "^v[0-9]+$",
+                            "description": "The version's name, which its paths start with: `v1` serves `/api/v1/...`."
+                          },
+                          "sunset": {
+                            "description": "The version's earliest retirement date, present once the next version exists; until then it has none.",
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": ["version"],
+                        "additionalProperties": false
+                      },
+                      "description": "The API versions the server speaks, oldest first; a retired one is left out."
+                    },
+                    "release": {
+                      "type": "string",
+                      "description": "The server's release, such as `1.4.0`."
+                    }
+                  },
+                  "required": ["apiVersions", "release"],
+                  "additionalProperties": false,
+                  "description": "Which API versions the server speaks, and its release."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "operationId": "getOpenApiFile",
+        "description": "Answers this version's OpenAPI file, the one in the repository the release was built from, which documents every route and field of the version. HEAD answers the same headers without the file; a matching `If-None-Match` answers 304.",
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+            "required": false,
+            "schema": {
+              "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 file.",
+            "content": {
+              "application/json": { "schema": { "type": "string", "format": "binary" } }
+            },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag, from its contents' hash.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag, from its contents' hash."
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The caller's copy is the file.",
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag, from its contents' hash.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag, from its contents' hash."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/session": {
       "get": {
         "operationId": "getSession",
@@ -145,7 +327,11 @@
                     {
                       "type": "object",
                       "properties": {
-                        "signedIn": { "type": "boolean", "const": true },
+                        "signedIn": {
+                          "type": "boolean",
+                          "const": true,
+                          "description": "Always `true`: the caller is signed in."
+                        },
                         "member": {
                           "type": "object",
                           "properties": {
@@ -159,7 +345,10 @@
                               "type": "string",
                               "description": "The member's username, in lowercase."
                             },
-                            "displayName": { "type": "string" },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The name the family sees."
+                            },
                             "role": {
                               "type": "string",
                               "enum": ["parent", "child"],
@@ -188,7 +377,11 @@
                     {
                       "type": "object",
                       "properties": {
-                        "signedIn": { "type": "boolean", "const": false },
+                        "signedIn": {
+                          "type": "boolean",
+                          "const": false,
+                          "description": "Always `false`: the caller is not signed in."
+                        },
                         "needsSetup": {
                           "type": "boolean",
                           "description": "No admin exists yet: the instance waits for its first admin's set-up link."
@@ -250,12 +443,17 @@
         "x-access": "public",
         "requestBody": {
           "required": true,
+          "description": "The member's credentials.",
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "username": { "type": "string", "maxLength": 256 },
+                  "username": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "description": "The member's username, in any case."
+                  },
                   "password": {
                     "type": "string",
                     "minLength": 1,
@@ -264,7 +462,8 @@
                   }
                 },
                 "required": ["username", "password"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The member's credentials."
               }
             }
           }
@@ -277,7 +476,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "signedIn": { "type": "boolean", "const": true },
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Always `true`: the caller is signed in."
+                    },
                     "member": {
                       "type": "object",
                       "properties": {
@@ -291,7 +494,10 @@
                           "type": "string",
                           "description": "The member's username, in lowercase."
                         },
-                        "displayName": { "type": "string" },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
                         "role": {
                           "type": "string",
                           "enum": ["parent", "child"],
@@ -372,7 +578,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "signedIn": { "type": "boolean", "const": false },
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": false,
+                      "description": "Always `false`: the caller is not signed in."
+                    },
                     "needsSetup": {
                       "type": "boolean",
                       "description": "No admin exists yet: the instance waits for its first admin's set-up link."
@@ -433,6 +643,7 @@
         "x-access": "member",
         "requestBody": {
           "required": true,
+          "description": "The member's password again.",
           "content": {
             "application/json": {
               "schema": {
@@ -446,7 +657,8 @@
                   }
                 },
                 "required": ["password"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The member's password again."
               }
             }
           }
@@ -459,7 +671,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "signedIn": { "type": "boolean", "const": true },
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Always `true`: the caller is signed in."
+                    },
                     "member": {
                       "type": "object",
                       "properties": {
@@ -473,7 +689,10 @@
                           "type": "string",
                           "description": "The member's username, in lowercase."
                         },
-                        "displayName": { "type": "string" },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
                         "role": {
                           "type": "string",
                           "enum": ["parent", "child"],
@@ -550,6 +769,7 @@
         "x-access": "public",
         "requestBody": {
           "required": true,
+          "description": "The set-up link to look at.",
           "content": {
             "application/json": {
               "schema": {
@@ -563,7 +783,8 @@
                   }
                 },
                 "required": ["token"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The set-up link to look at."
               }
             }
           }
@@ -577,16 +798,32 @@
                   "oneOf": [
                     {
                       "type": "object",
-                      "properties": { "purpose": { "type": "string", "const": "first-admin" } },
+                      "properties": {
+                        "purpose": {
+                          "type": "string",
+                          "const": "first-admin",
+                          "description": "The link sets up the instance's first admin, who chooses every detail."
+                        }
+                      },
                       "required": ["purpose"],
                       "additionalProperties": false
                     },
                     {
                       "type": "object",
                       "properties": {
-                        "purpose": { "type": "string", "const": "member" },
-                        "username": { "type": "string" },
-                        "displayName": { "type": "string" },
+                        "purpose": {
+                          "type": "string",
+                          "const": "member",
+                          "description": "The link sets up a member added beforehand, who sets only a password."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase, given when added."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees, given when added."
+                        },
                         "role": {
                           "type": "string",
                           "enum": ["parent", "child"],
@@ -650,6 +887,7 @@
         "x-access": "public",
         "requestBody": {
           "required": true,
+          "description": "The set-up link and the member's new password; the first admin gives a username and display name too.",
           "content": {
             "application/json": {
               "schema": {
@@ -682,7 +920,8 @@
                   }
                 },
                 "required": ["token", "password"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The set-up link and the member's new password; the first admin gives a username and display name too."
               }
             }
           }
@@ -695,7 +934,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "signedIn": { "type": "boolean", "const": true },
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Always `true`: the caller is signed in."
+                    },
                     "member": {
                       "type": "object",
                       "properties": {
@@ -709,7 +952,10 @@
                           "type": "string",
                           "description": "The member's username, in lowercase."
                         },
-                        "displayName": { "type": "string" },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
                         "role": {
                           "type": "string",
                           "enum": ["parent", "child"],
@@ -803,18 +1049,25 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "description": "The member's id."
                           },
-                          "displayName": { "type": "string" },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The name the family sees."
+                          },
                           "role": {
                             "type": "string",
                             "enum": ["parent", "child"],
                             "description": "A member's role: a Parent or a Child."
                           },
-                          "isAdmin": { "type": "boolean" }
+                          "isAdmin": {
+                            "type": "boolean",
+                            "description": "Whether the member is an admin; only a Parent may be one."
+                          }
                         },
                         "required": ["id", "displayName", "role", "isAdmin"],
                         "additionalProperties": false,
                         "description": "A member of the family, as every member sees them."
-                      }
+                      },
+                      "description": "Every member of the family, in the order they were added."
                     }
                   },
                   "required": ["members"],
@@ -871,6 +1124,7 @@
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
+          "description": "The new member's details; they set their password through the set-up link.",
           "content": {
             "application/json": {
               "schema": {
@@ -896,7 +1150,8 @@
                   }
                 },
                 "required": ["username", "displayName", "role"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The new member's details; they set their password through the set-up link."
               }
             }
           }
@@ -918,13 +1173,19 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "description": "The member's id."
                         },
-                        "displayName": { "type": "string" },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
                         "role": {
                           "type": "string",
                           "enum": ["parent", "child"],
                           "description": "A member's role: a Parent or a Child."
                         },
-                        "isAdmin": { "type": "boolean" }
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        }
                       },
                       "required": ["id", "displayName", "role", "isAdmin"],
                       "additionalProperties": false,
@@ -941,11 +1202,13 @@
                         "expiresAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the link stops working, if not used before."
                         }
                       },
                       "required": ["url", "expiresAt"],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Where the member sets their password, once."
                     }
                   },
                   "required": ["member", "setupLink"],
@@ -1032,7 +1295,8 @@
                         "required": ["key", "on", "permission"],
                         "additionalProperties": false,
                         "description": "A module of the instance, as the calling member sees it."
-                      }
+                      },
+                      "description": "Every module of the instance."
                     }
                   },
                   "required": ["modules"],
@@ -1093,12 +1357,14 @@
           {
             "name": "key",
             "in": "path",
+            "description": "The module's key.",
             "required": true,
             "schema": { "type": "string", "maxLength": 64, "description": "The module's key." }
           }
         ],
         "requestBody": {
           "required": true,
+          "description": "The module's new switch.",
           "content": {
             "application/json": {
               "schema": {
@@ -1107,7 +1373,8 @@
                   "on": { "type": "boolean", "description": "Whether the module is to be on." }
                 },
                 "required": ["on"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The module's new switch."
               }
             }
           }
@@ -1270,6 +1537,7 @@
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
+          "description": "The new limit and reserve, both at once.",
           "content": {
             "application/json": {
               "schema": {
@@ -1289,7 +1557,8 @@
                   }
                 },
                 "required": ["sizeLimitBytes", "freeSpaceReserveBytes"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The new limit and reserve, both at once."
               }
             }
           }
@@ -1379,6 +1648,7 @@
           {
             "name": "tus-resumable",
             "in": "header",
+            "description": "The tus version the client speaks; anything else is `tus-version-unsupported`.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1389,6 +1659,7 @@
           {
             "name": "upload-length",
             "in": "header",
+            "description": "How many bytes the whole file has.",
             "required": true,
             "schema": {
               "description": "How many bytes the whole file has.",
@@ -1399,6 +1670,7 @@
           {
             "name": "upload-metadata",
             "in": "header",
+            "description": "Comma-separated `key base64value` pairs: `filename` (or `name`) and `filetype` (or `type`).",
             "required": false,
             "schema": {
               "description": "Comma-separated `key base64value` pairs: `filename` (or `name`) and `filetype` (or `type`).",
@@ -1412,6 +1684,7 @@
             "description": "The upload is created; `Location` is where to send its bytes.",
             "headers": {
               "location": {
+                "description": "The upload's address, such as `/api/v1/uploads/<id>`.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1419,6 +1692,7 @@
                 }
               },
               "upload-expires": {
+                "description": "When an unfinished upload is forgotten, as an HTTP date; 24 hours after its start.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1477,6 +1751,7 @@
           {
             "name": "uploadId",
             "in": "path",
+            "description": "The upload's id, from the `Location` it was created at.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1487,6 +1762,7 @@
           {
             "name": "tus-resumable",
             "in": "header",
+            "description": "The tus version the client speaks; anything else is `tus-version-unsupported`.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1500,6 +1776,7 @@
             "description": "Where the upload stands, in the headers.",
             "headers": {
               "upload-offset": {
+                "description": "How many bytes the upload holds so far.",
                 "required": true,
                 "schema": {
                   "type": "integer",
@@ -1509,6 +1786,7 @@
                 }
               },
               "upload-length": {
+                "description": "How many bytes the whole upload has.",
                 "required": true,
                 "schema": {
                   "type": "integer",
@@ -1518,6 +1796,7 @@
                 }
               },
               "upload-expires": {
+                "description": "When an unfinished upload is forgotten, as an HTTP date; 24 hours after its start.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1525,10 +1804,16 @@
                 }
               },
               "cache-control": {
+                "description": "Never cached, as the upload's offset changes with every chunk.",
                 "required": true,
-                "schema": { "type": "string", "const": "no-store" }
+                "schema": {
+                  "type": "string",
+                  "const": "no-store",
+                  "description": "Never cached, as the upload's offset changes with every chunk."
+                }
               },
               "upload-file-id": {
+                "description": "The stored file's id, once the upload is finished; other routes refer to it.",
                 "required": false,
                 "schema": {
                   "type": "string",
@@ -1587,6 +1872,7 @@
           {
             "name": "uploadId",
             "in": "path",
+            "description": "The upload's id, from the `Location` it was created at.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1597,6 +1883,7 @@
           {
             "name": "tus-resumable",
             "in": "header",
+            "description": "The tus version the client speaks; anything else is `tus-version-unsupported`.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1607,6 +1894,7 @@
           {
             "name": "upload-offset",
             "in": "header",
+            "description": "Where this chunk starts: the offset HEAD gives.",
             "required": true,
             "schema": {
               "description": "Where this chunk starts: the offset HEAD gives.",
@@ -1617,6 +1905,7 @@
           {
             "name": "content-length",
             "in": "header",
+            "description": "The chunk's size, when known.",
             "required": false,
             "schema": {
               "description": "The chunk's size, when known.",
@@ -1639,6 +1928,7 @@
             "description": "The bytes are stored; `Upload-Offset` is the new offset.",
             "headers": {
               "upload-offset": {
+                "description": "How many bytes the upload holds so far.",
                 "required": true,
                 "schema": {
                   "type": "integer",
@@ -1648,6 +1938,7 @@
                 }
               },
               "upload-expires": {
+                "description": "When an unfinished upload is forgotten, as an HTTP date; 24 hours after its start.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1655,6 +1946,7 @@
                 }
               },
               "upload-file-id": {
+                "description": "The stored file's id, once the upload is finished; other routes refer to it.",
                 "required": false,
                 "schema": {
                   "type": "string",
@@ -1713,6 +2005,7 @@
           {
             "name": "uploadId",
             "in": "path",
+            "description": "The upload's id, from the `Location` it was created at.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1723,6 +2016,7 @@
           {
             "name": "tus-resumable",
             "in": "header",
+            "description": "The tus version the client speaks; anything else is `tus-version-unsupported`.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1783,6 +2077,7 @@
           {
             "name": "fileId",
             "in": "path",
+            "description": "The stored file's id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1794,6 +2089,7 @@
           {
             "name": "range",
             "in": "header",
+            "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
             "required": false,
             "schema": {
               "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
@@ -1803,6 +2099,7 @@
           {
             "name": "if-none-match",
             "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
             "required": false,
             "schema": {
               "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
@@ -1812,6 +2109,7 @@
           {
             "name": "if-range",
             "in": "header",
+            "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
             "required": false,
             "schema": {
               "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
@@ -1825,6 +2123,7 @@
             "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
             "headers": {
               "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1832,10 +2131,16 @@
                 }
               },
               "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
                 "required": true,
-                "schema": { "type": "string", "const": "bytes" }
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
               },
               "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1844,6 +2149,7 @@
                 }
               },
               "content-length": {
+                "description": "How many bytes the answer holds.",
                 "required": true,
                 "schema": {
                   "type": "integer",
@@ -1853,6 +2159,7 @@
                 }
               },
               "content-disposition": {
+                "description": "`inline` for images, audio, video and PDF, `attachment` otherwise, with the file's name as `filename` and RFC 5987 `filename*`.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1866,6 +2173,7 @@
             "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
             "headers": {
               "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1873,10 +2181,16 @@
                 }
               },
               "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
                 "required": true,
-                "schema": { "type": "string", "const": "bytes" }
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
               },
               "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1885,6 +2199,7 @@
                 }
               },
               "content-length": {
+                "description": "How many bytes the answer holds.",
                 "required": true,
                 "schema": {
                   "type": "integer",
@@ -1894,6 +2209,7 @@
                 }
               },
               "content-disposition": {
+                "description": "`inline` for images, audio, video and PDF, `attachment` otherwise, with the file's name as `filename` and RFC 5987 `filename*`.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1901,6 +2217,7 @@
                 }
               },
               "content-range": {
+                "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1913,6 +2230,7 @@
             "description": "The caller's copy is the file.",
             "headers": {
               "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1920,10 +2238,16 @@
                 }
               },
               "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
                 "required": true,
-                "schema": { "type": "string", "const": "bytes" }
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
               },
               "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1982,7 +2306,7 @@
         "x-access": "view",
         "responses": {
           "200": {
-            "description": "200 response",
+            "description": "The family's shopping lists.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1999,7 +2323,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "description": "The list's id."
                           },
-                          "name": { "type": "string" },
+                          "name": { "type": "string", "description": "The list's name." },
                           "ownerId": {
                             "type": "string",
                             "format": "uuid",
@@ -2009,7 +2333,8 @@
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the list was made."
                           },
                           "openItemCount": {
                             "type": "integer",
@@ -2021,11 +2346,13 @@
                         "required": ["id", "name", "ownerId", "createdAt", "openItemCount"],
                         "additionalProperties": false,
                         "description": "A shared list."
-                      }
+                      },
+                      "description": "Every list of the family, oldest first."
                     }
                   },
                   "required": ["lists"],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "description": "The family's shopping lists."
                 }
               }
             }
@@ -2077,6 +2404,7 @@
         "x-access": "edit",
         "requestBody": {
           "required": true,
+          "description": "The new list.",
           "content": {
             "application/json": {
               "schema": {
@@ -2090,7 +2418,8 @@
                   }
                 },
                 "required": ["name"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The new list."
               }
             }
           }
@@ -2109,7 +2438,7 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The list's id."
                     },
-                    "name": { "type": "string" },
+                    "name": { "type": "string", "description": "The list's name." },
                     "ownerId": {
                       "type": "string",
                       "format": "uuid",
@@ -2119,7 +2448,8 @@
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the list was made."
                     },
                     "openItemCount": {
                       "type": "integer",
@@ -2186,6 +2516,7 @@
           {
             "name": "listId",
             "in": "path",
+            "description": "The list's id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2212,7 +2543,7 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "description": "The list's id."
                         },
-                        "name": { "type": "string" },
+                        "name": { "type": "string", "description": "The list's name." },
                         "ownerId": {
                           "type": "string",
                           "format": "uuid",
@@ -2222,7 +2553,8 @@
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the list was made."
                         },
                         "openItemCount": {
                           "type": "integer",
@@ -2246,7 +2578,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "description": "The item's id."
                           },
-                          "name": { "type": "string" },
+                          "name": { "type": "string", "description": "The item's name." },
                           "addedBy": {
                             "type": "string",
                             "format": "uuid",
@@ -2256,7 +2588,8 @@
                           "addedAt": {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the item was added."
                           },
                           "boughtBy": {
                             "anyOf": [
@@ -2344,6 +2677,7 @@
           {
             "name": "listId",
             "in": "path",
+            "description": "The list's id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2355,6 +2689,7 @@
         ],
         "requestBody": {
           "required": true,
+          "description": "The list's new name.",
           "content": {
             "application/json": {
               "schema": {
@@ -2368,7 +2703,8 @@
                   }
                 },
                 "required": ["name"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The list's new name."
               }
             }
           }
@@ -2387,7 +2723,7 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The list's id."
                     },
-                    "name": { "type": "string" },
+                    "name": { "type": "string", "description": "The list's name." },
                     "ownerId": {
                       "type": "string",
                       "format": "uuid",
@@ -2397,7 +2733,8 @@
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the list was made."
                     },
                     "openItemCount": {
                       "type": "integer",
@@ -2464,6 +2801,7 @@
           {
             "name": "listId",
             "in": "path",
+            "description": "The list's id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2475,6 +2813,7 @@
         ],
         "requestBody": {
           "required": true,
+          "description": "The new item.",
           "content": {
             "application/json": {
               "schema": {
@@ -2488,7 +2827,8 @@
                   }
                 },
                 "required": ["name"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "The new item."
               }
             }
           }
@@ -2507,7 +2847,7 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The item's id."
                     },
-                    "name": { "type": "string" },
+                    "name": { "type": "string", "description": "The item's name." },
                     "addedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -2517,7 +2857,8 @@
                     "addedAt": {
                       "type": "string",
                       "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the item was added."
                     },
                     "boughtBy": {
                       "anyOf": [
@@ -2600,6 +2941,7 @@
           {
             "name": "itemId",
             "in": "path",
+            "description": "The item's id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2623,7 +2965,7 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The item's id."
                     },
-                    "name": { "type": "string" },
+                    "name": { "type": "string", "description": "The item's name." },
                     "addedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -2633,7 +2975,8 @@
                     "addedAt": {
                       "type": "string",
                       "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the item was added."
                     },
                     "boughtBy": {
                       "anyOf": [
@@ -2714,6 +3057,7 @@
           {
             "name": "itemId",
             "in": "path",
+            "description": "The item's id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2737,7 +3081,7 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The item's id."
                     },
-                    "name": { "type": "string" },
+                    "name": { "type": "string", "description": "The item's name." },
                     "addedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -2747,7 +3091,8 @@
                     "addedAt": {
                       "type": "string",
                       "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the item was added."
                     },
                     "boughtBy": {
                       "anyOf": [

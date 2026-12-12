@@ -8,10 +8,16 @@
       "@nothomealone/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./openapi-files": {
+      "@nothomealone/source": "./src/openapi-files.ts",
+      "types": "./dist/openapi-files.d.ts",
+      "default": "./dist/openapi-files.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "openapi.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

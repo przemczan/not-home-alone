@@ -1,5 +1,12 @@
 import fastifyCookie from "@fastify/cookie";
-import { isModuleRoute, routeTable, type RouteDefinition } from "@nothomealone/contracts";
+import {
+  apiVersions as declaredApiVersions,
+  isModuleRoute,
+  routeTable,
+  type ApiVersion,
+  type RouteDefinition,
+} from "@nothomealone/contracts";
+import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { createAccountsModule, type PasswordHasher } from "./modules/accounts/index.ts";
@@ -7,10 +14,14 @@ import { systemClock, type Clock } from "./platform/clock.ts";
 import { instanceOrigin, type Config } from "./platform/config.ts";
 import type { Database } from "./platform/database/open.ts";
 import type { DomainEventBus } from "./platform/events/domain-event-bus.ts";
+import {
+  ApiVersionLifecycle,
+  registerApiVersionLifecycle,
+} from "./platform/http/api-version-lifecycle.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
 import { frameworkErrorHandler, registerErrorHandler } from "./platform/http/error-handler.ts";
 import { registerNotFound } from "./platform/http/not-found.ts";
-import { createPlatformHandlers } from "./platform/http/platform-routes.ts";
+import { createPlatformHandlers, loadOpenApiFile } from "./platform/http/platform-routes.ts";
 import { registerRequestContext } from "./platform/http/request-context.ts";
 import { registerRequestOriginCheck } from "./platform/http/request-origin.ts";
 import {
@@ -57,6 +68,10 @@ export interface AppDependencies {
   readonly db: Database;
   /** The instance's family, which every request belongs to. */
   readonly familyId: string;
+  /** The server's release, which `GET /api/meta` answers. */
+  readonly release: string;
+  /** The API versions and their state; the contracts' list by default, tests declare their own. */
+  readonly apiVersions?: readonly ApiVersion[];
   readonly events: DomainEventBus;
   /** The storage port, swept before the app is built. */
   readonly files: FileStorage;
@@ -99,6 +114,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   registerErrorHandler(app);
 
   await registerSecurityHeaders(app);
+  const apiVersions = deps.apiVersions ?? declaredApiVersions;
+  const apiVersionLifecycle = new ApiVersionLifecycle(apiVersions);
+  registerApiVersionLifecycle(app, apiVersionLifecycle);
   await app.register(fastifyCookie);
   const clock = deps.clock ?? systemClock;
   const origin = instanceOrigin(config);
@@ -150,6 +168,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ),
     events: deps.events,
     clock,
+    apiVersionLifecycle,
     ...deps.liveUpdatesTiming,
   });
 
@@ -173,7 +192,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     app,
     [...routeTable.filter((route) => !isModuleRoute(route)), ...modules.routes],
     {
-      ...createPlatformHandlers(config),
+      ...createPlatformHandlers({
+        config,
+        release: deps.release,
+        apiVersions,
+        openApiFile: await loadOpenApiFile(openApiFiles.v1),
+      }),
       ...accounts.handlers,
       ...modules.handlers,
       ...createFileSettingsHandlers({ fileSettings, freeSpace }),

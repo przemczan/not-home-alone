@@ -12,11 +12,21 @@ import { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "./platform/family.ts";
 import { createLogger, type Logger } from "./platform/logger.ts";
 import { dataPaths, ensureDataFolders } from "./platform/paths.ts";
+import { readRelease, type ReleaseFiles } from "./platform/release.ts";
 import { LocalDiskFileStorage } from "./platform/storage/local-disk-file-storage.ts";
 import { notifyReady } from "./platform/systemd-notify.ts";
 
 /** `apps/server/drizzle/`, one level up from both `src/main.ts` and `dist/main.js`. */
 export const defaultMigrationsFolder = fileURLToPath(new URL("../drizzle/", import.meta.url));
+
+/**
+ * Where the release is read from: `VERSION` at the release's top folder, two levels up from
+ * `dist/main.js`; run from the repository, where there is none, the root `package.json`.
+ */
+export const defaultReleaseFiles: ReleaseFiles = {
+  versionFile: fileURLToPath(new URL("../../VERSION", import.meta.url)),
+  packageFile: fileURLToPath(new URL("../../../package.json", import.meta.url)),
+};
 
 /** `dist/web/`, next to `dist/main.js`, where the build copies the web app. */
 export const defaultWebRoot = fileURLToPath(new URL("./web/", import.meta.url));
@@ -67,6 +77,7 @@ export async function startServer(
       logger,
       db: database,
       familyId,
+      release: readRelease(defaultReleaseFiles),
       events: new DomainEventBus(logger),
       files,
       modules,

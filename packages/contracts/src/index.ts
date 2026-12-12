@@ -1,4 +1,11 @@
 export {
+  apiVersions,
+  isSpoken,
+  type ApiVersion,
+  type ApiVersionName,
+  type IsoDate,
+} from "./api-versions.ts";
+export {
   accountsRoutes,
   addedMemberSchema,
   DISPLAY_NAME_MAX_LENGTH,
@@ -50,10 +57,12 @@ export {
   type Permission,
 } from "./modules.ts";
 export {
+  apiMetaSchema,
   healthSchema,
   instanceSchema,
   languageSchema,
   platformRoutes,
+  type ApiMeta,
   type Instance,
 } from "./platform.ts";
 export {
@@ -75,6 +84,7 @@ export {
   isNoContent,
   moduleAccessLevels,
   noContent,
+  unversionedPaths,
   type Access,
   type BinaryBody,
   type DeclaredResponse,
@@ -86,6 +96,8 @@ export {
   type RouteDefinition,
   type StreamBody,
   type SuccessStatus,
+  type UnversionedPath,
+  type VersionedPath,
 } from "./route.ts";
 export { routeTable } from "./route-table.ts";
 export * from "./shopping-list/index.ts";

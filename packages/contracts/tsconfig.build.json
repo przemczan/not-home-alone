@@ -9,5 +9,5 @@
     "customConditions": []
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/openapi-file.ts"]
+  "exclude": ["src/**/*.test.ts"]
 }

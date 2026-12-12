@@ -184,11 +184,14 @@ between modules, resolved by the module they point to.
 It holds:
 - The install script, upgrade and uninstall, and the helper service.
 - Signed releases, and the container image on GHCR.
+- The OpenAPI file of each live API version attached to each GitHub Release
+  and listed in the signed `SHA256SUMS`
+  ([architecture 0015](architecture/decisions/0015-openapi-file-published.md)).
 - Backups, restore, and the Updates and Backups screens.
 - Backup and free-space alerts.
 - The Caddy and Tailscale guides.
 
-**Cites:** [installation/spec.md](installation/spec.md); [installation/install-script.md](installation/install-script.md); [installation/updates-and-backups.md](installation/updates-and-backups.md); [installation ADRs](installation/README.md#decisions); [architecture 0009](architecture/decisions/0009-backups-cover-files.md).
+**Cites:** [installation/spec.md](installation/spec.md); [installation/install-script.md](installation/install-script.md); [installation/updates-and-backups.md](installation/updates-and-backups.md); [installation ADRs](installation/README.md#decisions); [architecture 0009](architecture/decisions/0009-backups-cover-files.md), [0015](architecture/decisions/0015-openapi-file-published.md).
 
 **Waits for:** 1, 3, 5. **Size:** L. **Idea:** [Installation, updates and backups](/work/ideas?idea=a68b64ec-5b9a-4985-a9e7-d7b4652a612d).
 
@@ -197,8 +200,8 @@ It holds:
 **Outcome:** the API is ready for a mobile app and for others. It holds:
 - `GET /api/meta`.
 - `Deprecation` and `Sunset` headers, and `410 Gone` for a retired version.
-- The OpenAPI file attached to each release and served by the instance,
-  described well enough for others to use.
+- The OpenAPI file served by the instance, described well enough for others
+  to use.
 
 **Cites:** [architecture/spec.md › API lifecycle](architecture/spec.md#api-lifecycle); [architecture 0006](architecture/decisions/0006-api-shape-and-versioning.md), [0013](architecture/decisions/0013-api-version-lifetime.md) to [0016](architecture/decisions/0016-api-documented-for-others.md).
 

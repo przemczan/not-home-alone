@@ -1,10 +1,13 @@
+import { readFile } from "node:fs/promises";
 import {
+  apiMetaSchema,
   healthSchema,
   instanceSchema,
   problemMediaType,
   problemSchema,
   problemTypes,
 } from "@nothomealone/contracts";
+import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./platform/config.ts";
 import { buildTestApp, type TestApp } from "./test-support/test-app.ts";
@@ -28,6 +31,33 @@ describe("the app", () => {
     const response = await server.app.inject({ method: "GET", url: "/api/v1/instance" });
     expect(response.statusCode).toBe(200);
     expect(instanceSchema.parse(response.json())).toEqual({ defaultLanguage: "en" });
+  });
+
+  it("answers the API versions it speaks and its release, signed out", async () => {
+    const response = await server.app.inject({ method: "GET", url: "/api/meta" });
+    expect(response.statusCode).toBe(200);
+    expect(apiMetaSchema.parse(response.json())).toEqual({
+      apiVersions: [{ version: "v1" }],
+      release: "0.0.0-test",
+    });
+  });
+
+  it("serves the committed OpenAPI file byte for byte, signed out", async () => {
+    const committed = await readFile(openApiFiles.v1);
+    const response = await server.app.inject({ method: "GET", url: "/api/v1/openapi.json" });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.rawPayload.equals(committed)).toBe(true);
+
+    const etag = response.headers.etag;
+    expect(etag).toMatch(/^"[A-Za-z0-9_-]+"$/);
+    const again = await server.app.inject({
+      method: "GET",
+      url: "/api/v1/openapi.json",
+      headers: { "if-none-match": String(etag) },
+    });
+    expect(again.statusCode).toBe(304);
+    expect(again.headers.etag).toBe(etag);
   });
 
   it("answers an unknown API path with a 404 problem", async () => {

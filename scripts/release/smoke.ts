@@ -87,6 +87,30 @@ async function waitForHealth(origin: string, server: ChildProcess): Promise<void
   throw new Error(`The server didn't answer within ${String(START_TIMEOUT_MS / 1000)} s`);
 }
 
+/** `/api/meta` answers the release's own version, and the committed OpenAPI file is served as is. */
+async function checkApiDescription(origin: string, release: string): Promise<void> {
+  const version = (await readFile(join(release, "VERSION"), "utf8")).trim();
+  const meta: unknown = await (await fetch(`${origin}/api/meta`)).json();
+  if (
+    typeof meta !== "object" ||
+    meta === null ||
+    !("release" in meta) ||
+    meta.release !== version
+  ) {
+    throw new Error(`/api/meta answered ${JSON.stringify(meta)}, not the release ${version}`);
+  }
+  const served = await (await fetch(`${origin}/api/v1/openapi.json`)).text();
+  const committed = await readFile(
+    join(repository, "packages", "contracts", "openapi.json"),
+    "utf8",
+  );
+  if (served !== committed) {
+    throw new Error(
+      "/api/v1/openapi.json didn't answer the committed packages/contracts/openapi.json",
+    );
+  }
+}
+
 async function stop(server: ChildProcess): Promise<number | null> {
   if (hasEnded(server)) return server.exitCode;
   const exited = new Promise<number | null>((resolve) =>
@@ -124,9 +148,12 @@ async function runRelease(release: string, work: string): Promise<void> {
     if (page.status !== 200 || !html.includes("<!doctype html>")) {
       throw new Error(`/ answered ${String(page.status)} without the web app's index.html`);
     }
+    await checkApiDescription(origin, release);
     const database = join(dataDir, "db", "nothomealone.sqlite");
     if (!existsSync(database)) throw new Error(`The database ${database} wasn't created`);
-    process.stdout.write(`Health 200, / serves the web app, ${database} exists\n`);
+    process.stdout.write(
+      `Health 200, /api/meta answers the release, the OpenAPI file is served, / serves the web app, ${database} exists\n`,
+    );
   } finally {
     const code = await stop(server);
     if (code !== 0) process.exitCode = 1;

@@ -46,7 +46,7 @@ export const signedInMemberSchema = z
   .strictObject({
     id: memberIdSchema,
     username: z.string().describe("The member's username, in lowercase."),
-    displayName: z.string(),
+    displayName: z.string().describe("The name the family sees."),
     role: roleSchema,
     isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
   })
@@ -56,7 +56,7 @@ export type SignedInMember = z.infer<typeof signedInMemberSchema>;
 
 export const signedInSessionSchema = z
   .strictObject({
-    signedIn: z.literal(true),
+    signedIn: z.literal(true).describe("Always `true`: the caller is signed in."),
     member: signedInMemberSchema,
     recentSignInUntil: z.iso
       .datetime()
@@ -66,7 +66,7 @@ export const signedInSessionSchema = z
 
 export const signedOutSessionSchema = z
   .strictObject({
-    signedIn: z.literal(false),
+    signedIn: z.literal(false).describe("Always `false`: the caller is not signed in."),
     needsSetup: z
       .boolean()
       .describe("No admin exists yet: the instance waits for its first admin's set-up link."),
@@ -83,9 +83,9 @@ export type SignedInSession = z.infer<typeof signedInSessionSchema>;
 export const memberSchema = z
   .strictObject({
     id: memberIdSchema,
-    displayName: z.string(),
+    displayName: z.string().describe("The name the family sees."),
     role: roleSchema,
-    isAdmin: z.boolean(),
+    isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
   })
   .describe("A member of the family, as every member sees them.");
 
@@ -96,12 +96,16 @@ export const setupLinkPurposeSchema = z.enum(["first-admin", "member"]);
 export const setupLinkDetailsSchema = z
   .discriminatedUnion("purpose", [
     z.strictObject({
-      purpose: z.literal("first-admin"),
+      purpose: z
+        .literal("first-admin")
+        .describe("The link sets up the instance's first admin, who chooses every detail."),
     }),
     z.strictObject({
-      purpose: z.literal("member"),
-      username: z.string(),
-      displayName: z.string(),
+      purpose: z
+        .literal("member")
+        .describe("The link sets up a member added beforehand, who sets only a password."),
+      username: z.string().describe("The member's username, in lowercase, given when added."),
+      displayName: z.string().describe("The name the family sees, given when added."),
       role: roleSchema,
     }),
   ])
@@ -114,10 +118,12 @@ export type SetupLinkDetails = z.infer<typeof setupLinkDetailsSchema>;
 export const addedMemberSchema = z
   .strictObject({
     member: memberSchema,
-    setupLink: z.strictObject({
-      url: z.url().describe("The member's one-time set-up link, to hand over in person."),
-      expiresAt: z.iso.datetime(),
-    }),
+    setupLink: z
+      .strictObject({
+        url: z.url().describe("The member's one-time set-up link, to hand over in person."),
+        expiresAt: z.iso.datetime().describe("When the link stops working, if not used before."),
+      })
+      .describe("Where the member sets their password, once."),
   })
   .describe("The member added, and the link where they set their password.");
 
@@ -142,7 +148,12 @@ export const accountsRoutes = {
       "Signs in with a username and password and sets the session cookie. Every failure is the same `sign-in-failed`.",
     access: "public",
     request: {
-      body: z.strictObject({ username: z.string().max(256), password: passwordSchema }),
+      body: z
+        .strictObject({
+          username: z.string().max(256).describe("The member's username, in any case."),
+          password: passwordSchema,
+        })
+        .describe("The member's credentials."),
     },
     responses: { 200: signedInSessionSchema },
   }),
@@ -161,7 +172,9 @@ export const accountsRoutes = {
     description:
       "Confirms the signed-in member's password, which counts as a recent sign-in for the next 10 minutes.",
     access: "member",
-    request: { body: z.strictObject({ password: passwordSchema }) },
+    request: {
+      body: z.strictObject({ password: passwordSchema }).describe("The member's password again."),
+    },
     responses: { 200: signedInSessionSchema },
   }),
   inspectSetupLink: defineRoute({
@@ -171,7 +184,9 @@ export const accountsRoutes = {
     description:
       "Answers what a set-up link sets up, without using it. The token travels in the body, so it never reaches a log.",
     access: "public",
-    request: { body: z.strictObject({ token: setupTokenSchema }) },
+    request: {
+      body: z.strictObject({ token: setupTokenSchema }).describe("The set-up link to look at."),
+    },
     responses: { 200: setupLinkDetailsSchema },
   }),
   completeSetup: defineRoute({
@@ -182,12 +197,16 @@ export const accountsRoutes = {
       "Uses a set-up link: the first admin gives a username, display name and password, a member added beforehand a password. Signs the member in.",
     access: "public",
     request: {
-      body: z.strictObject({
-        token: setupTokenSchema,
-        username: usernameSchema.optional(),
-        displayName: displayNameSchema.optional(),
-        password: passwordSchema,
-      }),
+      body: z
+        .strictObject({
+          token: setupTokenSchema,
+          username: usernameSchema.optional(),
+          displayName: displayNameSchema.optional(),
+          password: passwordSchema,
+        })
+        .describe(
+          "The set-up link and the member's new password; the first admin gives a username and display name too.",
+        ),
     },
     responses: { 200: signedInSessionSchema },
   }),
@@ -198,7 +217,13 @@ export const accountsRoutes = {
     description: "Lists the family's members.",
     access: "member",
     responses: {
-      200: z.strictObject({ members: z.array(memberSchema) }).describe("The family's members."),
+      200: z
+        .strictObject({
+          members: z
+            .array(memberSchema)
+            .describe("Every member of the family, in the order they were added."),
+        })
+        .describe("The family's members."),
     },
   }),
   addMember: defineRoute({
@@ -210,11 +235,13 @@ export const accountsRoutes = {
     access: "parent",
     recentSignIn: true,
     request: {
-      body: z.strictObject({
-        username: usernameSchema,
-        displayName: displayNameSchema,
-        role: roleSchema,
-      }),
+      body: z
+        .strictObject({
+          username: usernameSchema,
+          displayName: displayNameSchema,
+          role: roleSchema,
+        })
+        .describe("The new member's details; they set their password through the set-up link."),
     },
     responses: { 201: addedMemberSchema },
   }),

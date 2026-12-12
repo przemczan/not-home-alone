@@ -85,7 +85,9 @@ export const uploadsRoutes = {
         "upload-offset": uploadOffset,
         "upload-length": uploadLength,
         "upload-expires": uploadExpires,
-        "cache-control": z.literal("no-store"),
+        "cache-control": z
+          .literal("no-store")
+          .describe("Never cached, as the upload's offset changes with every chunk."),
         "upload-file-id": uploadFileId.optional(),
       }),
     },

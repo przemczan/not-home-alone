@@ -5,6 +5,7 @@ import {
   clientMessageSchema,
   EVENTS_PATH,
   platformLiveEvents,
+  problemMediaType,
   SESSION_ENDED_CLOSE_CODE,
   type CatchUp,
   type ClientMessage,
@@ -17,6 +18,7 @@ import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import type { Clock } from "../clock.ts";
 import type { DomainEventBus } from "../events/domain-event-bus.ts";
+import { apiVersionRetiredBody, type ApiVersionLifecycle } from "../http/api-version-lifecycle.ts";
 import { ModuleSwitched } from "../modules/module-switched.ts";
 import type { Caller, CallerResolver, SessionEndedHook } from "../http/caller.ts";
 import { isSameOrigin } from "../http/request-origin.ts";
@@ -68,6 +70,8 @@ export interface EventStreamDependencies extends LiveUpdatesTiming {
   /** Every module's event types. */
   readonly eventTypes: readonly DeclaredEventType[];
   readonly clock: Clock;
+  /** Refuses the upgrade when its API version is retired, and marks it when deprecated. */
+  readonly apiVersionLifecycle: ApiVersionLifecycle;
   readonly log: FastifyBaseLogger;
 }
 
@@ -112,6 +116,9 @@ export class EventStream implements LiveEvents {
       ...dependencies.eventTypes,
     ];
     this.#eventTypes = new Map(eventTypes.map((each) => [each.definition.type, each]));
+    this.#server.on("headers", (headers, request) => {
+      headers.push(...headerLines(dependencies.apiVersionLifecycle.headersFor(request.url ?? "")));
+    });
     this.#stopListening = dependencies.sessionEnded.onSessionEnded((sessionId) => {
       this.#closeSessions((caller) => caller.sessionId === sessionId);
     });
@@ -152,10 +159,20 @@ export class EventStream implements LiveEvents {
       this.#dependencies.log.debug({ err: error }, "A live-updates upgrade's socket failed");
     };
     socket.on("error", onSocketError);
+    const lifecycle = this.#dependencies.apiVersionLifecycle;
+    const versionHeaders = headerLines(lifecycle.headersFor(request.url ?? ""));
     try {
+      const retired = lifecycle.retiredVersionOf(request.url ?? "");
+      if (retired !== undefined) {
+        refuseUpgrade(socket, "410 Gone", versionHeaders, {
+          mediaType: problemMediaType,
+          text: apiVersionRetiredBody(retired),
+        });
+        return;
+      }
       const admitted = this.#admit(request, cookies);
       if (typeof admitted === "string") {
-        refuseUpgrade(socket, admitted);
+        refuseUpgrade(socket, admitted, versionHeaders);
         return;
       }
       // ws listens for the socket's errors from here on.
@@ -165,7 +182,7 @@ export class EventStream implements LiveEvents {
       });
     } catch (error) {
       this.#dependencies.log.error({ err: error }, "A live-updates upgrade failed");
-      refuseUpgrade(socket, "500 Internal Server Error");
+      refuseUpgrade(socket, "500 Internal Server Error", versionHeaders);
     }
   };
 
@@ -399,6 +416,24 @@ function sendRaw(client: WebSocket, message: string): void {
   if (client.readyState === WebSocket.OPEN) client.send(message);
 }
 
-function refuseUpgrade(socket: Duplex, status: string): void {
-  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+/** Answers an upgrade that opens no socket, with the API version's headers and any body. */
+function refuseUpgrade(
+  socket: Duplex,
+  status: string,
+  headers: readonly string[],
+  body?: { readonly mediaType: string; readonly text: string },
+): void {
+  const lines = [
+    `HTTP/1.1 ${status}`,
+    "Connection: close",
+    ...headers,
+    ...(body === undefined ? [] : [`Content-Type: ${body.mediaType}`]),
+    `Content-Length: ${String(body === undefined ? 0 : Buffer.byteLength(body.text))}`,
+  ];
+  socket.end(`${lines.join("\r\n")}\r\n\r\n${body?.text ?? ""}`);
+}
+
+/** Headers as raw `Name: value` lines of an HTTP head. */
+function headerLines(headers: Readonly<Record<string, string>>): string[] {
+  return Object.entries(headers).map(([name, value]) => `${name}: ${value}`);
 }

@@ -87,10 +87,22 @@ export interface StreamBody {
   readonly description: string;
 }
 
+/**
+ * A route's path under its API version, in Fastify's form, with `:name` for a path parameter, e.g.
+ * `/api/v1/members/:memberId`.
+ */
+export type VersionedPath = `/api/v1/${string}`;
+
+/**
+ * The platform's paths outside every API version, which a client calls before it knows which
+ * version to speak (docs/architecture/decisions/0014-telling-old-apps-to-update.md).
+ */
+export const unversionedPaths = ["/api/meta"] as const;
+export type UnversionedPath = (typeof unversionedPaths)[number];
+
 interface RouteShape {
   readonly method: HttpMethod;
-  /** Fastify's form, with `:name` for a path parameter, e.g. `/api/v1/members/:memberId`. */
-  readonly path: `/api/v1/${string}`;
+  readonly path: VersionedPath | UnversionedPath;
   readonly operationId: string;
   /** What the route does, for the OpenAPI file, which is the API's documentation (0016). */
   readonly description: string;
@@ -124,6 +136,8 @@ type RouteRequest = {
 /** A route of the platform or of accounts, open to the callers its `access` names. */
 export interface PlatformRouteDefinition extends RouteShape {
   readonly module?: never;
+  /** Versioned, or one of {@link unversionedPaths}. */
+  readonly path: VersionedPath | UnversionedPath;
   readonly access: Access;
 }
 
@@ -134,6 +148,8 @@ export interface PlatformRouteDefinition extends RouteShape {
 export interface ModuleRouteDefinition extends RouteShape {
   /** The key of the module the route belongs to. */
   readonly module: string;
+  /** Always versioned. */
+  readonly path: VersionedPath;
   readonly access: ModuleAccess;
 }
 

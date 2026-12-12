@@ -68,7 +68,9 @@ export const fileSettingsRoutes = {
       "Changes the file size limit and the free-space reserve; the next upload uses them, with no restart. Admins only, with a recent sign-in.",
     access: "admin",
     recentSignIn: true,
-    request: { body: fileSettingsValuesSchema },
+    request: {
+      body: fileSettingsValuesSchema.describe("The new limit and reserve, both at once."),
+    },
     responses: { 200: fileSettingsSchema.describe("The settings as they are now.") },
   }),
 } as const;

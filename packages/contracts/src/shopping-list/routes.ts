@@ -29,9 +29,9 @@ export const itemNameSchema = z
 export const shoppingListSchema = z
   .strictObject({
     id: listIdSchema,
-    name: z.string(),
+    name: z.string().describe("The list's name."),
     ownerId: memberIdSchema.describe("The member who made the list."),
-    createdAt: z.iso.datetime(),
+    createdAt: z.iso.datetime().describe("When the list was made."),
     openItemCount: z.int().min(0).describe("How many of its items are not bought yet."),
   })
   .describe("A shared list.");
@@ -41,9 +41,9 @@ export type ShoppingList = z.infer<typeof shoppingListSchema>;
 export const shoppingItemSchema = z
   .strictObject({
     id: itemIdSchema,
-    name: z.string(),
+    name: z.string().describe("The item's name."),
     addedBy: memberIdSchema.describe("The member who added the item."),
-    addedAt: z.iso.datetime(),
+    addedAt: z.iso.datetime().describe("When the item was added."),
     boughtBy: memberIdSchema
       .nullable()
       .describe("The member who ticked the item as bought, or null while it is not bought."),
@@ -78,7 +78,13 @@ export const shoppingListRoutes = {
     description: "Lists the family's shopping lists, oldest first, each with its open item count.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "view",
-    responses: { 200: z.strictObject({ lists: z.array(shoppingListSchema) }) },
+    responses: {
+      200: z
+        .strictObject({
+          lists: z.array(shoppingListSchema).describe("Every list of the family, oldest first."),
+        })
+        .describe("The family's shopping lists."),
+    },
   }),
   createShoppingList: defineRoute({
     method: "post",
@@ -87,7 +93,7 @@ export const shoppingListRoutes = {
     description: "Makes a shared list, owned by the caller.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { body: z.strictObject({ name: listNameSchema }) },
+    request: { body: z.strictObject({ name: listNameSchema }).describe("The new list.") },
     responses: { 201: shoppingListSchema.describe("The list made.") },
   }),
   getShoppingList: defineRoute({
@@ -107,7 +113,10 @@ export const shoppingListRoutes = {
     description: "Renames a list.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { params: listParams, body: z.strictObject({ name: listNameSchema }) },
+    request: {
+      params: listParams,
+      body: z.strictObject({ name: listNameSchema }).describe("The list's new name."),
+    },
     responses: { 200: shoppingListSchema.describe("The list as it is now.") },
   }),
   addShoppingItem: defineRoute({
@@ -117,7 +126,10 @@ export const shoppingListRoutes = {
     description: "Adds an item to a list by its name, as added by the caller.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { params: listParams, body: z.strictObject({ name: itemNameSchema }) },
+    request: {
+      params: listParams,
+      body: z.strictObject({ name: itemNameSchema }).describe("The new item."),
+    },
     responses: { 201: shoppingItemSchema.describe("The item added.") },
   }),
   tickShoppingItem: defineRoute({

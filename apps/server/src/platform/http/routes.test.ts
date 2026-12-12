@@ -211,7 +211,30 @@ describe("registerRoutes", () => {
     const outside = { ...route, path: "/api/v2/fail" } as unknown as RouteDefinition;
     expect(() => {
       register([outside], handlers);
-    }).toThrow(/must have a path under \/api\/v1\//);
+    }).toThrow(/must have a path under \/api\/v1\/ or be one of \/api\/meta/);
+  });
+
+  it("registers a platform route at an unversioned path", () => {
+    const meta = { ...route, operationId: "meta", path: "/api/meta" } as const;
+    expect(() => {
+      register(
+        [meta],
+        handle(meta, () => ({ status: 200, body: {} })),
+      );
+    }).not.toThrow();
+  });
+
+  it("fails on a module route at an unversioned path", () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a route the types refuse.
+    const moduleRoute = {
+      ...route,
+      module: "lists",
+      access: "view",
+      path: "/api/meta",
+    } as unknown as RouteDefinition;
+    expect(() => {
+      register([moduleRoute], handlers);
+    }).toThrow(/of module lists must have a path under \/api\/v1\//);
   });
 
   it("fails on an unknown access level", () => {

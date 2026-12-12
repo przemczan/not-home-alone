@@ -50,6 +50,11 @@ export const problemTypes = {
   tusVersionUnsupported: "/problems/tus-version-unsupported",
   /** The `Range` starts past the file's end; `Content-Range: bytes *\/<size>` gives its size. */
   rangeNotSatisfiable: "/problems/range-not-satisfiable",
+  /**
+   * The request's API version is retired: no route of it answers any more. `GET /api/meta` names
+   * the versions the server speaks; an app tells the member to update it.
+   */
+  apiVersionRetired: "/problems/api-version-retired",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

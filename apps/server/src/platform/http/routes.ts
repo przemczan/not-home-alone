@@ -6,6 +6,7 @@ import {
   isModuleRoute,
   moduleAccessLevels,
   problemTypes,
+  unversionedPaths,
   type BinaryBody,
   type NoContent,
   type RouteDefinition,
@@ -168,9 +169,13 @@ function assertRegistrable(
   };
   // Read as unknown: the checks are for routes the types would refuse.
   const path: unknown = route.path;
-  if (typeof path !== "string" || !path.startsWith("/api/v1/"))
-    fail("must have a path under /api/v1/");
+  const isVersioned = typeof path === "string" && path.startsWith("/api/v1/");
+  const isUnversioned = (unversionedPaths as readonly unknown[]).includes(path);
+  if (!isVersioned && !isUnversioned) {
+    fail(`must have a path under /api/v1/ or be one of ${unversionedPaths.join(", ")}`);
+  }
   if (isModuleRoute(route)) {
+    if (!isVersioned) fail(`of module ${route.module} must have a path under /api/v1/`);
     const access: unknown = route.access;
     if (!(moduleAccessLevels as readonly unknown[]).includes(access)) {
       fail(`of module ${route.module} needs view or edit access, not ${String(access)}`);

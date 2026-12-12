@@ -1,14 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { OPENAPI_FILE } from "./openapi-file.ts";
+import { openApiFiles } from "./openapi-files.ts";
 import { openApiDocument } from "./openapi.ts";
 import { binary, noContent } from "./route.ts";
 import { routeTable } from "./route-table.ts";
 
 describe("the committed openapi.json", () => {
   it("matches the route table", async () => {
-    const committed: unknown = JSON.parse(await readFile(OPENAPI_FILE, "utf8"));
+    const committed: unknown = JSON.parse(await readFile(openApiFiles.v1, "utf8"));
     expect(
       committed,
       "packages/contracts/openapi.json is out of date with the route table; run `pnpm openapi` and commit the file.",

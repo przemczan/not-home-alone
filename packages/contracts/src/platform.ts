@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { languages } from "@nothomealone/translations";
-import { defineRoute } from "./route.ts";
+import { binary, defineRoute, noContent } from "./route.ts";
 
 export const languageSchema = z.enum(languages).describe("A UI language, as an ISO 639-1 code.");
 
 export const healthSchema = z
-  .strictObject({ status: z.literal("ok") })
+  .strictObject({ status: z.literal("ok").describe("Always `ok` while the server answers.") })
   .describe("The server is up and answering.");
 
 export const instanceSchema = z
@@ -17,6 +17,32 @@ export const instanceSchema = z
   .describe("What anyone may know about the instance before signing in.");
 
 export type Instance = z.infer<typeof instanceSchema>;
+
+export const apiMetaSchema = z
+  .strictObject({
+    apiVersions: z
+      .array(
+        z.strictObject({
+          version: z
+            .string()
+            .regex(/^v[0-9]+$/)
+            .describe("The version's name, which its paths start with: `v1` serves `/api/v1/...`."),
+          sunset: z.iso
+            .date()
+            .optional()
+            .describe(
+              "The version's earliest retirement date, present once the next version exists; until then it has none.",
+            ),
+        }),
+      )
+      .describe("The API versions the server speaks, oldest first; a retired one is left out."),
+    release: z.string().describe("The server's release, such as `1.4.0`."),
+  })
+  .describe("Which API versions the server speaks, and its release.");
+
+export type ApiMeta = z.infer<typeof apiMetaSchema>;
+
+const openApiEtagHeader = z.string().describe("The file's strong ETag, from its contents' hash.");
 
 /** The platform's own routes, which every module's routes build on. */
 export const platformRoutes = {
@@ -35,5 +61,38 @@ export const platformRoutes = {
     description: "Answers the instance's default language, which the app shows before sign-in.",
     access: "public",
     responses: { 200: instanceSchema },
+  }),
+  meta: defineRoute({
+    method: "get",
+    path: "/api/meta",
+    operationId: "getApiMeta",
+    description:
+      "Answers the API versions the server speaks and its release, outside every version, so an app can check before signing in whether it speaks one of them, and tell the member to update the app or the server when it doesn't.",
+    access: "public",
+    responses: { 200: apiMetaSchema },
+  }),
+  openApiFile: defineRoute({
+    method: "get",
+    path: "/api/v1/openapi.json",
+    operationId: "getOpenApiFile",
+    description:
+      "Answers this version's OpenAPI file, the one in the repository the release was built from, which documents every route and field of the version. HEAD answers the same headers without the file; a matching `If-None-Match` answers 304.",
+    access: "public",
+    request: {
+      headers: z.object({
+        "if-none-match": z
+          .string()
+          .optional()
+          .describe("ETags of copies the caller holds, or `*`; one matching answers 304."),
+      }),
+    },
+    responses: {
+      200: binary({ mediaType: "application/json", description: "The OpenAPI 3.1 file." }),
+      304: noContent("The caller's copy is the file."),
+    },
+    responseHeaders: {
+      200: z.object({ etag: openApiEtagHeader }),
+      304: z.object({ etag: openApiEtagHeader }),
+    },
   }),
 } as const;

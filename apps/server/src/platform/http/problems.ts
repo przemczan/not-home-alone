@@ -33,6 +33,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.uploadExpired]: "The upload has expired",
   [problemTypes.tusVersionUnsupported]: "Unsupported tus version",
   [problemTypes.rangeNotSatisfiable]: "The range is not satisfiable",
+  [problemTypes.apiVersionRetired]: "The API version is retired",
 };
 
 export interface ProblemDetails {

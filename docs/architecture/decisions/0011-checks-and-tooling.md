@@ -27,6 +27,10 @@ Playwright ([the-office-stack.md](../research/the-office-stack.md#checks--carry-
   - **end-to-end:** Playwright;
   - **OpenAPI up to date:** fails when the committed OpenAPI file no longer
     matches the route table ([0006](0006-api-shape-and-versioning.md)).
+  - **API described:** fails, naming each place by its JSON pointer, when a
+    route, parameter, request body, response or schema field of the OpenAPI
+    file has no description
+    ([0016](0016-api-documented-for-others.md)).
 
 ## Reasons
 

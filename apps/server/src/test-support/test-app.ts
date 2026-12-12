@@ -84,7 +84,10 @@ export async function buildTestApp(
     | "sessionEnded"
     | "liveUpdatesTiming"
     | "freeSpace"
+    | "apiVersions"
   > & {
+    /** `0.0.0-test` when left out. */
+    readonly release?: string;
     readonly config?: Config;
     /**
      * The instance's modules when left out. A definition stands for a module that uses no port of
@@ -111,6 +114,8 @@ export async function buildTestApp(
     logger: silentLogger,
     db: database,
     familyId,
+    release: options.release ?? "0.0.0-test",
+    ...(options.apiVersions === undefined ? {} : { apiVersions: options.apiVersions }),
     events: options.events ?? new DomainEventBus(silentLogger),
     files,
     modules: (options.modules ?? instanceModules).map((module) =>

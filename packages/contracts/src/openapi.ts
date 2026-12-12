@@ -14,18 +14,21 @@ type JsonSchema = z.core.JSONSchema.JSONSchema;
 interface Parameter {
   readonly name: string;
   readonly in: "path" | "query" | "header";
+  readonly description?: string;
   readonly required: boolean;
   /** A property's schema, which JSON Schema also allows to be `true` or `false`. */
   readonly schema: z.core.JSONSchema._JSONSchema;
 }
 
 interface Header {
+  readonly description?: string;
   readonly required: boolean;
   readonly schema: z.core.JSONSchema._JSONSchema;
 }
 
 interface Response {
-  readonly description: string;
+  /** Required by OpenAPI; left out only when a JSON body's schema has none, which a check catches. */
+  readonly description?: string;
   readonly headers?: Readonly<Record<string, Header>>;
   /** Left out for an answer with no body. */
   readonly content?: Content;
@@ -89,7 +92,6 @@ function operationOf(route: RouteDefinition): Operation {
         Object.entries(route.responses).map(([status, response]) => [
           status,
           successResponse(
-            status,
             response,
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries gives the keys of `responses`, which are success statuses.
             route.responseHeaders?.[Number(status) as SuccessStatus],
@@ -105,7 +107,13 @@ function operationOf(route: RouteDefinition): Operation {
 function requestBodyOf(route: RouteDefinition): RequestBody | undefined {
   const { body, stream } = route.request ?? {};
   if (stream) return streamBody(stream);
-  if (body) return { required: true, content: jsonContent(body, "input") };
+  if (body) {
+    return {
+      required: true,
+      ...(body.description !== undefined && { description: body.description }),
+      content: jsonContent(body, "input"),
+    };
+  }
   return undefined;
 }
 
@@ -117,21 +125,17 @@ function streamBody(stream: StreamBody): RequestBody {
   };
 }
 
-function successResponse(
-  status: string,
-  response: DeclaredResponse,
-  headers: z.ZodObject | undefined,
-): Response {
-  return { ...responseBody(status, response), ...(headers && { headers: headersOf(headers) }) };
+function successResponse(response: DeclaredResponse, headers: z.ZodObject | undefined): Response {
+  return { ...responseBody(response), ...(headers && { headers: headersOf(headers) }) };
 }
 
-function responseBody(status: string, response: DeclaredResponse): Response {
+function responseBody(response: DeclaredResponse): Response {
   if (isNoContent(response)) return { description: response.description };
   if (isBinary(response)) {
     return { description: response.description, content: binaryContent(response.mediaType) };
   }
   return {
-    description: response.description ?? `${status} response`,
+    ...(response.description !== undefined && { description: response.description }),
     content: jsonContent(response, "output"),
   };
 }
@@ -141,7 +145,7 @@ function headersOf(schema: z.ZodObject): Record<string, Header> {
   return Object.fromEntries(
     Object.entries(properties).map(([name, property]) => [
       name,
-      { required: required.includes(name), schema: property },
+      { ...descriptionOf(property), required: required.includes(name), schema: property },
     ]),
   );
 }
@@ -159,9 +163,17 @@ function parametersOf(schema: z.ZodObject | undefined, location: Parameter["in"]
   return Object.entries(properties).map(([name, property]) => ({
     name,
     in: location,
+    ...descriptionOf(property),
     required: location === "path" || required.includes(name),
     schema: property,
   }));
+}
+
+/** A parameter's or header's description, which OpenAPI reads beside its schema rather than in it. */
+function descriptionOf(property: z.core.JSONSchema._JSONSchema): { readonly description?: string } {
+  return typeof property === "object" && property.description !== undefined
+    ? { description: property.description }
+    : {};
 }
 
 function binaryContent(mediaType: string): Content {

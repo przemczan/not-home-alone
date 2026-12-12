@@ -40,7 +40,9 @@ export const modulesRoutes = {
     access: "member",
     responses: {
       200: z
-        .strictObject({ modules: z.array(moduleEntrySchema) })
+        .strictObject({
+          modules: z.array(moduleEntrySchema).describe("Every module of the instance."),
+        })
         .describe("Every module, in the order the instance registers them."),
     },
   }),
@@ -54,7 +56,9 @@ export const modulesRoutes = {
     recentSignIn: true,
     request: {
       params: z.strictObject({ key: z.string().max(64).describe("The module's key.") }),
-      body: z.strictObject({ on: z.boolean().describe("Whether the module is to be on.") }),
+      body: z
+        .strictObject({ on: z.boolean().describe("Whether the module is to be on.") })
+        .describe("The module's new switch."),
     },
     responses: { 200: moduleEntrySchema.describe("The module as it is now.") },
   }),

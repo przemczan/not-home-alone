@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { IncomingMessage } from "node:http";
 import { connect as connectTcp } from "node:net";
 import {
   EVENTS_PATH,
@@ -248,6 +249,28 @@ describe("opening the socket", () => {
       catchUp: "none",
     });
     expect(server.family.app.eventStream.openConnections()).toBe(1);
+  });
+
+  it("marks the handshake of a deprecated version with Deprecation and Sunset", async () => {
+    const server = await listening(undefined, {
+      apiVersions: [
+        { version: "v1", state: "deprecated", deprecation: "2027-03-01", sunset: "2028-03-01" },
+      ],
+    });
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+    const socket = new WebSocket(`${server.url}${EVENTS_PATH}`, {
+      headers: { cookie: parent.cookie, origin: ORIGIN },
+    });
+    const handshake = new Promise<IncomingMessage>((resolve) => socket.once("upgrade", resolve));
+    await new Promise((resolve, reject) => {
+      socket.once("open", resolve);
+      socket.once("error", reject);
+    });
+    sockets.push(new TestSocket(socket));
+
+    const { headers } = await handshake;
+    expect(headers["deprecation"]).toBe(`@${String(Date.UTC(2027, 2, 1) / 1000)}`);
+    expect(headers["sunset"]).toBe("Wed, 01 Mar 2028 00:00:00 GMT");
   });
 
   it.each([

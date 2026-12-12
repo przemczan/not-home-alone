@@ -2,7 +2,9 @@ import { z } from "zod";
 import { binary, defineRoute, noContent } from "./route.ts";
 
 const etagHeader = z.string().describe("The file's strong ETag: its id, quoted.");
-const acceptRangesHeader = z.literal("bytes");
+const acceptRangesHeader = z
+  .literal("bytes")
+  .describe("The file answers single byte ranges of a `Range` header.");
 const cacheControlHeader = z
   .literal("private, no-cache")
   .describe("Kept by the browser alone, and checked again before each use.");
