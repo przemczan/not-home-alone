@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
+import { modules as instanceModules } from "../modules.ts";
 import { createAccountsModule, type IssuedSetupLink } from "../modules/accounts/index.ts";
 import { systemClock } from "../platform/clock.ts";
 import { instanceOrigin, loadConfig, type Config } from "../platform/config.ts";
@@ -42,16 +43,25 @@ export async function buildTestApp(
   options: Pick<
     AppDependencies,
     "webRoot" | "extraRoutes" | "clock" | "passwordHasher" | "sessionEnded"
-  > & { readonly config?: Config } = {},
+  > & {
+    readonly config?: Config;
+    /** The instance's modules when left out. */
+    readonly modules?: AppDependencies["modules"];
+    /** A bus of its own when left out. */
+    readonly events?: DomainEventBus;
+    /** A database of its own, migrated, when left out; it stays open after `close()`. */
+    readonly database?: Database;
+  } = {},
 ): Promise<TestApp> {
-  const database = migratedDatabase();
+  const database = options.database ?? migratedDatabase();
   const config = options.config ?? loadConfig({});
   const familyId = ensureInstanceFamily(database.db);
   const app = await buildApp(config, {
     logger: silentLogger,
     db: database,
     familyId,
-    events: new DomainEventBus(silentLogger),
+    events: options.events ?? new DomainEventBus(silentLogger),
+    modules: options.modules ?? instanceModules,
     ...(options.webRoot === undefined ? {} : { webRoot: options.webRoot }),
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),
@@ -75,7 +85,7 @@ export async function buildTestApp(
     },
     async close() {
       await app.close();
-      database.sqlite.close();
+      if (options.database === undefined) database.sqlite.close();
     },
   };
 }

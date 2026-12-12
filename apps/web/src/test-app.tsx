@@ -7,6 +7,7 @@ import { I18nextProvider } from "react-i18next";
 import { vi } from "vitest";
 import { createAppRouter } from "./router.tsx";
 import { i18n } from "./shell/i18n.ts";
+import type { WebSurface } from "./shell/surfaces.ts";
 
 /** A request the fake server received. */
 export interface ApiCall {
@@ -68,9 +69,15 @@ export function stubApi(routes: ApiRoutes) {
   return calls;
 }
 
-/** Renders the whole app at a path, with a fresh cache and the fake server `stubApi` set up. */
-export function renderApp(path: string) {
-  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+/**
+ * Renders the whole app at a path, with a fresh cache and the fake server `stubApi` set up, and
+ * the given web surfaces instead of the app's own.
+ */
+export function renderApp(path: string, surfaces: readonly WebSurface[] = []) {
+  const router = createAppRouter({
+    surfaces,
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
   });

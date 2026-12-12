@@ -1,8 +1,12 @@
-import { problemTypes, type RouteDefinition } from "@nothomealone/contracts";
+import {
+  problemTypes,
+  type ModuleRouteDefinition,
+  type PlatformRouteDefinition,
+} from "@nothomealone/contracts";
 import type { Caller } from "./caller.ts";
 import { HttpProblem } from "./problems.ts";
 
-export type RouteAccess = Pick<RouteDefinition, "access" | "recentSignIn">;
+export type RouteAccess = Pick<PlatformRouteDefinition, "access" | "recentSignIn">;
 
 /**
  * Why the caller may not call a route with this access, as the problem to answer, or undefined when
@@ -15,8 +19,30 @@ export function accessRefusal(
   now: Date,
 ): HttpProblem | undefined {
   if (route.access === "public") return undefined;
-  if (caller === null) return new HttpProblem(401, problemTypes.signInRequired);
+  if (caller === null) return signInRequired();
   if (!hasRole(route.access, caller)) return new HttpProblem(403, problemTypes.forbidden);
+  return recentSignInRefusal(route, caller, now);
+}
+
+/**
+ * Decides who may call a module route, from the module's switch and the caller's permission on it;
+ * the server refuses to register a module route without one.
+ */
+export interface ModuleAccessGuard {
+  /** Why the caller may not call the module route now, as the problem to answer, or undefined. */
+  refusal(route: ModuleRouteDefinition, caller: Caller | null, now: Date): HttpProblem | undefined;
+}
+
+export function signInRequired(): HttpProblem {
+  return new HttpProblem(401, problemTypes.signInRequired);
+}
+
+/** 403 `recent-sign-in-required` when the route needs a recent sign-in the caller doesn't have. */
+export function recentSignInRefusal(
+  route: Pick<PlatformRouteDefinition | ModuleRouteDefinition, "recentSignIn">,
+  caller: Caller,
+  now: Date,
+): HttpProblem | undefined {
   if (route.recentSignIn === true && caller.recentSignInUntil.getTime() <= now.getTime()) {
     return new HttpProblem(403, problemTypes.recentSignInRequired);
   }

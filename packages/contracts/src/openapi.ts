@@ -20,7 +20,9 @@ interface Response {
 interface Operation {
   readonly operationId: string;
   readonly description: string;
-  /** Who may call the route, as its contract's `access` says. */
+  /** The module the route belongs to, whose switch and permission gate it. */
+  readonly "x-module"?: string;
+  /** Who may call the route, as its contract's `access` says: a module route's permission on it. */
   readonly "x-access": RouteDefinition["access"];
   /** Present when the caller must have signed in within the last 10 minutes. */
   readonly "x-recent-sign-in"?: true;
@@ -56,6 +58,7 @@ function operationOf(route: RouteDefinition): Operation {
   return {
     operationId: route.operationId,
     description: route.description,
+    ...(route.module !== undefined && { "x-module": route.module }),
     "x-access": route.access,
     ...(route.recentSignIn && { "x-recent-sign-in": true }),
     ...(parameters.length > 0 && { parameters }),

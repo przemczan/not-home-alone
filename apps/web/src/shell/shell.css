@@ -28,6 +28,14 @@ body {
   margin-right: auto;
 }
 
+.settings-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
 .shell-member {
   font-weight: 400;
 }

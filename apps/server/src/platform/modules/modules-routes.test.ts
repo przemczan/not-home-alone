@@ -1,0 +1,351 @@
+import {
+  problemMediaType,
+  problemTypes,
+  type ModuleRouteDefinition,
+  type ProblemType,
+} from "@nothomealone/contracts";
+import type { LightMyRequestResponse as InjectResponse } from "fastify";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  FIXTURE_MODULE_KEY,
+  fixtureModule,
+  fixtureRoutes,
+} from "../../../test/fixture-module/index.ts";
+import { makeFamily, type Family, type FamilyOptions } from "../../../test/support/members.ts";
+import { modules as instanceModules } from "../../modules.ts";
+import { apiHeaders, buildTestApp, silentLogger } from "../../test-support/test-app.ts";
+import { DomainEventBus } from "../events/domain-event-bus.ts";
+import { RouteRegistrationError } from "../http/routes.ts";
+import type { ModuleDefinition } from "./module-definition.ts";
+import { ModuleRegistrationError } from "./module-registry.ts";
+import { ModuleSwitched } from "./module-switched.ts";
+
+const listUrl = fixtureRoutes.listNotes.path;
+const switchUrl = `/api/v1/modules/${FIXTURE_MODULE_KEY}/switch`;
+
+const families: Family[] = [];
+
+afterEach(async () => {
+  await Promise.all(families.splice(0).map(async (family) => family.close()));
+});
+
+async function familyWith(options: FamilyOptions = {}): Promise<Family> {
+  const family = await makeFamily({ modules: [...instanceModules, fixtureModule()], ...options });
+  families.push(family);
+  return family;
+}
+
+function expectProblem(response: InjectResponse, status: number, type: ProblemType): void {
+  expect(response.statusCode, response.body).toBe(status);
+  expect(response.headers["content-type"]).toContain(problemMediaType);
+  expect(response.json<{ type: string }>().type).toBe(type);
+}
+
+async function switchModule(family: Family, cookie: string, on: boolean): Promise<InjectResponse> {
+  return family.app.inject({
+    method: "PUT",
+    url: switchUrl,
+    headers: { ...apiHeaders, cookie },
+    payload: { on },
+  });
+}
+
+const withModules = async (modules: readonly ModuleDefinition[]): Promise<unknown> =>
+  buildTestApp({ modules }).then(
+    async (testApp) => {
+      await testApp.close();
+      return "started";
+    },
+    (error: unknown) => error,
+  );
+
+describe("starting with modules", () => {
+  it("starts with a valid module", async () => {
+    await expect(withModules([fixtureModule()])).resolves.toBe("started");
+  });
+
+  it("refuses two modules with the same key", async () => {
+    await expect(withModules([fixtureModule(), fixtureModule()])).resolves.toEqual(
+      expect.objectContaining({
+        name: ModuleRegistrationError.name,
+        message: expect.stringContaining("share the key"),
+      }),
+    );
+  });
+
+  it.each(["Fixture", "fixture_notes", "fixture-", "-fixture", "fixture--notes", ""])(
+    "refuses the key %j, which isn't kebab-case",
+    async (key) => {
+      await expect(withModules([{ ...fixtureModule(), key }])).resolves.toBeInstanceOf(
+        ModuleRegistrationError,
+      );
+    },
+  );
+
+  it("refuses a route that names another module", async () => {
+    const module = fixtureModule();
+    const [first, ...rest] = module.routes;
+    const stray = { ...first!, route: { ...first!.route, module: "other" } };
+    await expect(withModules([{ ...module, routes: [stray, ...rest] }])).resolves.toEqual(
+      expect.objectContaining({ message: expect.stringContaining("not its own") }),
+    );
+  });
+
+  it("refuses a module route without view or edit", async () => {
+    const module = fixtureModule();
+    const [first, ...rest] = module.routes;
+    const route: unknown = { ...first!.route, access: "member" };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a route the types refuse, as a JavaScript caller could pass.
+    const loose = { ...first!, route: route as ModuleRouteDefinition };
+    await expect(withModules([{ ...module, routes: [loose, ...rest] }])).resolves.toEqual(
+      expect.objectContaining({ message: expect.stringContaining("view or edit") }),
+    );
+  });
+
+  it("refuses two routes with the same operationId across modules", async () => {
+    const other = { ...fixtureModule(), key: "other-notes" };
+    const routes = other.routes.map((each) => ({
+      ...each,
+      route: { ...each.route, module: "other-notes" },
+    }));
+    await expect(withModules([fixtureModule(), { ...other, routes }])).resolves.toBeInstanceOf(
+      RouteRegistrationError,
+    );
+  });
+});
+
+describe("GET /api/v1/modules", () => {
+  it("lists every module on in a fresh database, with the caller's role default", async () => {
+    const family = await familyWith({
+      modules: [fixtureModule({ parent: "edit", child: "none" })],
+    });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    const listed = async (cookie: string): Promise<unknown> =>
+      (
+        await family.app.inject({ method: "GET", url: "/api/v1/modules", headers: { cookie } })
+      ).json();
+
+    expect(await listed(admin.cookie)).toEqual({
+      modules: [{ key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+    });
+    expect(await listed(parent.cookie)).toEqual({
+      modules: [{ key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+    });
+    expect(await listed(child.cookie)).toEqual({
+      modules: [{ key: FIXTURE_MODULE_KEY, on: true, permission: "none" }],
+    });
+  });
+
+  it("refuses a signed-out caller", async () => {
+    const family = await familyWith();
+    expectProblem(
+      await family.app.inject({ method: "GET", url: "/api/v1/modules" }),
+      401,
+      problemTypes.signInRequired,
+    );
+  });
+});
+
+describe("PUT /api/v1/modules/{key}/switch", () => {
+  it("switches a module off and on again at once, with no restart", async () => {
+    const family = await familyWith();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const list = async (): Promise<InjectResponse> =>
+      family.app.inject({ method: "GET", url: listUrl, headers: { cookie: admin.cookie } });
+
+    expect((await list()).statusCode).toBe(200);
+
+    const off = await switchModule(family, admin.cookie, false);
+    expect(off.statusCode, off.body).toBe(200);
+    expect(off.json()).toEqual({ key: FIXTURE_MODULE_KEY, on: false, permission: "edit" });
+    expectProblem(await list(), 404, problemTypes.moduleSwitchedOff);
+
+    const on = await switchModule(family, admin.cookie, true);
+    expect(on.json()).toEqual({ key: FIXTURE_MODULE_KEY, on: true, permission: "edit" });
+    expect((await list()).json()).toEqual({ notes: [] });
+  });
+
+  it("answers every caller of a switched-off module 404, before anything else", async () => {
+    const family = await familyWith();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    await switchModule(family, admin.cookie, false);
+
+    const call = async (method: "GET" | "POST", cookie?: string): Promise<InjectResponse> =>
+      family.app.inject({
+        method,
+        url: listUrl,
+        headers: { ...apiHeaders, ...(cookie === undefined ? {} : { cookie }) },
+        ...(method === "POST" ? { payload: { text: "milk" } } : {}),
+      });
+
+    expectProblem(await call("GET"), 404, problemTypes.moduleSwitchedOff);
+    expectProblem(await call("GET", admin.cookie), 404, problemTypes.moduleSwitchedOff);
+    // A Child would be refused the edit route for their permission while the module is on.
+    expectProblem(await call("POST", child.cookie), 404, problemTypes.moduleSwitchedOff);
+  });
+
+  it("refuses a member who isn't an admin", async () => {
+    const family = await familyWith();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    expectProblem(await switchModule(family, parent.cookie, false), 403, problemTypes.forbidden);
+  });
+
+  it("refuses an admin without a recent sign-in", async () => {
+    const family = await familyWith();
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      recent: false,
+    });
+    expectProblem(
+      await switchModule(family, admin.cookie, false),
+      403,
+      problemTypes.recentSignInRequired,
+    );
+  });
+
+  it("answers an unknown key with module-not-found", async () => {
+    const family = await familyWith();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    expectProblem(
+      await family.app.inject({
+        method: "PUT",
+        url: "/api/v1/modules/no-such-module/switch",
+        headers: { ...apiHeaders, cookie: admin.cookie },
+        payload: { on: false },
+      }),
+      404,
+      problemTypes.moduleNotFound,
+    );
+  });
+
+  it("publishes one ModuleSwitched per real change, and none for the same state", async () => {
+    const events = new DomainEventBus(silentLogger);
+    const published: ModuleSwitched[] = [];
+    events.subscribe(ModuleSwitched, (event) => {
+      published.push(event);
+    });
+    const family = await familyWith({ events });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    await switchModule(family, admin.cookie, true);
+    expect(published).toEqual([]);
+
+    await switchModule(family, admin.cookie, false);
+    await switchModule(family, admin.cookie, false);
+    expect(published).toHaveLength(1);
+    expect(published[0]).toMatchObject({
+      moduleKey: FIXTURE_MODULE_KEY,
+      on: false,
+      byMemberId: admin.member.id,
+      occurredAt: family.clock.now(),
+    });
+
+    await switchModule(family, admin.cookie, true);
+    expect(published.map((event) => event.on)).toEqual([false, true]);
+  });
+
+  it("keeps the switch across a restart", async () => {
+    const family = await familyWith();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    await switchModule(family, admin.cookie, false);
+    await family.app.close();
+
+    const restarted = await buildTestApp({
+      database: family.database,
+      clock: family.clock,
+      modules: [fixtureModule()],
+    });
+    try {
+      expectProblem(
+        await restarted.app.inject({
+          method: "GET",
+          url: listUrl,
+          headers: { cookie: admin.cookie },
+        }),
+        404,
+        problemTypes.moduleSwitchedOff,
+      );
+      const listed = await restarted.app.inject({
+        method: "GET",
+        url: "/api/v1/modules",
+        headers: { cookie: admin.cookie },
+      });
+      expect(listed.json()).toEqual({
+        modules: [{ key: FIXTURE_MODULE_KEY, on: false, permission: "edit" }],
+      });
+    } finally {
+      await restarted.close();
+    }
+  });
+});
+
+const callFixture = async (
+  family: Family,
+  route: "view" | "edit",
+  cookie: string,
+): Promise<InjectResponse> =>
+  family.app.inject(
+    route === "view"
+      ? { method: "GET", url: listUrl, headers: { cookie } }
+      : {
+          method: "POST",
+          url: listUrl,
+          headers: { ...apiHeaders, cookie },
+          payload: { text: "milk" },
+        },
+  );
+
+describe("a module route's permission", () => {
+  it("lets each role call the routes its default reaches", async () => {
+    const family = await familyWith();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    expect((await callFixture(family, "edit", parent.cookie)).statusCode).toBe(201);
+    expect((await callFixture(family, "view", parent.cookie)).statusCode).toBe(200);
+    expect((await callFixture(family, "view", child.cookie)).statusCode).toBe(200);
+  });
+
+  it("refuses view on an edit route", async () => {
+    const family = await familyWith();
+    const child = await family.makeSignedInMember({ role: "child" });
+    const refused = await callFixture(family, "edit", child.cookie);
+    expectProblem(refused, 403, problemTypes.modulePermissionTooLow);
+    expect(refused.json<{ detail: string }>().detail).toBe(
+      `The module ${FIXTURE_MODULE_KEY} needs edit; your permission is view.`,
+    );
+  });
+
+  it("refuses none on every route, admins included", async () => {
+    const family = await familyWith({
+      modules: [fixtureModule({ parent: "none", child: "none" })],
+    });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    expectProblem(
+      await callFixture(family, "view", admin.cookie),
+      403,
+      problemTypes.modulePermissionTooLow,
+    );
+    expectProblem(
+      await callFixture(family, "view", child.cookie),
+      403,
+      problemTypes.modulePermissionTooLow,
+    );
+  });
+
+  it("asks a signed-out caller to sign in", async () => {
+    const family = await familyWith();
+    expectProblem(
+      await family.app.inject({ method: "GET", url: listUrl }),
+      401,
+      problemTypes.signInRequired,
+    );
+  });
+});

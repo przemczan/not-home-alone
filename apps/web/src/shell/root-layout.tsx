@@ -1,14 +1,17 @@
-import type { Session } from "@nothomealone/contracts";
+import type { Session, SignedInMember } from "@nothomealone/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useInstance } from "../api/instance.ts";
+import { useModules } from "../api/modules.ts";
 import { forgetMember, useSession, useSignOut } from "../api/session.ts";
 import { ConfirmSignInDialog } from "./confirm-sign-in-dialog.tsx";
 import { guardRedirect } from "./guard.ts";
 import { useLanguage } from "./i18n.ts";
+import { surfacePath, visibleSurfaces, type WebSurface } from "./surfaces.ts";
 
-export function RootLayout() {
+/** The frame of every page; `surfaces` are the modules' web surfaces, put in by the router. */
+export function RootLayout({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const instance = useInstance();
   useLanguage(instance.data?.defaultLanguage);
@@ -40,7 +43,7 @@ export function RootLayout() {
           {t("appName")}
         </Link>
         {session.data?.signedIn === true ? (
-          <MemberMenu displayName={session.data.member.displayName} />
+          <MemberMenu member={session.data.member} surfaces={surfaces} />
         ) : null}
       </header>
       <main className="shell-main">
@@ -52,8 +55,15 @@ export function RootLayout() {
   );
 }
 
-function MemberMenu({ displayName }: { readonly displayName: string }) {
+interface MemberMenuProps {
+  readonly member: SignedInMember;
+  readonly surfaces: readonly WebSurface[];
+}
+
+function MemberMenu({ member, surfaces }: MemberMenuProps) {
   const { t } = useTranslation();
+  const modules = useModules();
+  const shown = modules.isSuccess ? visibleSurfaces(surfaces, modules.data.modules) : [];
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const signOut = useSignOut();
@@ -68,9 +78,15 @@ function MemberMenu({ displayName }: { readonly displayName: string }) {
     <>
       <nav aria-label={t("nav.label")} className="shell-nav">
         <Link to="/">{t("nav.home")}</Link>
+        {shown.map((surface) => (
+          <Link key={surface.key} to={surfacePath(surface)}>
+            {t(surface.navLabelKey)}
+          </Link>
+        ))}
         <Link to="/members">{t("nav.members")}</Link>
+        {member.isAdmin ? <Link to="/settings/modules">{t("nav.settings")}</Link> : null}
       </nav>
-      <span className="shell-member">{displayName}</span>
+      <span className="shell-member">{member.displayName}</span>
       <button
         type="button"
         disabled={signOut.isPending}

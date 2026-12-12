@@ -24,6 +24,9 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.setupLinkInvalid]: "The set-up link is not valid",
   [problemTypes.usernameTaken]: "The username is taken",
   [problemTypes.passwordRejected]: "The password is not allowed",
+  [problemTypes.moduleNotFound]: "No such module",
+  [problemTypes.moduleSwitchedOff]: "The module is switched off",
+  [problemTypes.modulePermissionTooLow]: "Your permission on the module is too low",
 };
 
 export interface ProblemDetails {

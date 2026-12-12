@@ -48,6 +48,12 @@ export interface Family extends TestApp {
   nextAddress(): string;
 }
 
+/** What a family's app is built with besides its fakes; see {@link buildTestApp}. */
+export type FamilyOptions = Pick<
+  NonNullable<Parameters<typeof buildTestApp>[0]>,
+  "modules" | "events" | "database"
+>;
+
 /**
  * A family on its own app and in-memory database, with a fake clock and a fast password hasher,
  * for `app.inject()` tests. Close it with `family.close()`.
@@ -57,11 +63,16 @@ export interface Family extends TestApp {
  * const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
  * await family.app.inject({ method: "GET", url: "/api/v1/members", headers: { cookie: admin.cookie } });
  */
-export async function makeFamily(): Promise<Family> {
+export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family> {
   const clock = new FakeClock();
   const hasher = new FakePasswordHasher();
   const sessionEnded = new SessionEndedHook();
-  const testApp = await buildTestApp({ clock, passwordHasher: hasher, sessionEnded });
+  const testApp = await buildTestApp({
+    ...appOptions,
+    clock,
+    passwordHasher: hasher,
+    sessionEnded,
+  });
   const { app } = testApp;
 
   let count = 0;

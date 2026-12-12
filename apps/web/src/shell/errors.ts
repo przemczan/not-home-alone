@@ -14,6 +14,10 @@ export function commonErrorKey(error: unknown): string {
       return "errors.rateLimited";
     case problemTypes.busy:
       return "errors.busy";
+    case problemTypes.moduleSwitchedOff:
+      return "errors.moduleSwitchedOff";
+    case problemTypes.modulePermissionTooLow:
+      return "errors.modulePermissionTooLow";
     default:
       return "errors.generic";
   }

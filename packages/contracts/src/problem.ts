@@ -26,6 +26,12 @@ export const problemTypes = {
   usernameTaken: "/problems/username-taken",
   /** A new password breaks the password rules; `reasons` holds each, from `passwordRejections`. */
   passwordRejected: "/problems/password-rejected",
+  /** No module has this key. */
+  moduleNotFound: "/problems/module-not-found",
+  /** The route's module is switched off for the instance; it answers again once switched on. */
+  moduleSwitchedOff: "/problems/module-switched-off",
+  /** The member's permission on the route's module is none, or view on a route that needs edit. */
+  modulePermissionTooLow: "/problems/module-permission-too-low",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

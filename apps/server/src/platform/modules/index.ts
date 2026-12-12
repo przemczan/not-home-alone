@@ -1,0 +1,29 @@
+// What a module's index.ts builds its definition from, and what other parts of the platform ask of
+// the modules (docs/modules/spec.md).
+export {
+  moduleRoute,
+  noFilesToRemove,
+  type DataRemoved,
+  type MemberRemovedContext,
+  type ModuleDataContext,
+  type ModuleDefinition,
+  type ModuleEventType,
+  type ModuleLinkTarget,
+  type ModuleNotificationType,
+  type ModulePartSwitch,
+  type ModuleRoute,
+  type ModuleSearch,
+  type ModuleSettings,
+  type ModuleTodayCard,
+  type Permission,
+  type RoleDefaults,
+} from "./module-definition.ts";
+export { ModulePermissions, type PermissionHolder } from "./module-permissions.ts";
+export { ModuleRegistrationError, ModuleRegistry } from "./module-registry.ts";
+export { ModuleSwitched } from "./module-switched.ts";
+export { ModuleSwitches } from "./module-switches.ts";
+export {
+  createModulesPlatform,
+  type ModulesPlatform,
+  type ModulesPlatformDependencies,
+} from "./modules-platform.ts";

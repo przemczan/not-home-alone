@@ -5,37 +5,86 @@ import {
   createRouter,
   type RouterHistory,
 } from "@tanstack/react-router";
+import { ModuleGate } from "./shell/module-gate.tsx";
 import { NotFound } from "./shell/not-found.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
+import type { WebSurface } from "./shell/surfaces.ts";
+import { surfaces as registeredSurfaces } from "./surfaces.ts";
 import { HomePage } from "./surfaces/home/home-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
+import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SetupPage } from "./surfaces/setup/setup-page.tsx";
 import { SignInPage, validateSignInSearch } from "./surfaces/sign-in/sign-in-page.tsx";
 
-const rootRoute = createRootRoute({ component: RootLayout, notFoundComponent: NotFound });
-const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: HomePage });
-const signInRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/sign-in",
-  validateSearch: validateSignInSearch,
-  component: SignInPage,
-});
-const setupRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/setup",
-  component: SetupPage,
-});
-const membersRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/members",
-  component: MembersPage,
-});
+function createRouteTree(surfaces: readonly WebSurface[]) {
+  const rootRoute = createRootRoute({
+    component: () => <RootLayout surfaces={surfaces} />,
+    notFoundComponent: NotFound,
+  });
+  const homeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: HomePage,
+  });
+  const signInRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/sign-in",
+    validateSearch: validateSignInSearch,
+    component: SignInPage,
+  });
+  const setupRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/setup",
+    component: SetupPage,
+  });
+  const membersRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/members",
+    component: MembersPage,
+  });
+  const modulesSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/modules",
+    component: () => <ModulesSettingsPage surfaces={surfaces} />,
+  });
+  // Each surface opens at /<key>, behind the gate that shows why its module can't be used.
+  const surfaceRoutes = surfaces.map((surface) => {
+    const gate = createRoute({
+      getParentRoute: () => rootRoute,
+      path: surface.key,
+      component: () => <ModuleGate surface={surface} />,
+    });
+    return gate.addChildren([...surface.routes(gate)]);
+  });
 
-const routeTree = rootRoute.addChildren([homeRoute, signInRoute, setupRoute, membersRoute]);
+  const platformRoutes = [
+    homeRoute,
+    signInRoute,
+    setupRoute,
+    membersRoute,
+    modulesSettingsRoute,
+  ] as const;
+  // The tree is typed by the platform's routes alone, so links to them stay checked at build time;
+  // typed with the surfaces' routes, known only at run time, any path would pass.
+  return rootRoute.addChildren(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unnecessary-type-assertion -- it narrows the tree's inferred type.
+    [...platformRoutes, ...surfaceRoutes] as unknown as typeof platformRoutes,
+  );
+}
 
-/** The app's router; tests give it a memory history. */
-export function createAppRouter(history: RouterHistory = createBrowserHistory()) {
-  return createRouter({ routeTree, history });
+export interface AppRouterOptions {
+  /** The modules' web surfaces; tests give their own. */
+  readonly surfaces?: readonly WebSurface[];
+  /** Tests give a memory history. */
+  readonly history?: RouterHistory;
+}
+
+/** The app's router. */
+export function createAppRouter({
+  surfaces = registeredSurfaces,
+  history = createBrowserHistory(),
+}: AppRouterOptions = {}) {
+  return createRouter({ routeTree: createRouteTree(surfaces), history });
 }
 
 export const router = createAppRouter();

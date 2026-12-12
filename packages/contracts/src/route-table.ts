@@ -1,4 +1,5 @@
 import { accountsRoutes } from "./accounts.ts";
+import { modulesRoutes } from "./modules.ts";
 import { platformRoutes } from "./platform.ts";
 import type { RouteDefinition } from "./route.ts";
 
@@ -6,4 +7,5 @@ import type { RouteDefinition } from "./route.ts";
 export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(platformRoutes),
   ...Object.values(accountsRoutes),
+  ...Object.values(modulesRoutes),
 ];

@@ -11,9 +11,32 @@
   "nav": {
     "label": "Główne",
     "home": "Strona główna",
-    "members": "Osoby"
+    "members": "Osoby",
+    "settings": "Ustawienia"
   },
   "signOut": "Wyloguj się",
+  "modules": {
+    "switchedOff": {
+      "title": "Moduł {{module}} jest wyłączony",
+      "body": "Administrator może go ponownie włączyć w Ustawieniach › Moduły."
+    },
+    "notAvailable": {
+      "title": "Niedostępne",
+      "body": "Ta część nie jest dla Ciebie dostępna."
+    }
+  },
+  "settings": {
+    "modules": {
+      "title": "Moduły",
+      "intro": "Włącz lub wyłącz moduł dla całej rodziny. Zmiana działa od razu i nic nie zostaje usunięte.",
+      "on": "Włączony",
+      "off": "Wyłączony",
+      "empty": "Nie ma jeszcze żadnych modułów.",
+      "loadFailed": "Nie udało się wczytać modułów. Spróbuj ponownie.",
+      "forbidden": "Tylko administrator może włączać i wyłączać moduły.",
+      "confirmNeeded": "Potwierdź hasło, aby włączyć lub wyłączyć moduł."
+    }
+  },
   "confirmSignIn": {
     "title": "Potwierdź hasło",
     "body": "Aby to zrobić, wpisz ponownie swoje hasło.",
@@ -25,6 +48,8 @@
   "errors": {
     "rateLimited": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",
     "busy": "Serwer jest zajęty. Spróbuj ponownie za chwilę.",
-    "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+    "moduleSwitchedOff": "Ten moduł jest wyłączony.",
+    "modulePermissionTooLow": "Nie masz do tego uprawnień."
   }
 }

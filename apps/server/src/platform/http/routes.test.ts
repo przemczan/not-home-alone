@@ -216,4 +216,11 @@ describe("registerRoutes", () => {
       register([unknownAccess], handlers);
     }).toThrow(/unknown access level/);
   });
+
+  it("fails on a module route when no module guard is given", () => {
+    const moduleRoute = { ...route, module: "notes", access: "view" } as const;
+    expect(() => {
+      register([moduleRoute], handlers);
+    }).toThrow(/of module notes has no module guard/);
+  });
 });

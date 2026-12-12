@@ -26,6 +26,16 @@ export {
   type SignedInSession,
 } from "./accounts.ts";
 export {
+  MODULE_KEY_PATTERN,
+  moduleEntrySchema,
+  moduleKeySchema,
+  modulesRoutes,
+  permissions,
+  permissionSchema,
+  type ModuleEntry,
+  type Permission,
+} from "./modules.ts";
+export {
   healthSchema,
   instanceSchema,
   languageSchema,
@@ -44,8 +54,13 @@ export {
 export {
   accessLevels,
   defineRoute,
+  isModuleRoute,
+  moduleAccessLevels,
   type Access,
   type HttpMethod,
+  type ModuleAccess,
+  type ModuleRouteDefinition,
+  type PlatformRouteDefinition,
   type RouteDefinition,
   type SuccessStatus,
 } from "./route.ts";

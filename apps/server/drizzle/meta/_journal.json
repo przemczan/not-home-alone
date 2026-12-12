@@ -15,6 +15,13 @@
       "when": 1797087719320,
       "tag": "0001_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797089645622,
+      "tag": "0002_module_switches",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import type { DestinationStream } from "pino";
 import { buildApp } from "./app.ts";
+import { modules } from "./modules.ts";
 import { ConfigError, loadConfig } from "./platform/config.ts";
 import { prepareDatabase } from "./platform/database/migrate.ts";
 import type { Database } from "./platform/database/open.ts";
@@ -62,6 +63,7 @@ export async function startServer(
       db: database,
       familyId,
       events: new DomainEventBus(logger),
+      modules,
       ...(webRoot === undefined ? {} : { webRoot }),
     });
     await app.listen({ host: config.listenHost, port: config.listenPort });

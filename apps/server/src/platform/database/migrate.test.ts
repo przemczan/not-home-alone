@@ -46,12 +46,16 @@ describe("migrate", () => {
     const database = openDatabase(IN_MEMORY);
     const options = { migrationsFolder, backupsFolder: "/nonexistent", logger };
     expect(migrate(database, options)).toEqual({
-      applied: ["0000_families", "0001_accounts"],
+      applied: ["0000_families", "0001_accounts", "0002_module_switches"],
       snapshot: undefined,
     });
     expect(tables(database)).toContain("families");
     expect(migrate(database, options).applied).toEqual([]);
-    expect(appliedTags(database)).toEqual(["0000_families", "0001_accounts"]);
+    expect(appliedTags(database)).toEqual([
+      "0000_families",
+      "0001_accounts",
+      "0002_module_switches",
+    ]);
     database.sqlite.close();
   });
 

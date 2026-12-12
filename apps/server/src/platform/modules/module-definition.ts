@@ -1,0 +1,130 @@
+import type { ModuleRouteDefinition, Permission } from "@nothomealone/contracts";
+import type { z } from "zod";
+import type { Db } from "../database/open.ts";
+import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
+
+export type { Permission };
+
+/** The permission each role starts with on a module (docs/modules/decisions/0010-permissions-and-role-defaults.md). */
+export interface RoleDefaults {
+  readonly parent: Permission;
+  readonly child: Permission;
+}
+
+/** One of a module's routes: its contract and the handler that answers it. */
+export interface ModuleRoute {
+  readonly route: ModuleRouteDefinition;
+  readonly handler: AnyRouteHandler;
+}
+
+/** Pairs a module route with its handler, typed from the route's contract. */
+export function moduleRoute<const Route extends ModuleRouteDefinition>(
+  route: Route,
+  handler: NoInfer<RouteHandler<Route>>,
+): ModuleRoute {
+  return { route, handler: untypedHandler<Route>(handler) };
+}
+
+/**
+ * A live update event that reaches screens (docs/live-updates/decisions/0001-websocket-with-replay.md),
+ * which live updates read to send and to filter by permission.
+ */
+export interface ModuleEventType {
+  /** The event's type, such as `shopping-list.item-added`. */
+  readonly type: string;
+  /** The event's payload, as clients receive it. */
+  readonly schema: z.ZodType;
+}
+
+/** What a module's data handlers run in: the platform's open transaction, for one family. */
+export interface ModuleDataContext {
+  /** The transaction the platform runs the change in; every write of the handler goes through it. */
+  readonly tx: Db;
+  readonly familyId: string;
+}
+
+export interface MemberRemovedContext extends ModuleDataContext {
+  /** The member being removed. */
+  readonly memberId: string;
+}
+
+/**
+ * What a data handler leaves for the platform: files on disk can't roll back with the database, so
+ * the platform removes them through the storage port once the transaction commits
+ * (docs/modules/decisions/0012-removed-member-handler.md).
+ */
+export interface DataRemoved {
+  /** The files to remove after the commit, as the storage port names them. */
+  readonly filesToRemove: readonly string[];
+}
+
+/** A notification type with its member settings and reminder moments; filled by part 5, Notifications. */
+export interface ModuleNotificationType {
+  readonly type: string;
+}
+
+/** A card on the Today screen; filled by part 11, Today screen and links between modules. */
+export interface ModuleTodayCard {
+  readonly key: string;
+}
+
+/** The module's results in the search across modules (product 0014); filled by the part that builds that search. */
+export interface ModuleSearch {
+  readonly key: string;
+}
+
+/**
+ * Given a member and an item id, the item's title and address, or nothing if the member can't see
+ * it (docs/modules/decisions/0008-links-between-modules.md); filled by part 11.
+ */
+export interface ModuleLinkTarget {
+  readonly kind: string;
+}
+
+/** The module's family settings (set by admins) and member settings; filled by the first module with settings. */
+export interface ModuleSettings {
+  readonly family: readonly string[];
+  readonly member: readonly string[];
+}
+
+/** A part of the module that can be switched apart; switching it comes later (product 0013). */
+export interface ModulePartSwitch {
+  readonly key: string;
+}
+
+/**
+ * Everything the platform knows of a module (docs/modules/decisions/0001-module-definition.md),
+ * exported from the module's `index.ts`: the platform reads only this, never its internals. The
+ * required fields are the contract's checklist every module meets now; the optional ones are typed
+ * for the parts that fill them and read by nothing yet.
+ */
+export interface ModuleDefinition {
+  /** Kebab-case, unique among the modules; also its translation namespace. */
+  readonly key: string;
+  /** The module's name, as a key in its own translation namespace. */
+  readonly nameKey: string;
+  readonly roleDefaults: RoleDefaults;
+  /** Every route of the module; each names this module and needs view or edit. */
+  readonly routes: readonly ModuleRoute[];
+  /** The live update events that reach screens. */
+  readonly eventTypes: readonly ModuleEventType[];
+  /**
+   * Deletes a removed member's private items and keeps their shared ones, called for every module,
+   * on or off, in the removal's transaction (docs/modules/decisions/0012-removed-member-handler.md).
+   */
+  memberRemoved(context: MemberRemovedContext): DataRemoved;
+  /**
+   * Deletes every row of the module, which an admin asks for on a switched-off module
+   * (docs/modules/decisions/0006-data-of-a-switched-off-module.md).
+   */
+  deleteData(context: ModuleDataContext): DataRemoved;
+  readonly notificationTypes?: readonly ModuleNotificationType[];
+  readonly todayCards?: readonly ModuleTodayCard[];
+  readonly search?: ModuleSearch;
+  readonly linkTargets?: readonly ModuleLinkTarget[];
+  readonly settings?: ModuleSettings;
+  readonly partSwitches?: readonly ModulePartSwitch[];
+}
+
+/** Nothing to remove after the commit, for a data handler with no files. */
+export const noFilesToRemove: DataRemoved = { filesToRemove: [] };

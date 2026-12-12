@@ -1,9 +1,17 @@
-import { accessLevels, type RouteDefinition, type SuccessStatus } from "@nothomealone/contracts";
+import {
+  accessLevels,
+  isModuleRoute,
+  moduleAccessLevels,
+  type RouteDefinition,
+  type SuccessStatus,
+} from "@nothomealone/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { z } from "zod";
 import { systemClock, type Clock } from "../clock.ts";
-import { accessRefusal } from "./access-guard.ts";
+import { accessRefusal, type ModuleAccessGuard } from "./access-guard.ts";
+import type { Caller } from "./caller.ts";
+import type { HttpProblem } from "./problems.ts";
 import { requestContextOf, type RequestContext } from "./request-context.ts";
 
 type RequestSchemas<Route extends RouteDefinition> = NonNullable<Route["request"]>;
@@ -56,10 +64,16 @@ export function handle<const Route extends RouteDefinition>(
   route: Route,
   handler: NoInfer<RouteHandler<Route>>,
 ): RouteHandlers {
-  const untyped: AnyRouteHandler = async (input, context) =>
+  return { [route.operationId]: untypedHandler<Route>(handler) };
+}
+
+/** A route's typed handler as registration takes it; the route's own schemas parse its input. */
+export function untypedHandler<Route extends RouteDefinition>(
+  handler: RouteHandler<Route>,
+): AnyRouteHandler {
+  return async (input, context) =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Fastify parsed the input with this route's own schemas before the handler runs.
     handler(input as RouteInput<Route>, context);
-  return { [route.operationId]: untyped };
 }
 
 /** Thrown at start when the routes and handlers don't match; the server then refuses to start. */
@@ -68,7 +82,10 @@ export class RouteRegistrationError extends Error {
 }
 
 /** Fails closed on a route the server can't enforce. */
-function assertRegistrable(route: RouteDefinition): void {
+function assertRegistrable(
+  route: RouteDefinition,
+  moduleGuard: ModuleAccessGuard | undefined,
+): void {
   const fail = (reason: string): never => {
     throw new RouteRegistrationError(
       `Route ${route.operationId} (${route.method} ${route.path}) ${reason}`,
@@ -78,12 +95,32 @@ function assertRegistrable(route: RouteDefinition): void {
   const path: unknown = route.path;
   if (typeof path !== "string" || !path.startsWith("/api/v1/"))
     fail("must have a path under /api/v1/");
+  if (isModuleRoute(route)) {
+    const access: unknown = route.access;
+    if (!(moduleAccessLevels as readonly unknown[]).includes(access)) {
+      fail(`of module ${route.module} needs view or edit access, not ${String(access)}`);
+    }
+    if (moduleGuard === undefined) fail(`of module ${route.module} has no module guard`);
+    return;
+  }
   if (!(accessLevels as readonly unknown[]).includes(route.access)) {
     fail(`has an unknown access level, not one of ${accessLevels.join(", ")}`);
   }
   if (route.recentSignIn === true && route.access === "public") {
     fail("needs a recent sign-in but is public");
   }
+}
+
+/** Why the caller may not call the route now, or undefined; a module route asks its guard. */
+function refusalFor(
+  route: RouteDefinition,
+  caller: Caller | null,
+  now: Date,
+  moduleGuard: ModuleAccessGuard | undefined,
+): HttpProblem | undefined {
+  if (!isModuleRoute(route)) return accessRefusal(route, caller, now);
+  if (moduleGuard === undefined) throw new Error(`Module route ${route.operationId} has no guard`);
+  return moduleGuard.refusal(route, caller, now);
 }
 
 function inputOf(request: FastifyRequest): Parameters<AnyRouteHandler>[0] {
@@ -93,12 +130,15 @@ function inputOf(request: FastifyRequest): Parameters<AnyRouteHandler>[0] {
 export interface RegisterRoutesOptions {
   /** The time the access guard checks a recent sign-in against. */
   readonly clock?: Clock;
+  /** Guards the module routes; required when the table holds any. */
+  readonly moduleGuard?: ModuleAccessGuard;
 }
 
 /**
  * Registers every route of `table` with its handler, by `operationId`, validating each request and
  * response against the route's zod schemas, and refusing a caller its `access` and `recentSignIn`
- * don't allow before anything else: the only way a route reaches the app. Every route needs a
+ * don't allow before anything else (for a module route, while its module is off too): the only way
+ * a route reaches the app. Every route needs a
  * handler and every handler a route.
  */
 export function registerRoutes(
@@ -108,6 +148,7 @@ export function registerRoutes(
   options: RegisterRoutesOptions = {},
 ): void {
   const clock = options.clock ?? systemClock;
+  const { moduleGuard } = options;
   const operationIds = new Set(table.map((route) => route.operationId));
   if (operationIds.size !== table.length) {
     throw new RouteRegistrationError("Two routes of the table share an operationId");
@@ -116,7 +157,7 @@ export function registerRoutes(
   if (unknown.length > 0) {
     throw new RouteRegistrationError(`Handlers for no route of the table: ${unknown.join(", ")}`);
   }
-  for (const route of table) assertRegistrable(route);
+  for (const route of table) assertRegistrable(route, moduleGuard);
 
   for (const route of table) {
     const handler = Object.hasOwn(handlers, route.operationId)
@@ -136,7 +177,12 @@ export function registerRoutes(
         response: route.responses,
       },
       onRequest: async (request) => {
-        const refusal = accessRefusal(route, requestContextOf(request).caller, clock.now());
+        const refusal = refusalFor(
+          route,
+          requestContextOf(request).caller,
+          clock.now(),
+          moduleGuard,
+        );
         if (refusal !== undefined) throw refusal;
       },
       handler: async (request, reply) => {

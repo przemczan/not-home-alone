@@ -1,5 +1,5 @@
 import fastifyCookie from "@fastify/cookie";
-import { routeTable, type RouteDefinition } from "@nothomealone/contracts";
+import { isModuleRoute, routeTable, type RouteDefinition } from "@nothomealone/contracts";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { createAccountsModule, type PasswordHasher } from "./modules/accounts/index.ts";
@@ -21,6 +21,7 @@ import {
 import { registerSecurityHeaders } from "./platform/http/security-headers.ts";
 import { registerStaticWeb } from "./platform/http/static-web.ts";
 import type { Logger } from "./platform/logger.ts";
+import { createModulesPlatform, type ModuleDefinition } from "./platform/modules/index.ts";
 
 export const BODY_LIMIT_BYTES = 1024 * 1024;
 
@@ -36,6 +37,8 @@ export interface AppDependencies {
   /** The instance's family, which every request belongs to. */
   readonly familyId: string;
   readonly events: DomainEventBus;
+  /** The switchable modules, as `src/modules.ts` lists them; tests pass their own. */
+  readonly modules: readonly ModuleDefinition[];
   /** Told when a session ends, such as on sign-out; one of its own when left out. */
   readonly sessionEnded?: SessionEndedHook;
   readonly clock?: Clock;
@@ -80,12 +83,21 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });
 
+  const modules = createModulesPlatform({
+    modules: deps.modules,
+    db: deps.db.db,
+    familyId: deps.familyId,
+    events: deps.events,
+    clock,
+  });
+
   registerRoutes(
     app,
-    routeTable,
-    { ...createPlatformHandlers(config), ...accounts.handlers },
-    { clock },
+    [...routeTable.filter((route) => !isModuleRoute(route)), ...modules.routes],
+    { ...createPlatformHandlers(config), ...accounts.handlers, ...modules.handlers },
+    { clock, moduleGuard: modules.guard },
   );
+  assertModuleRoutesServed(modules.routes);
   if (deps.extraRoutes !== undefined) {
     const known = new Set(routeTable.map((route) => route.operationId));
     const clash = deps.extraRoutes.table.filter((route) => known.has(route.operationId));
@@ -100,4 +112,17 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   if (deps.webRoot !== undefined) await registerStaticWeb(app, deps.webRoot);
   registerNotFound(app, { web: deps.webRoot !== undefined });
   return app;
+}
+
+/** Fails closed on a module route of the contract that no registered module answers. */
+function assertModuleRoutesServed(served: readonly RouteDefinition[]): void {
+  const servedIds = new Set(served.map((route) => route.operationId));
+  const unserved = routeTable.filter(
+    (route) => isModuleRoute(route) && !servedIds.has(route.operationId),
+  );
+  if (unserved.length > 0) {
+    throw new RouteRegistrationError(
+      `Module routes of the route table no registered module answers: ${unserved.map((route) => route.operationId).join(", ")}`,
+    );
+  }
 }

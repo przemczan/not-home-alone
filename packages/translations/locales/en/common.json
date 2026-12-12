@@ -11,9 +11,32 @@
   "nav": {
     "label": "Main",
     "home": "Home",
-    "members": "Members"
+    "members": "Members",
+    "settings": "Settings"
   },
   "signOut": "Sign out",
+  "modules": {
+    "switchedOff": {
+      "title": "{{module}} is switched off",
+      "body": "An admin can switch it on again in Settings › Modules."
+    },
+    "notAvailable": {
+      "title": "Not available",
+      "body": "This isn't available to you."
+    }
+  },
+  "settings": {
+    "modules": {
+      "title": "Modules",
+      "intro": "Switch a module on or off for the whole family. It takes effect at once, and nothing is deleted.",
+      "on": "On",
+      "off": "Off",
+      "empty": "No modules yet.",
+      "loadFailed": "Couldn't load the modules. Try again.",
+      "forbidden": "Only an admin can switch modules on or off.",
+      "confirmNeeded": "Confirm your password to switch a module on or off."
+    }
+  },
   "confirmSignIn": {
     "title": "Confirm your password",
     "body": "To do this, enter your password again.",
@@ -25,6 +48,8 @@
   "errors": {
     "rateLimited": "Too many attempts. Wait a minute and try again.",
     "busy": "The server is busy. Try again in a moment.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "moduleSwitchedOff": "This module is switched off.",
+    "modulePermissionTooLow": "You don't have permission for this."
   }
 }
