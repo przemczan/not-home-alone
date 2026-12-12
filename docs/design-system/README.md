@@ -20,6 +20,11 @@ light variants.
 - [0010-family-name-screens.md](decisions/0010-family-name-screens.md): the family name in the header, Settings › Family and set-up.
 - [0011-fullcalendar-views.md](decisions/0011-fullcalendar-views.md): FullCalendar 7 for the calendar views, restyled to the tokens.
 - [0012-tiptap-markdown-editor.md](decisions/0012-tiptap-markdown-editor.md): Tiptap 3 with its Markdown extension for notes.
+- [0013-not-alone-logo.md](decisions/0013-not-alone-logo.md): the "Not alone" logo, a roof over two dots, in light and dark.
+
+## Logo
+
+- [logo/](logo/): the mark and the full logo as SVG, each in light and dark; which to use where is in the [spec](spec.md#logo).
 
 ## Research
 
@@ -27,13 +32,10 @@ light variants.
 - [research/family-hub-gaps.md](research/family-hub-gaps.md): the components and patterns a family hub needs that the design system lacks, per module.
 - [research/brand-preview.html](research/brand-preview.html): four palettes in light and dark on phone screens, member colours, phone navigation, family name screens, sizes and tone, with WCAG ratios.
 - [research/calendar-and-editor-libraries.md](research/calendar-and-editor-libraries.md): calendar-view and Markdown-editor libraries compared with building them.
+- [research/logo-options.html](research/logo-options.html): the five logo options in light and dark, at favicon, icon and header sizes.
 
 ## Links
 
 - [Docs index](../README.md)
 - [architecture](../architecture/README.md): where the design system package sits.
 - Reference: not-unreachable's `docs/design/design-system.md` and `packages/design-system`.
-
-## Open questions
-
-- What does the logo look like: a few drawn options in dark and light, then one chosen? (Prototype)

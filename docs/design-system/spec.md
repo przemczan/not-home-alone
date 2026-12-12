@@ -2,7 +2,7 @@
 
 NotHomeAlone's design system: a one-time copy of not-unreachable's, with its
 Ember accent, a warm tone, phone-first layout, touch sizes, member colours and
-a bottom bar. The logo is still open in the [README](README.md#open-questions).
+a bottom bar, and its own [logo](#logo).
 
 ## Package
 
@@ -162,5 +162,32 @@ colour is not-unreachable's, unchanged
 
 ## Logo
 
-- NotHomeAlone has its own logo, designed for it, as SVG, in a variant for
-  dark backgrounds and one for light. It goes in the package's `src/brand/`.
+- **Not alone:** a roof over two dots, a grown-up and a child, in Ember on a
+  rounded square, and the name "NotHomeAlone" in Geist SemiBold
+  ([0013](decisions/0013-not-alone-logo.md)).
+- The files are in [`logo/`](logo/). When the package is built, they are
+  copied into its `src/brand/`, where the static icons are made from them.
+
+| File | Shows | Use |
+|---|---|---|
+| [`logo-mark-light.svg`](logo/logo-mark-light.svg) | the mark on a `#f4f4f2` square | the header in the light theme; the PWA and app icons, as not-unreachable's |
+| [`logo-mark-dark.svg`](logo/logo-mark-dark.svg) | the mark on a `#0f0f0e` square | the header in the dark theme |
+| [`logo-full-light.svg`](logo/logo-full-light.svg) | the mark and the name in `#0f0f0e` | sign-in, set-up and docs on a light background |
+| [`logo-full-dark.svg`](logo/logo-full-dark.svg) | the mark and the name in `#f4f4f2` | the same, on a dark background |
+
+- **The header** shows the mark at 32px, then the family name as live text
+  ([Family name screens](#family-name-screens)), not the full logo file.
+- **Favicon:** one `favicon.svg` made from both marks, which switches its
+  square to the dark colour through `prefers-color-scheme`, as
+  not-unreachable's. A browser tab follows the system setting, not the theme
+  picked in the app.
+- **App icons:** the mark's square fills the icon, and the roof and dots are
+  scaled to 75% so they stay inside the launcher's safe zone when it is cut
+  to a circle or a squircle.
+- **Minimum size:** the mark at 16px (favicon); the full logo at 24px high.
+- **Clear space:** a quarter of the mark's height on every side (8px around a
+  32px mark), free of text and other shapes.
+- **Colours:** only those in the files. Don't recolour, stretch, outline or
+  shadow the logo, or set the name in another font.
+- The name in the full logo files is drawn as outlines of Geist SemiBold
+  (SIL Open Font License 1.1), so the files need no font.

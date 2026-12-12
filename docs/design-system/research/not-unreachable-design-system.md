@@ -13,9 +13,9 @@ marked for a family hub. Facts only, read on 2026-12-12; the choices come later.
   detail. **Drop**: a family hub has no use for it.
 - The family's view weighs three cases: a phone in one hand in the shop,
   children as users, and touch targets on small screens.
-- Colours, tone, mobile-first and the logo are not decided here: they are
-  open questions in the [README](../README.md#open-questions). Where a part
-  hangs on one of them, its line says so.
+- Colours, tone, mobile-first and the logo are not decided here: they were
+  open then and are decided since, as the [README](../README.md#decisions)
+  lists. Where a part hangs on one of them, its line says so.
 
 ## Origin
 
