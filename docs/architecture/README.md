@@ -35,9 +35,18 @@ an API that a future native mobile app can use.
 
 ## Open questions
 
-- Do the module contract and the live updates fit the chosen architecture, in a walking skeleton? (Prototype)
-- How much memory does the chosen stack use idle and under a family's load on a 2 GB Raspberry Pi? The research notes only estimate it. (Prototype)
 - How long is `/api/v1` kept once `/api/v2` exists, and how is an old mobile app told to update? (Grilling)
 - Where is the OpenAPI file published for a mobile app built outside this repository, and is the API documented for others? (Grilling)
 - How does the storage port keep files write-once ([installation 0006](../installation/decisions/0006-update-rollback-with-files.md)), and hold deletions while a snapshot links files, so every file a snapshot's database names is in it? (Task)
 - Outgoing webhooks and Home Assistant ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)), later: how do they fit the API and domain events? (Grilling)
+
+## Handed to the build
+
+These Prototype questions need code, so they left Open questions: the user
+decided they become the first Task of the first build Initiative, with code
+that stays, not a throwaway prototype. The hand-off Task of
+[NotHomeAlone: finish spec and design](/work/initiatives/eb30c590-2d94-412f-be35-43f43d5b6a83)
+carries them there.
+
+- Do the module contract and the live updates fit the chosen architecture, in a walking skeleton? (Prototype)
+- How much memory does the chosen stack use idle and under a family's load on a 2 GB Raspberry Pi? The research notes only estimate it. (Prototype)

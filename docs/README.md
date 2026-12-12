@@ -6,11 +6,14 @@ docs are its spec and design, written before any app code.
 
 ## Destination and scope
 
-The [Initial idea Initiative](/work/initiatives/faec017a-b1a4-4b7c-8b83-e45778fab357)
-in The Office holds the agreed outcome: a full spec and design for every initial feature and
+The agreed outcome is a full spec and design for every initial feature and
 cross-cutting part, every decision an ADR, and the build split into follow-up
-Initiatives that cite these docs by path. Writing app code and the native
-mobile app are out of scope; the design only keeps the mobile app possible.
+Initiatives that cite these docs by path. The
+[Initial idea Initiative](/work/initiatives/faec017a-b1a4-4b7c-8b83-e45778fab357)
+in The Office did the first part; the Initiative
+[NotHomeAlone: finish spec and design](/work/initiatives/eb30c590-2d94-412f-be35-43f43d5b6a83)
+holds the remaining outcome. Writing app code and the native mobile app are
+out of scope; the design only keeps the mobile app possible.
 
 ## How these docs are laid out
 
@@ -31,7 +34,8 @@ mobile app are out of scope; the design only keeps the mobile app possible.
 - **Open questions** live in their domain's `README.md`, one line each, tagged
   with the kind of decision Task that answers them: Research, Prototype,
   Grilling or Task. A question leaves the list when an ADR or the spec answers
-  it.
+  it, or moves to the README's **Handed to the build** section when only code
+  can answer it.
 - **One language:** the terms in the [glossary](product/spec.md#glossary) are
   used as written, in every doc and later in the UI, the API and the code.
 
@@ -45,7 +49,7 @@ mobile app are out of scope; the design only keeps the mobile app possible.
 - [notes](notes/README.md): the notes module.
 - [chat](chat/README.md): the chat module, with file and image sharing.
 - [tasks](tasks/README.md): the tasks module.
-- [events](events/README.md): the Calendar module and its events (the domain is to be renamed `calendar`).
+- [calendar](calendar/README.md): the Calendar module and its events.
 - [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
 - [installation](installation/README.md): the install script and the helper service, like not-unreachable's.

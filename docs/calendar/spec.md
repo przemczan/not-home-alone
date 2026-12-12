@@ -1,4 +1,4 @@
-# Events spec
+# Calendar spec
 
 The Calendar module keeps the family's events. This page holds only
 what is known so far; the open questions are in the

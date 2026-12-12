@@ -10,8 +10,8 @@ feed.
 
 familyhub.pl's calendar is in its [research note](../research/familyhub-calendar.md);
 the candidates from other apps are in the
-[comparison](../research/other-apps-comparison.md#events). How each feature
-works is for the [events](../../events/README.md) domain.
+[comparison](../research/other-apps-comparison.md#calendar). How each feature
+works is for the [calendar](../../calendar/README.md) domain.
 
 ## Decision
 

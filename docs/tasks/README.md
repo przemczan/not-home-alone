@@ -19,7 +19,7 @@ None yet.
 - [Tasks scope](../product/decisions/0009-tasks-scope.md): product ADR on which features are in now, later and never.
 - [familyhub.pl's tasks](../product/research/familyhub-tasks.md): research note on how familyhub.pl does it.
 - [Other apps compared](../product/research/other-apps-comparison.md): feature-by-app table of other family-organizer apps and candidate features to adopt.
-- [modules](../modules/README.md), [events](../events/README.md), [live-updates](../live-updates/README.md).
+- [modules](../modules/README.md), [calendar](../calendar/README.md), [live-updates](../live-updates/README.md).
 
 ## Open questions
 

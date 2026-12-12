@@ -39,7 +39,7 @@ Apps: [Cozi](other-apps-hosted.md#cozi), [FamilyWall](other-apps-hosted.md#famil
 | **Tasks:** assignees | ? | Y | ? | N | N | Y | Y | Y | N | N | ? | ? |
 | Recurring tasks | Y | ? | ? | N | N | Y | Y | ? | N | N | ? | Y |
 | Chores with points or rewards | P | P | N | N | N | N | N | P | N | N | N | Y |
-| **Events:** shared calendar | Y | Y | Y | N | N | N | N | Y | N | P | Y | Y |
+| **Calendar:** shared calendar | Y | Y | Y | N | N | N | N | Y | N | P | Y | Y |
 | Colour per member | Y | Y | P | N | N | N | N | ? | N | ? | ? | ? |
 | Reminders (event or task) | Y | Y | Y | N | N | Y | Y | ? | N | P | Y | Y |
 | External calendar sync or feed | Y | P | Y | N | P | P | P | P | N | P | Y | Y |
@@ -80,7 +80,7 @@ self-hosted family hub. ★ marks a standout UX pattern.
 
 ### Chat
 
-- ★ **Chat about one event**, kept with it. [chat](../../chat/README.md) with [events](../../events/README.md). TimeTree, Nextcloud (Talk room per event). Keeps plans next to the event; needs modules to link to each other ([modules](../../modules/README.md)).
+- ★ **Chat about one event**, kept with it. [chat](../../chat/README.md) with [calendar](../../calendar/README.md). TimeTree, Nextcloud (Talk room per event). Keeps plans next to the event; needs modules to link to each other ([modules](../../modules/README.md)).
 - **Bridge to other chat apps.** [chat](../../chat/README.md). Nextcloud Talk (Matterbridge). Of little use to a family that chats in NotHomeAlone.
 
 ### Tasks
@@ -89,14 +89,14 @@ self-hosted family hub. ★ marks a standout UX pattern.
 - **Smart lists**: "My Day", "Assigned to me", "Planned". [tasks](../../tasks/README.md). Microsoft To Do. A cheap view over task data that already exists.
 - **Chores tracked by when last done**, not by a fixed date. [tasks](../../tasks/README.md). Grocy. Fits chores such as "water the plants" that have no due date.
 - **Chores with points and rewards.** [tasks](../../tasks/README.md). Homechart; Cozi and FamilyWall have plain chore lists only. Already an open question for tasks.
-- **Tasks with a due date shown on the calendar.** [tasks](../../tasks/README.md) with [events](../../events/README.md). Nextcloud (Deck cards in Calendar). Already an open question for tasks.
+- **Tasks with a due date shown on the calendar.** [tasks](../../tasks/README.md) with [calendar](../../calendar/README.md). Nextcloud (Deck cards in Calendar). Already an open question for tasks.
 
-### Events
+### Calendar
 
-- ★ **Colour per member**, with a filter for one member's day. [events](../../events/README.md). Cozi, FamilyWall. The best-known family calendar pattern; colours need to stay readable in both themes ([design-system](../../design-system/README.md)).
-- **Calendar feed and sync**: an iCal export link with a secret, subscriptions to outside calendars, CalDAV. [events](../../events/README.md). Cozi, TimeTree, Grocy, Mealie, Nextcloud, Homechart. Lets members see family events in the phone's own calendar; CalDAV is the heavy end of it.
-- **Reminders by web push and email.** [events](../../events/README.md). Nextcloud; Cozi (more reminders on the paid plan). Matches the open question on reminders.
-- **Birthdays**, kept and recalled each year. [events](../../events/README.md). Cozi (paid), Nextcloud (from Contacts). A family staple; could be a kind of event rather than its own feature.
+- ★ **Colour per member**, with a filter for one member's day. [calendar](../../calendar/README.md). Cozi, FamilyWall. The best-known family calendar pattern; colours need to stay readable in both themes ([design-system](../../design-system/README.md)).
+- **Calendar feed and sync**: an iCal export link with a secret, subscriptions to outside calendars, CalDAV. [calendar](../../calendar/README.md). Cozi, TimeTree, Grocy, Mealie, Nextcloud, Homechart. Lets members see family events in the phone's own calendar; CalDAV is the heavy end of it.
+- **Reminders by web push and email.** [calendar](../../calendar/README.md). Nextcloud; Cozi (more reminders on the paid plan). Matches the open question on reminders.
+- **Birthdays**, kept and recalled each year. [calendar](../../calendar/README.md). Cozi (paid), Nextcloud (from Contacts). A family staple; could be a kind of event rather than its own feature.
 
 ### Accounts and access
 

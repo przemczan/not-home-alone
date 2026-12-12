@@ -40,7 +40,7 @@ uses. Every other domain builds on this one.
 
 - [Docs index](../README.md)
 - [modules](../modules/README.md): how each feature is packaged.
-- Feature domains: [shopping-list](../shopping-list/README.md), [notes](../notes/README.md), [chat](../chat/README.md), [tasks](../tasks/README.md), [events](../events/README.md) (the Calendar module).
+- Feature domains: [shopping-list](../shopping-list/README.md), [notes](../notes/README.md), [chat](../chat/README.md), [tasks](../tasks/README.md), [calendar](../calendar/README.md).
 
 ## Open questions
 

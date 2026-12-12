@@ -8,7 +8,7 @@ the rules for switching one. Open questions are in the [README](README.md#open-q
 
 - The initial modules: [shopping list](../shopping-list/spec.md),
   [notes](../notes/spec.md), [chat](../chat/spec.md),
-  [tasks](../tasks/spec.md) and [calendar](../events/spec.md); later ones are
+  [tasks](../tasks/spec.md) and [calendar](../calendar/spec.md); later ones are
   in [product](../product/spec.md#later-modules).
 - A module is code in the monorepo, built into every release; third-party
   plugins are out of scope ([0002](decisions/0002-built-in-modules.md)).

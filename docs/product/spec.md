@@ -42,7 +42,7 @@ The initial features, each a [module](../modules/spec.md):
 | Notes | Notes and checklists, private or shared with the family | [notes](../notes/spec.md) |
 | Chat | Messages between members, with file and image sharing | [chat](../chat/spec.md) |
 | Tasks | Chores and things to do, with points and rewards | [tasks](../tasks/spec.md) |
-| Calendar | Events: what happens when | [events](../events/spec.md) |
+| Calendar | Events: what happens when | [calendar](../calendar/spec.md) |
 
 What each module has now, later and never. Items marked *(adapted)* differ
 from familyhub.pl; items with an app name come from that app. *Out* is a
@@ -166,5 +166,5 @@ domain's spec; this list links there.
 | [**Points**](decisions/0009-tasks-scope.md) | What a member earns for an approved task, spent on rewards. |
 | [**Reward**](decisions/0009-tasks-scope.md) | Something the family defines that a member buys with points. |
 | [**Calendar**](decisions/0005-calendar-module-name.md) | The module for what happens when. Never "Events" as a module name. |
-| [**Event**](../events/spec.md) | Something on the calendar. |
+| [**Event**](../calendar/spec.md) | Something on the calendar. |
 | [**Live update**](../live-updates/spec.md) | A change that reaches every open screen without a reload. |

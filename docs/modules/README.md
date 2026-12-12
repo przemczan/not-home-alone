@@ -34,4 +34,14 @@ None yet.
 
 ## Open questions
 
+None yet.
+
+## Handed to the build
+
+This Prototype question needs code, so it left Open questions: the user
+decided it becomes the first Task of the first build Initiative, with code
+that stays, not a throwaway prototype. The hand-off Task of
+[NotHomeAlone: finish spec and design](/work/initiatives/eb30c590-2d94-412f-be35-43f43d5b6a83)
+carries it there.
+
 - Does the module contract hold up in code: one sample module switched on and off end to end? (Prototype)

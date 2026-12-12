@@ -1,9 +1,8 @@
-# Events
+# Calendar
 
-The Calendar module: the family's events, what happens when. The domain keeps
-its old name, events, until it is renamed.
+The Calendar module: the family's events, what happens when.
 
-- [spec.md](spec.md): what is known about events.
+- [spec.md](spec.md): what is known about the calendar.
 
 ## Decisions
 
@@ -24,7 +23,6 @@ None yet.
 
 ## Open questions
 
-- Rename this domain to `calendar/` and its links, as [0005](../product/decisions/0005-calendar-module-name.md) names the module. (Task)
 - Where does a birthday come from: an event made by hand, or a member's profile? (Grilling)
 - Does the iCal feed hold every event the member may see, and how is its secret link renewed? (Grilling)
 - How are time zones handled for members who travel? (Grilling)
