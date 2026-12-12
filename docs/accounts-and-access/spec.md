@@ -93,8 +93,9 @@ admin):
 | Set up sign-in providers, session lifetimes, audit log retention | no | no | yes |
 | Read the whole audit log (each member sees their own sign-ins) | no | no | yes |
 
-Who approves which chores is open in [tasks](../tasks/README.md). Only an
-admin switches a module on or off ([modules 0004](../modules/decisions/0004-who-switches.md)).
+Any Parent approves a Child's finished task with points; a Parent's is done
+at once ([tasks 0003](../tasks/decisions/0003-approval-and-points.md)). Only
+an admin switches a module on or off ([modules 0004](../modules/decisions/0004-who-switches.md)).
 
 ## Item ownership
 

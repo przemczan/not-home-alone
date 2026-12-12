@@ -2,11 +2,18 @@
 
 The tasks module: things to do, given to members of the family.
 
-- [spec.md](spec.md): what is known about tasks.
+- [spec.md](spec.md): what a task holds, who sees and gets it, recurring tasks, approval, points and rewards, reminders, and who may do what.
 
 ## Decisions
 
-None yet.
+- [0001-checklist.md](decisions/0001-checklist.md): a task may hold a plain checklist, not subtasks.
+- [0002-recurring-tasks.md](decisions/0002-recurring-tasks.md): recurring tasks keep a fixed schedule, one open copy at a time.
+- [0003-approval-and-points.md](decisions/0003-approval-and-points.md): a Parent approves a Child's task with points, and sets the points.
+- [0004-rewards.md](decisions/0004-rewards.md): Parents manage rewards and hand over a Child's.
+- [0005-giving-tasks.md](decisions/0005-giving-tasks.md): any member with edit gives a task to anyone who can see tasks.
+- [0006-reminders.md](decisions/0006-reminders.md): each member sets one reminder for the tasks given to them.
+- [0007-private-tasks.md](decisions/0007-private-tasks.md): tasks are shared unless their owner makes one private.
+- [0008-edit-and-delete.md](decisions/0008-edit-and-delete.md): with view, a member does their own task, takes an "anyone" task and comments.
 
 ## Research
 
@@ -23,9 +30,7 @@ None yet.
 
 ## Open questions
 
-- Can a task hold a checklist or subtasks? Its other fields are [decided](../product/decisions/0009-tasks-scope.md). (Grilling)
-- How do recurring tasks repeat: which rules, and is the next one made on a date or when the last one is done? (Grilling)
-- Whose finished tasks need a parent's approval, who sets the points, and who manages rewards? Points and rewards are [decided](../product/decisions/0009-tasks-scope.md). (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
-- Who may give a task to whom: anyone, or only some roles? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
-- Does a member get a reminder before a task is due? (Grilling)
-- Where do tasks depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as whether the member a task is given to may mark it done with view only, and can a task be shared with chosen members? (Grilling)
+None yet. How reminders are delivered is asked in
+[live-updates](../live-updates/README.md#open-questions); the Parent-only
+actions and a Child's default on tasks in
+[accounts-and-access](../accounts-and-access/README.md#open-questions).

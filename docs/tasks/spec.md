@@ -1,13 +1,131 @@
 # Tasks spec
 
-Tasks is a module for things to do in the family. This page holds only what
-is known so far; the open questions are in the
-[README](README.md#open-questions).
+Tasks is a module for things to do in the family: what a task holds, who sees
+and gets it, recurring tasks, approval, points and rewards, reminders, and who
+may do what. Open questions are in the [README](README.md#open-questions).
 
-## What is known
+## The module
 
 - It is one of the five initial modules, and can be switched off for the
   whole instance ([modules](../modules/spec.md)).
 - Members use it, each with their own account
   ([accounts-and-access](../accounts-and-access/spec.md)).
-- familyhub.pl's tasks are the model ([product](../product/spec.md)).
+- familyhub.pl's tasks are the model; which features are in now and later is
+  in [product 0009](../product/decisions/0009-tasks-scope.md).
+
+## A task
+
+- A task holds a title, description, category, priority, one assignee or
+  "anyone", and a due date ([product 0009](../product/decisions/0009-tasks-scope.md)),
+  with an optional **due time** ([0006](decisions/0006-reminders.md)), and
+  points ([0003](decisions/0003-approval-and-points.md)).
+- It may hold a **checklist**: ordered steps, each a text and a tick, with no
+  assignee, date or points of their own. A task can be marked done whatever
+  its steps ([0001](decisions/0001-checklist.md)).
+- Views: "My tasks", "All" and "Completed"; comments with @mentions; send a
+  task to chat ([product 0009](../product/decisions/0009-tasks-scope.md)).
+
+## Who sees a task
+
+- Every task has an owner, the member who made it. A task is **shared** by
+  default: every member with view on tasks sees it
+  ([0007](decisions/0007-private-tasks.md)).
+- The owner may make a task **private** when they make it: only they see it,
+  never a Parent or an admin
+  ([accounts 0011](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md)).
+  A private task is never given to anyone else and has no points.
+- The owner may share a private task later; a shared task stays shared.
+- Tasks aren't shared with chosen members.
+
+## Giving a task
+
+- Any member with edit on tasks may give a shared task to any member with
+  view or edit on tasks, themselves included, or to **"anyone"**
+  ([0005](decisions/0005-giving-tasks.md)).
+- A member with none on tasks can't be given one.
+
+## Recurring tasks
+
+From [0002](decisions/0002-recurring-tasks.md):
+
+- **Rules:** every N days; every N weeks on chosen weekdays; every N months
+  on a day of the month; every N years. A series ends never, on a date, or
+  after N times.
+- **One open copy at a time.** The next copy is made when the current one is
+  marked done, not when it is approved.
+- Its due date is the next schedule date after the later of the current
+  copy's due date and today: a late chore leaves no overdue copies, and an
+  early one doesn't bring the next forward.
+- Undoing "done" removes the next copy it made, as long as nobody has changed
+  that copy yet.
+- Deleting a copy asks: this one only, or the whole series.
+
+## Doing a task, approval and points
+
+- **Marking done:** the member a task is given to, or for an "anyone" task
+  any member, with view or edit. Marking done a task given to another member
+  needs edit, the default ([0008](decisions/0008-edit-and-delete.md)).
+- **Whose points:** the member a task is given to gets its points; whoever
+  marks an "anyone" task done gets its points.
+- **Approval** ([0003](decisions/0003-approval-and-points.md)):
+  - a Child's finished task with points, given to them or an "anyone" task
+    they marked done, waits for approval; any Parent approves it, and the
+    points are added, or sends it back with a reason, and it is open again;
+  - a Parent's finished task, or any task without points, is done at once.
+- **Undoing done:** before approval, the member who marked it done or a
+  Parent; after approval, only a Parent, and the points are taken back
+  ([0008](decisions/0008-edit-and-delete.md)).
+- **Points:** only a Parent sets or changes a task's points, 0 to 100; a task
+  a Child makes has 0. A Parent may add or take away points from a member's
+  total by hand, with a reason.
+- **Points history:** every change to a member's points is kept: approvals,
+  undone approvals, changes by hand and rewards bought.
+
+## Rewards
+
+From [0004](decisions/0004-rewards.md):
+
+- Parents create, edit, switch off and delete rewards: a name, a description
+  and a cost in points.
+- Any member spends points on an active reward they can afford; the points
+  are taken at once.
+- A Child's purchase waits until a Parent marks it given, or turns it down
+  and the points come back. A Parent's is given at once.
+
+## Reminders
+
+From [0006](decisions/0006-reminders.md):
+
+- Each member sets one reminder in their own tasks notification settings, for
+  tasks given to them:
+  - a task with only a date: on the due day at a time they choose, by
+    default 08:00;
+  - a task with a due time: a chosen time before it, by default 1 hour.
+- "Anyone" tasks remind nobody; they show on the Today screen
+  ([product 0011](../product/decisions/0011-across-modules.md)).
+- No reminders are set per task.
+- How reminders are delivered is asked in
+  [live-updates](../live-updates/README.md#open-questions).
+
+## Who may do what
+
+Tasks departs from the default meaning of edit and delete
+([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)) as
+[0008](decisions/0008-edit-and-delete.md) says. On a shared task:
+
+| Action | Needs |
+|---|---|
+| Make, edit or give a task; mark done a task given to another member; tick the checklist of a task not given to oneself | edit |
+| Mark one's own task done, undo it, tick its checklist | view |
+| Mark an "anyone" task done | view |
+| Comment | view |
+| Delete a comment | its author, a Parent or an admin |
+| Delete a task | its owner, a Parent or an admin |
+| Set a task's points; approve or send back; undo an approval | a Parent |
+| Add or take away points by hand | a Parent |
+| Manage rewards; mark a purchase given or turn it down | a Parent |
+
+A private task is seen and changed only by its owner
+([0007](decisions/0007-private-tasks.md)). The Parent-only actions are listed
+for the [role table](../accounts-and-access/spec.md#roles-and-permissions) in
+[accounts-and-access](../accounts-and-access/README.md#open-questions).
