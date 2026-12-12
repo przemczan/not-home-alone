@@ -162,6 +162,9 @@ domain's spec; this list links there.
 | [**Note**](../notes/spec.md) | A text note or checklist a member writes in the notes module. |
 | [**Chat**](../chat/spec.md) | The module for messages between members. |
 | [**Room**](decisions/0008-chat-scope.md) | A named conversation in chat, next to "General". |
+| [**Family room**](../chat/decisions/0001-direct-messages-and-private-rooms.md) | A room seen by every member with view on chat. |
+| [**Private room**](../chat/decisions/0001-direct-messages-and-private-rooms.md) | A room seen only by its chosen members. |
+| [**Direct message**](../chat/decisions/0001-direct-messages-and-private-rooms.md) | A conversation between exactly two members. |
 | [**Task**](../tasks/spec.md) | A thing to do, in the tasks module. |
 | [**Points**](decisions/0009-tasks-scope.md) | What a member earns for an approved task, spent on rewards. |
 | [**Reward**](decisions/0009-tasks-scope.md) | Something the family defines that a member buys with points. |

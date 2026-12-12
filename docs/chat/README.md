@@ -1,12 +1,19 @@
 # Chat
 
-The chat module: messages between members, with file and image sharing.
+The chat module: messages between members in "General", family rooms,
+private rooms and direct messages, with file and image sharing.
 
-- [spec.md](spec.md): what is known about chat.
+- [spec.md](spec.md): conversations, messages, files and limits, images, and who may do what.
 
 ## Decisions
 
-None yet.
+- [0001-direct-messages-and-private-rooms.md](decisions/0001-direct-messages-and-private-rooms.md): direct messages and private rooms, seen only by their members.
+- [0002-any-file-type.md](decisions/0002-any-file-type.md): any file type; only what the server processed is shown inline.
+- [0003-file-size-and-free-space-reserve.md](decisions/0003-file-size-and-free-space-reserve.md): 100 MB per file, 10 per message, no quota but a free-space reserve.
+- [0004-image-copies-without-metadata.md](decisions/0004-image-copies-without-metadata.md): images get a thumbnail and a display copy, all without metadata.
+- [0005-seen-by.md](decisions/0005-seen-by.md): "Seen by" in every conversation, from each member's read position.
+- [0006-no-email.md](decisions/0006-no-email.md): no email for chat; in-app and web push only.
+- [0007-edit-and-delete.md](decisions/0007-edit-and-delete.md): only the author edits; Parents and admins delete only in family-wide conversations.
 
 ## Research
 
@@ -25,9 +32,9 @@ None yet.
 
 ## Open questions
 
-- Are there direct messages between two members, and rooms open to chosen members only? "General" and rooms are [decided](../product/decisions/0008-chat-scope.md). (Grilling)
-- Which files may be shared, how large, and is there a storage quota per instance or member? (Grilling)
-- Are images shown as previews and thumbnails, and are they resized or stripped of metadata such as location? (Grilling)
-- Are there read receipts? Typing, reactions, replies, editing and deleting are [decided](../product/decisions/0008-chat-scope.md). (Grilling)
-- Is email also used to tell a member of a new message while the app is closed? Web push is [decided](../product/decisions/0011-across-modules.md). (Grilling)
-- Where does chat depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may edit or delete another member's message, or post with view only? (Grilling)
+- How are a video's metadata, location included, stripped without re-encoding, which needs ffmpeg in the image, and does video get a thumbnail ([0004](decisions/0004-image-copies-without-metadata.md))? (Task)
+- Does the sharp build shipped for arm64 and x86-64 decode HEIC, whose HEVC codec its prebuilt binaries leave out, or what makes HEIC copies ([0004](decisions/0004-image-copies-without-metadata.md))? (Task)
+
+How a private conversation's messages and read positions reach only its
+members is asked in [live-updates](../live-updates/README.md#open-questions);
+the free-space alert in [installation](../installation/README.md#open-questions).

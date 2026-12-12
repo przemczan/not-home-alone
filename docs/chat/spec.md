@@ -1,15 +1,106 @@
 # Chat spec
 
-Chat is a module for messages between members, with file and image sharing.
-This page holds only what is known so far; the open questions are in the
-[README](README.md#open-questions).
+Chat is a module for messages between members: "General", family rooms,
+private rooms and direct messages, with files and images. Open questions are
+in the [README](README.md#open-questions).
 
-## What is known
+## The module
 
-- It is one of the five initial modules, and can be switched off for the
-  whole instance ([modules](../modules/spec.md)).
-- Members send messages to each other, each with their own account
-  ([accounts-and-access](../accounts-and-access/spec.md)).
-- Members can share files and images in it.
+- One of the five initial modules; it can be switched off for the whole
+  instance ([modules](../modules/spec.md)).
+- familyhub.pl's chat is the model, with files as well as photos and without
+  its PIN encryption ([product 0008](../product/decisions/0008-chat-scope.md)).
 - New messages arrive live ([live-updates](../live-updates/spec.md)).
-- familyhub.pl's chat is the model ([product](../product/spec.md)).
+
+## Conversations
+
+| Kind | Who sees it | Who runs it |
+|---|---|---|
+| **General** | Every member with view on chat. | Always there. |
+| **Family room** | Every member with view on chat. | Created and renamed with edit; deleted by its creator, a Parent or an admin. |
+| **Private room** | Its members only. | Any member with edit creates it and picks members; any member adds others; each may leave; its creator renames and deletes it; it is deleted when the last member leaves. |
+| **Direct message** | Its two members only. | Can't be renamed or joined. |
+
+- A private room or direct message is never seen by a member outside it,
+  Parent or admin, a Child's included
+  ([0001](decisions/0001-direct-messages-and-private-rooms.md),
+  [accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
+  Membership is per conversation, not a per-item access list.
+- **Removed member** ([accounts 0014](../accounts-and-access/decisions/0014-leaving-and-removing.md),
+  [modules 0012](../modules/decisions/0012-removed-member-handler.md)):
+  chat's member-removed handler takes them out of every private room; their
+  messages and files stay under their name marked removed. A direct message
+  with them stays readable for the other member but takes no new messages.
+- **Permission none:** the member keeps their memberships but sees nothing
+  until it is restored ([modules 0009](../modules/decisions/0009-none-hides-the-module.md)).
+
+## Messages
+
+- @mentions, replies, reactions, pins, a typing line, and "Send to chat" from
+  other modules ([product 0008](../product/decisions/0008-chat-scope.md)).
+- **Editing:** only by its author, at any time; marked "edited"
+  ([0007](decisions/0007-edit-and-delete.md)).
+- **Deleting:** shows "Message deleted" and removes its files from the disk at
+  once. They stay in backups until those backups rotate out
+  ([installation 0007](../installation/decisions/0007-backups.md)).
+- **Seen by:** each member's avatar shows under the last message they read, in
+  every conversation. The same read position gives each member their unread
+  count and a "New messages" line ([0005](decisions/0005-seen-by.md)).
+- **Notifications:** in the app and by web push only, never by email
+  ([0006](decisions/0006-no-email.md),
+  [product 0011](../product/decisions/0011-across-modules.md)).
+
+## Files
+
+- **Any type** may be shared ([0002](decisions/0002-any-file-type.md)).
+- **Shown inline:** an image's thumbnail and display copy, which the server
+  made.
+- **Played in the page:** video and audio, in the page's own player.
+- **Download only:** every other file, SVG, HTML and any type the server
+  didn't process included.
+- Every file the server didn't make, video and audio included, is served with
+  `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+- **Size:** 100 MB per file by default, the instance's limit for every upload
+  ([architecture 0008](../architecture/decisions/0008-file-storage.md)); an
+  admin changes it in the family settings. Up to 10 files per message
+  ([0003](decisions/0003-file-size-and-free-space-reserve.md)).
+- **No quota** per member or instance. Every upload through the storage port
+  is refused while the data volume's free space is under a reserve, 2 GB by
+  default. Admins see chat's storage use per member in settings.
+- Files are stored on disk, write-once, and backed up with the database
+  ([architecture 0008](../architecture/decisions/0008-file-storage.md),
+  [architecture 0009](../architecture/decisions/0009-backups-cover-files.md)).
+
+## Images
+
+- On upload the server turns the image the right way up, strips all metadata
+  (location, camera, times), keeps the colour profile, and stores that as the
+  original ([0004](decisions/0004-image-copies-without-metadata.md)).
+- It makes a thumbnail (about 400 px) and a display copy (about 1600 px); HEIC
+  gets JPEG or WebP copies.
+- Chat shows thumbnails in the message, opens the display copy on a tap, and
+  "Download original" gives the full-size original without metadata.
+- sharp (libvips), one image at a time, with its cache off, to fit 2 GB
+  ([architecture 0001](../architecture/decisions/0001-minimum-target-server.md)).
+- **Known gap:** video gets no thumbnail and keeps its metadata, location
+  included, for now ([README](README.md#open-questions)).
+
+## Who may do what
+
+Chat's departures from the default edit and delete
+([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)) are in
+[0007](decisions/0007-edit-and-delete.md):
+
+| Action | Who |
+|---|---|
+| Read, mark as read (own read position only) | View |
+| Post, reply, react, pin | Edit, in a conversation they see |
+| Edit a message | Its author only |
+| Delete a message in General or a family room | Its author, a Parent or an admin |
+| Delete a message in a private room or direct message | Its author only |
+| Create, rename a family room | Edit |
+| Delete a family room with its messages | Its creator, a Parent or an admin |
+| Run a private room | Its members and creator, as above |
+
+Chat needs no other module: "Send to chat" lives in the other modules and
+hides while chat is off ([modules 0007](../modules/decisions/0007-no-module-dependencies.md)).

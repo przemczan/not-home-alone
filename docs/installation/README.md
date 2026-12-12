@@ -40,6 +40,7 @@ server: a signed install script with a helper service, or one container image.
 - Which `/etc/os-release` ID does 64-bit Raspberry Pi OS report, so the preflight accepts it and still refuses the 32-bit one ([0001](decisions/0001-supported-systems.md))? (Research)
 - What do the Settings screens for updates and backups show: an available update and its progress, "update by pulling the image" in the container, the last backup, the backup target and its failures? (Grilling, with [design-system](../design-system/README.md))
 - Is the admin told when a daily backup or its copy off the server fails, and how? (Grilling)
+- Is the admin told when the data volume's free space nears the reserve under which uploads are refused ([chat 0003](../chat/decisions/0003-file-size-and-free-space-reserve.md)), and how? Asked from [chat](../chat/README.md#open-questions), for the installation leftovers Grilling. (Grilling)
 - Where is the container image published, is it signed like the tarballs ([0013](decisions/0013-release-signing.md)), and how often does the app check for a new release? (Grilling)
 - How does `restore` stop and start the app in the container, where stopping the app stops the container ([0009](decisions/0009-restore-command.md))? (Task)
 - What does the Tailscale guide cover, and does it fit the PWA's HTTPS need with Tailscale's own certificates ([0010](decisions/0010-outside-access.md))? (Task)
