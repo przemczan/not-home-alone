@@ -97,7 +97,7 @@ function ShowToast() {
         toast.show({
           tone: "success",
           title: "Session signed out",
-          action: <Button size="sm">Undo</Button>,
+          action: <Button>Undo</Button>,
         })
       }
     >
@@ -303,7 +303,7 @@ const cases: Readonly<Record<string, Case>> = {
       <Alert
         tone="danger"
         title="Sign-in failed"
-        action={<Button size="sm">Try again</Button>}
+        action={<Button>Try again</Button>}
         onClose={() => undefined}
       >
         The email or password is wrong.
@@ -430,7 +430,7 @@ const cases: Readonly<Record<string, Case>> = {
                 dateTime: "2026-10-20T14:02:00Z",
                 tone: "success",
                 meta: <Badge>Web</Badge>,
-                action: <Button size="sm">Details</Button>,
+                action: <Button>Details</Button>,
               },
             ],
           },

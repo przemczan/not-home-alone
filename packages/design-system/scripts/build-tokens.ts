@@ -148,6 +148,23 @@ function typeUtilities(source: TokenSource): string[] {
   ]);
 }
 
+/**
+ * Gives a control drawn smaller than the touch target a 44px tappable area: a centred `::after`
+ * at least `--control-md` square, which taps hit as the element itself. Plain CSS, so it stays
+ * CSP-safe. The element must be positioned (`relative`, `absolute`…) for the area to centre on it.
+ */
+const hitAreaUtility = `@utility hit-area {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--control-md));
+    height: max(100%, var(--control-md));
+    transform: translate(-50%, -50%);
+  }
+}`;
+
 function tokenUtilities(source: TokenSource): string[] {
   return exposures(source).flatMap(({ token, exposure }) =>
     exposure.kind === "utility"
@@ -264,6 +281,8 @@ export function renderThemeCss(source: TokenSource): string {
     ...typeUtilities(source),
     "",
     ...tokenUtilities(source),
+    "",
+    hitAreaUtility,
     "",
     baseRules,
     "",

@@ -103,10 +103,9 @@ export function Dialog({
         {onClose && (
           <IconButton
             label="Close"
-            size="sm"
             icon={<Icon name="x" />}
             onClick={onClose}
-            className="-mt-1 -mr-1.5"
+            className="-mt-2.5 -mr-2.5"
           />
         )}
       </div>

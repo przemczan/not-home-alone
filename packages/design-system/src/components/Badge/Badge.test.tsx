@@ -14,7 +14,7 @@ describe("Badge", () => {
     const { classList } = badgeOf("Draft");
     expect(classList).toContain("bg-neutral-subtle");
     expect(classList).toContain("text-neutral-fg");
-    expect(classList).toContain("h-5.5");
+    expect(classList).toContain("h-6.5");
   });
 
   it.each([
@@ -54,7 +54,7 @@ describe("Badge", () => {
     );
     expect(screen.getByText("ord_10482").classList).toContain("font-mono");
     const { classList } = badgeOf("ord_10482");
-    expect(classList).toContain("h-4.5");
+    expect(classList).toContain("h-5.5");
     expect(classList).toContain("ml-1");
   });
 });

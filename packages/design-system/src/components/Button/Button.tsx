@@ -26,7 +26,6 @@ const buttonVariants = cva(
           "border-transparent bg-transparent text-danger-fg enabled:hover:bg-danger-subtle enabled:active:bg-danger-subtle",
       },
       size: {
-        sm: "h-control-sm gap-1.5 px-2.5 type-label",
         md: "h-control-md gap-1.5 px-3 type-label",
         lg: "h-control-lg gap-2 px-4 type-body",
       },
@@ -48,10 +47,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
    */
   variant?: "primary" | "accent" | "secondary" | "ghost" | "danger" | "danger-ghost";
   /**
-   * Height: `sm` 28px, `md` 32px, `lg` 40px.
+   * Height: `md` 44px, `lg` 48px; both are at least the 44px touch target.
    * @defaultValue "md"
    */
-  size?: "sm" | "md" | "lg";
+  size?: "md" | "lg";
   /** Shown before the label, usually `<Icon size={14} />`. Replaced by the spinner while `loading`. */
   iconLeft?: React.ReactNode;
   /** Shown after the label. */
@@ -128,7 +127,6 @@ const buttonLinkVariants = cva(
           "border-border-strong bg-surface text-fg-1 shadow-control hover:bg-control-hover active:bg-control-press",
       },
       size: {
-        sm: "h-control-sm gap-1.5 px-2.5 type-label",
         md: "h-control-md gap-1.5 px-3 type-label",
         lg: "h-control-lg gap-2 px-4 type-body",
       },
@@ -153,10 +151,10 @@ export interface ButtonLinkProps extends Omit<
    */
   variant?: "primary" | "secondary";
   /**
-   * Height: `sm` 28px, `md` 32px, `lg` 40px.
+   * Height: `md` 44px, `lg` 48px; both are at least the 44px touch target.
    * @defaultValue "md"
    */
-  size?: "sm" | "md" | "lg";
+  size?: "md" | "lg";
   /** Shown before the label, usually `<Icon size={14} />`. */
   iconLeft?: React.ReactNode;
   /**

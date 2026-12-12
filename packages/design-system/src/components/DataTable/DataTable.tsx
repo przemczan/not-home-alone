@@ -15,7 +15,6 @@ const cellVariants = cva("border-b border-solid border-border-subtle px-4 tabula
 });
 
 const rowHeights = {
-  compact: "h-row-compact",
   default: "h-row",
   relaxed: "h-row-relaxed",
 } as const;
@@ -63,10 +62,10 @@ export interface DataTableProps<T> {
    */
   rowKey?: (keyof T & string) | ((row: T) => string | number);
   /**
-   * Row height: `compact` 36px, `default` 44px, `relaxed` 52px.
+   * Row height: `default` 44px, `relaxed` 52px; never under the 44px touch target.
    * @defaultValue "default"
    */
-  density?: "compact" | "default" | "relaxed";
+  density?: "default" | "relaxed";
   /** Shown in one full-width cell when there are no rows: say why, and what to do (often an EmptyState). */
   empty?: React.ReactNode;
   /** Names the table for screen readers (visually hidden): "Your sessions". */
@@ -100,7 +99,7 @@ function SortButton({
       className={cn(
         // Middle, not baseline: an inline-flex box takes its baseline from the arrow when it comes first,
         // which lifts a right-aligned sorted header above its neighbours.
-        "-mx-1 inline-flex cursor-pointer items-center gap-1 rounded-badge border-0 bg-transparent px-1 py-0.5 align-middle",
+        "relative hit-area -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-badge border-0 bg-transparent px-1 py-0.5 align-middle",
         "type-caption font-medium text-fg-2 transition-colors duration-fast ease-out hover:text-fg-1 focus-visible:shadow-focus",
         // Right-aligned headers keep their text on the column's edge, the arrow before it.
         align === "right" && "flex-row-reverse",
@@ -135,7 +134,7 @@ function textOf(row: unknown, key: string): string {
 }
 
 /**
- * A data table for records: a sunken header row, 44px rows with hairline dividers, numbers
+ * A data table for records: a 44px sunken header row, 44px rows with hairline dividers, numbers
  * right-aligned in tabular figures. Cells are text unless a column's `render` returns elements (a
  * Badge, a row Menu). Sorting is controlled: `sortable` columns' headers are buttons that call
  * `onSortChange`, the column of `sort` shows its direction (and `aria-sort`), and the caller sorts
@@ -145,7 +144,7 @@ function textOf(row: unknown, key: string): string {
  * <Card title="Sessions" padding="none">
  *   <DataTable caption="Your sessions" rowKey="id" rows={sessions} empty="No other sessions."
  *     columns={[{ key: "device", header: "Device" }, { key: "lastSeen", header: "Last active", muted: true },
- *       { key: "actions", header: "", align: "right", render: (s) => <Button size="sm" variant="secondary">Sign out</Button> }]} />
+ *       { key: "actions", header: "", align: "right", render: (s) => <Button variant="secondary">Sign out</Button> }]} />
  * </Card>
  */
 export function DataTable<T>({
@@ -179,7 +178,7 @@ export function DataTable<T>({
                       column.width !== undefined ? toCssLength(column.width) : undefined,
                   }}
                   className={cn(
-                    "h-9 border-b border-solid border-border bg-surface-sunken px-4 whitespace-nowrap",
+                    "h-row border-b border-solid border-border bg-surface-sunken px-4 whitespace-nowrap",
                     alignClasses[column.align ?? "left"],
                     column.width !== undefined && "w-(--nha-col-w)",
                   )}

@@ -98,7 +98,12 @@ export function Drawer({
           )}
         </div>
         {onClose && (
-          <IconButton label="Close" size="sm" icon={<Icon name="x" />} onClick={onClose} />
+          <IconButton
+            label="Close"
+            icon={<Icon name="x" />}
+            onClick={onClose}
+            className="-my-2 -mr-2.5"
+          />
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>

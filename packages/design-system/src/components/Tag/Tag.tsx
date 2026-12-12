@@ -10,12 +10,13 @@ const tagVariants = cva(
         true: "border-fg-1 bg-surface-inverse text-fg-inverse",
         false: "border-border-strong bg-surface text-fg-1",
       },
-      removable: { true: "pr-1.5 pl-2.5", false: "px-2.5" },
+      removable: { true: "pr-0.5 pl-2.5", false: "px-2.5" },
     },
   },
 );
 
-const pressableClasses = "cursor-pointer focus-visible:shadow-focus";
+/** A tag is 28px tall: its buttons reach the 44px touch target with `hit-area`. */
+const pressableClasses = "relative hit-area cursor-pointer focus-visible:shadow-focus";
 
 export interface TagProps {
   /**
@@ -98,13 +99,14 @@ export function Tag({
       ) : (
         <span className="inline-flex items-center gap-1.5">{content}</span>
       )}
+      {/* ml-1 keeps the ×'s hit area off the label's. */}
       <button
         type="button"
         aria-label={removeLabel}
         title={removeLabel}
         onClick={onRemove}
         className={cn(
-          "grid size-4.5 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit opacity-70",
+          "ml-1 grid size-6 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit opacity-70",
           pressableClasses,
         )}
       >

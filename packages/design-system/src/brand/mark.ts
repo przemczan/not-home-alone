@@ -1,34 +1,37 @@
 /**
- * The product's mark: one unbroken route that climbs, dips and ends at a node, in the accent colour
- * on a rounded square. Drawn on a 32-unit grid; `<Logo />` and the static files in this folder
- * (written by scripts/render-brand-icons.ts) all draw it from here.
- *
- * Temporary: this is the drawing the package was copied with. Task ebd5310b replaces it with
- * NotHomeAlone's own mark (docs/design-system/spec.md#logo).
+ * The "Not alone" mark (docs/design-system/decisions/0013-not-alone-logo.md): a roof drawn as one
+ * rounded stroke over two filled dots, a grown-up and a child, in the accent colour on a rounded
+ * square in the page colour. Drawn on a 32-unit grid, as in docs/design-system/logo/. `<Logo />`
+ * and the generated favicon and app icons (scripts/render-brand-icons.ts) draw it from here; a
+ * test checks the logo files draw the same.
  */
-export interface MarkCut {
-  /** The route: one open path, stroked with round caps and joins. */
-  readonly route: string;
-  readonly routeWidth: number;
-  /** The node the route ends at: a filled circle. */
-  readonly node: { readonly cx: number; readonly cy: number; readonly r: number };
+export interface MarkDot {
+  readonly cx: number;
+  readonly cy: number;
+  readonly r: number;
 }
 
-export const MARK_VIEW_BOX = "0 0 32 32";
+export interface MarkDrawing {
+  /** The roof: one open path, stroked with round caps and joins. */
+  readonly roof: string;
+  readonly roofWidth: number;
+  /** The grown-up, then the child: filled circles under the roof. */
+  readonly dots: readonly [MarkDot, MarkDot];
+}
 
-/** The square's corner radius on the 32-unit grid: radius-control (6px) at 32px. */
-export const MARK_CORNER_RADIUS = 6;
+/** The side of the mark's square, in grid units. */
+export const MARK_SIZE = 32;
 
-/** The mark as screens and the lockup show it, 20px and up. */
-export const markCut: MarkCut = {
-  route: "M6 26V14a5 5 0 0 1 10 0v4a5 5 0 0 0 10 0v-5",
-  routeWidth: 3.5,
-  node: { cx: 26, cy: 6, r: 3 },
-};
+export const MARK_VIEW_BOX = `0 0 ${MARK_SIZE} ${MARK_SIZE}`;
 
-/** The favicon's cut: a bolder route and node, so the three stems stay apart at 16px. */
-export const faviconCut: MarkCut = {
-  route: "M6 26.5V14a5 5 0 0 1 10 0v4a5 5 0 0 0 10 0v-4.5",
-  routeWidth: 4,
-  node: { cx: 26, cy: 6, r: 3.25 },
+/** The square's corner radius on the 32-unit grid. */
+export const MARK_CORNER_RADIUS = 8;
+
+export const mark: MarkDrawing = {
+  roof: "M5 15l11-9 11 9",
+  roofWidth: 3.5,
+  dots: [
+    { cx: 12, cy: 21.5, r: 4.25 },
+    { cx: 21.5, cy: 23, r: 2.75 },
+  ],
 };

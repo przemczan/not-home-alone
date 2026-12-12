@@ -11,7 +11,7 @@ const listboxClasses = [
 ];
 
 const optionVariants = cva(
-  "flex h-8 cursor-pointer items-center gap-2 rounded-badge px-2.5 type-body-sm text-fg-1 hover:bg-control-hover",
+  "flex h-control-md cursor-pointer items-center gap-2 rounded-badge px-2.5 type-body-sm text-fg-1 hover:bg-control-hover",
   {
     variants: {
       active: {
@@ -174,7 +174,10 @@ export function Combobox({
         </li>
       ))}
       {loading && (
-        <li role="presentation" className="flex h-8 items-center px-2.5 type-body-sm text-fg-3">
+        <li
+          role="presentation"
+          className="flex h-control-md items-center px-2.5 type-body-sm text-fg-3"
+        >
           {loadingLabel}
         </li>
       )}

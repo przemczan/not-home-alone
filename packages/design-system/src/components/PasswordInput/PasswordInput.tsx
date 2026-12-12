@@ -38,13 +38,14 @@ export function PasswordInput({
       disabled={disabled}
       className={cn("pr-1", className)}
       suffix={
+        // A 32px button inside the box, with a 44px hit area.
         <IconButton
-          size={size === "lg" ? "md" : "xs"}
           label={revealed ? "Hide password" : "Show password"}
           aria-pressed={revealed}
           disabled={disabled}
           icon={<Icon name={revealed ? "eye-off" : "eye"} size={size === "lg" ? 16 : 14} />}
           onClick={() => setRevealed((value) => !value)}
+          className="relative hit-area size-8"
         />
       }
     />

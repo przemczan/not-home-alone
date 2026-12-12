@@ -48,12 +48,9 @@ describe("Button", () => {
     expect(screen.getByRole("button").classList).toContain(expected);
   });
 
-  it.each([
-    ["sm", "h-control-sm"],
-    ["lg", "h-control-lg"],
-  ] as const)("sizes %s", (size, expected) => {
-    render(<Button size={size}>Go</Button>);
-    expect(screen.getByRole("button").classList).toContain(expected);
+  it("sizes lg", () => {
+    render(<Button size="lg">Go</Button>);
+    expect(screen.getByRole("button").classList).toContain("h-control-lg");
   });
 
   it("stretches with fullWidth and merges className", () => {

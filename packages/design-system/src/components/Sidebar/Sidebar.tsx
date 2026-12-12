@@ -43,7 +43,7 @@ export interface SidebarProps {
 
 const itemVariants = cva(
   [
-    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-control border-0 text-left type-label no-underline",
+    "flex h-control-md w-full cursor-pointer items-center gap-2.5 rounded-control border-0 text-left type-label no-underline",
     "transition-colors duration-fast ease-out focus-visible:shadow-focus",
   ],
   {
@@ -159,7 +159,8 @@ export function Sidebar({
       <div
         className={cn(
           "flex flex-1 flex-col gap-4 overflow-y-auto py-3",
-          collapsed ? "px-2" : "px-2.5",
+          // Collapsed, 56px less 2 × 6px leaves each item the 44px touch target.
+          collapsed ? "px-1.5" : "px-2.5",
         )}
       >
         {sections.map((section, index) => (

@@ -77,8 +77,10 @@ describe("DataTable", () => {
   });
 
   it("uses the row height of its density", () => {
-    render(<DataTable columns={columns} rows={rows} density="compact" />);
-    expect(screen.getAllByRole("row")[1]!.classList).toContain("h-row-compact");
+    const { rerender } = render(<DataTable columns={columns} rows={rows} />);
+    expect(screen.getAllByRole("row")[1]!.classList).toContain("h-row");
+    rerender(<DataTable columns={columns} rows={rows} density="relaxed" />);
+    expect(screen.getAllByRole("row")[1]!.classList).toContain("h-row-relaxed");
   });
 
   it("keys rows with a function too", () => {

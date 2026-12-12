@@ -175,6 +175,30 @@
   --chart-grid: var(--gray-100); /* Dashed chart gridlines. */
   --chart-axis: var(--gray-500); /* Chart axis labels, 11px (5.4:1 light, 5.1:1 dark on surface). */
   --chart-track: var(--gray-100); /* Donut and progress tracks behind the value. */
+  --member-red: #d63a3a; /* Member colour Red, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-red-subtle: #fdecec; /* Member colour Red, tint: behind avatar initials and calendar events. */
+  --member-red-fg: #9e1f1f; /* Member colour Red, text tone on its tint (4.5:1). */
+  --member-orange: #d15a06; /* Member colour Orange, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-orange-subtle: #fff0e3; /* Member colour Orange, tint: behind avatar initials and calendar events. */
+  --member-orange-fg: #8f3c00; /* Member colour Orange, text tone on its tint (4.5:1). */
+  --member-yellow: #a77c00; /* Member colour Yellow, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-yellow-subtle: #fff6d6; /* Member colour Yellow, tint: behind avatar initials and calendar events. */
+  --member-yellow-fg: #6e5200; /* Member colour Yellow, text tone on its tint (4.5:1). */
+  --member-green: #2b9149; /* Member colour Green, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-green-subtle: #e6f6ea; /* Member colour Green, tint: behind avatar initials and calendar events. */
+  --member-green-fg: #1b6331; /* Member colour Green, text tone on its tint (4.5:1). */
+  --member-teal: #0f8a7e; /* Member colour Teal, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-teal-subtle: #e1f5f2; /* Member colour Teal, tint: behind avatar initials and calendar events. */
+  --member-teal-fg: #0a5c55; /* Member colour Teal, text tone on its tint (4.5:1). */
+  --member-blue: #2f6bdb; /* Member colour Blue, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-blue-subtle: #e8effc; /* Member colour Blue, tint: behind avatar initials and calendar events. */
+  --member-blue-fg: #1d4699; /* Member colour Blue, text tone on its tint (4.5:1). */
+  --member-violet: #7c5cd6; /* Member colour Violet, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-violet-subtle: #f0ebfc; /* Member colour Violet, tint: behind avatar initials and calendar events. */
+  --member-violet-fg: #5032a6; /* Member colour Violet, text tone on its tint (4.5:1). */
+  --member-pink: #cc3d88; /* Member colour Pink, strong tone: the avatar ring and the calendar event's bar (3:1 on surface). */
+  --member-pink-subtle: #fcebf4; /* Member colour Pink, tint: behind avatar initials and calendar events. */
+  --member-pink-fg: #951d5d; /* Member colour Pink, text tone on its tint (4.5:1). */
   --space-0: 0; /* No gap. */
   --space-px: 1px; /* 1px step. */
   --space-0-5: 2px; /* 2px step. */
@@ -189,12 +213,9 @@
   --space-10: 40px; /* 40px step. */
   --space-12: 48px; /* 48px step. */
   --space-16: 64px; /* 64px step. */
-  --control-xs: 24px; /* Extra-small control height (IconButton xs). */
-  --control-sm: 28px; /* Small control height. */
-  --control-md: 32px; /* Default control height: buttons, inputs, selects. */
-  --control-lg: 40px; /* Large control height. */
-  --row-compact: 36px; /* Compact table row height. */
-  --row-default: 44px; /* Default table row height. */
+  --control-md: 44px; /* Default control height and the smallest touch target: buttons, inputs, selects, the hit-area utility. */
+  --control-lg: 48px; /* Large control height. */
+  --row-default: 44px; /* Default row height: tables, lists, menus. */
   --row-relaxed: 52px; /* Relaxed table row height. */
   --sidebar-width: 240px; /* Fixed sidebar width. */
   --sidebar-collapsed: 56px; /* Collapsed (icons-only) sidebar width. */
@@ -205,9 +226,11 @@
   --radius-0: 0; /* Square corners. */
   --radius-xs: 2px; /* 2px: the rounding of chart bar tops. */
   --radius-sm: 4px; /* Badges and tooltips (radius-badge). */
-  --radius-md: 6px; /* Controls: buttons, inputs, selects (radius-control). */
-  --radius-lg: 8px; /* Cards and menus (radius-card). */
-  --radius-xl: 12px; /* Dialogs and the sign-in card (radius-dialog). */
+  --radius-md: 6px; /* 6px step. */
+  --radius-lg: 8px; /* 8px step. */
+  --radius-xl: 12px; /* Controls: buttons, inputs, selects (radius-control). */
+  --radius-2xl: 14px; /* Cards and menus (radius-card). */
+  --radius-3xl: 20px; /* Dialogs, and sheets on phones at the top (radius-dialog). */
   --radius-full: 999px; /* Pills (filter Tags, Switches) and circles (avatars, status dots). */
   --shadow-0: none; /* No shadow: cards. */
   --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.05); /* Inputs and secondary buttons. */
@@ -219,16 +242,13 @@
   --weight-regular: 400; /* Body text. */
   --weight-medium: 500; /* Labels, buttons, overlines. */
   --weight-semibold: 600; /* Titles, metrics and the wordmark. */
-  --text-2xs: 11px; /* Overlines, axis labels. */
-  --text-xs: 12px; /* Captions, hints. */
-  --text-sm: 13px; /* Dense UI, labels, small body. */
-  --text-md: 14px; /* Body, card titles. */
-  --text-lg: 16px; /* Section titles. */
-  --text-xl: 18px; /* 18px step. */
-  --text-2xl: 20px; /* 20px step. */
-  --text-3xl: 24px; /* Page titles, small metrics. */
-  --text-4xl: 30px; /* Metrics. */
-  --text-5xl: 36px; /* Largest step; no display sizes beyond it. */
+  --text-sm: 14px; /* The smallest text: labels, captions, overlines, small body, mono. */
+  --text-md: 16px; /* Body and card titles. */
+  --text-lg: 18px; /* Section titles. */
+  --text-xl: 20px; /* 20px step. */
+  --text-2xl: 24px; /* Page titles, small metrics. */
+  --text-3xl: 30px; /* Metrics. */
+  --text-4xl: 36px; /* Largest step; no display sizes beyond it. */
   --leading-tight: 1.15; /* Metrics and single-line titles. */
   --leading-snug: 1.3; /* Labels. */
   --leading-normal: 1.5; /* Body. */
@@ -255,33 +275,33 @@
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* Type roles: font shorthands, used through the type-* utilities */
-  --text-page-title: 600 var(--text-3xl)/1.25 var(--font-sans); /* Page titles in PageHeader (type-page-title); tight tracking. */
+  --text-page-title: 600 var(--text-2xl)/1.25 var(--font-sans); /* Page titles in PageHeader (type-page-title); tight tracking. */
   --type-page-title: var(--text-page-title);
   --text-section-title: 600 var(--text-lg)/1.4 var(--font-sans); /* Section titles (type-section-title). */
   --type-section-title: var(--text-section-title);
   --text-card-title: 600 var(--text-md)/1.4 var(--font-sans); /* Card titles (type-card-title). */
   --type-card-title: var(--text-card-title);
-  --text-body: 400 var(--text-md)/1.5 var(--font-sans); /* Body copy and table cells (type-body); the page default. */
+  --text-body: 400 var(--text-md)/1.5 var(--font-sans); /* Body copy, table cells and every text input (type-body); the page default. 16px, so phones don't zoom on focus. */
   --type-body: var(--text-body);
   --text-body-sm: 400 var(--text-sm)/1.45 var(--font-sans); /* Dense UI text and descriptions (type-body-sm). */
   --type-body-sm: var(--text-body-sm);
   --text-label: 500 var(--text-sm)/1.3 var(--font-sans); /* Form labels, buttons, nav items (type-label). */
   --type-label: var(--text-label);
-  --text-caption: 400 var(--text-xs)/1.4 var(--font-sans); /* Captions, hints and helper text (type-caption). */
+  --text-caption: 400 var(--text-sm)/1.4 var(--font-sans); /* Captions, hints and helper text (type-caption). */
   --type-caption: var(--text-caption);
-  --text-metric: 600 var(--text-4xl)/1.1 var(--font-sans); /* Big KPI values, tabular figures (type-metric). */
+  --text-metric: 600 var(--text-3xl)/1.1 var(--font-sans); /* Big KPI values, tabular figures (type-metric). */
   --type-metric: var(--text-metric);
-  --text-metric-sm: 600 var(--text-3xl)/1.15 var(--font-sans); /* Smaller KPI values (type-metric-sm). */
+  --text-metric-sm: 600 var(--text-2xl)/1.15 var(--font-sans); /* Smaller KPI values (type-metric-sm). */
   --type-metric-sm: var(--text-metric-sm);
-  --text-overline: 500 var(--text-2xs)/1.2 var(--font-mono); /* 11px uppercase overlines: sidebar section labels (type-overline), tracking-caps. */
+  --text-overline: 500 var(--text-sm)/1.2 var(--font-mono); /* 14px uppercase overlines: sidebar section labels (type-overline), tracking-caps. */
   --type-overline: var(--text-overline);
   --text-mono: 400 var(--text-sm)/1.5 var(--font-mono); /* IDs, codes, timestamps, keyboard hints (type-mono). */
   --type-mono: var(--text-mono);
 
   /* Radius roles */
-  --radius-control: var(--radius-md);
-  --radius-card: var(--radius-lg);
-  --radius-dialog: var(--radius-xl);
+  --radius-control: var(--radius-xl);
+  --radius-card: var(--radius-2xl);
+  --radius-dialog: var(--radius-3xl);
   --radius-badge: var(--radius-sm);
 }
 
@@ -338,6 +358,30 @@
   --chart-grid: var(--gray-800);
   --chart-axis: var(--gray-400);
   --chart-track: var(--gray-800);
+  --member-red: #f06b6b;
+  --member-red-subtle: #432928;
+  --member-red-fg: #ffb3b3;
+  --member-orange: #f58a3d;
+  --member-orange-subtle: #442f1f;
+  --member-orange-fg: #ffc196;
+  --member-yellow: #e8b43a;
+  --member-yellow-subtle: #42371e;
+  --member-yellow-fg: #f6d88a;
+  --member-green: #4cc472;
+  --member-green-subtle: #223a29;
+  --member-green-fg: #a3e6b6;
+  --member-teal: #33bfb0;
+  --member-teal-subtle: #1d3936;
+  --member-teal-fg: #94e2d9;
+  --member-blue: #6a9bf0;
+  --member-blue-subtle: #283242;
+  --member-blue-fg: #b5cdf8;
+  --member-violet: #a48cf0;
+  --member-violet-subtle: #342f42;
+  --member-violet-fg: #d2c5f8;
+  --member-pink: #ef75b4;
+  --member-pink-subtle: #432b36;
+  --member-pink-fg: #f9bcdc;
   --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
   --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
   --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);

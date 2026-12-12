@@ -4,7 +4,7 @@ import { icons, type IconName } from "./icons.ts";
 export interface IconProps {
   /** Lucide icon name in kebab-case, e.g. "users", "chevron-down"; one of the curated `icons`. */
   readonly name: IconName;
-  /** px. 14 in sm controls, 16 default, 20 for nav and empty states. */
+  /** px. 14 in menus and inline controls, 16 default, 20 for nav and empty states. */
   readonly size?: 14 | 16 | 20;
   readonly strokeWidth?: number;
   /** A CSS colour, normally a token: `"var(--accent)"`. Defaults to `currentColor`. */

@@ -15,7 +15,9 @@ const tokensCss = readFileSync(
 /**
  * The source design system's documented token list (its adherence lint config), as CSS variables.
  * `--font-logo` is left out: it is removed with the source wordmark, whose display face this
- * product doesn't ship.
+ * product doesn't ship. The sizes under 44px and under 14px (`--control-xs`, `--control-sm`,
+ * `--row-compact`, `--text-2xs`, `--text-xs`) are left out too, and the font-size steps are re-cut
+ * from 14px up, which leaves no `--text-5xl` (docs/design-system/decisions/0006).
  */
 const DOCUMENTED_TOKENS = [
   "--accent",
@@ -54,8 +56,6 @@ const DOCUMENTED_TOKENS = [
   "--control-lg",
   "--control-md",
   "--control-press",
-  "--control-sm",
-  "--control-xs",
   "--danger",
   "--danger-border",
   "--danger-fg",
@@ -143,7 +143,6 @@ const DOCUMENTED_TOKENS = [
   "--red-500",
   "--red-600",
   "--red-700",
-  "--row-compact",
   "--row-default",
   "--row-relaxed",
   "--shadow-0",
@@ -182,17 +181,14 @@ const DOCUMENTED_TOKENS = [
   "--surface-sunken",
   "--teal-500",
   "--text-2xl",
-  "--text-2xs",
   "--text-3xl",
   "--text-4xl",
-  "--text-5xl",
   "--text-lg",
   "--text-link",
   "--text-link-hover",
   "--text-md",
   "--text-sm",
   "--text-xl",
-  "--text-xs",
   "--topbar-height",
   "--tracking-caps",
   "--tracking-normal",

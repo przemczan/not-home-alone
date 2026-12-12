@@ -58,7 +58,7 @@ function CopyButton({ text }: { readonly text: string }) {
       title={copied ? "Copied" : "Copy"}
       onClick={() => void copy().catch(() => undefined)}
       className={cn(
-        "ml-1.5 inline-grid cursor-pointer place-items-center rounded-badge border-0 bg-transparent p-0.5 align-middle focus-visible:shadow-focus",
+        "relative hit-area ml-1.5 inline-grid cursor-pointer place-items-center rounded-badge border-0 bg-transparent p-0.5 align-middle focus-visible:shadow-focus",
         copied ? "text-success" : "text-fg-3 hover:text-fg-1",
       )}
     >

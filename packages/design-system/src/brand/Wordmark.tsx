@@ -1,11 +1,10 @@
 import { cn, toCssLength } from "../lib/index.ts";
 import { PRODUCT_NAME } from "./product-name.ts";
-import { toneClasses, type BrandTone } from "./tone.ts";
+import { toneTheme, type BrandTone } from "./tone.ts";
 
 export interface WordmarkProps {
   /**
-   * `auto` follows the theme; `light` / `dark` keep that theme's colours; `mono-ink` / `mono-white`
-   * are one colour.
+   * `auto` follows the theme; `light` / `dark` keep that theme's colours.
    * @defaultValue "auto"
    */
   tone?: BrandTone;
@@ -24,14 +23,12 @@ export interface WordmarkProps {
  * @example <Wordmark size={18} />
  */
 export function Wordmark({ tone = "auto", size = 16, className }: WordmarkProps) {
-  const { theme, text } = toneClasses(tone);
   return (
     <span
-      data-theme={theme}
+      data-theme={toneTheme(tone)}
       style={{ "--nha-wordmark-size": toCssLength(size) }}
       className={cn(
-        "font-sans text-(length:--nha-wordmark-size) leading-none font-semibold tracking-tight whitespace-nowrap",
-        text,
+        "font-sans text-(length:--nha-wordmark-size) leading-none font-semibold tracking-tight whitespace-nowrap text-fg-1",
         className,
       )}
     >

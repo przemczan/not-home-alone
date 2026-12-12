@@ -3,7 +3,7 @@ import { cn } from "../../lib/cn.ts";
 import { Field, joinIds, useFieldControl } from "../Field/index.ts";
 
 const textareaClasses = [
-  "block w-full resize-y rounded-control border border-solid border-border-control bg-surface px-2.5 py-2 type-body-sm text-fg-1 shadow-control outline-none",
+  "block min-h-control-md w-full resize-y rounded-control border border-solid border-border-control bg-surface px-2.5 py-2 type-body text-fg-1 shadow-control outline-none",
   "transition duration-fast ease-out placeholder:text-fg-3 focus-visible:border-border-focus focus-visible:shadow-focus",
   "aria-invalid:border-danger aria-invalid:focus-visible:border-danger",
   "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-60",

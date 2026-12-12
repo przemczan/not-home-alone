@@ -28,13 +28,9 @@ describe("IconButton", () => {
     expect(screen.getByRole("button").classList).toContain(expected);
   });
 
-  it.each([
-    ["xs", "size-control-xs"],
-    ["sm", "size-control-sm"],
-    ["lg", "size-control-lg"],
-  ] as const)("sizes %s", (size, expected) => {
-    render(<IconButton size={size} label="Add" icon={<Icon name="plus" />} />);
-    expect(screen.getByRole("button").classList).toContain(expected);
+  it("sizes lg", () => {
+    render(<IconButton size="lg" label="Add" icon={<Icon name="plus" />} />);
+    expect(screen.getByRole("button").classList).toContain("size-control-lg");
   });
 
   it("calls onClick, but not when disabled", async () => {
@@ -75,7 +71,7 @@ describe("IconButtonLink", () => {
         <IconButtonLink
           href="/b"
           label="B"
-          size="sm"
+          size="lg"
           variant="secondary"
           icon={<Icon name="download" />}
         />
@@ -86,6 +82,6 @@ describe("IconButtonLink", () => {
     expect(ghost).toContain("size-control-md");
     const { classList: secondary } = screen.getByRole("link", { name: "B" });
     expect(secondary).toContain("border-border-strong");
-    expect(secondary).toContain("size-control-sm");
+    expect(secondary).toContain("size-control-lg");
   });
 });

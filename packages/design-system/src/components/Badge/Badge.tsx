@@ -15,8 +15,8 @@ const badgeVariants = cva(
         info: "border-info-border bg-info-subtle text-info-fg",
       },
       size: {
-        sm: "h-4.5 px-1.5",
-        md: "h-5.5 px-2",
+        sm: "h-5.5 px-1.5",
+        md: "h-6.5 px-2",
       },
     },
     defaultVariants: { tone: "neutral", size: "md" },
@@ -51,7 +51,7 @@ export interface BadgeProps {
    */
   mono?: boolean;
   /**
-   * Height: `sm` 18px, `md` 22px.
+   * Height: `sm` 22px, `md` 26px, so the 14px text (19.6px line) fits inside the border.
    * @defaultValue "md"
    */
   size?: "sm" | "md";

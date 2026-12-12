@@ -43,6 +43,11 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
     reason: "React DOM's SVG namespace (xmlns), an identifier never fetched.",
   },
   {
+    url: "http://www.w3.org/2000/svg",
+    files: /(^|[\\/])brand[\\/][^\\/]+\.svg$/,
+    reason: "The brand SVGs' namespace (xmlns), an identifier never fetched.",
+  },
+  {
     url: "http://www.w3.org/1999/xlink",
     files: /\.js$/,
     reason: "React DOM's XLink namespace, an identifier never fetched.",

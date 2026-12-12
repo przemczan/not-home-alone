@@ -13,7 +13,6 @@ const inputBoxVariants = cva(
   {
     variants: {
       size: {
-        sm: "h-control-sm",
         md: "h-control-md",
         lg: "h-control-lg",
       },
@@ -30,8 +29,7 @@ const inputVariants = cva(
   {
     variants: {
       size: {
-        sm: "type-body-sm",
-        md: "type-body-sm",
+        md: "type-body",
         lg: "type-body",
       },
     },
@@ -49,10 +47,10 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   /** Marks the label required and sets the native `required`. */
   required?: boolean | undefined;
   /**
-   * Height: `sm` 28px, `md` 32px, `lg` 40px.
+   * Height: `md` 44px, `lg` 48px; the text is 16px in both, so phones don't zoom in on focus.
    * @defaultValue "md"
    */
-  size?: "sm" | "md" | "lg";
+  size?: "md" | "lg";
   /** Leading node inside the box, usually `<Icon name="search" size={14} />`. */
   iconLeft?: React.ReactNode;
   /** Trailing node inside the box: a unit, a keyboard hint, a clear button. */

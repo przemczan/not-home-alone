@@ -55,7 +55,6 @@ export function Pagination({
       <div className="flex items-center gap-2">
         <Button
           variant="secondary"
-          size="sm"
           disabled={!hasPrevious || loading}
           onClick={onPrevious}
           iconLeft={<Icon name="chevron-left" size={14} />}
@@ -64,7 +63,6 @@ export function Pagination({
         </Button>
         <Button
           variant="secondary"
-          size="sm"
           disabled={!hasNext || loading}
           onClick={onNext}
           iconRight={<Icon name="chevron-right" size={14} />}

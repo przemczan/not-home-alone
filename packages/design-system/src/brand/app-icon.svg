@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="NotHomeAlone">
+  <rect width="32" height="32" fill="#f4f4f2"/>
+  <g transform="translate(16 16) scale(0.75) translate(-16 -16)">
+    <path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/>
+    <circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/>
+  </g>
+</svg>

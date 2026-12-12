@@ -59,13 +59,14 @@ describe("Select", () => {
     expect(select.classList).toContain("border-border-control");
     expect(select.classList).toContain("focus-visible:shadow-focus");
     expect(select.classList).toContain("h-control-md");
+    expect(select.classList).toContain("type-body");
     expect(select.classList).toContain("appearance-none");
     expect(select.parentElement?.classList).toContain("w-48");
     expect(container.querySelector("svg[aria-hidden='true']")).not.toBeNull();
   });
 
   it.each([
-    ["sm", "h-control-sm"],
+    ["md", "h-control-md"],
     ["lg", "h-control-lg"],
   ] as const)("sizes %s", (size, expected) => {
     render(<Select aria-label="Role" size={size} options={["Admin"]} />);

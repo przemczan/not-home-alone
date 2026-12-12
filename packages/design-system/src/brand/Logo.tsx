@@ -1,65 +1,67 @@
 import { cn, toCssLength } from "../lib/index.ts";
-import { MARK_VIEW_BOX, markCut } from "./mark.ts";
+import { MARK_CORNER_RADIUS, MARK_SIZE, MARK_VIEW_BOX, mark } from "./mark.ts";
 import { PRODUCT_NAME } from "./product-name.ts";
-import { toneClasses, type BrandTone } from "./tone.ts";
+import { toneTheme, type BrandTone } from "./tone.ts";
 import { Wordmark } from "./Wordmark.tsx";
 
 export interface LogoProps {
   /**
-   * `horizontal`: the mark and the Wordmark; `mark`: the mark alone, for the collapsed sidebar.
+   * `horizontal`: the mark and the Wordmark; `mark`: the mark alone, as in the header.
    * @defaultValue "horizontal"
    */
   variant?: "horizontal" | "mark";
   /**
-   * `auto` follows the theme (`fg-1` text, accent glyph); `light` / `dark` keep that theme's colours;
-   * `mono-ink` / `mono-white` draw it in one colour.
+   * `auto` follows the theme; `light` / `dark` keep that theme's colours. The logo is never
+   * recoloured.
    * @defaultValue "auto"
    */
   tone?: BrandTone;
   /**
-   * The lockup's height (the mark's side), in px.
-   * @defaultValue 24
+   * The mark's side, in px; the name is three quarters of it.
+   * @defaultValue 32
    */
   size?: number;
   className?: string;
 }
 
 interface MarkProps {
-  readonly className: string;
   /** Names the mark when it stands alone; left out, the mark is decorative (the Wordmark names the logo). */
   readonly label?: string | undefined;
 }
 
 /**
- * The mark (see mark.ts): the "nu" route in the accent colour on a sunken rounded square. The same
- * drawing as brand/logo-mark.svg, inline so it takes the theme's colours.
+ * The mark (see mark.ts): the roof and the two dots in `accent` on a rounded square in `bg`, the
+ * same drawing and colours as brand/logo-mark-light.svg and logo-mark-dark.svg, inline so it
+ * follows the theme.
  */
-function Mark({ className, label }: MarkProps) {
-  const { route, routeWidth, node } = markCut;
+function Mark({ label }: MarkProps) {
+  const { roof, roofWidth, dots } = mark;
   return (
-    <span
-      className={cn(
-        "inline-grid size-(--nha-logo-size) flex-none place-items-center rounded-control",
-        className,
-      )}
+    <svg
+      viewBox={MARK_VIEW_BOX}
+      focusable="false"
+      {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
+      className="block size-(--nha-logo-size) flex-none"
     >
-      <svg
-        viewBox={MARK_VIEW_BOX}
-        focusable="false"
-        {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
-        className="block size-full"
-      >
-        <path
-          d={route}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={routeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      <rect width={MARK_SIZE} height={MARK_SIZE} rx={MARK_CORNER_RADIUS} className="fill-bg" />
+      <path
+        d={roof}
+        fill="none"
+        strokeWidth={roofWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-accent"
+      />
+      {dots.map((dot) => (
+        <circle
+          key={`${dot.cx},${dot.cy}`}
+          cx={dot.cx}
+          cy={dot.cy}
+          r={dot.r}
+          className="fill-accent"
         />
-        <circle cx={node.cx} cy={node.cy} r={node.r} fill="currentColor" />
-      </svg>
-    </span>
+      ))}
+    </svg>
   );
 }
 
@@ -70,17 +72,16 @@ function Mark({ className, label }: MarkProps) {
  *
  * @example
  * <Logo />
- * <Logo variant="mark" size={28} />
+ * <Logo variant="mark" />
  */
-export function Logo({ variant = "horizontal", tone = "auto", size = 24, className }: LogoProps) {
-  const { theme, mark } = toneClasses(tone);
+export function Logo({ variant = "horizontal", tone = "auto", size = 32, className }: LogoProps) {
   return (
     <span
-      data-theme={theme}
+      data-theme={toneTheme(tone)}
       style={{ "--nha-logo-size": toCssLength(size) }}
       className={cn("inline-flex flex-none items-center gap-2", className)}
     >
-      <Mark className={mark} label={variant === "mark" ? PRODUCT_NAME : undefined} />
+      <Mark label={variant === "mark" ? PRODUCT_NAME : undefined} />
       {variant === "horizontal" && <Wordmark tone={tone} size={Math.round(size * 0.75)} />}
     </span>
   );

@@ -66,15 +66,15 @@ export function CopyField({ value, label, what = "text", onCopy, className }: Co
           {label}
         </span>
       )}
-      <div className="flex min-w-0 items-start gap-2 rounded-control border border-solid border-border bg-surface-sunken py-1 pr-1 pl-3">
-        <code className="min-w-0 flex-1 py-0.5 type-mono wrap-anywhere whitespace-pre-wrap text-fg-1">
+      <div className="flex min-h-control-md min-w-0 items-start gap-2 rounded-control border border-solid border-border bg-surface-sunken py-1 pr-1 pl-3">
+        <code className="min-w-0 flex-1 py-1.5 type-mono wrap-anywhere whitespace-pre-wrap text-fg-1">
           {value}
         </code>
+        {/* A 32px button inside the box, with a 44px hit area. */}
         <IconButton
-          size="xs"
           label={outcome === "copied" ? "Copied" : `Copy ${name}`}
           icon={<Icon name={outcome === "copied" ? "check" : "copy"} size={14} />}
-          className={cn(outcome === "copied" && "text-success")}
+          className={cn("relative hit-area size-8", outcome === "copied" && "text-success")}
           onClick={() => void copy()}
         />
       </div>

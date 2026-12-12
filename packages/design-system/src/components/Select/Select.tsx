@@ -14,8 +14,7 @@ const selectVariants = cva(
   {
     variants: {
       size: {
-        sm: "h-control-sm type-body-sm",
-        md: "h-control-md type-body-sm",
+        md: "h-control-md type-body",
         lg: "h-control-lg type-body",
       },
     },
@@ -55,10 +54,10 @@ export interface SelectProps extends Omit<
   /** A first, disabled option with an empty value, shown until the user picks one. */
   placeholder?: string;
   /**
-   * Height: `sm` 28px, `md` 32px, `lg` 40px.
+   * Height: `md` 44px, `lg` 48px; the text is 16px in both, so phones don't zoom in on focus.
    * @defaultValue "md"
    */
-  size?: "sm" | "md" | "lg";
+  size?: "md" | "lg";
   /** @defaultValue false */
   disabled?: boolean;
   /** The select's `id`; generated when left out. */
@@ -132,7 +131,7 @@ function SelectControl({
  *
  * @example
  * <Select label="Role" options={["Admin", "Editor", "Viewer"]} defaultValue="Viewer" />
- * <Select size="sm" aria-label="Status" options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }]} />
+ * <Select aria-label="Status" options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }]} />
  */
 export function Select({ label, hint, error, required, id, ...rest }: SelectProps) {
   return (

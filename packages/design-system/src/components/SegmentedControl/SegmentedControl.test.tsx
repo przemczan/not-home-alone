@@ -99,15 +99,15 @@ describe("SegmentedControl", () => {
     );
   });
 
-  it.each([
-    ["sm", "h-control-sm", "type-caption"],
-    ["md", "h-control-md", "type-label"],
-  ] as const)("sizes %s", (size, height, type) => {
-    render(<SegmentedControl aria-label="Range" size={size} options={ranges} className="ml-2" />);
+  it("is md, with a 44px hit area on each segment", () => {
+    render(<SegmentedControl aria-label="Range" options={ranges} className="ml-2" />);
     const group = screen.getByRole("radiogroup");
-    expect(group.classList).toContain(height);
+    expect(group.classList).toContain("h-control-md");
     expect(group.classList).toContain("ml-2");
-    expect(screen.getAllByRole("radio")[0]?.classList).toContain(type);
-    expect(screen.getAllByRole("radio")[0]?.classList).toContain("aria-checked:bg-surface");
+    const segment = screen.getAllByRole("radio")[0];
+    expect(segment?.classList).toContain("type-label");
+    expect(segment?.classList).toContain("hit-area");
+    expect(segment?.classList).toContain("relative");
+    expect(segment?.classList).toContain("aria-checked:bg-surface");
   });
 });

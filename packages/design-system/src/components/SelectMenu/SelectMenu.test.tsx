@@ -245,7 +245,6 @@ describe("SelectMenu", () => {
   });
 
   it.each([
-    ["sm", "h-control-sm"],
     ["md", "h-control-md"],
     ["lg", "h-control-lg"],
   ] as const)("sizes %s", (size, expected) => {

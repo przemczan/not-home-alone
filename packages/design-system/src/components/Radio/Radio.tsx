@@ -48,7 +48,7 @@ export function Radio({
   return (
     <label
       className={cn(
-        "group inline-flex cursor-pointer items-start gap-2 has-disabled:cursor-not-allowed has-disabled:opacity-50",
+        "group inline-flex min-h-control-md min-w-control-md cursor-pointer items-center gap-2 has-disabled:cursor-not-allowed has-disabled:opacity-50",
         className,
       )}
     >
@@ -166,7 +166,8 @@ export function RadioGroup({
       <div
         className={cn(
           "flex",
-          direction === "row" ? "flex-row flex-wrap gap-5" : "flex-col gap-2.5",
+          // Each row is already 44px tall, so a column needs no gap between them.
+          direction === "row" ? "flex-row flex-wrap gap-x-5" : "flex-col",
         )}
       >
         {options.map((option) => (

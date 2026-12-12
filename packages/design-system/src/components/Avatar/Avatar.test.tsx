@@ -15,6 +15,14 @@ describe("Avatar", () => {
     expect(initialsOf("")).toBe("");
   });
 
+  it.each(["xs", "sm"] as const)(
+    "shows one initial at %s, where two 14px initials don't fit",
+    (size) => {
+      render(<Avatar name="Marta Kowalska" size={size} />);
+      expect(screen.getByRole("img", { name: "Marta Kowalska" }).textContent).toBe("M");
+    },
+  );
+
   it("derives the same colour from the same name, from the token palette", () => {
     const { unmount } = render(<Avatar name="Jan Nowak" />);
     const first = screen.getByRole("img").className;

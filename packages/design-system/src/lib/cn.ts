@@ -18,11 +18,8 @@ const twMerge = extendTailwindMerge<"type-role" | "duration-token" | "z-token">(
   extend: {
     theme: {
       spacing: [
-        "control-xs",
-        "control-sm",
         "control-md",
         "control-lg",
-        "row-compact",
         "row",
         "row-relaxed",
         "sidebar",

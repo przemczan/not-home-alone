@@ -31,7 +31,7 @@ export function AuthLayout({ title, description, footer, children, className }: 
     <main className={cn("grid min-h-screen place-items-center bg-bg p-6 text-fg-1", className)}>
       <div className="flex w-full max-w-95 flex-col gap-6">
         <div className="flex justify-center">
-          <Logo size={28} />
+          <Logo />
         </div>
         <section
           aria-labelledby={title != null ? titleId : undefined}

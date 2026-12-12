@@ -36,15 +36,23 @@ const pairs = [
   { foreground: "fg-on-accent", background: "accent-fill", minimum: 4.5 },
   { foreground: "fg-on-accent", background: "accent-fill-hover", minimum: 4.5 },
   { foreground: "border-control", background: "surface", minimum: 3 },
-  // The logo's mark (WCAG 1.4.11, graphics): on the page, on the sidebar and on its own square.
+  // The logo's mark (WCAG 1.4.11, graphics): on its own square and the page (bg), on the sidebar and on sunken panels.
   { foreground: "accent", background: "bg", minimum: 3 },
   { foreground: "accent", background: "sidebar-bg", minimum: 3 },
   { foreground: "accent", background: "surface-sunken", minimum: 3 },
 ] as const;
 
+/** The member colours (docs/design-system/decisions/0007): their text on their tint, their strong tone on the surface. */
+const MEMBER_COLOURS = ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"];
+
+const memberPairs = MEMBER_COLOURS.flatMap((colour) => [
+  { foreground: `member-${colour}-fg`, background: `member-${colour}-subtle`, minimum: 4.5 },
+  { foreground: `member-${colour}`, background: "surface", minimum: 3 },
+]);
+
 describe("token contrast (WCAG)", () => {
   for (const theme of ["light", "dark"] as const) {
-    it.each(pairs)(
+    it.each([...pairs, ...memberPairs])(
       `${theme}: $foreground on $background is at least $minimum:1`,
       ({ foreground, background, minimum }) => {
         expect(contrast(foreground, background, theme)).toBeGreaterThanOrEqual(minimum);

@@ -47,7 +47,7 @@ describe("Input", () => {
   });
 
   it.each([
-    ["sm", "h-control-sm", "type-body-sm"],
+    ["md", "h-control-md", "type-body"],
     ["lg", "h-control-lg", "type-body"],
   ] as const)("sizes %s", (size, height, type) => {
     render(<Input aria-label="Name" size={size} />);

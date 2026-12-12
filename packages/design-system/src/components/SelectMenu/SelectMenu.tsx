@@ -18,8 +18,7 @@ const triggerVariants = cva(
   {
     variants: {
       size: {
-        sm: "h-control-sm type-body-sm",
-        md: "h-control-md type-body-sm",
+        md: "h-control-md type-body",
         lg: "h-control-lg type-body",
       },
     },
@@ -34,7 +33,7 @@ const listboxClasses = [
 ];
 
 const optionVariants = cva(
-  "flex min-h-8 cursor-pointer items-center gap-2 rounded-badge px-2.5 py-1.5 hover:bg-control-hover",
+  "flex min-h-control-md cursor-pointer items-center gap-2 rounded-badge px-2.5 py-1.5 hover:bg-control-hover",
   {
     variants: {
       active: {
@@ -75,10 +74,10 @@ export interface SelectMenuProps extends Omit<
   /** Shown, muted, while `value` matches no option. */
   placeholder?: string;
   /**
-   * Height: `sm` 28px, `md` 32px, `lg` 40px.
+   * Height: `md` 44px, `lg` 48px; the text is 16px in both, so phones don't zoom in on focus.
    * @defaultValue "md"
    */
-  size?: "sm" | "md" | "lg";
+  size?: "md" | "lg";
   /** @defaultValue false */
   disabled?: boolean;
   /** The trigger's `id`; generated when left out. */

@@ -8,7 +8,6 @@ const segmentedVariants = cva(
   {
     variants: {
       size: {
-        sm: "h-control-sm",
         md: "h-control-md",
       },
     },
@@ -18,14 +17,13 @@ const segmentedVariants = cva(
 
 const segmentVariants = cva(
   [
-    "inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-badge border-0 bg-transparent px-2.5 text-fg-2",
+    "relative hit-area inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-badge border-0 bg-transparent px-2.5 text-fg-2",
     "transition-colors duration-fast ease-out hover:text-fg-1 focus-visible:shadow-focus",
     "aria-checked:bg-surface aria-checked:text-fg-1 aria-checked:shadow-control aria-checked:ring-1 aria-checked:ring-border",
   ],
   {
     variants: {
       size: {
-        sm: "type-caption",
         md: "type-label",
       },
     },
@@ -57,10 +55,10 @@ export interface SegmentedControlProps extends Omit<
   /** Called with the value the user selects. */
   onChange?: (value: string) => void;
   /**
-   * Height: `sm` 28px, `md` 32px.
+   * Height: `md` 44px; each segment reaches the 44px touch target with `hit-area`.
    * @defaultValue "md"
    */
-  size?: "sm" | "md";
+  size?: "md";
 }
 
 /**
@@ -69,7 +67,7 @@ export interface SegmentedControlProps extends Omit<
  * with `aria-label`.
  *
  * @example
- * <SegmentedControl aria-label="Range" size="sm" options={["24h", "7d", "30d", "90d"]} value={range} onChange={setRange} />
+ * <SegmentedControl aria-label="Range" options={["24h", "7d", "30d", "90d"]} value={range} onChange={setRange} />
  */
 export function SegmentedControl({
   options = [],
@@ -134,8 +132,7 @@ export function SegmentedControl({
             className={segmentVariants({ size })}
           >
             {item.icon}
-            {/* sm is 12px medium: type-caption sets the size, the weight goes here (type-* would override it). */}
-            <span className={size === "sm" ? "font-medium" : undefined}>{item.label}</span>
+            <span>{item.label}</span>
           </button>
         );
       })}

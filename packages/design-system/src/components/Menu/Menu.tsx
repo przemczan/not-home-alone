@@ -48,7 +48,7 @@ const menuVariants = cva(
 
 const itemVariants = cva(
   [
-    "flex h-8 w-full cursor-pointer items-center gap-2 rounded-badge border-0 bg-transparent px-2.5 text-left type-body-sm outline-none",
+    "flex h-control-md w-full cursor-pointer items-center gap-2 rounded-badge border-0 bg-transparent px-2.5 text-left type-body-sm outline-none",
     "disabled:cursor-not-allowed disabled:text-fg-disabled",
   ],
   {
@@ -240,7 +240,7 @@ export function Menu({
     cloneElement(trigger, { ...triggerProps, id: trigger.props.id ?? triggerId })
   ) : (
     // Text or a fragment: give it a button, so the menu always has a focusable trigger.
-    <button type="button" id={triggerId} {...triggerProps}>
+    <button type="button" id={triggerId} className="min-h-control-md" {...triggerProps}>
       {trigger}
     </button>
   );

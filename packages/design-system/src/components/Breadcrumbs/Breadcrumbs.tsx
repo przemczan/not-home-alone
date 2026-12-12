@@ -44,7 +44,7 @@ export function Breadcrumbs({ items = [], className }: BreadcrumbsProps) {
                       event.preventDefault();
                       item.onClick();
                     }}
-                    className="whitespace-nowrap text-fg-3 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+                    className="relative hit-area whitespace-nowrap text-fg-3 no-underline hover:text-fg-1 focus-visible:shadow-focus"
                   >
                     {item.label}
                   </a>

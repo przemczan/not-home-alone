@@ -3,7 +3,7 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
 const boxClasses = [
-  "h-control-lg w-10 min-w-0 rounded-control border border-solid border-border-control bg-surface p-0 text-center",
+  "h-control-lg w-11 min-w-0 rounded-control border border-solid border-border-control bg-surface p-0 text-center",
   "type-section-title tabular-nums text-fg-1 shadow-control outline-none",
   "transition duration-fast ease-out focus:border-border-focus focus:shadow-focus",
   "aria-invalid:border-danger aria-invalid:focus:border-danger",

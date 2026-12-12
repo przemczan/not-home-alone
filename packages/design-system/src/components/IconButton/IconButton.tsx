@@ -19,8 +19,6 @@ const iconButtonVariants = cva(
           "border-transparent bg-primary text-primary-fg enabled:hover:bg-primary-hover enabled:active:bg-primary-press",
       },
       size: {
-        xs: "size-control-xs",
-        sm: "size-control-sm",
         md: "size-control-md",
         lg: "size-control-lg",
       },
@@ -37,10 +35,10 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   /** @defaultValue "ghost" */
   variant?: "ghost" | "secondary" | "primary";
   /**
-   * Square size: `xs` 24px, `sm` 28px, `md` 32px, `lg` 40px.
+   * Square size: `md` 44px, `lg` 48px; both are at least the 44px touch target.
    * @defaultValue "md"
    */
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: "md" | "lg";
   /** @defaultValue false */
   disabled?: boolean;
   ref?: React.Ref<HTMLButtonElement>;
@@ -90,8 +88,6 @@ const iconButtonLinkVariants = cva(
           "border-border-strong bg-surface text-fg-1 hover:bg-control-hover active:bg-control-press",
       },
       size: {
-        xs: "size-control-xs",
-        sm: "size-control-sm",
         md: "size-control-md",
         lg: "size-control-lg",
       },
@@ -113,10 +109,10 @@ export interface IconButtonLinkProps extends Omit<
   /** @defaultValue "ghost" */
   variant?: "ghost" | "secondary";
   /**
-   * Square size: `xs` 24px, `sm` 28px, `md` 32px, `lg` 40px.
+   * Square size: `md` 44px, `lg` 48px; both are at least the 44px touch target.
    * @defaultValue "md"
    */
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: "md" | "lg";
   ref?: React.Ref<HTMLAnchorElement>;
 }
 

@@ -1,29 +1,12 @@
 /**
- * The brand's colour treatments.
+ * Which theme the brand takes its colours from. The logo is never recoloured
+ * (docs/design-system/spec.md#logo), so a tone only picks the light or dark colours:
  * - `auto` follows the page's theme;
- * - `light` / `dark` keep the light or dark theme's colours, whatever the page's theme;
- * - `mono-ink` / `mono-white` draw everything in one colour, ink or white, with no square behind the glyph.
+ * - `light` / `dark` keep that theme's colours, whatever the page's theme.
  */
-export type BrandTone = "auto" | "light" | "dark" | "mono-ink" | "mono-white";
+export type BrandTone = "auto" | "light" | "dark";
 
-export interface ToneClasses {
-  /** The theme the brand's colours are read from, set as `data-theme` on its root; none for `auto`. */
-  readonly theme: "light" | "dark" | undefined;
-  /** The wordmark's text colour. */
-  readonly text: string;
-  /** The mark's glyph colour and square. */
-  readonly mark: string;
-}
-
-const tones: Record<BrandTone, ToneClasses> = {
-  auto: { theme: undefined, text: "text-fg-1", mark: "bg-surface-sunken text-accent" },
-  light: { theme: "light", text: "text-fg-1", mark: "bg-surface-sunken text-accent" },
-  dark: { theme: "dark", text: "text-fg-1", mark: "bg-surface-sunken text-accent" },
-  "mono-ink": { theme: "light", text: "text-fg-1", mark: "bg-transparent text-fg-1" },
-  "mono-white": { theme: "light", text: "text-fg-inverse", mark: "bg-transparent text-fg-inverse" },
-};
-
-/** The classes and theme of a tone; an unknown tone falls back to `auto`. */
-export function toneClasses(tone: BrandTone): ToneClasses {
-  return tones[tone] ?? tones.auto;
+/** The theme set as `data-theme` on the brand's root; none for `auto`. */
+export function toneTheme(tone: BrandTone): "light" | "dark" | undefined {
+  return tone === "light" || tone === "dark" ? tone : undefined;
 }

@@ -94,7 +94,7 @@ function TopbarNav({
             "aria-current": active ? ("page" as const) : undefined,
             onClick: () => onSelect?.(item.id),
             className: cn(
-              "flex h-8 cursor-pointer items-center gap-2 rounded-control border-0 px-2.5 type-label no-underline",
+              "flex h-control-md cursor-pointer items-center gap-2 rounded-control border-0 px-2.5 type-label no-underline",
               "transition-colors duration-fast ease-out focus-visible:shadow-focus",
               active
                 ? "bg-sidebar-active text-sidebar-active-fg hover:text-sidebar-active-fg"
@@ -190,7 +190,7 @@ export function AppShell({
         <Topbar
           left={
             <>
-              <Logo size={22} />
+              <Logo />
               <TopbarNav
                 items={sections.flatMap((section) => section.items)}
                 activeId={activeId}
@@ -210,7 +210,7 @@ export function AppShell({
     <div className={cn("flex h-screen bg-bg text-fg-1", className)}>
       <Sidebar
         collapsed={collapsed}
-        header={collapsed ? <Logo variant="mark" size={24} /> : <Logo size={22} />}
+        header={collapsed ? <Logo variant="mark" /> : <Logo />}
         sections={sections}
         {...(activeId === undefined ? {} : { activeId })}
         {...(onSelect === undefined ? {} : { onSelect })}

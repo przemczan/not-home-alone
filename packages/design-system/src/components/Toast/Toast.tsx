@@ -71,7 +71,7 @@ function ToastCard({
           aria-label="Dismiss"
           title="Dismiss"
           onClick={onClose}
-          className="grid flex-none cursor-pointer rounded-badge border-0 bg-transparent p-0.5 text-fg-3 hover:text-fg-1 focus-visible:shadow-focus"
+          className="relative hit-area grid flex-none cursor-pointer rounded-badge border-0 bg-transparent p-0.5 text-fg-3 hover:text-fg-1 focus-visible:shadow-focus"
         >
           <Icon name="x" size={14} />
         </button>

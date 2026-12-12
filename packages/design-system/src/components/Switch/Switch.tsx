@@ -86,7 +86,7 @@ export function Switch({
   return (
     <label
       className={cn(
-        "group inline-flex cursor-pointer items-start gap-3 has-disabled:cursor-not-allowed",
+        "group inline-flex min-h-control-md min-w-control-md cursor-pointer items-center gap-3 has-disabled:cursor-not-allowed",
         label != null && "flex w-full justify-between",
         className,
       )}

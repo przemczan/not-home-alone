@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Logo } from "./Logo.tsx";
-import { markCut } from "./mark.ts";
+import { MARK_CORNER_RADIUS, MARK_VIEW_BOX, mark } from "./mark.ts";
 import { Wordmark } from "./Wordmark.tsx";
 
 /** The element's first child, which the test expects to be an HTML element. */
@@ -29,51 +29,66 @@ describe("Logo", () => {
   });
 
   it.each(["horizontal", "mark"] as const)(
-    "%s: draws mark.ts in currentColor, with no raw colour or <style>",
+    "%s: draws mark.ts, the square in bg and the drawing in accent, with no raw colour or <style>",
     (variant) => {
       const { container } = render(<Logo variant={variant} />);
-      const route = container.querySelector("path");
-      const node = container.querySelector("circle");
+      const svg = container.querySelector("svg");
+      const square = container.querySelector("rect");
+      const roof = container.querySelector("path");
+      const dots = [...container.querySelectorAll("circle")];
 
-      expect(route?.getAttribute("d")).toBe(markCut.route);
-      expect(route?.getAttribute("stroke")).toBe("currentColor");
-      expect(node?.getAttribute("fill")).toBe("currentColor");
+      expect(svg?.getAttribute("viewBox")).toBe(MARK_VIEW_BOX);
+      expect(square?.getAttribute("rx")).toBe(String(MARK_CORNER_RADIUS));
+      expect(square?.getAttribute("class")).toBe("fill-bg");
+      expect(roof?.getAttribute("d")).toBe(mark.roof);
+      expect(roof?.getAttribute("stroke-width")).toBe(String(mark.roofWidth));
+      expect(roof?.getAttribute("stroke-linecap")).toBe("round");
+      expect(roof?.getAttribute("class")).toBe("stroke-accent");
+      expect(
+        dots.map((dot) => ({
+          cx: Number(dot.getAttribute("cx")),
+          cy: Number(dot.getAttribute("cy")),
+          r: Number(dot.getAttribute("r")),
+        })),
+      ).toEqual(mark.dots);
+      for (const dot of dots) expect(dot.getAttribute("class")).toBe("fill-accent");
       expect(container.querySelector("style")).toBeNull();
-      expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(/i);
+      expect(container.innerHTML).not.toMatch(
+        /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(|currentColor/i,
+      );
     },
   );
 
-  it("draws the mark in the accent colour on a sunken square, sized by the size prop", () => {
-    const { container } = render(<Logo size={32} />);
+  it("draws the mark at 32px by default, the name at three quarters of it", () => {
+    const { container } = render(<Logo />);
     const root = firstChild(container);
-    const square = firstChild(root);
 
-    expect(square.className).toContain("text-accent");
-    expect(square.className).toContain("bg-surface-sunken");
-    expect(square.className).toContain("rounded-control");
     expect(root.style.getPropertyValue("--nha-logo-size")).toBe("32px");
     expect(screen.getByText("NotHomeAlone").style.getPropertyValue("--nha-wordmark-size")).toBe(
       "24px",
     );
   });
 
-  it.each([
-    ["auto", null, ["bg-surface-sunken", "text-accent"], "text-fg-1"],
-    ["light", "light", ["bg-surface-sunken", "text-accent"], "text-fg-1"],
-    ["dark", "dark", ["bg-surface-sunken", "text-accent"], "text-fg-1"],
-    ["mono-ink", "light", ["bg-transparent", "text-fg-1"], "text-fg-1"],
-    ["mono-white", "light", ["bg-transparent", "text-fg-inverse"], "text-fg-inverse"],
-  ] as const)(
-    "tone %s reads its colours from the %s theme",
-    (tone, theme, markClasses, textClass) => {
-      const { container } = render(<Logo tone={tone} />);
-      const square = firstChild(firstChild(container));
+  it("is sized by the size prop", () => {
+    const { container } = render(<Logo size={48} />);
 
-      expect(firstChild(container).getAttribute("data-theme")).toBe(theme);
-      for (const markClass of markClasses) expect(square.className).toContain(markClass);
-      expect(screen.getByText("NotHomeAlone").className).toContain(textClass);
-    },
-  );
+    expect(firstChild(container).style.getPropertyValue("--nha-logo-size")).toBe("48px");
+    expect(screen.getByText("NotHomeAlone").style.getPropertyValue("--nha-wordmark-size")).toBe(
+      "36px",
+    );
+  });
+
+  it.each([
+    ["auto", null],
+    ["light", "light"],
+    ["dark", "dark"],
+  ] as const)("tone %s reads its colours from the %s theme", (tone, theme) => {
+    const { container } = render(<Logo tone={tone} />);
+
+    expect(firstChild(container).getAttribute("data-theme")).toBe(theme);
+    expect(screen.getByText("NotHomeAlone").getAttribute("data-theme")).toBe(theme);
+    expect(container.querySelector("rect")?.getAttribute("class")).toBe("fill-bg");
+  });
 });
 
 describe("Wordmark", () => {

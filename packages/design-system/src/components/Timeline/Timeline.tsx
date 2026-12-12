@@ -145,7 +145,7 @@ function TimelineSection({ group }: { readonly group: TimelineGroup }) {
  * @example
  * <Timeline groups={[{ heading: "Today", description: "2 events", items: [
  *   { id: "evt_2", actor: "Ada Lovelace", title: "signed in", time: "14:02", dateTime: "2026-10-20T14:02:00Z",
- *     icon: "log-in", tone: "success", action: <Button size="sm" variant="ghost" onClick={open}>Details</Button> },
+ *     icon: "log-in", tone: "success", action: <Button variant="ghost" onClick={open}>Details</Button> },
  * ] }]} />
  */
 export function Timeline({ items = [], groups, className }: TimelineProps) {

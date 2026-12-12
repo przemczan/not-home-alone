@@ -34,7 +34,7 @@ export function Disclosure({ title, children, defaultOpen = false, className }: 
         className,
       )}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-card px-3 py-2.5 type-body-sm font-semibold text-fg-1 focus-visible:shadow-focus [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-control-md cursor-pointer list-none items-center gap-2 rounded-card px-3 py-2.5 type-body-sm font-semibold text-fg-1 focus-visible:shadow-focus [&::-webkit-details-marker]:hidden">
         <span className="grid text-fg-3 transition-transform group-open:rotate-90">
           <Icon name="chevron-right" size={14} />
         </span>

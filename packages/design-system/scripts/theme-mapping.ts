@@ -34,11 +34,8 @@ const colorRenames: Readonly<Record<string, string>> = {
 
 const layoutSizes: Readonly<Record<string, string>> = {
   "space-1": "--spacing",
-  "control-xs": "--spacing-control-xs",
-  "control-sm": "--spacing-control-sm",
   "control-md": "--spacing-control-md",
   "control-lg": "--spacing-control-lg",
-  "row-compact": "--spacing-row-compact",
   "row-default": "--spacing-row",
   "row-relaxed": "--spacing-row-relaxed",
   "sidebar-width": "--spacing-sidebar",
@@ -67,9 +64,9 @@ const fontWeights: Readonly<Record<string, string>> = {
  * size. tokens.css defines them; theme.css exposes them as `rounded-<role>`.
  */
 export const radiusRoles: Readonly<Record<string, string>> = {
-  "radius-control": "radius-md",
-  "radius-card": "radius-lg",
-  "radius-dialog": "radius-xl",
+  "radius-control": "radius-xl",
+  "radius-card": "radius-2xl",
+  "radius-dialog": "radius-3xl",
   "radius-badge": "radius-sm",
 };
 

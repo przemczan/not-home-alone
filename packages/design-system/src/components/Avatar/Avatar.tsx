@@ -18,6 +18,12 @@ const avatarVariants = cva(
 );
 
 /**
+ * Text is never under 14px (docs/design-system/decisions/0006), and two 14px initials don't fit a
+ * circle under 32px, so the small sizes show the first initial only.
+ */
+const initialsCount = { xs: 1, sm: 1, md: 2, lg: 2, xl: 2 } as const;
+
+/**
  * The initials' colours, picked by the name's hash: the source's blue, green, amber, ember, gray
  * and red ramps (100 fill, 700 text), as the semantic subtle/fg pairs closest to them.
  */
@@ -30,12 +36,12 @@ const palette = [
   "bg-danger-subtle text-danger-fg",
 ] as const;
 
-/** Up to two initials, from the first two words of the name. */
-export function initialsOf(name: string): string {
+/** Up to `count` initials, from the first words of the name. */
+export function initialsOf(name: string, count = 2): string {
   return name
     .split(/\s+/)
     .filter(Boolean)
-    .slice(0, 2)
+    .slice(0, count)
     .map((word) => word[0])
     .join("")
     .toUpperCase();
@@ -54,7 +60,8 @@ export interface AvatarProps {
   /** Image URL; without it the avatar shows the initials. */
   src?: string;
   /**
-   * Diameter: `xs` 20px, `sm` 24px, `md` 32px, `lg` 40px, `xl` 56px.
+   * Diameter: `xs` 20px, `sm` 24px, `md` 32px, `lg` 40px, `xl` 56px. `xs` and `sm` show one
+   * initial, the larger sizes two.
    * @defaultValue "md"
    */
   size?: "xs" | "sm" | "md" | "lg" | "xl";
@@ -86,7 +93,7 @@ export function Avatar({ name = "", src, size = "md", className }: AvatarProps) 
         <img src={src} alt="" className="size-full object-cover" />
       ) : (
         <span aria-hidden="true" className="font-semibold">
-          {initialsOf(name)}
+          {initialsOf(name, initialsCount[size])}
         </span>
       )}
     </span>

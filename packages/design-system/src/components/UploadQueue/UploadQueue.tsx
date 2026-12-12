@@ -100,7 +100,6 @@ function UploadRow({ item, onPause, onResume, onCancel }: UploadRowProps) {
           {item.name}
         </span>
         <ProgressBar
-          size="sm"
           label={`Upload of ${item.name}`}
           value={item.bytesSent}
           max={Math.max(item.bytesTotal, 1)}
@@ -118,7 +117,6 @@ function UploadRow({ item, onPause, onResume, onCancel }: UploadRowProps) {
       <div className="flex flex-none items-center gap-0.5">
         {item.state === "uploading" && onPause && (
           <IconButton
-            size="sm"
             label={`Pause upload of ${item.name}`}
             icon={<Icon name="pause" size={14} />}
             onClick={() => onPause(item.id)}
@@ -126,7 +124,6 @@ function UploadRow({ item, onPause, onResume, onCancel }: UploadRowProps) {
         )}
         {item.state === "paused" && onResume && (
           <IconButton
-            size="sm"
             label={`Resume upload of ${item.name}`}
             icon={<Icon name="play" size={14} />}
             onClick={() => onResume(item.id)}
@@ -134,7 +131,6 @@ function UploadRow({ item, onPause, onResume, onCancel }: UploadRowProps) {
         )}
         {unfinished && onCancel && (
           <IconButton
-            size="sm"
             label={
               item.state === "failed"
                 ? `Remove upload of ${item.name}`
@@ -180,7 +176,6 @@ export function UploadQueue({
       actions={
         <>
           <IconButton
-            size="sm"
             label={collapsed ? "Expand uploads" : "Collapse uploads"}
             aria-expanded={!collapsed}
             aria-controls={listId}
@@ -189,7 +184,6 @@ export function UploadQueue({
           />
           {onClose && (
             <IconButton
-              size="sm"
               label="Close uploads"
               icon={<Icon name="x" size={16} />}
               onClick={onClose}

@@ -103,12 +103,33 @@
   --color-overlay: var(--overlay);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
+  --color-member-red: var(--member-red);
+  --color-member-red-subtle: var(--member-red-subtle);
+  --color-member-red-fg: var(--member-red-fg);
+  --color-member-orange: var(--member-orange);
+  --color-member-orange-subtle: var(--member-orange-subtle);
+  --color-member-orange-fg: var(--member-orange-fg);
+  --color-member-yellow: var(--member-yellow);
+  --color-member-yellow-subtle: var(--member-yellow-subtle);
+  --color-member-yellow-fg: var(--member-yellow-fg);
+  --color-member-green: var(--member-green);
+  --color-member-green-subtle: var(--member-green-subtle);
+  --color-member-green-fg: var(--member-green-fg);
+  --color-member-teal: var(--member-teal);
+  --color-member-teal-subtle: var(--member-teal-subtle);
+  --color-member-teal-fg: var(--member-teal-fg);
+  --color-member-blue: var(--member-blue);
+  --color-member-blue-subtle: var(--member-blue-subtle);
+  --color-member-blue-fg: var(--member-blue-fg);
+  --color-member-violet: var(--member-violet);
+  --color-member-violet-subtle: var(--member-violet-subtle);
+  --color-member-violet-fg: var(--member-violet-fg);
+  --color-member-pink: var(--member-pink);
+  --color-member-pink-subtle: var(--member-pink-subtle);
+  --color-member-pink-fg: var(--member-pink-fg);
   --spacing: var(--space-1);
-  --spacing-control-xs: var(--control-xs);
-  --spacing-control-sm: var(--control-sm);
   --spacing-control-md: var(--control-md);
   --spacing-control-lg: var(--control-lg);
-  --spacing-row-compact: var(--row-compact);
   --spacing-row: var(--row-default);
   --spacing-row-relaxed: var(--row-relaxed);
   --spacing-sidebar: var(--sidebar-width);
@@ -222,6 +243,18 @@
 }
 @utility z-tooltip {
   z-index: var(--z-tooltip);
+}
+
+@utility hit-area {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--control-md));
+    height: max(100%, var(--control-md));
+    transform: translate(-50%, -50%);
+  }
 }
 
 @layer base {
