@@ -1,0 +1,352 @@
+import { problemTypes, type AddedMember } from "@nothomealone/contracts";
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { vi } from "vitest";
+import { problem, renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const members = {
+  members: [
+    {
+      id: "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e",
+      displayName: "Anna",
+      role: "parent",
+      isAdmin: true,
+    },
+    {
+      id: "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f",
+      displayName: "Ola",
+      role: "child",
+      isAdmin: false,
+    },
+  ],
+};
+
+const added: AddedMember = {
+  member: {
+    id: "2d8b6f3a-4e5c-4d7e-8f1a-2b3c4d5e6f7a",
+    displayName: "Kuba",
+    role: "child",
+    isAdmin: false,
+  },
+  setupLink: { url: "http://localhost/setup#kuba-token", expiresAt: "2026-12-19T10:00:00.000Z" },
+};
+
+describe("the guard", () => {
+  it("leads any page to set-up before the first admin exists", async () => {
+    stubApi({ "GET /api/v1/session": () => signedOut(true) });
+    const { router } = renderApp("/members");
+
+    expect(await screen.findByRole("heading", { name: "Open your set-up link" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/setup");
+  });
+
+  it("leads a signed-out caller to sign-in, and back to the page after", async () => {
+    let session = signedOut();
+    const calls = stubApi({
+      "GET /api/v1/session": () => session,
+      "POST /api/v1/session": () => {
+        session = signedInAs();
+        return session;
+      },
+      "GET /api/v1/members": () => members,
+    });
+    const { router, user } = renderApp("/members");
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/sign-in");
+    expect(router.state.location.search).toEqual({ next: "/members" });
+
+    await user.type(screen.getByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("heading", { name: "Members" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/members");
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      username: "anna",
+      password: "correct horse battery",
+    });
+  });
+
+  it("never follows a next path that leaves the app", async () => {
+    let session = signedOut();
+    stubApi({
+      "GET /api/v1/session": () => session,
+      "POST /api/v1/session": () => {
+        session = signedInAs();
+        return session;
+      },
+    });
+    const { router, user } = renderApp("/sign-in?next=%2F%2Felsewhere.example");
+
+    await user.type(await screen.findByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(router.state.location.href).toBe("/");
+  });
+
+  it("says a failed sign-in is a wrong username or password", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedOut(),
+      "POST /api/v1/session": () => problem(problemTypes.signInFailed, 401),
+    });
+    const { user } = renderApp("/sign-in");
+
+    await user.type(await screen.findByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Password"), "wrong password!");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The username or password is wrong.",
+    );
+  });
+});
+
+describe("the header", () => {
+  it("shows the member and signs them out", async () => {
+    let session = signedInAs({ displayName: "Anna" });
+    const calls = stubApi({
+      "GET /api/v1/session": () => session,
+      "DELETE /api/v1/session": () => {
+        session = signedOut();
+        return session;
+      },
+    });
+    const { router, user } = renderApp("/");
+
+    const header = await screen.findByRole("banner");
+    expect(await within(header).findByText("Anna")).toBeVisible();
+    expect(within(header).getByRole("link", { name: "Members" })).toBeVisible();
+
+    await user.click(within(header).getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/sign-in");
+    expect(within(header).queryByText("Anna")).toBeNull();
+    expect(calls.some((call) => call.method === "DELETE")).toBe(true);
+  });
+});
+
+describe("the set-up page", () => {
+  it("takes the token off the address and sets up the first admin", async () => {
+    window.history.replaceState(null, "", "/setup#first-token");
+    let session = signedOut(true);
+    const calls = stubApi({
+      "GET /api/v1/session": () => session,
+      "POST /api/v1/setup-links/inspect": () => ({ purpose: "first-admin" }),
+      "POST /api/v1/setup": () => {
+        session = signedInAs();
+        return session;
+      },
+    });
+    const { router, user } = renderApp("/setup");
+
+    expect(await screen.findByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
+    expect(window.location.hash).toBe("");
+    expect(window.location.pathname).toBe("/setup");
+    expect(calls.find((call) => call.path === "/api/v1/setup-links/inspect")?.body).toEqual({
+      token: "first-token",
+    });
+
+    await user.type(screen.getByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Display name"), "Anna");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
+    expect(calls.find((call) => call.path === "/api/v1/setup")?.body).toEqual({
+      token: "first-token",
+      username: "anna",
+      displayName: "Anna",
+      password: "correct horse battery",
+    });
+  });
+
+  it("takes a link pasted while it asks for one", async () => {
+    window.history.replaceState(null, "", "/setup");
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedOut(true),
+      "POST /api/v1/setup-links/inspect": () => ({ purpose: "first-admin" }),
+    });
+    renderApp("/setup");
+    expect(await screen.findByRole("heading", { name: "Open your set-up link" })).toBeVisible();
+
+    window.location.hash = "#pasted-token";
+
+    expect(await screen.findByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
+    expect(window.location.hash).toBe("");
+    expect(calls.find((call) => call.path === "/api/v1/setup-links/inspect")?.body).toEqual({
+      token: "pasted-token",
+    });
+  });
+
+  it("asks a member added beforehand only for a password, and says why one is refused", async () => {
+    window.history.replaceState(null, "", "/setup#member-token");
+    stubApi({
+      "GET /api/v1/session": () => signedOut(),
+      "POST /api/v1/setup-links/inspect": () => ({
+        purpose: "member",
+        username: "ola",
+        displayName: "Ola",
+        role: "child",
+      }),
+      "POST /api/v1/setup": () =>
+        problem(problemTypes.passwordRejected, 422, { reasons: ["breached"] }),
+    });
+    const { user } = renderApp("/setup");
+
+    expect(await screen.findByRole("heading", { name: "Welcome, Ola" })).toBeVisible();
+    expect(screen.getByText(/Your username is ola\./)).toBeVisible();
+    expect(screen.queryByLabelText("Username")).toBeNull();
+
+    await user.type(screen.getByLabelText("Password"), "password12345");
+    await user.click(screen.getByRole("button", { name: "Set password" }));
+
+    expect(
+      await screen.findByText("This password has turned up in a data breach. Choose another."),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("says when the link doesn't work", async () => {
+    window.history.replaceState(null, "", "/setup#used-token");
+    stubApi({
+      "GET /api/v1/session": () => signedOut(),
+      "POST /api/v1/setup-links/inspect": () => problem(problemTypes.setupLinkInvalid, 400),
+    });
+    renderApp("/setup");
+
+    expect(
+      await screen.findByRole("heading", { name: "This set-up link doesn't work" }),
+    ).toBeVisible();
+  });
+});
+
+describe("the members page", () => {
+  it("lists the members", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs({ role: "child", isAdmin: false }),
+      "GET /api/v1/members": () => members,
+    });
+    renderApp("/members");
+
+    const list = await screen.findByRole("list", { name: "Members" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Anna Parent Admin", "Ola Child"]);
+    expect(screen.queryByRole("heading", { name: "Add a member" })).toBeNull();
+  });
+
+  it("lets an admin add a Parent or a Child", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs({ isAdmin: true }),
+      "GET /api/v1/members": () => members,
+    });
+    renderApp("/members");
+
+    const role = await screen.findByRole("group", { name: "Role" });
+    expect(within(role).getByRole("radio", { name: "Parent" })).not.toBeChecked();
+    expect(within(role).getByRole("radio", { name: "Child" })).toBeChecked();
+  });
+
+  it("lets a Parent who isn't an admin add only a Child", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs({ isAdmin: false }),
+      "GET /api/v1/members": () => members,
+      "POST /api/v1/members": () => Response.json(added, { status: 201 }),
+    });
+    const { user } = renderApp("/members");
+
+    await screen.findByRole("heading", { name: "Add a member" });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByText("As a Parent, you add a Child.")).toBeVisible();
+
+    await user.type(screen.getByLabelText("Username"), "kuba");
+    await user.type(screen.getByLabelText("Display name"), "Kuba");
+    await user.click(screen.getByRole("button", { name: "Add member" }));
+
+    expect(await screen.findByRole("heading", { name: "Set-up link for Kuba" })).toBeVisible();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      username: "kuba",
+      displayName: "Kuba",
+      role: "child",
+    });
+  });
+
+  it("asks for the password when the server wants a recent sign-in, then adds the member", async () => {
+    let confirmed = false;
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/members": () => members,
+      "POST /api/v1/session/confirm": (call) => {
+        if (call.body !== null && typeof call.body === "object" && "password" in call.body) {
+          if (call.body.password !== "correct horse battery") {
+            return problem(problemTypes.signInFailed, 401);
+          }
+        }
+        confirmed = true;
+        return signedInAs();
+      },
+      "POST /api/v1/members": () =>
+        confirmed
+          ? Response.json(added, { status: 201 })
+          : problem(problemTypes.recentSignInRequired, 403),
+    });
+    const { user } = renderApp("/members");
+
+    await user.type(await screen.findByLabelText("Username"), "kuba");
+    await user.type(screen.getByLabelText("Display name"), "Kuba");
+    await user.click(screen.getByRole("button", { name: "Add member" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    await user.type(within(dialog).getByLabelText("Password"), "wrong password!");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(await within(dialog).findByText("That password is wrong. Try again.")).toBeVisible();
+
+    await user.clear(within(dialog).getByLabelText("Password"));
+    await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    expect(await screen.findByRole("heading", { name: "Set-up link for Kuba" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      calls.filter((call) => call.path === "/api/v1/members" && call.method === "POST"),
+    ).toHaveLength(2);
+    expect(calls.every((call) => call.headers.get("X-NHA-Request") === "1")).toBe(true);
+
+    expect(screen.getByLabelText("Set-up link")).toHaveValue(added.setupLink.url);
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
+    expect(await screen.findByText("Link copied.")).toBeVisible();
+    await expect(navigator.clipboard.readText()).resolves.toBe(added.setupLink.url);
+  });
+
+  it("fails as before when the member cancels the password", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/members": () => members,
+      "POST /api/v1/members": () => problem(problemTypes.recentSignInRequired, 403),
+    });
+    const { user } = renderApp("/members");
+
+    await user.type(await screen.findByLabelText("Username"), "kuba");
+    await user.type(screen.getByLabelText("Display name"), "Kuba");
+    await user.click(screen.getByRole("button", { name: "Add member" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Confirm your password to add a member.",
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+});

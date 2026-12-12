@@ -3,10 +3,14 @@ import type { z } from "zod";
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 /**
- * Who may call a route; the server refuses to register a route whose level it doesn't know.
+ * Who may call a route (docs/accounts-and-access/spec.md, Roles and permissions); the server
+ * refuses to register a route whose level it doesn't know.
  * - `public`: anyone, signed in or not.
+ * - `member`: any signed-in member.
+ * - `parent`: a signed-in Parent, admin or not.
+ * - `admin`: a signed-in Parent marked admin.
  */
-export const accessLevels = ["public"] as const;
+export const accessLevels = ["public", "member", "parent", "admin"] as const;
 export type Access = (typeof accessLevels)[number];
 
 /** The success statuses a route declares a body for; every error is a problem (problem.ts). */
@@ -24,6 +28,11 @@ export interface RouteDefinition {
   /** What the route does, for the OpenAPI file, which is the API's documentation (0016). */
   readonly description: string;
   readonly access: Access;
+  /**
+   * The caller must have signed in or confirmed their password within the last 10 minutes
+   * (docs/accounts-and-access/decisions/0008-session-lifetimes.md); only for a signed-in access.
+   */
+  readonly recentSignIn?: true;
   readonly request?: {
     readonly params?: z.ZodObject;
     readonly query?: z.ZodObject;

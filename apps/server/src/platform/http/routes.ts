@@ -2,6 +2,8 @@ import { accessLevels, type RouteDefinition, type SuccessStatus } from "@nothome
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { z } from "zod";
+import { systemClock, type Clock } from "../clock.ts";
+import { accessRefusal } from "./access-guard.ts";
 import { requestContextOf, type RequestContext } from "./request-context.ts";
 
 type RequestSchemas<Route extends RouteDefinition> = NonNullable<Route["request"]>;
@@ -79,22 +81,33 @@ function assertRegistrable(route: RouteDefinition): void {
   if (!(accessLevels as readonly unknown[]).includes(route.access)) {
     fail(`has an unknown access level, not one of ${accessLevels.join(", ")}`);
   }
+  if (route.recentSignIn === true && route.access === "public") {
+    fail("needs a recent sign-in but is public");
+  }
 }
 
 function inputOf(request: FastifyRequest): Parameters<AnyRouteHandler>[0] {
   return { params: request.params, query: request.query, body: request.body };
 }
 
+export interface RegisterRoutesOptions {
+  /** The time the access guard checks a recent sign-in against. */
+  readonly clock?: Clock;
+}
+
 /**
  * Registers every route of `table` with its handler, by `operationId`, validating each request and
- * response against the route's zod schemas: the only way a route reaches the app. Every route
- * needs a handler and every handler a route.
+ * response against the route's zod schemas, and refusing a caller its `access` and `recentSignIn`
+ * don't allow before anything else: the only way a route reaches the app. Every route needs a
+ * handler and every handler a route.
  */
 export function registerRoutes(
   app: FastifyInstance,
   table: readonly RouteDefinition[],
   handlers: RouteHandlers,
+  options: RegisterRoutesOptions = {},
 ): void {
+  const clock = options.clock ?? systemClock;
   const operationIds = new Set(table.map((route) => route.operationId));
   if (operationIds.size !== table.length) {
     throw new RouteRegistrationError("Two routes of the table share an operationId");
@@ -121,6 +134,10 @@ export function registerRoutes(
         ...(query === undefined ? {} : { querystring: query }),
         ...(body === undefined ? {} : { body }),
         response: route.responses,
+      },
+      onRequest: async (request) => {
+        const refusal = accessRefusal(route, requestContextOf(request).caller, clock.now());
+        if (refusal !== undefined) throw refusal;
       },
       handler: async (request, reply) => {
         const result = await handler(inputOf(request), requestContextOf(request));

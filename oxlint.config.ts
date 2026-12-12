@@ -31,6 +31,8 @@ export default defineConfig({
     "import/no-cycle": "error",
     // Vitest's expect takes an optional message as its second argument.
     "vitest/valid-expect": ["error", { maxArgs: 2 }],
+    // A test's own assertion helpers are named expect…, such as expectProblem.
+    "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*"] }],
     // JSX compiles with the automatic runtime, which needs no React in scope.
     "react/react-in-jsx-scope": "off",
   },

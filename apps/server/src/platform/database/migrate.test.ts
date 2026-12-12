@@ -42,13 +42,16 @@ async function writeMigrations(folder: string, migrations: Record<string, string
 }
 
 describe("migrate", () => {
-  it("creates the families table on a fresh database, then applies nothing", () => {
+  it("creates the tables on a fresh database, then applies nothing", () => {
     const database = openDatabase(IN_MEMORY);
     const options = { migrationsFolder, backupsFolder: "/nonexistent", logger };
-    expect(migrate(database, options)).toEqual({ applied: ["0000_families"], snapshot: undefined });
+    expect(migrate(database, options)).toEqual({
+      applied: ["0000_families", "0001_accounts"],
+      snapshot: undefined,
+    });
     expect(tables(database)).toContain("families");
     expect(migrate(database, options).applied).toEqual([]);
-    expect(appliedTags(database)).toEqual(["0000_families"]);
+    expect(appliedTags(database)).toEqual(["0000_families", "0001_accounts"]);
     database.sqlite.close();
   });
 

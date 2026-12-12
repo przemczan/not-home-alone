@@ -15,6 +15,15 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.unsupportedMediaType]: "Unsupported media type",
   [problemTypes.internalError]: "Internal server error",
   [problemTypes.serviceUnavailable]: "Service unavailable",
+  [problemTypes.rateLimited]: "Too many requests",
+  [problemTypes.busy]: "The server is busy",
+  [problemTypes.signInFailed]: "The username or password is not right",
+  [problemTypes.signInRequired]: "Sign in first",
+  [problemTypes.forbidden]: "Not allowed",
+  [problemTypes.recentSignInRequired]: "Confirm your password first",
+  [problemTypes.setupLinkInvalid]: "The set-up link is not valid",
+  [problemTypes.usernameTaken]: "The username is taken",
+  [problemTypes.passwordRejected]: "The password is not allowed",
 };
 
 export interface ProblemDetails {
@@ -22,6 +31,11 @@ export interface ProblemDetails {
   readonly detail?: string;
   /** Every reason the request was refused. */
   readonly reasons?: readonly string[];
+}
+
+export interface HttpProblemOptions extends ProblemDetails {
+  /** Response headers sent with the problem, such as `Retry-After`. */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 /** Builds a problem body with its type's title. */
@@ -43,14 +57,16 @@ export class HttpProblem extends Error {
   readonly title: string;
   readonly detail: string | undefined;
   readonly reasons: readonly string[] | undefined;
+  readonly headers: Readonly<Record<string, string>>;
 
-  constructor(status: number, type: ProblemType, details: ProblemDetails = {}) {
-    super(details.detail ?? titles[type]);
+  constructor(status: number, type: ProblemType, options: HttpProblemOptions = {}) {
+    super(options.detail ?? titles[type]);
     this.status = status;
     this.type = type;
     this.title = titles[type];
-    this.detail = details.detail;
-    this.reasons = details.reasons;
+    this.detail = options.detail;
+    this.reasons = options.reasons;
+    this.headers = options.headers ?? {};
   }
 
   toProblem(): Problem {

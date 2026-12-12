@@ -1,0 +1,72 @@
+{
+  "fields": {
+    "username": "Nazwa użytkownika",
+    "displayName": "Nazwa wyświetlana",
+    "password": "Hasło",
+    "role": "Rola"
+  },
+  "roles": {
+    "parent": "Rodzic",
+    "child": "Dziecko"
+  },
+  "admin": "Admin",
+  "usernameHint": "Od 3 do 32 liter, cyfr, kropek, podkreśleń lub łączników.",
+  "validation": {
+    "username": "Użyj od 3 do 32 liter, cyfr, kropek, podkreśleń lub łączników.",
+    "usernameRequired": "Wpisz swoją nazwę użytkownika.",
+    "displayName": "Wpisz nazwę o długości do 60 znaków.",
+    "password": "Wpisz swoje hasło."
+  },
+  "passwordHint": "Co najmniej 12 znaków. Dobrym hasłem jest kilka słów z rzędu.",
+  "passwordRejected": {
+    "too-short": "Hasło jest za krótkie. Użyj co najmniej 12 znaków.",
+    "too-long": "Hasło jest za długie. Użyj najwyżej 256 znaków.",
+    "breached": "To hasło znalazło się w wycieku danych. Wybierz inne."
+  },
+  "usernameTaken": "Ta nazwa użytkownika jest zajęta. Wybierz inną.",
+  "signIn": {
+    "title": "Zaloguj się",
+    "submit": "Zaloguj się",
+    "failed": "Nazwa użytkownika lub hasło są nieprawidłowe."
+  },
+  "setup": {
+    "checking": "Sprawdzamy Twój link konfiguracyjny…",
+    "noLink": {
+      "title": "Otwórz swój link konfiguracyjny",
+      "body": "Aby założyć konto, otwórz otrzymany link konfiguracyjny. Konfigurujesz NotHomeAlone po raz pierwszy? Otwórz link wypisany przez instalator."
+    },
+    "invalid": {
+      "title": "Ten link konfiguracyjny nie działa",
+      "body": "Mógł już zostać użyty albo wygasł. Poproś osobę, od której go masz, o nowy. Jeśli pochodzi z instalatora, wygeneruj nowy na serwerze."
+    },
+    "firstAdmin": {
+      "title": "Skonfiguruj NotHomeAlone",
+      "intro": "Jesteś pierwszą osobą w rodzinie i jej adminem. Wybierz nazwę użytkownika, swoją nazwę i hasło.",
+      "submit": "Załóż konto"
+    },
+    "member": {
+      "title": "Witaj, {{displayName}}",
+      "intro": "Twoja nazwa użytkownika to {{username}}. Wybierz hasło, aby dokończyć zakładanie konta.",
+      "submit": "Ustaw hasło"
+    }
+  },
+  "members": {
+    "title": "Osoby",
+    "loadFailed": "Nie udało się wczytać listy osób. Spróbuj ponownie.",
+    "add": {
+      "title": "Dodaj osobę",
+      "submit": "Dodaj osobę",
+      "childOnly": "Jako Rodzic możesz dodać Dziecko.",
+      "forbidden": "Nie możesz dodać tej osoby.",
+      "confirmNeeded": "Potwierdź hasło, aby dodać osobę."
+    },
+    "link": {
+      "title": "Link konfiguracyjny dla: {{displayName}}",
+      "body": "Przekaż ten link osobiście. Jest pokazywany tylko teraz, działa raz i wygasa {{expiresAt}}.",
+      "label": "Link konfiguracyjny",
+      "copy": "Kopiuj link",
+      "copied": "Skopiowano link.",
+      "copyFailed": "Nie udało się skopiować linku. Zaznacz go i skopiuj samodzielnie."
+    }
+  }
+}

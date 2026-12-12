@@ -7,5 +7,5 @@ const conditions = ["@nothomealone/source", ...defaultServerConditions];
 export default defineProject({
   resolve: { conditions },
   ssr: { resolve: { conditions } },
-  test: { name: "web" },
+  test: { name: "web", environment: "jsdom", setupFiles: ["./vitest.setup.ts"] },
 });

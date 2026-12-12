@@ -1,0 +1,52 @@
+import type { Member } from "../domain/member.ts";
+import { hasEnded, needsLastUsedUpdate, type Session } from "../domain/session.ts";
+import type { Clock } from "../ports/clock.ts";
+import type { MemberRepository } from "../ports/member-repository.ts";
+import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
+import type { SessionRepository } from "../ports/session-repository.ts";
+import type { TokenGenerator } from "../ports/token-generator.ts";
+
+export interface ResolvedSession {
+  readonly member: Member;
+  readonly session: Session;
+}
+
+/** Finds the member a session token signs in, and marks the session used. */
+export class ResolveSession {
+  readonly #sessions: SessionRepository;
+  readonly #members: MemberRepository;
+  readonly #tokens: TokenGenerator;
+  readonly #notifier: SessionEndedNotifier;
+  readonly #clock: Clock;
+
+  constructor(dependencies: {
+    readonly sessions: SessionRepository;
+    readonly members: MemberRepository;
+    readonly tokens: TokenGenerator;
+    readonly notifier: SessionEndedNotifier;
+    readonly clock: Clock;
+  }) {
+    this.#sessions = dependencies.sessions;
+    this.#members = dependencies.members;
+    this.#tokens = dependencies.tokens;
+    this.#notifier = dependencies.notifier;
+    this.#clock = dependencies.clock;
+  }
+
+  /** The session and its member, or null when the token is unknown or its session has ended. */
+  execute(familyId: string, token: string): ResolvedSession | null {
+    const session = this.#sessions.findByTokenHash(familyId, this.#tokens.hashOf(token));
+    if (session === undefined) return null;
+    const now = this.#clock.now();
+    if (hasEnded(session, now)) {
+      this.#sessions.remove(familyId, session.id);
+      this.#notifier.sessionEnded(session.id);
+      return null;
+    }
+    const member = this.#members.findById(familyId, session.memberId);
+    if (member === undefined) return null;
+    if (!needsLastUsedUpdate(session, now)) return { member, session };
+    this.#sessions.updateLastUsed(familyId, session.id, now);
+    return { member, session: { ...session, lastUsedAt: now } };
+  }
+}

@@ -10,7 +10,27 @@ export const problemTypes = {
   unsupportedMediaType: "/problems/unsupported-media-type",
   internalError: "/problems/internal-error",
   serviceUnavailable: "/problems/service-unavailable",
+  /** Too many requests from one address; the answer says when to try again in `Retry-After`. */
+  rateLimited: "/problems/rate-limited",
+  /** The server is too busy to check a password now; `Retry-After` says when to try again. */
+  busy: "/problems/busy",
+  /** A sign-in failed, whatever the reason, so no answer tells which usernames exist. */
+  signInFailed: "/problems/sign-in-failed",
+  signInRequired: "/problems/sign-in-required",
+  /** The member is signed in but may not do this. */
+  forbidden: "/problems/forbidden",
+  /** The member must confirm their password first (`POST /api/v1/session/confirm`). */
+  recentSignInRequired: "/problems/recent-sign-in-required",
+  /** The set-up link is unknown, used or expired. */
+  setupLinkInvalid: "/problems/setup-link-invalid",
+  usernameTaken: "/problems/username-taken",
+  /** A new password breaks the password rules; `reasons` holds each, from `passwordRejections`. */
+  passwordRejected: "/problems/password-rejected",
 } as const;
+
+/** Why a new password is refused, as a `password-rejected` problem's `reasons`. */
+export const passwordRejections = ["too-short", "too-long", "breached"] as const;
+export type PasswordRejection = (typeof passwordRejections)[number];
 
 export type ProblemType = (typeof problemTypes)[keyof typeof problemTypes];
 

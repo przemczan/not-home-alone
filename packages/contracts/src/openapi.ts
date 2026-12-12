@@ -20,6 +20,10 @@ interface Response {
 interface Operation {
   readonly operationId: string;
   readonly description: string;
+  /** Who may call the route, as its contract's `access` says. */
+  readonly "x-access": RouteDefinition["access"];
+  /** Present when the caller must have signed in within the last 10 minutes. */
+  readonly "x-recent-sign-in"?: true;
   readonly parameters?: readonly Parameter[];
   readonly requestBody?: { readonly required: true; readonly content: Content };
   readonly responses: Readonly<Record<string, Response>>;
@@ -52,6 +56,8 @@ function operationOf(route: RouteDefinition): Operation {
   return {
     operationId: route.operationId,
     description: route.description,
+    "x-access": route.access,
+    ...(route.recentSignIn && { "x-recent-sign-in": true }),
     ...(parameters.length > 0 && { parameters }),
     ...(body && { requestBody: { required: true, content: jsonContent(body, "input") } }),
     responses: {

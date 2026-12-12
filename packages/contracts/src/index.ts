@@ -1,4 +1,31 @@
 export {
+  accountsRoutes,
+  addedMemberSchema,
+  DISPLAY_NAME_MAX_LENGTH,
+  displayNameSchema,
+  memberSchema,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  roles,
+  roleSchema,
+  sessionSchema,
+  setupLinkDetailsSchema,
+  signedInMemberSchema,
+  signedInSessionSchema,
+  signedOutSessionSchema,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  USERNAME_PATTERN,
+  usernameSchema,
+  type AddedMember,
+  type Member,
+  type Role,
+  type Session,
+  type SetupLinkDetails,
+  type SignedInMember,
+  type SignedInSession,
+} from "./accounts.ts";
+export {
   healthSchema,
   instanceSchema,
   languageSchema,
@@ -6,9 +33,11 @@ export {
   type Instance,
 } from "./platform.ts";
 export {
+  passwordRejections,
   problemMediaType,
   problemSchema,
   problemTypes,
+  type PasswordRejection,
   type Problem,
   type ProblemType,
 } from "./problem.ts";

@@ -1,0 +1,90 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { apiHeaders, firstAdmin, ORIGIN } from "./instance.ts";
+
+export interface FamilyMember {
+  readonly role: "parent" | "child";
+  /** The instance's first admin, the one admin there is until admins can be marked (part 4). */
+  readonly isAdmin?: boolean;
+}
+
+/**
+ * One signed-in page per member asked for, each in a browser context of its own. The first admin
+ * adds every other member through the API, and each sets a password with their set-up link, which
+ * signs them in. Needs the journey project, which makes the first admin, to have run.
+ */
+export async function signedInFamily<const Members extends readonly FamilyMember[]>(
+  browser: Browser,
+  members: Members,
+): Promise<{ readonly [Index in keyof Members]: Page }>;
+export async function signedInFamily(
+  browser: Browser,
+  members: readonly FamilyMember[],
+): Promise<readonly Page[]> {
+  const admin = await signedInAdmin(browser);
+  try {
+    const pages: Page[] = [];
+    for (const member of members) {
+      if (member.isAdmin === true && member.role !== "parent") {
+        throw new Error("Only a Parent may be an admin");
+      }
+      const context =
+        member.isAdmin === true
+          ? await signedInAdmin(browser)
+          : await addMember(browser, admin, member.role);
+      pages.push(await context.newPage());
+    }
+    return pages;
+  } finally {
+    await admin.close();
+  }
+}
+
+async function signedInAdmin(browser: Browser): Promise<BrowserContext> {
+  const context = await browser.newContext({ baseURL: ORIGIN });
+  const response = await context.request.post("/api/v1/session", {
+    headers: apiHeaders,
+    data: firstAdmin(),
+  });
+  expect(response.status(), "signing the first admin in").toBe(200);
+  return context;
+}
+
+async function addMember(
+  browser: Browser,
+  admin: BrowserContext,
+  role: FamilyMember["role"],
+): Promise<BrowserContext> {
+  const username = `${role}-${randomUUID().slice(0, 8)}`;
+  const added = await admin.request.post("/api/v1/members", {
+    headers: apiHeaders,
+    data: { username, displayName: username, role },
+  });
+  expect(added.status(), "adding a member").toBe(201);
+  const answer: unknown = await added.json();
+  const setupLink = setupLinkOf(answer);
+
+  const context = await browser.newContext({ baseURL: ORIGIN });
+  const setup = await context.request.post("/api/v1/setup", {
+    headers: apiHeaders,
+    data: { token: new URL(setupLink).hash.slice(1), password: `e2e ${randomUUID()}` },
+  });
+  expect(setup.status(), "setting the member's password").toBe(200);
+  return context;
+}
+
+/** The set-up link in an added member's answer. */
+function setupLinkOf(answer: unknown): string {
+  if (
+    typeof answer === "object" &&
+    answer !== null &&
+    "setupLink" in answer &&
+    typeof answer.setupLink === "object" &&
+    answer.setupLink !== null &&
+    "url" in answer.setupLink &&
+    typeof answer.setupLink.url === "string"
+  ) {
+    return answer.setupLink.url;
+  }
+  throw new Error("The added member's answer has no set-up link");
+}

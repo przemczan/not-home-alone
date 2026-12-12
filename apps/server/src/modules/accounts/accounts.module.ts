@@ -1,0 +1,95 @@
+import type { Clock } from "../../platform/clock.ts";
+import type { Database } from "../../platform/database/open.ts";
+import type { CallerResolver } from "../../platform/http/caller.ts";
+import type { RouteHandlers } from "../../platform/http/routes.ts";
+import { Argon2PasswordHasher } from "./adapters/crypto/argon2-password-hasher.ts";
+import { RandomTokenGenerator } from "./adapters/crypto/random-token-generator.ts";
+import {
+  createAccountsHandlers,
+  sessionCallerResolver,
+} from "./adapters/http/accounts-handlers.ts";
+import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
+import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
+import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
+import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AddMember } from "./application/add-member.ts";
+import { CompleteSetup } from "./application/complete-setup.ts";
+import { ConfirmSignIn } from "./application/confirm-sign-in.ts";
+import { InspectSetupLink } from "./application/inspect-setup-link.ts";
+import { IssueFirstAdminSetupLink } from "./application/issue-first-admin-setup-link.ts";
+import { ListMembers } from "./application/list-members.ts";
+import { ResolveSession } from "./application/resolve-session.ts";
+import { SessionStarter } from "./application/session-starter.ts";
+import { SessionStatus } from "./application/session-status.ts";
+import { SignIn } from "./application/sign-in.ts";
+import { SignOut } from "./application/sign-out.ts";
+import type { PasswordHasher } from "./ports/password-hasher.ts";
+import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
+
+export interface AccountsModuleDependencies {
+  readonly database: Database;
+  readonly clock: Clock;
+  /** Where members reach the instance, which set-up links point to. */
+  readonly origin: string;
+  readonly sessionEnded: SessionEndedNotifier;
+  /** argon2id by default; tests may pass a faster one. */
+  readonly passwordHasher?: PasswordHasher;
+}
+
+/** Accounts as the rest of the server uses it. */
+export interface AccountsModule {
+  readonly handlers: RouteHandlers;
+  readonly callers: CallerResolver;
+  readonly issueFirstAdminSetupLink: IssueFirstAdminSetupLink;
+  readonly listMembers: ListMembers;
+}
+
+/** The composition root of accounts: members, sessions and set-up links. */
+export function createAccountsModule(dependencies: AccountsModuleDependencies): AccountsModule {
+  const { database, clock, origin } = dependencies;
+  const members = new SqliteMemberRepository(database.db);
+  const sessions = new SqliteSessionRepository(database.db);
+  const links = new SqliteSetupLinkRepository(database.db);
+  const transactions = new SqliteTransactionRunner(database.sqlite);
+  const hasher = dependencies.passwordHasher ?? new Argon2PasswordHasher();
+  const tokens = new RandomTokenGenerator();
+  const notifier = dependencies.sessionEnded;
+
+  const starter = new SessionStarter(sessions, tokens, clock);
+  const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
+  const listMembers = new ListMembers(members);
+  const services = {
+    signIn: new SignIn(members, hasher, starter),
+    signOut: new SignOut(sessions, notifier),
+    confirmSignIn: new ConfirmSignIn({ members, sessions, hasher, tokens, clock }),
+    sessionStatus: new SessionStatus(members),
+    inspectSetupLink,
+    completeSetup: new CompleteSetup({
+      inspect: inspectSetupLink,
+      members,
+      links,
+      hasher,
+      starter,
+      transactions,
+      clock,
+    }),
+    listMembers,
+    addMember: new AddMember({ members, links, tokens, transactions, clock, publicOrigin: origin }),
+  };
+
+  return {
+    handlers: createAccountsHandlers(services, clock),
+    callers: sessionCallerResolver(
+      new ResolveSession({ sessions, members, tokens, notifier, clock }),
+    ),
+    issueFirstAdminSetupLink: new IssueFirstAdminSetupLink({
+      members,
+      links,
+      tokens,
+      transactions,
+      clock,
+      publicOrigin: origin,
+    }),
+    listMembers,
+  };
+}

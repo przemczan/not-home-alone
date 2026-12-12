@@ -2,8 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-
-const PORT = 8471;
+import { ORIGIN, PORT } from "./e2e/support/instance.ts";
 
 // Workers load this file again and inherit the environment, so they all name the one data folder
 // the main process made; e2e/global-teardown.ts removes it.
@@ -16,22 +15,36 @@ export default defineConfig({
   reporter: process.env["CI"] === undefined ? "list" : [["list"], ["html", { open: "never" }]],
   globalTeardown: "./e2e/global-teardown.ts",
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    baseURL: ORIGIN,
     trace: "retain-on-failure",
   },
   // The built server, as a release runs it: `pnpm build` comes first.
   webServer: {
     command: "node apps/server/dist/main.js",
-    url: `http://127.0.0.1:${PORT}/api/v1/health`,
+    url: `http://127.0.0.1:${String(PORT)}/api/v1/health`,
     reuseExistingServer: false,
     stdout: "pipe",
     env: {
       DATA_DIR: process.env["E2E_DATA_DIR"],
       LISTEN_HOST: "127.0.0.1",
       LISTEN_PORT: String(PORT),
+      PUBLIC_ORIGIN: ORIGIN,
       DEFAULT_LANGUAGE: "pl",
       LOG_LEVEL: "warn",
     },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    // Makes the instance's one admin, whom every later test's family starts from.
+    {
+      name: "journey",
+      testMatch: "accounts-journey.spec.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "chromium",
+      testIgnore: "accounts-journey.spec.ts",
+      dependencies: ["journey"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
 });

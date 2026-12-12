@@ -8,7 +8,7 @@ import Fastify from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildTestApp, type TestApp } from "../../test-support/test-app.ts";
+import { apiHeaders, buildTestApp, type TestApp } from "../../test-support/test-app.ts";
 import { HttpProblem } from "./problems.ts";
 import { handle, registerRoutes, RouteRegistrationError, type RouteHandlers } from "./routes.ts";
 
@@ -82,6 +82,7 @@ describe("routes of the table", () => {
   it("hands the handler its parsed input and the request context", async () => {
     const response = await server.app.inject({
       method: "POST",
+      headers: apiHeaders,
       url: "/api/v1/lists/groceries/items",
       payload: { name: "milk", quantity: 2 },
     });
@@ -96,6 +97,7 @@ describe("routes of the table", () => {
   it("refuses a bad body with every reason", async () => {
     const response = await server.app.inject({
       method: "POST",
+      headers: apiHeaders,
       url: "/api/v1/lists/groceries/items",
       payload: { quantity: -1 },
     });
@@ -112,7 +114,7 @@ describe("routes of the table", () => {
     const response = await server.app.inject({
       method: "POST",
       url: "/api/v1/lists/groceries/items",
-      headers: { "content-type": "application/json" },
+      headers: { ...apiHeaders, "content-type": "application/json" },
       payload: "{not json",
     });
     expect(response.statusCode).toBe(400);
@@ -123,7 +125,7 @@ describe("routes of the table", () => {
     const response = await server.app.inject({
       method: "POST",
       url: "/api/v1/lists/groceries/items",
-      headers: { "content-type": "text/plain" },
+      headers: { ...apiHeaders, "content-type": "text/plain" },
       payload: "milk",
     });
     expect(response.statusCode).toBe(415);
@@ -133,6 +135,7 @@ describe("routes of the table", () => {
   it("refuses a body over 1 MiB with 413", async () => {
     const response = await server.app.inject({
       method: "POST",
+      headers: apiHeaders,
       url: "/api/v1/lists/groceries/items",
       payload: { name: "x".repeat(1024 * 1024), quantity: 1 },
     });

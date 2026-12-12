@@ -1,0 +1,47 @@
+import type { PasswordRejection } from "./password-rules.ts";
+
+/** An accounts rule refused the request; the HTTP adapter maps each kind to its problem. */
+export abstract class AccountsError extends Error {}
+
+/** Every failed sign-in, whatever the reason, so no answer tells which usernames exist. */
+export class SignInFailed extends AccountsError {
+  override readonly name = "SignInFailed";
+}
+
+export class SetupLinkInvalid extends AccountsError {
+  override readonly name = "SetupLinkInvalid";
+}
+
+export class AdminAlreadyExists extends AccountsError {
+  override readonly name = "AdminAlreadyExists";
+  constructor() {
+    super("An admin exists already; an admin adds every other member.");
+  }
+}
+
+export class UsernameTaken extends AccountsError {
+  override readonly name = "UsernameTaken";
+}
+
+export class PasswordRejected extends AccountsError {
+  override readonly name = "PasswordRejected";
+  readonly reasons: readonly PasswordRejection[];
+
+  constructor(reasons: readonly PasswordRejection[]) {
+    super(`The password is refused: ${reasons.join(", ")}`);
+    this.reasons = reasons;
+  }
+}
+
+export class InvalidMemberDetails extends AccountsError {
+  override readonly name = "InvalidMemberDetails";
+}
+
+/** The member may not do this with their role. */
+export class NotAllowed extends AccountsError {
+  override readonly name = "NotAllowed";
+}
+
+export class RecentSignInRequired extends AccountsError {
+  override readonly name = "RecentSignInRequired";
+}

@@ -1,4 +1,6 @@
+import enAccounts from "../locales/en/accounts.json" with { type: "json" };
 import enCommon from "../locales/en/common.json" with { type: "json" };
+import plAccounts from "../locales/pl/accounts.json" with { type: "json" };
 import plCommon from "../locales/pl/common.json" with { type: "json" };
 
 /** The UI's languages (docs/product/decisions/0003-ui-languages.md), Polish first. */
@@ -14,8 +16,8 @@ export function isLanguage(value: string): value is Language {
  * (docs/architecture/decisions/0012-translations.md). A module adds its own namespace here.
  */
 export const resources = {
-  pl: { common: plCommon },
-  en: { common: enCommon },
+  pl: { common: plCommon, accounts: plAccounts },
+  en: { common: enCommon, accounts: enAccounts },
 } as const satisfies Record<Language, Record<string, unknown>>;
 
 export type Namespace = keyof (typeof resources)[Language];

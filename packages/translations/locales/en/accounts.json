@@ -1,0 +1,72 @@
+{
+  "fields": {
+    "username": "Username",
+    "displayName": "Display name",
+    "password": "Password",
+    "role": "Role"
+  },
+  "roles": {
+    "parent": "Parent",
+    "child": "Child"
+  },
+  "admin": "Admin",
+  "usernameHint": "3 to 32 letters, digits, dots, underscores or hyphens.",
+  "validation": {
+    "username": "Use 3 to 32 letters, digits, dots, underscores or hyphens.",
+    "usernameRequired": "Enter your username.",
+    "displayName": "Enter a name of up to 60 characters.",
+    "password": "Enter your password."
+  },
+  "passwordHint": "At least 12 characters. A few words in a row make a good one.",
+  "passwordRejected": {
+    "too-short": "The password is too short. Use at least 12 characters.",
+    "too-long": "The password is too long. Use at most 256 characters.",
+    "breached": "This password has turned up in a data breach. Choose another."
+  },
+  "usernameTaken": "That username is taken. Choose another.",
+  "signIn": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "failed": "The username or password is wrong."
+  },
+  "setup": {
+    "checking": "Checking your set-up link…",
+    "noLink": {
+      "title": "Open your set-up link",
+      "body": "To set up your account, open the set-up link you were given. Setting up NotHomeAlone for the first time? Open the link the installer printed."
+    },
+    "invalid": {
+      "title": "This set-up link doesn't work",
+      "body": "It may have been used already, or it has expired. Ask whoever gave it to you for a new one. If it came from the installer, print a new one on the server."
+    },
+    "firstAdmin": {
+      "title": "Set up NotHomeAlone",
+      "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password.",
+      "submit": "Create account"
+    },
+    "member": {
+      "title": "Welcome, {{displayName}}",
+      "intro": "Your username is {{username}}. Choose a password to finish setting up your account.",
+      "submit": "Set password"
+    }
+  },
+  "members": {
+    "title": "Members",
+    "loadFailed": "Couldn't load the members. Try again.",
+    "add": {
+      "title": "Add a member",
+      "submit": "Add member",
+      "childOnly": "As a Parent, you add a Child.",
+      "forbidden": "You can't add this member.",
+      "confirmNeeded": "Confirm your password to add a member."
+    },
+    "link": {
+      "title": "Set-up link for {{displayName}}",
+      "body": "Hand this link to {{displayName}} in person. It's shown only this once, works once, and expires on {{expiresAt}}.",
+      "label": "Set-up link",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Couldn't copy the link. Select it and copy it yourself."
+    }
+  }
+}

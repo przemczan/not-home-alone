@@ -1,0 +1,221 @@
+import { z } from "zod";
+import { defineRoute } from "./route.ts";
+
+/** docs/accounts-and-access/decisions/0001-sign-in-methods.md: 3–32 of `a-z 0-9 . _ -`, any case in. */
+export const USERNAME_MIN_LENGTH = 3;
+export const USERNAME_MAX_LENGTH = 32;
+export const USERNAME_PATTERN = /^[A-Za-z0-9._-]+$/;
+export const DISPLAY_NAME_MAX_LENGTH = 60;
+/** docs/accounts-and-access/spec.md, Sign-in: 12–256 characters, no composition rules. */
+export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MAX_LENGTH = 256;
+
+export const roles = ["parent", "child"] as const;
+export const roleSchema = z.enum(roles).describe("A member's role: a Parent or a Child.");
+export type Role = z.infer<typeof roleSchema>;
+
+const memberIdSchema = z.uuid().describe("The member's id.");
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .min(USERNAME_MIN_LENGTH)
+  .max(USERNAME_MAX_LENGTH)
+  .regex(USERNAME_PATTERN)
+  .describe("3–32 letters, digits, dots, underscores or hyphens; stored in lowercase.");
+
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(DISPLAY_NAME_MAX_LENGTH)
+  .describe("The name the family sees, 1–60 characters.");
+
+/** A password as typed. Its rules are checked apart, so a refusal says which (`password-rejected`). */
+const passwordSchema = z
+  .string()
+  .min(1)
+  // Well above the 256 the rules allow: a longer one is malformed rather than merely refused.
+  .max(4096)
+  .describe("The password, as typed.");
+
+/** A set-up link's token, from the link's fragment. */
+const setupTokenSchema = z.string().min(1).max(128).describe("The token of the set-up link.");
+
+export const signedInMemberSchema = z
+  .strictObject({
+    id: memberIdSchema,
+    username: z.string().describe("The member's username, in lowercase."),
+    displayName: z.string(),
+    role: roleSchema,
+    isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
+  })
+  .describe("The signed-in member.");
+
+export type SignedInMember = z.infer<typeof signedInMemberSchema>;
+
+export const signedInSessionSchema = z
+  .strictObject({
+    signedIn: z.literal(true),
+    member: signedInMemberSchema,
+    recentSignInUntil: z.iso
+      .datetime()
+      .describe("Until when the member counts as recently signed in, for `recentSignIn` routes."),
+  })
+  .describe("The caller is signed in.");
+
+export const signedOutSessionSchema = z
+  .strictObject({
+    signedIn: z.literal(false),
+    needsSetup: z
+      .boolean()
+      .describe("No admin exists yet: the instance waits for its first admin's set-up link."),
+  })
+  .describe("The caller is not signed in.");
+
+export const sessionSchema = z
+  .discriminatedUnion("signedIn", [signedInSessionSchema, signedOutSessionSchema])
+  .describe("Whether the caller is signed in, and as whom.");
+
+export type Session = z.infer<typeof sessionSchema>;
+export type SignedInSession = z.infer<typeof signedInSessionSchema>;
+
+export const memberSchema = z
+  .strictObject({
+    id: memberIdSchema,
+    displayName: z.string(),
+    role: roleSchema,
+    isAdmin: z.boolean(),
+  })
+  .describe("A member of the family, as every member sees them.");
+
+export type Member = z.infer<typeof memberSchema>;
+
+export const setupLinkPurposeSchema = z.enum(["first-admin", "member"]);
+
+export const setupLinkDetailsSchema = z
+  .discriminatedUnion("purpose", [
+    z.strictObject({
+      purpose: z.literal("first-admin"),
+    }),
+    z.strictObject({
+      purpose: z.literal("member"),
+      username: z.string(),
+      displayName: z.string(),
+      role: roleSchema,
+    }),
+  ])
+  .describe(
+    "What a set-up link sets up: the first admin, who chooses a username and display name, or a member added beforehand, who sets only a password.",
+  );
+
+export type SetupLinkDetails = z.infer<typeof setupLinkDetailsSchema>;
+
+export const addedMemberSchema = z
+  .strictObject({
+    member: memberSchema,
+    setupLink: z.strictObject({
+      url: z.url().describe("The member's one-time set-up link, to hand over in person."),
+      expiresAt: z.iso.datetime(),
+    }),
+  })
+  .describe("The member added, and the link where they set their password.");
+
+export type AddedMember = z.infer<typeof addedMemberSchema>;
+
+/** Members, sessions and set-up links (docs/accounts-and-access/spec.md). */
+export const accountsRoutes = {
+  getSession: defineRoute({
+    method: "get",
+    path: "/api/v1/session",
+    operationId: "getSession",
+    description:
+      "Answers whether the caller is signed in and as whom, or whether the instance still waits for its first admin.",
+    access: "public",
+    responses: { 200: sessionSchema },
+  }),
+  signIn: defineRoute({
+    method: "post",
+    path: "/api/v1/session",
+    operationId: "signIn",
+    description:
+      "Signs in with a username and password and sets the session cookie. Every failure is the same `sign-in-failed`.",
+    access: "public",
+    request: {
+      body: z.strictObject({ username: z.string().max(256), password: passwordSchema }),
+    },
+    responses: { 200: signedInSessionSchema },
+  }),
+  signOut: defineRoute({
+    method: "delete",
+    path: "/api/v1/session",
+    operationId: "signOut",
+    description: "Ends the caller's session, if any, and clears the session cookie.",
+    access: "public",
+    responses: { 200: signedOutSessionSchema },
+  }),
+  confirmSignIn: defineRoute({
+    method: "post",
+    path: "/api/v1/session/confirm",
+    operationId: "confirmSignIn",
+    description:
+      "Confirms the signed-in member's password, which counts as a recent sign-in for the next 10 minutes.",
+    access: "member",
+    request: { body: z.strictObject({ password: passwordSchema }) },
+    responses: { 200: signedInSessionSchema },
+  }),
+  inspectSetupLink: defineRoute({
+    method: "post",
+    path: "/api/v1/setup-links/inspect",
+    operationId: "inspectSetupLink",
+    description:
+      "Answers what a set-up link sets up, without using it. The token travels in the body, so it never reaches a log.",
+    access: "public",
+    request: { body: z.strictObject({ token: setupTokenSchema }) },
+    responses: { 200: setupLinkDetailsSchema },
+  }),
+  completeSetup: defineRoute({
+    method: "post",
+    path: "/api/v1/setup",
+    operationId: "completeSetup",
+    description:
+      "Uses a set-up link: the first admin gives a username, display name and password, a member added beforehand a password. Signs the member in.",
+    access: "public",
+    request: {
+      body: z.strictObject({
+        token: setupTokenSchema,
+        username: usernameSchema.optional(),
+        displayName: displayNameSchema.optional(),
+        password: passwordSchema,
+      }),
+    },
+    responses: { 200: signedInSessionSchema },
+  }),
+  listMembers: defineRoute({
+    method: "get",
+    path: "/api/v1/members",
+    operationId: "listMembers",
+    description: "Lists the family's members.",
+    access: "member",
+    responses: {
+      200: z.strictObject({ members: z.array(memberSchema) }).describe("The family's members."),
+    },
+  }),
+  addMember: defineRoute({
+    method: "post",
+    path: "/api/v1/members",
+    operationId: "addMember",
+    description:
+      "Adds a member directly: an admin adds a Parent or a Child, a Parent only a Child. Answers the member's one-time set-up link.",
+    access: "parent",
+    recentSignIn: true,
+    request: {
+      body: z.strictObject({
+        username: usernameSchema,
+        displayName: displayNameSchema,
+        role: roleSchema,
+      }),
+    },
+    responses: { 201: addedMemberSchema },
+  }),
+} as const;

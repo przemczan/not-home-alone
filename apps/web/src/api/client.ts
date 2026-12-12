@@ -1,6 +1,7 @@
 import {
   problemMediaType,
   problemSchema,
+  problemTypes,
   type Problem,
   type RouteDefinition,
 } from "@nothomealone/contracts";
@@ -113,13 +114,48 @@ async function toProblem(response: Response): Promise<ApiProblem> {
   });
 }
 
-/** Calls a route of the contract: typed input in, the parsed success body out. */
-export async function callRoute<const Route extends RouteDefinition>(
-  route: Route,
-  ...[input]: InputArgs<Route>
-): Promise<RouteOutput<Route>> {
-  const request: UntypedInput = input ?? {};
+/** The header the server asks of every request that changes something, against cross-site requests. */
+export const requestHeader = { name: "X-NHA-Request", value: "1" } as const;
+
+/**
+ * Asks the member to confirm their password (`POST /api/v1/session/confirm`) when a route needs a
+ * recent sign-in. Resolves true once they have, false when they decline.
+ */
+export type SignInConfirmer = () => Promise<boolean>;
+
+let signInConfirmer: SignInConfirmer | undefined;
+let confirmation: Promise<boolean> | undefined;
+
+/**
+ * Lets the shell ask for the member's password when a route answers `recent-sign-in-required`;
+ * the request is then sent once more. Answers the function that takes the confirmer away again.
+ */
+export function setSignInConfirmer(confirmer: SignInConfirmer): () => void {
+  signInConfirmer = confirmer;
+  return () => {
+    if (signInConfirmer === confirmer) signInConfirmer = undefined;
+  };
+}
+
+/** Asks for the password once, however many requests need it at the same time. */
+function confirmSignIn(): Promise<boolean> {
+  const confirmer = signInConfirmer;
+  if (confirmer === undefined) return Promise.resolve(false);
+  confirmation ??= confirmer()
+    .catch(() => false)
+    .finally(() => {
+      confirmation = undefined;
+    });
+  return confirmation;
+}
+
+function needsRecentSignIn(error: unknown): error is ApiProblem {
+  return error instanceof ApiProblem && error.problem.type === problemTypes.recentSignInRequired;
+}
+
+async function send(route: RouteDefinition, request: UntypedInput): Promise<unknown> {
   const headers = new Headers({ Accept: "application/json" });
+  headers.set(requestHeader.name, requestHeader.value);
   const init: RequestInit = { method: route.method.toUpperCase(), headers };
   if (request.body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -138,6 +174,26 @@ export async function callRoute<const Route extends RouteDefinition>(
     response.status
   ];
   if (schema === undefined) throw new Error(`Unexpected status ${String(response.status)}.`);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the schema is the route's own for this status.
-  return schema.parse(await readJson(response)) as RouteOutput<Route>;
+  return schema.parse(await readJson(response));
+}
+
+/**
+ * Calls a route of the contract: typed input in, the parsed success body out. When the route needs
+ * a recent sign-in, the member is asked for their password and the request is sent once more; if
+ * they decline, the `recent-sign-in-required` problem is thrown as it came.
+ */
+export async function callRoute<const Route extends RouteDefinition>(
+  route: Route,
+  ...[input]: InputArgs<Route>
+): Promise<RouteOutput<Route>> {
+  const request: UntypedInput = input ?? {};
+  let output: unknown;
+  try {
+    output = await send(route, request);
+  } catch (error) {
+    if (!needsRecentSignIn(error) || !(await confirmSignIn())) throw error;
+    output = await send(route, request);
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- parsed by the route's own schema for the status.
+  return output as RouteOutput<Route>;
 }

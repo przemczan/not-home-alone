@@ -6,6 +6,7 @@
       "get": {
         "operationId": "getHealth",
         "description": "Answers whether the server is up, for monitoring and the installer's checks.",
+        "x-access": "public",
         "responses": {
           "200": {
             "description": "The server is up and answering.",
@@ -66,6 +67,7 @@
       "get": {
         "operationId": "getInstance",
         "description": "Answers the instance's default language, which the app shows before sign-in.",
+        "x-access": "public",
         "responses": {
           "200": {
             "description": "What anyone may know about the instance before signing in.",
@@ -83,6 +85,872 @@
                   "required": ["defaultLanguage"],
                   "additionalProperties": false,
                   "description": "What anyone may know about the instance before signing in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session": {
+      "get": {
+        "operationId": "getSession",
+        "description": "Answers whether the caller is signed in and as whom, or whether the instance still waits for its first admin.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "Whether the caller is signed in, and as whom.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "signedIn": { "type": "boolean", "const": true },
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member's id."
+                            },
+                            "username": {
+                              "type": "string",
+                              "description": "The member's username, in lowercase."
+                            },
+                            "displayName": { "type": "string" },
+                            "role": {
+                              "type": "string",
+                              "enum": ["parent", "child"],
+                              "description": "A member's role: a Parent or a Child."
+                            },
+                            "isAdmin": {
+                              "type": "boolean",
+                              "description": "Whether the member is an admin; only a Parent may be one."
+                            }
+                          },
+                          "required": ["id", "username", "displayName", "role", "isAdmin"],
+                          "additionalProperties": false,
+                          "description": "The signed-in member."
+                        },
+                        "recentSignInUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                        }
+                      },
+                      "required": ["signedIn", "member", "recentSignInUntil"],
+                      "additionalProperties": false,
+                      "description": "The caller is signed in."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "signedIn": { "type": "boolean", "const": false },
+                        "needsSetup": {
+                          "type": "boolean",
+                          "description": "No admin exists yet: the instance waits for its first admin's set-up link."
+                        }
+                      },
+                      "required": ["signedIn", "needsSetup"],
+                      "additionalProperties": false,
+                      "description": "The caller is not signed in."
+                    }
+                  ],
+                  "description": "Whether the caller is signed in, and as whom."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "signIn",
+        "description": "Signs in with a username and password and sets the session cookie. Every failure is the same `sign-in-failed`.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": { "type": "string", "maxLength": 256 },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The password, as typed."
+                  }
+                },
+                "required": ["username", "password"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller is signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": { "type": "boolean", "const": true },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
+                        "displayName": { "type": "string" },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        }
+                      },
+                      "required": ["id", "username", "displayName", "role", "isAdmin"],
+                      "additionalProperties": false,
+                      "description": "The signed-in member."
+                    },
+                    "recentSignInUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    }
+                  },
+                  "required": ["signedIn", "member", "recentSignInUntil"],
+                  "additionalProperties": false,
+                  "description": "The caller is signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "signOut",
+        "description": "Ends the caller's session, if any, and clears the session cookie.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "The caller is not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": { "type": "boolean", "const": false },
+                    "needsSetup": {
+                      "type": "boolean",
+                      "description": "No admin exists yet: the instance waits for its first admin's set-up link."
+                    }
+                  },
+                  "required": ["signedIn", "needsSetup"],
+                  "additionalProperties": false,
+                  "description": "The caller is not signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/confirm": {
+      "post": {
+        "operationId": "confirmSignIn",
+        "description": "Confirms the signed-in member's password, which counts as a recent sign-in for the next 10 minutes.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The password, as typed."
+                  }
+                },
+                "required": ["password"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller is signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": { "type": "boolean", "const": true },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
+                        "displayName": { "type": "string" },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        }
+                      },
+                      "required": ["id", "username", "displayName", "role", "isAdmin"],
+                      "additionalProperties": false,
+                      "description": "The signed-in member."
+                    },
+                    "recentSignInUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    }
+                  },
+                  "required": ["signedIn", "member", "recentSignInUntil"],
+                  "additionalProperties": false,
+                  "description": "The caller is signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup-links/inspect": {
+      "post": {
+        "operationId": "inspectSetupLink",
+        "description": "Answers what a set-up link sets up, without using it. The token travels in the body, so it never reaches a log.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the set-up link."
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What a set-up link sets up: the first admin, who chooses a username and display name, or a member added beforehand, who sets only a password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": { "purpose": { "type": "string", "const": "first-admin" } },
+                      "required": ["purpose"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "purpose": { "type": "string", "const": "member" },
+                        "username": { "type": "string" },
+                        "displayName": { "type": "string" },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        }
+                      },
+                      "required": ["purpose", "username", "displayName", "role"],
+                      "additionalProperties": false
+                    }
+                  ],
+                  "description": "What a set-up link sets up: the first admin, who chooses a username and display name, or a member added beforehand, who sets only a password."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup": {
+      "post": {
+        "operationId": "completeSetup",
+        "description": "Uses a set-up link: the first admin gives a username, display name and password, a member added beforehand a password. Signs the member in.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the set-up link."
+                  },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$",
+                    "description": "3–32 letters, digits, dots, underscores or hyphens; stored in lowercase."
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The name the family sees, 1–60 characters."
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The password, as typed."
+                  }
+                },
+                "required": ["token", "password"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller is signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": { "type": "boolean", "const": true },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
+                        "displayName": { "type": "string" },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        }
+                      },
+                      "required": ["id", "username", "displayName", "role", "isAdmin"],
+                      "additionalProperties": false,
+                      "description": "The signed-in member."
+                    },
+                    "recentSignInUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    }
+                  },
+                  "required": ["signedIn", "member", "recentSignInUntil"],
+                  "additionalProperties": false,
+                  "description": "The caller is signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members": {
+      "get": {
+        "operationId": "listMembers",
+        "description": "Lists the family's members.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "The family's members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": { "type": "string" },
+                          "role": {
+                            "type": "string",
+                            "enum": ["parent", "child"],
+                            "description": "A member's role: a Parent or a Child."
+                          },
+                          "isAdmin": { "type": "boolean" }
+                        },
+                        "required": ["id", "displayName", "role", "isAdmin"],
+                        "additionalProperties": false,
+                        "description": "A member of the family, as every member sees them."
+                      }
+                    }
+                  },
+                  "required": ["members"],
+                  "additionalProperties": false,
+                  "description": "The family's members."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addMember",
+        "description": "Adds a member directly: an admin adds a Parent or a Child, a Parent only a Child. Answers the member's one-time set-up link.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$",
+                    "description": "3–32 letters, digits, dots, underscores or hyphens; stored in lowercase."
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The name the family sees, 1–60 characters."
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": ["parent", "child"],
+                    "description": "A member's role: a Parent or a Child."
+                  }
+                },
+                "required": ["username", "displayName", "role"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The member added, and the link where they set their password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "displayName": { "type": "string" },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": { "type": "boolean" }
+                      },
+                      "required": ["id", "displayName", "role", "isAdmin"],
+                      "additionalProperties": false,
+                      "description": "A member of the family, as every member sees them."
+                    },
+                    "setupLink": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "format": "uri",
+                          "description": "The member's one-time set-up link, to hand over in person."
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": ["url", "expiresAt"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["member", "setupLink"],
+                  "additionalProperties": false,
+                  "description": "The member added, and the link where they set their password."
                 }
               }
             }

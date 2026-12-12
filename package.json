@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "openapi": "pnpm --filter @nothomealone/contracts openapi"
+    "openapi": "pnpm --filter @nothomealone/contracts openapi",
+    "setup-link": "node apps/server/dist/cli.js setup-link"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

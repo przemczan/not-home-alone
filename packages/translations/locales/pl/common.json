@@ -7,5 +7,24 @@
     "title": "Nie ma takiej strony",
     "backHome": "Wróć na stronę główną"
   },
-  "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie."
+  "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+  "nav": {
+    "label": "Główne",
+    "home": "Strona główna",
+    "members": "Osoby"
+  },
+  "signOut": "Wyloguj się",
+  "confirmSignIn": {
+    "title": "Potwierdź hasło",
+    "body": "Aby to zrobić, wpisz ponownie swoje hasło.",
+    "password": "Hasło",
+    "confirm": "Potwierdź",
+    "cancel": "Anuluj",
+    "wrongPassword": "To hasło jest nieprawidłowe. Spróbuj ponownie."
+  },
+  "errors": {
+    "rateLimited": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",
+    "busy": "Serwer jest zajęty. Spróbuj ponownie za chwilę.",
+    "generic": "Coś poszło nie tak. Spróbuj ponownie."
+  }
 }

@@ -53,6 +53,7 @@ function handleError(error: unknown, request: FastifyRequest, reply: FastifyRepl
   const body = problemFor(error);
   if (body.status >= 500) request.log.error({ err: error }, "The request failed");
   else request.log.info({ status: body.status, type: body.type }, "The request was refused");
+  if (error instanceof HttpProblem) void reply.headers(error.headers);
   return sendProblem(reply, body);
 }
 

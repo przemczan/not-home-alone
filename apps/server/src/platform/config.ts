@@ -88,6 +88,14 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
   };
 }
 
+/**
+ * Where members reach the instance: `PUBLIC_ORIGIN`, or on a developer's machine, where it may be
+ * unset, `http://localhost:<port>`, where a browser keeps Secure cookies as on HTTPS.
+ */
+export function instanceOrigin(config: Pick<Config, "publicOrigin" | "listenPort">): string {
+  return config.publicOrigin ?? `http://localhost:${String(config.listenPort)}`;
+}
+
 function isHttpOrigin(value: string): boolean {
   if (!URL.canParse(value)) return false;
   const url = new URL(value);

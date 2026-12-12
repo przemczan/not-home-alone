@@ -1,0 +1,935 @@
+import { problemMediaType, problemTypes, type ProblemType } from "@nothomealone/contracts";
+import type { LightMyRequestResponse } from "fastify";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  makeFamily,
+  MEMBER_PASSWORD,
+  sessionCookieHeader,
+  sessionTokenOf,
+  setupTokenOf,
+  sha256,
+  type Family,
+  type SignedInTestMember,
+} from "../../../../../test/support/members.ts";
+import { loadConfig } from "../../../../platform/config.ts";
+import { SESSION_COOKIE } from "../../../../platform/http/session-cookie.ts";
+import { FakeClock } from "../../../../test-support/fake-clock.ts";
+import { FakePasswordHasher } from "../../../../test-support/fake-password-hasher.ts";
+import { apiHeaders, buildTestApp, type TestApp } from "../../../../test-support/test-app.ts";
+import { AdminAlreadyExists } from "../../index.ts";
+import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+let family: Family;
+
+beforeEach(async () => {
+  family = await makeFamily();
+});
+afterEach(async () => {
+  await family.close();
+});
+
+interface Call {
+  readonly cookie?: string;
+  readonly remoteAddress?: string;
+  readonly headers?: Record<string, string>;
+}
+
+function get(url: string, call: Call = {}): Promise<LightMyRequestResponse> {
+  return family.app.inject({
+    method: "GET",
+    url,
+    headers: { ...(call.cookie === undefined ? {} : { cookie: call.cookie }), ...call.headers },
+    ...(call.remoteAddress === undefined ? {} : { remoteAddress: call.remoteAddress }),
+  });
+}
+
+function send(
+  method: "POST" | "DELETE",
+  url: string,
+  payload?: object,
+  call: Call = {},
+): Promise<LightMyRequestResponse> {
+  return family.app.inject({
+    method,
+    url,
+    headers: {
+      ...apiHeaders,
+      ...(call.cookie === undefined ? {} : { cookie: call.cookie }),
+      ...call.headers,
+    },
+    ...(payload === undefined ? {} : { payload }),
+    ...(call.remoteAddress === undefined ? {} : { remoteAddress: call.remoteAddress }),
+  });
+}
+
+const post = (url: string, payload: object, call?: Call) => send("POST", url, payload, call);
+
+function expectProblem(response: LightMyRequestResponse, status: number, type: ProblemType): void {
+  expect(response.statusCode, response.body).toBe(status);
+  expect(response.headers["content-type"]).toContain(problemMediaType);
+  expect(response.json()).toMatchObject({ type, status });
+}
+
+function sessionRows(): { id: string; token_hash: Buffer }[] {
+  return family.database.sqlite
+    .prepare<[], { id: string; token_hash: Buffer }>("SELECT id, token_hash FROM sessions")
+    .all();
+}
+
+function sessionIdOf(token: string): string | undefined {
+  return sessionRows().find((row) => row.token_hash.equals(sha256(token)))?.id;
+}
+
+async function signIn(
+  username: string,
+  password: string,
+  remoteAddress = family.nextAddress(),
+): Promise<LightMyRequestResponse> {
+  return post("/api/v1/session", { username, password }, { remoteAddress });
+}
+
+/** Adds a member as `by`, answering the added member and their set-up link's token. */
+async function addMember(
+  by: SignedInTestMember,
+  details: { username: string; displayName: string; role: "parent" | "child" },
+): Promise<{ id: string; token: string; url: string; expiresAt: string }> {
+  const response = await post("/api/v1/members", details, { cookie: by.cookie });
+  expect(response.statusCode, response.body).toBe(201);
+  const body = response.json<{
+    member: { id: string };
+    setupLink: { url: string; expiresAt: string };
+  }>();
+  return {
+    id: body.member.id,
+    token: setupTokenOf(body.setupLink.url),
+    url: body.setupLink.url,
+    expiresAt: body.setupLink.expiresAt,
+  };
+}
+
+describe("GET /api/v1/session", () => {
+  it("answers signed out, waiting for set-up, until an admin exists", async () => {
+    const before = await get("/api/v1/session");
+    expect(before.statusCode).toBe(200);
+    expect(before.json()).toEqual({ signedIn: false, needsSetup: true });
+
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    expect((await get("/api/v1/session")).json()).toEqual({ signedIn: false, needsSetup: false });
+  });
+
+  it("answers the signed-in member and until when their sign-in counts as recent", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "Mum",
+      displayName: "Mum",
+    });
+    const response = await get("/api/v1/session", { cookie: admin.cookie });
+    expect(response.json()).toEqual({
+      signedIn: true,
+      member: {
+        id: admin.member.id,
+        username: "mum",
+        displayName: "Mum",
+        role: "parent",
+        isAdmin: true,
+      },
+      recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
+    });
+  });
+
+  it("answers signed out for an unknown token", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const response = await get("/api/v1/session", { cookie: sessionCookieHeader("made-up") });
+    expect(response.json()).toEqual({ signedIn: false, needsSetup: false });
+  });
+});
+
+describe("the first admin's set-up", () => {
+  it("sets up a Parent marked admin through the server command's link, and signs them in", async () => {
+    const link = family.issueFirstAdminSetupLink();
+    expect(link.url).toMatch(new RegExp(`^${family.origin}/setup#[A-Za-z0-9_-]{43}$`));
+    expect(link.expiresAt.getTime() - family.clock.now().getTime()).toBe(HOUR_MS);
+    const token = setupTokenOf(link.url);
+
+    const inspected = await post("/api/v1/setup-links/inspect", { token });
+    expect(inspected.statusCode).toBe(200);
+    expect(inspected.json()).toEqual({ purpose: "first-admin" });
+
+    const response = await post("/api/v1/setup", {
+      token,
+      username: "Ola.K",
+      displayName: "  Ola  ",
+      password: MEMBER_PASSWORD,
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toMatchObject({
+      signedIn: true,
+      member: { username: "ola.k", displayName: "Ola", role: "parent", isAdmin: true },
+    });
+    const sessionToken = sessionTokenOf(response);
+    expect(sessionToken).toBeDefined();
+    const session = await get("/api/v1/session", {
+      cookie: sessionCookieHeader(sessionToken ?? ""),
+    });
+    expect(session.json()).toMatchObject({ signedIn: true, member: { username: "ola.k" } });
+    expect((await get("/api/v1/session")).json()).toEqual({ signedIn: false, needsSetup: false });
+  });
+
+  it("stores the link's token only as its SHA-256", () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    const rows = family.database.sqlite
+      .prepare<[], Record<string, unknown>>("SELECT * FROM setup_links")
+      .all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.["token_hash"]).toEqual(sha256(token));
+    expect(JSON.stringify(rows)).not.toContain(token);
+  });
+
+  it("works once only", async () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    const details = { token, username: "ola", displayName: "Ola", password: MEMBER_PASSWORD };
+    expect((await post("/api/v1/setup", details)).statusCode).toBe(200);
+
+    expectProblem(await post("/api/v1/setup", details), 400, problemTypes.setupLinkInvalid);
+    expectProblem(
+      await post("/api/v1/setup-links/inspect", { token }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+  });
+
+  it("is refused once an admin exists, by the server command and by an older link", async () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    family.database.sqlite
+      .prepare(
+        "INSERT INTO members (id, family_id, username, display_name, role, is_admin, password_hash, created_at) VALUES (?, ?, 'other', 'Other', 'parent', 1, NULL, 0)",
+      )
+      .run("00000000-0000-4000-8000-000000000001", family.familyId);
+
+    expect(() => family.issueFirstAdminSetupLink()).toThrow(AdminAlreadyExists);
+    expectProblem(
+      await post("/api/v1/setup-links/inspect", { token }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+    expectProblem(
+      await post("/api/v1/setup", {
+        token,
+        username: "ola",
+        displayName: "Ola",
+        password: MEMBER_PASSWORD,
+      }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+  });
+
+  it("voids an older unused link when the command issues a new one", async () => {
+    const older = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    const newer = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    expectProblem(
+      await post("/api/v1/setup-links/inspect", { token: older }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+    expect((await post("/api/v1/setup-links/inspect", { token: newer })).statusCode).toBe(200);
+  });
+
+  it("expires an hour after it was issued", async () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    family.clock.advance({ ms: HOUR_MS - 1 });
+    expect((await post("/api/v1/setup-links/inspect", { token })).statusCode).toBe(200);
+    family.clock.advance({ ms: 1 });
+    expectProblem(
+      await post("/api/v1/setup-links/inspect", { token }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+    expectProblem(
+      await post("/api/v1/setup", {
+        token,
+        username: "ola",
+        displayName: "Ola",
+        password: MEMBER_PASSWORD,
+      }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+  });
+
+  it("refuses an unknown token", async () => {
+    expectProblem(
+      await post("/api/v1/setup-links/inspect", { token: "made-up" }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+  });
+
+  it("needs a username and a display name from the first admin", async () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    expectProblem(
+      await post("/api/v1/setup", { token, password: MEMBER_PASSWORD }),
+      400,
+      problemTypes.validationFailed,
+    );
+    // The link wasn't used up.
+    expect((await post("/api/v1/setup-links/inspect", { token })).statusCode).toBe(200);
+  });
+
+  it("refuses a password the rules don't allow, with each reason, and keeps the link usable", async () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    const details = { token, username: "ola", displayName: "Ola" };
+
+    const short = await post("/api/v1/setup", { ...details, password: "short" });
+    expectProblem(short, 422, problemTypes.passwordRejected);
+    expect(short.json()).toMatchObject({ reasons: ["too-short"] });
+    const long = await post("/api/v1/setup", { ...details, password: "x".repeat(257) });
+    expect(long.json()).toMatchObject({ reasons: ["too-long"] });
+    const breached = await post("/api/v1/setup", { ...details, password: "password1234" });
+    expectProblem(breached, 422, problemTypes.passwordRejected);
+    expect(breached.json()).toMatchObject({ reasons: ["breached"] });
+
+    expect(
+      (await post("/api/v1/setup", { ...details, password: MEMBER_PASSWORD })).statusCode,
+    ).toBe(200);
+  });
+
+  it("limits set-up link tries to 20 a minute per address", async () => {
+    const remoteAddress = "203.0.113.20";
+    for (let i = 0; i < 20; i += 1) {
+      const response = await post("/api/v1/setup-links/inspect", { token: "x" }, { remoteAddress });
+      expect(response.statusCode).toBe(400);
+    }
+    const limited = await post("/api/v1/setup-links/inspect", { token: "x" }, { remoteAddress });
+    expectProblem(limited, 429, problemTypes.rateLimited);
+    expect(limited.headers["retry-after"]).toBe("60");
+  });
+});
+
+describe("the setup-link server command's link", () => {
+  let server: TestApp;
+  afterEach(async () => {
+    await server.close();
+  });
+
+  it("points to PUBLIC_ORIGIN, and is refused once an admin exists", async () => {
+    server = await buildTestApp({
+      config: loadConfig({ PUBLIC_ORIGIN: "https://home.example.org" }),
+      passwordHasher: new FakePasswordHasher(),
+    });
+    const link = server.issueFirstAdminSetupLink();
+    expect(link.url).toMatch(/^https:\/\/home\.example\.org\/setup#[A-Za-z0-9_-]{43}$/);
+
+    const response = await server.app.inject({
+      method: "POST",
+      url: "/api/v1/setup",
+      headers: { ...apiHeaders, origin: "https://home.example.org" },
+      payload: {
+        token: setupTokenOf(link.url),
+        username: "ola",
+        displayName: "Ola",
+        password: MEMBER_PASSWORD,
+      },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect(() => server.issueFirstAdminSetupLink()).toThrow(
+      "An admin exists already; an admin adds every other member.",
+    );
+  });
+
+  it("stores the first admin's password as argon2id with the real hasher", async () => {
+    server = await buildTestApp();
+    const response = await server.app.inject({
+      method: "POST",
+      url: "/api/v1/setup",
+      headers: apiHeaders,
+      payload: {
+        token: setupTokenOf(server.issueFirstAdminSetupLink().url),
+        username: "ola",
+        displayName: "Ola",
+        password: MEMBER_PASSWORD,
+      },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    const row = server.database.sqlite
+      .prepare<[], { password_hash: string }>("SELECT password_hash FROM members")
+      .get();
+    expect(row?.password_hash.startsWith("$argon2id$v=19$m=19456,t=2,p=1$")).toBe(true);
+
+    const signedIn = await server.app.inject({
+      method: "POST",
+      url: "/api/v1/session",
+      headers: apiHeaders,
+      payload: { username: "ola", password: MEMBER_PASSWORD },
+    });
+    expect(signedIn.statusCode).toBe(200);
+  });
+});
+
+describe("POST /api/v1/session (sign-in)", () => {
+  it("signs in with the username in any case and sets the session cookie", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    const response = await signIn("OLA", MEMBER_PASSWORD);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ signedIn: true, member: { id: admin.member.id } });
+    expect(sessionTokenOf(response)).toBeDefined();
+  });
+
+  it("fails the same way for an unknown username, a wrong password and a member without one", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    await addMember(admin, { username: "kid", displayName: "Kid", role: "child" });
+
+    const unknown = await signIn("nobody", MEMBER_PASSWORD);
+    const wrong = await signIn("ola", "not the right password");
+    const noPassword = await signIn("kid", MEMBER_PASSWORD);
+    const impossible = await signIn("x", MEMBER_PASSWORD);
+    for (const response of [unknown, wrong, noPassword, impossible]) {
+      expectProblem(response, 401, problemTypes.signInFailed);
+      expect(response.body).toBe(unknown.body);
+      expect(response.headers["set-cookie"]).toBeUndefined();
+    }
+    // An unknown member costs a password check too.
+    expect(family.hasher.calls.verifyDummy).toBe(3);
+  });
+
+  it("refuses an address after 30 failed sign-ins within a minute, then lets it in again", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    const remoteAddress = "203.0.113.30";
+    for (let i = 0; i < 30; i += 1) {
+      expectProblem(
+        await signIn("ola", "wrong password!", remoteAddress),
+        401,
+        problemTypes.signInFailed,
+      );
+    }
+    const limited = await signIn("ola", MEMBER_PASSWORD, remoteAddress);
+    expectProblem(limited, 429, problemTypes.rateLimited);
+    expect(limited.headers["retry-after"]).toBe("60");
+    // Another address is not held back.
+    expect((await signIn("ola", MEMBER_PASSWORD, "203.0.113.31")).statusCode).toBe(200);
+
+    family.clock.advance({ minutes: 1 });
+    expect((await signIn("ola", MEMBER_PASSWORD, remoteAddress)).statusCode).toBe(200);
+  });
+
+  it("counts one IPv6 /64 as one address", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    for (let i = 0; i < 30; i += 1) {
+      await signIn("ola", "wrong password!", `2001:db8:1:2::${String(i + 1)}`);
+    }
+    expectProblem(
+      await signIn("ola", MEMBER_PASSWORD, "2001:db8:1:2::ffff"),
+      429,
+      problemTypes.rateLimited,
+    );
+    expect((await signIn("ola", MEMBER_PASSWORD, "2001:db8:1:3::1")).statusCode).toBe(200);
+  });
+
+  it("answers 503 busy with Retry-After when passwords wait too long to be checked", async () => {
+    class BusyHasher extends FakePasswordHasher {
+      override async verify(): Promise<boolean> {
+        throw new PasswordHashingBusy(5);
+      }
+    }
+    const server = await buildTestApp({ passwordHasher: new BusyHasher() });
+    try {
+      await server.app.inject({
+        method: "POST",
+        url: "/api/v1/setup",
+        headers: apiHeaders,
+        payload: {
+          token: setupTokenOf(server.issueFirstAdminSetupLink().url),
+          username: "ola",
+          displayName: "Ola",
+          password: MEMBER_PASSWORD,
+        },
+      });
+      const response = await server.app.inject({
+        method: "POST",
+        url: "/api/v1/session",
+        headers: apiHeaders,
+        payload: { username: "ola", password: MEMBER_PASSWORD },
+      });
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({ type: problemTypes.busy });
+      expect(response.headers["retry-after"]).toBe("5");
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("ends the session the browser had before", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    const ended: string[] = [];
+    family.sessionEnded.onSessionEnded((id) => ended.push(id));
+    const before = sessionIdOf(admin.token);
+
+    const response = await post(
+      "/api/v1/session",
+      { username: "ola", password: MEMBER_PASSWORD },
+      { cookie: admin.cookie },
+    );
+    expect(response.statusCode).toBe(200);
+    expect(ended).toEqual([before]);
+    expect((await get("/api/v1/session", { cookie: admin.cookie })).json()).toMatchObject({
+      signedIn: false,
+    });
+  });
+});
+
+describe("the session cookie", () => {
+  it("is __Host-nha_session: Secure, HttpOnly, SameSite=Strict, Path=/, for 180 days", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    const response = await signIn("ola", MEMBER_PASSWORD);
+    const cookies = response.cookies.filter((cookie) => cookie.name === SESSION_COOKIE);
+    expect(cookies).toHaveLength(1);
+    expect(cookies[0]).toMatchObject({
+      name: "__Host-nha_session",
+      secure: true,
+      httpOnly: true,
+      sameSite: "Strict",
+      path: "/",
+      maxAge: 180 * 24 * 60 * 60,
+    });
+    expect(cookies[0]?.domain).toBeUndefined();
+    expect(cookies[0]?.value).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+
+  it("is kept in the sessions table only as its SHA-256", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const rows = family.database.sqlite
+      .prepare<[], Record<string, unknown>>("SELECT * FROM sessions")
+      .all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.["token_hash"]).toEqual(sha256(admin.token));
+    expect(JSON.stringify(rows)).not.toContain(admin.token);
+  });
+
+  it("ends 30 days after the session's last use", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ended: string[] = [];
+    family.sessionEnded.onSessionEnded((id) => ended.push(id));
+    const sessionId = sessionIdOf(admin.token);
+
+    family.clock.advance({ ms: 30 * DAY_MS - 1 });
+    expect((await get("/api/v1/members", { cookie: admin.cookie })).statusCode).toBe(200);
+    // Used just now: another 30 days from here.
+    family.clock.advance({ ms: 30 * DAY_MS - 1 });
+    expect((await get("/api/v1/members", { cookie: admin.cookie })).statusCode).toBe(200);
+    family.clock.advance({ ms: 30 * DAY_MS });
+
+    expectProblem(
+      await get("/api/v1/members", { cookie: admin.cookie }),
+      401,
+      problemTypes.signInRequired,
+    );
+    expect(ended).toEqual([sessionId]);
+    expect(sessionRows()).toEqual([]);
+  });
+
+  it("ends 180 days after sign-in, however often it is used", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    for (let day = 20; day < 180; day += 20) {
+      family.clock.advance({ days: 20 });
+      expect((await get("/api/v1/session", { cookie: admin.cookie })).json()).toMatchObject({
+        signedIn: true,
+      });
+    }
+    family.clock.advance({ days: 20 });
+    expect((await get("/api/v1/session", { cookie: admin.cookie })).json()).toEqual({
+      signedIn: false,
+      needsSetup: false,
+    });
+  });
+});
+
+describe("members", () => {
+  it("needs a sign-in to list them", async () => {
+    expectProblem(await get("/api/v1/members"), 401, problemTypes.signInRequired);
+  });
+
+  it("lists every member's id, display name, role and admin mark to any member", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      displayName: "Mum",
+    });
+    const parent = await family.makeSignedInMember({ role: "parent", displayName: "Dad" });
+    const child = await family.makeSignedInMember({ role: "child", displayName: "Kid" });
+
+    const response = await get("/api/v1/members", { cookie: child.cookie });
+    expect(response.statusCode).toBe(200);
+    const { members } = response.json<{ members: unknown[] }>();
+    expect(members).toHaveLength(3);
+    expect(members).toEqual(
+      expect.arrayContaining([
+        { id: admin.member.id, displayName: "Mum", role: "parent", isAdmin: true },
+        { id: parent.member.id, displayName: "Dad", role: "parent", isAdmin: false },
+        { id: child.member.id, displayName: "Kid", role: "child", isAdmin: false },
+      ]),
+    );
+  });
+
+  it("refuses a Child adding anyone", async () => {
+    const child = await family.makeSignedInMember({ role: "child" });
+    expectProblem(
+      await post(
+        "/api/v1/members",
+        { username: "another", displayName: "Another", role: "child" },
+        { cookie: child.cookie },
+      ),
+      403,
+      problemTypes.forbidden,
+    );
+  });
+
+  it("lets a Parent who isn't an admin add a Child, but not a Parent", async () => {
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    expectProblem(
+      await post(
+        "/api/v1/members",
+        { username: "another", displayName: "Another", role: "parent" },
+        { cookie: parent.cookie },
+      ),
+      403,
+      problemTypes.forbidden,
+    );
+    await addMember(parent, { username: "kid", displayName: "Kid", role: "child" });
+  });
+
+  it("lets an admin add a Parent and a Child, who each set a password through a day's link", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    for (const role of ["parent", "child"] as const) {
+      const username = `new-${role}`;
+      const added = await addMember(admin, { username, displayName: `New ${role}`, role });
+      expect(added.url).toMatch(new RegExp(`^${family.origin}/setup#[A-Za-z0-9_-]{43}$`));
+      expect(new Date(added.expiresAt).getTime() - family.clock.now().getTime()).toBe(DAY_MS);
+
+      const inspected = await post("/api/v1/setup-links/inspect", { token: added.token });
+      expect(inspected.json()).toEqual({
+        purpose: "member",
+        username,
+        displayName: `New ${role}`,
+        role,
+      });
+
+      const setUp = await post(
+        "/api/v1/setup",
+        { token: added.token, password: MEMBER_PASSWORD },
+        { remoteAddress: family.nextAddress() },
+      );
+      expect(setUp.statusCode, setUp.body).toBe(200);
+      expect(setUp.json()).toMatchObject({
+        signedIn: true,
+        member: { id: added.id, username, role, isAdmin: false },
+      });
+      const token = sessionTokenOf(setUp) ?? "";
+      expect(
+        (await get("/api/v1/session", { cookie: sessionCookieHeader(token) })).json(),
+      ).toMatchObject({
+        signedIn: true,
+        member: { id: added.id },
+      });
+      expect((await signIn(username, MEMBER_PASSWORD)).statusCode).toBe(200);
+      expectProblem(
+        await post("/api/v1/setup", { token: added.token, password: MEMBER_PASSWORD }),
+        400,
+        problemTypes.setupLinkInvalid,
+      );
+    }
+  });
+
+  it("ignores a username and display name sent with a member's set-up", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const added = await addMember(admin, { username: "kid", displayName: "Kid", role: "child" });
+    const response = await post("/api/v1/setup", {
+      token: added.token,
+      username: "boss",
+      displayName: "Boss",
+      password: MEMBER_PASSWORD,
+    });
+    expect(response.json()).toMatchObject({
+      member: { username: "kid", displayName: "Kid", isAdmin: false },
+    });
+  });
+
+  it("expires a member's set-up link after 24 hours", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const added = await addMember(admin, { username: "kid", displayName: "Kid", role: "child" });
+    family.clock.advance({ ms: DAY_MS - 1 });
+    expect((await post("/api/v1/setup-links/inspect", { token: added.token })).statusCode).toBe(
+      200,
+    );
+    family.clock.advance({ ms: 1 });
+    expectProblem(
+      await post("/api/v1/setup", { token: added.token, password: MEMBER_PASSWORD }),
+      400,
+      problemTypes.setupLinkInvalid,
+    );
+  });
+
+  it("refuses a password the rules don't allow at a member's set-up", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const added = await addMember(admin, { username: "kid", displayName: "Kid", role: "child" });
+    const response = await post("/api/v1/setup", { token: added.token, password: "too short" });
+    expectProblem(response, 422, problemTypes.passwordRejected);
+    expect(response.json()).toMatchObject({ reasons: ["too-short"] });
+  });
+
+  it("refuses a username in use, whatever its case", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    expectProblem(
+      await post(
+        "/api/v1/members",
+        { username: "OLA", displayName: "Another Ola", role: "child" },
+        { cookie: admin.cookie },
+      ),
+      409,
+      problemTypes.usernameTaken,
+    );
+  });
+
+  it("refuses a username the rules don't allow", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    for (const username of ["ab", "has space", "x".repeat(33)]) {
+      expectProblem(
+        await post(
+          "/api/v1/members",
+          { username, displayName: "Kid", role: "child" },
+          { cookie: admin.cookie },
+        ),
+        400,
+        problemTypes.validationFailed,
+      );
+    }
+  });
+});
+
+describe("a recent sign-in", () => {
+  it("is needed to add a member more than 10 minutes after signing in", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    family.clock.advance({ minutes: 10 });
+    expectProblem(
+      await post(
+        "/api/v1/members",
+        { username: "kid", displayName: "Kid", role: "child" },
+        { cookie: admin.cookie },
+      ),
+      403,
+      problemTypes.recentSignInRequired,
+    );
+  });
+
+  it("comes back by confirming the password, under a new session token", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true, recent: false });
+    const details = { username: "kid", displayName: "Kid", role: "child" };
+    expectProblem(
+      await post("/api/v1/members", details, { cookie: admin.cookie }),
+      403,
+      problemTypes.recentSignInRequired,
+    );
+    const sessionId = sessionIdOf(admin.token);
+
+    const confirmed = await post(
+      "/api/v1/session/confirm",
+      { password: MEMBER_PASSWORD },
+      { cookie: admin.cookie },
+    );
+    expect(confirmed.statusCode, confirmed.body).toBe(200);
+    expect(confirmed.json()).toMatchObject({
+      signedIn: true,
+      member: { id: admin.member.id },
+      recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
+    });
+    const token = sessionTokenOf(confirmed);
+    expect(token).toBeDefined();
+    expect(token).not.toBe(admin.token);
+    const cookie = sessionCookieHeader(token ?? "");
+    // The same session, now under the new token only.
+    expect(sessionIdOf(token ?? "")).toBe(sessionId);
+    expect((await get("/api/v1/session", { cookie: admin.cookie })).json()).toMatchObject({
+      signedIn: false,
+    });
+
+    expect((await post("/api/v1/members", details, { cookie })).statusCode).toBe(201);
+  });
+
+  it("isn't confirmed by a wrong password", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true, recent: false });
+    const response = await post(
+      "/api/v1/session/confirm",
+      { password: "not the right password" },
+      { cookie: admin.cookie },
+    );
+    expectProblem(response, 401, problemTypes.signInFailed);
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    // Still signed in, still not recently.
+    expectProblem(
+      await post(
+        "/api/v1/members",
+        { username: "kid", displayName: "Kid", role: "child" },
+        { cookie: admin.cookie },
+      ),
+      403,
+      problemTypes.recentSignInRequired,
+    );
+  });
+
+  it("can't be confirmed signed out", async () => {
+    expectProblem(
+      await post("/api/v1/session/confirm", { password: MEMBER_PASSWORD }),
+      401,
+      problemTypes.signInRequired,
+    );
+  });
+});
+
+describe("DELETE /api/v1/session (sign-out)", () => {
+  it("ends the session, clears the cookie and tells who holds something open for it", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ended: string[] = [];
+    family.sessionEnded.onSessionEnded((id) => ended.push(id));
+    const sessionId = sessionIdOf(admin.token);
+    expect(sessionId).toBeDefined();
+
+    const response = await send("DELETE", "/api/v1/session", undefined, { cookie: admin.cookie });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ signedIn: false, needsSetup: false });
+    const cleared = response.cookies.find((cookie) => cookie.name === SESSION_COOKIE);
+    expect(cleared).toMatchObject({ value: "", maxAge: 0, path: "/", secure: true });
+
+    expect(ended).toEqual([sessionId]);
+    expect(sessionRows()).toEqual([]);
+    expectProblem(
+      await get("/api/v1/members", { cookie: admin.cookie }),
+      401,
+      problemTypes.signInRequired,
+    );
+  });
+
+  it("answers signed out without a session too", async () => {
+    const response = await send("DELETE", "/api/v1/session");
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ signedIn: false, needsSetup: true });
+  });
+});
+
+describe("requests from other sites", () => {
+  const credentials = { username: "ola", password: MEMBER_PASSWORD };
+  beforeEach(async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+  });
+
+  it("refuses a POST with another site's Origin", async () => {
+    expectProblem(
+      await post("/api/v1/session", credentials, {
+        headers: { origin: "https://evil.example" },
+      }),
+      403,
+      problemTypes.forbidden,
+    );
+  });
+
+  it("refuses a POST or DELETE without the x-nha-request header", async () => {
+    const withoutHeader = { origin: apiHeaders.origin };
+    for (const method of ["POST", "DELETE"] as const) {
+      const response = await family.app.inject({
+        method,
+        url: "/api/v1/session",
+        headers: withoutHeader,
+        ...(method === "POST" ? { payload: credentials } : {}),
+      });
+      expectProblem(response, 403, problemTypes.forbidden);
+    }
+  });
+
+  it("allows Sec-Fetch-Site: same-origin without an Origin, with the header", async () => {
+    const response = await family.app.inject({
+      method: "POST",
+      url: "/api/v1/session",
+      headers: { "sec-fetch-site": "same-origin", "x-nha-request": "1" },
+      payload: credentials,
+    });
+    expect(response.statusCode, response.body).toBe(200);
+  });
+
+  it("allows a GET without either", async () => {
+    expect((await family.app.inject({ method: "GET", url: "/api/v1/session" })).statusCode).toBe(
+      200,
+    );
+  });
+});
+
+describe("the accounts tables", () => {
+  const tables = ["members", "sessions", "setup_links"];
+
+  it("give every row a family", () => {
+    for (const table of tables) {
+      const columns = family.database.sqlite
+        .prepare<[], { name: string; notnull: number }>(`PRAGMA table_info(${table})`)
+        .all();
+      expect(
+        columns.find((column) => column.name === "family_id"),
+        table,
+      ).toMatchObject({
+        notnull: 1,
+      });
+    }
+  });
+
+  it("start every index but the unique ones with family_id", () => {
+    const firstColumns: Record<string, string> = {};
+    for (const table of tables) {
+      const indexes = family.database.sqlite
+        .prepare<[], { name: string; unique: number; origin: string }>(
+          `PRAGMA index_list(${table})`,
+        )
+        .all()
+        // Those of a CREATE INDEX, not the primary keys'.
+        .filter((index) => index.origin === "c");
+      for (const index of indexes) {
+        const first = family.database.sqlite
+          .prepare<[], { name: string }>(`PRAGMA index_info(${index.name})`)
+          .all()[0];
+        firstColumns[index.name] = `${index.unique === 1 ? "unique " : ""}${first?.name ?? ""}`;
+      }
+    }
+    // A username and a token are unique across the instance, and found before the family is known.
+    expect(firstColumns).toEqual({
+      members_username_unique: "unique username",
+      members_family_idx: "family_id",
+      sessions_token_hash_unique: "unique token_hash",
+      sessions_family_member_idx: "family_id",
+      setup_links_token_hash_unique: "unique token_hash",
+      setup_links_family_purpose_idx: "family_id",
+    });
+  });
+});
+
+describe("FakeClock", () => {
+  it("stands still until moved", () => {
+    const clock = new FakeClock("2026-01-01T00:00:00.000Z");
+    clock.advance({ days: 1, minutes: 1, ms: 1 });
+    expect(clock.now().toISOString()).toBe("2026-01-02T00:01:00.001Z");
+  });
+});

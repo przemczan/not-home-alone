@@ -1,0 +1,53 @@
+import { problemTypes } from "@nothomealone/contracts";
+import { HttpProblem } from "../../../../platform/http/problems.ts";
+import {
+  AccountsError,
+  InvalidMemberDetails,
+  NotAllowed,
+  PasswordRejected,
+  RecentSignInRequired,
+  SetupLinkInvalid,
+  SignInFailed,
+  UsernameTaken,
+} from "../../domain/errors.ts";
+import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
+
+/** The problem answered for an accounts error; any other error is left as it is. */
+export function problemOf(error: unknown): unknown {
+  if (error instanceof PasswordHashingBusy) {
+    return new HttpProblem(503, problemTypes.busy, {
+      detail: error.message,
+      headers: { "retry-after": String(error.retryAfterSeconds) },
+    });
+  }
+  if (!(error instanceof AccountsError)) return error;
+  if (error instanceof SignInFailed) return new HttpProblem(401, problemTypes.signInFailed);
+  if (error instanceof SetupLinkInvalid) {
+    return new HttpProblem(400, problemTypes.setupLinkInvalid, {
+      detail: "The set-up link is unknown, used already or expired. Ask for a new one.",
+    });
+  }
+  if (error instanceof UsernameTaken) return new HttpProblem(409, problemTypes.usernameTaken);
+  if (error instanceof PasswordRejected) {
+    return new HttpProblem(422, problemTypes.passwordRejected, { reasons: error.reasons });
+  }
+  if (error instanceof InvalidMemberDetails) {
+    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  if (error instanceof NotAllowed) return new HttpProblem(403, problemTypes.forbidden);
+  if (error instanceof RecentSignInRequired) {
+    return new HttpProblem(403, problemTypes.recentSignInRequired);
+  }
+  return error;
+}
+
+/** Runs a handler's work, answering an accounts error with its problem. */
+export async function answeringProblems<Result>(
+  work: () => Result | Promise<Result>,
+): Promise<Result> {
+  try {
+    return await work();
+  } catch (error) {
+    throw problemOf(error);
+  }
+}

@@ -1,0 +1,77 @@
+import { sql } from "drizzle-orm";
+import { blob, check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { families } from "../../../../platform/database/schema.ts";
+
+// Times are milliseconds since the epoch, read as a `Date`. Every index starts with `family_id`
+// (docs/architecture/decisions/0010-family-key.md), except the UNIQUE ones: a username and a
+// token are unique across the instance, and found before anything else is known.
+
+export const members = sqliteTable(
+  "members",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** Lowercase `[a-z0-9._-]{3,32}`. */
+    username: text("username").notNull().unique(),
+    displayName: text("display_name").notNull(),
+    role: text("role", { enum: ["parent", "child"] }).notNull(),
+    isAdmin: integer("is_admin", { mode: "boolean" }).notNull(),
+    /** An argon2id PHC string; null until the member sets a password. */
+    passwordHash: text("password_hash"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("members_family_idx").on(table.familyId, table.createdAt),
+    check("members_role_check", sql`${table.role} IN ('parent', 'child')`),
+    // Only a Parent may be an admin (docs/accounts-and-access/decisions/0010-several-admins.md).
+    check("members_admin_is_parent_check", sql`${table.isAdmin} = 0 OR ${table.role} = 'parent'`),
+  ],
+);
+
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** The SHA-256 of the session token; the token itself is never stored. */
+    tokenHash: blob("token_hash", { mode: "buffer" }).notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }).notNull(),
+    recentSignInAt: integer("recent_sign_in_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("sessions_family_member_idx").on(table.familyId, table.memberId)],
+);
+
+export const setupLinks = sqliteTable(
+  "setup_links",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The SHA-256 of the link's token; the token itself is never stored. */
+    tokenHash: blob("token_hash", { mode: "buffer" }).notNull().unique(),
+    purpose: text("purpose", { enum: ["first-admin", "member"] }).notNull(),
+    /** The member a `member` link sets up. */
+    memberId: text("member_id").references(() => members.id, { onDelete: "cascade" }),
+    /** The member who made the link; null when the server command did. */
+    createdBy: text("created_by").references(() => members.id, { onDelete: "set null" }),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("setup_links_family_purpose_idx").on(table.familyId, table.purpose, table.memberId),
+    check("setup_links_purpose_check", sql`${table.purpose} IN ('first-admin', 'member')`),
+    check(
+      "setup_links_member_check",
+      sql`(${table.purpose} = 'member') = (${table.memberId} IS NOT NULL)`,
+    ),
+  ],
+);

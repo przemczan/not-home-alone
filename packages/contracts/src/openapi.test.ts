@@ -43,6 +43,7 @@ describe("openApiDocument", () => {
           patch: {
             operationId: "renameMember",
             description: "Renames a member.",
+            "x-access": "public",
             parameters: [
               { name: "memberId", in: "path", required: true, schema: { type: "string" } },
               { name: "dryRun", in: "query", required: false, schema: { type: "boolean" } },

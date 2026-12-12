@@ -7,5 +7,24 @@
     "title": "There is no such page",
     "backHome": "Back to the home page"
   },
-  "serverUnreachable": "Can't reach the server. Check your connection and try again."
+  "serverUnreachable": "Can't reach the server. Check your connection and try again.",
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "members": "Members"
+  },
+  "signOut": "Sign out",
+  "confirmSignIn": {
+    "title": "Confirm your password",
+    "body": "To do this, enter your password again.",
+    "password": "Password",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "wrongPassword": "That password is wrong. Try again."
+  },
+  "errors": {
+    "rateLimited": "Too many attempts. Wait a minute and try again.",
+    "busy": "The server is busy. Try again in a moment.",
+    "generic": "Something went wrong. Try again."
+  }
 }
