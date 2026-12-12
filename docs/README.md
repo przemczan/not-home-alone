@@ -1,13 +1,13 @@
 # NotHomeAlone docs
 
 NotHomeAlone is a self-hosted family hub, modelled on familyhub.pl: a shopping
-list, notes, chat, tasks and events for the people of one home, on their own
-server. These docs are its spec and design, written before any app code.
+list, notes, chat, tasks and events for a family, on its own server. These
+docs are its spec and design, written before any app code.
 
 ## Destination and scope
 
 The [Initial idea Initiative](/work/initiatives/faec017a-b1a4-4b7c-8b83-e45778fab357)
-holds the agreed outcome: a full spec and design for every initial feature and
+in The Office holds the agreed outcome: a full spec and design for every initial feature and
 cross-cutting part, every decision an ADR, and the build split into follow-up
 Initiatives that cite these docs by path. Writing app code and the native
 mobile app are out of scope; the design only keeps the mobile app possible.

@@ -54,14 +54,14 @@ domain's spec; this list links there.
 
 | Term | Meaning |
 |---|---|
-| **Instance** | One installation of NotHomeAlone on one server. |
-| **Member** | A person with an account on the instance (the term is still open). |
-| **Role** | A named set of permissions a member holds. |
-| **Permission** | What a member may see or do. |
-| **Module** | A feature that can be switched on or off for the whole instance. |
-| **Shopping list** | The module for things to buy. |
-| **Note** | A piece of text a member writes in the notes module. |
-| **Chat** | The module for messages between members. |
-| **Task** | A thing to do, in the tasks module. |
-| **Event** | Something on the calendar, in the events module. |
-| **Live update** | A change that reaches every open screen without a reload. |
+| [**Instance**](../installation/spec.md) | One installation of NotHomeAlone on one server. |
+| [**Member**](../accounts-and-access/spec.md) | A person with an account on the instance (the term is still open). |
+| [**Role**](../accounts-and-access/spec.md) | A named set of permissions a member holds. |
+| [**Permission**](../accounts-and-access/spec.md) | What a member may see or do. |
+| [**Module**](../modules/spec.md) | A feature that can be switched on or off for the whole instance. |
+| [**Shopping list**](../shopping-list/spec.md) | The module for things to buy. |
+| [**Note**](../notes/spec.md) | A piece of text a member writes in the notes module. |
+| [**Chat**](../chat/spec.md) | The module for messages between members. |
+| [**Task**](../tasks/spec.md) | A thing to do, in the tasks module. |
+| [**Event**](../events/spec.md) | Something on the calendar, in the events module. |
+| [**Live update**](../live-updates/spec.md) | A change that reaches every open screen without a reload. |
