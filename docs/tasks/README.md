@@ -16,15 +16,15 @@ None yet.
 
 - [Docs index](../README.md)
 - [product](../product/spec.md#features): the feature list.
+- [Tasks scope](../product/decisions/0009-tasks-scope.md): product ADR on which features are in now, later and never.
 - [familyhub.pl's tasks](../product/research/familyhub-tasks.md): research note on how familyhub.pl does it.
 - [Other apps compared](../product/research/other-apps-comparison.md): feature-by-app table of other family-organizer apps and candidate features to adopt.
 - [modules](../modules/README.md), [events](../events/README.md), [live-updates](../live-updates/README.md).
 
 ## Open questions
 
-- What does a task hold: title, description, assignee or assignees, due date, priority, checklist? (Grilling)
-- Are there recurring tasks, such as weekly chores, and how do they repeat? (Grilling)
-- Are there points or rewards for children who finish their chores? (Grilling)
-- Do tasks with a due date show on the calendar of [events](../events/README.md)? (Grilling)
+- Can a task hold a checklist or subtasks? Its other fields are [decided](../product/decisions/0009-tasks-scope.md). (Grilling)
+- How do recurring tasks repeat: which rules, and is the next one made on a date or when the last one is done? (Grilling)
+- Whose finished tasks need a parent's approval, who sets the points, and who manages rewards? Points and rewards are [decided](../product/decisions/0009-tasks-scope.md). (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - Who may give a task to whom: anyone, or only some roles? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - Does a member get a reminder before a task is due? (Grilling)

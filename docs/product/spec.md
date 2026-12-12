@@ -1,17 +1,36 @@
 # Product spec
 
-NotHomeAlone is a self-hosted family hub, a clone of familyhub.pl, that a
-family runs on its own server. This page holds only what is known so far; the
-open questions are in the [README](README.md#open-questions).
+NotHomeAlone is a self-hosted family hub, modelled on familyhub.pl, that a
+family runs on its own server. This page holds what is decided; each fact links
+its ADR, and the open questions are in the [README](README.md#open-questions).
 
 ## Vision
 
 - A family shares its everyday life in one place: what to buy, what to
   remember, what to do, when things happen, and talking about it.
 - It runs on the family's own server, installed with one script, so the data
-  stays with them.
-- The model is [familyhub.pl](https://familyhub.pl). NotHomeAlone aims to be a
-  clone of it; how close is still open.
+  stays with them. Nothing sends the family's data to an outside service, so
+  AI features are out ([0009](decisions/0009-tasks-scope.md),
+  [0010](decisions/0010-calendar-scope.md)).
+- The model is [familyhub.pl](https://familyhub.pl): its modules and core
+  flows, adapted to self-hosting, without copying its screens. A module keeps
+  familyhub.pl's flow unless a stated reason changes it
+  ([0015](decisions/0015-familyhub-as-the-model.md)). Which of its features
+  are in, adapted or out is listed per module below.
+
+## Instance and audience
+
+- One instance serves one **family**; all data is keyed by family, so several
+  families on one instance stay possible later
+  ([0001](decisions/0001-one-family-per-instance.md)).
+- Made for a family first; flatmates or a group of friends can use it as it is
+  ([0002](decisions/0002-audience.md)).
+
+## Languages
+
+- Polish and English at first, all UI text in translation files from the
+  start. The instance has a default language set at install; each member may
+  pick their own ([0003](decisions/0003-ui-languages.md)).
 
 ## Features
 
@@ -19,33 +38,97 @@ The initial features, each a [module](../modules/spec.md):
 
 | Module | In short | Domain |
 |---|---|---|
-| Shopping list | Items to buy, shared and updated live | [shopping-list](../shopping-list/spec.md) |
-| Notes | Notes members write and share | [notes](../notes/spec.md) |
+| Shopping list | Lists of items to buy, shared and updated live | [shopping-list](../shopping-list/spec.md) |
+| Notes | Notes and checklists, private or shared with the family | [notes](../notes/spec.md) |
 | Chat | Messages between members, with file and image sharing | [chat](../chat/spec.md) |
-| Tasks | Things to do, for members | [tasks](../tasks/spec.md) |
-| Events | A calendar of what happens when | [events](../events/spec.md) |
+| Tasks | Chores and things to do, with points and rewards | [tasks](../tasks/spec.md) |
+| Calendar | Events: what happens when | [events](../events/spec.md) |
+
+What each module has now, later and never. Items marked *(adapted)* differ
+from familyhub.pl; items with an app name come from that app. *Out* is a
+familyhub.pl feature left out; *never* is another app's feature turned down.
+The ADR holds the full list and the reasons.
+
+**Shopping list** ([0006](decisions/0006-shopping-list-scope.md))
+
+- Now: several lists with pins, archive and delete; quick add; items with
+  quantity, unit, category and note; ticked off with who and when; send to
+  chat; categories in shop order (Bring!); suggestions from history (Bring!);
+  shopping mode (Cozi); offline in the shop.
+- Later: item tiles, a "going shopping" heads-up, an activity log, an order
+  per shop.
+
+**Notes** ([0007](decisions/0007-notes-scope.md))
+
+- Now: Markdown text notes (Nextcloud); checklists; folders, pins, archive
+  and colours; each note private or shared with the family *(adapted)*.
+- Later: photo, voice and drawing notes. Out: voice transcription.
+
+**Chat** ([0008](decisions/0008-chat-scope.md))
+
+- Now: a "General" conversation and rooms; photos and other files
+  *(adapted)*; mentions, replies, reactions, editing and deleting, pins, who
+  is typing; send to chat from other modules.
+- Later: chat about one event (TimeTree). Out: PIN encryption. Never:
+  bridges to other chat apps.
+
+**Tasks** ([0009](decisions/0009-tasks-scope.md))
+
+- Now: tasks with category, priority, one assignee or anyone, due date;
+  "My tasks", "All", "Completed"; comments; send to chat; recurring tasks
+  *(adapted)*; chores approved by a parent, earning points that buy rewards.
+- Later: streaks, levels, badges, leaderboard; chores by when last done
+  (Grocy); natural-language dates (Todoist); tasks on the calendar
+  (Nextcloud); smart lists (Microsoft To Do). Out: "Plan with AI".
+
+**Calendar** ([0010](decisions/0010-calendar-scope.md))
+
+- Now: day, week, month and list views with a member filter; a colour per
+  member (Cozi, FamilyWall); repeats with one, following or all changed;
+  reminders by web push; birthdays; comments; send to chat; an iCal feed per
+  member.
+- Later: surprise events, event memories, gift planning, outside calendar
+  subscriptions, CalDAV. Out: "Plan with AI".
 
 Across every module:
 
-- Many members on one instance, with roles and permissions
-  ([accounts-and-access](../accounts-and-access/spec.md)).
-- The same sign-in providers and account options as not-unreachable
-  ([accounts-and-access](../accounts-and-access/spec.md)).
+- Many members on one instance, with roles and permissions, including a
+  permission per module and a child account without email
+  ([accounts-and-access](../accounts-and-access/spec.md),
+  [0013](decisions/0013-accounts-modules-platform-candidates.md)).
+- The same sign-in providers and account options as not-unreachable, plus
+  OIDC; sign-up closed, joining by invitation
+  ([0013](decisions/0013-accounts-modules-platform-candidates.md)).
 - Each module can be switched on or off for the whole instance
-  ([modules](../modules/spec.md)).
+  ([modules](../modules/spec.md)); what a module can bring is in
+  [0014](decisions/0014-module-contract-needs.md).
+- A **Today** home screen; notifications in the app and by web push; offline
+  for the shopping list only ([0011](decisions/0011-across-modules.md)).
 - Changes show up live on every open screen
   ([live-updates](../live-updates/spec.md)).
 
+## Later modules
+
+Meals, Budget, Photos, Contacts, Kitchen screen, Location, Stock and Games
+are planned as later modules; familyhub.pl's swipe game never
+([0012](decisions/0012-later-modules.md)). Other later features: permissions
+per device, switches for parts of a module, webhooks and Home Assistant,
+home-screen widgets, several families on one instance; voice assistants never
+([0013](decisions/0013-accounts-modules-platform-candidates.md)).
+
 ## Platforms
 
-- First: a web app in the browser.
+- First: a web app in the browser, installable on a phone or a computer from
+  the browser ([0011](decisions/0011-across-modules.md)).
 - Later: a native mobile app. It is out of scope now, but nothing in the
   design may block it ([architecture](../architecture/spec.md)).
 
-## Out of scope for now
+## Out of scope
 
 - Writing app code, until the spec and design are agreed.
 - The native mobile app itself.
+- familyhub.pl's ads, paid plans and limits, blog, public profile pages and
+  admin panel for the site's owner ([0011](decisions/0011-across-modules.md)).
 
 ## Glossary
 
@@ -55,13 +138,19 @@ domain's spec; this list links there.
 | Term | Meaning |
 |---|---|
 | [**Instance**](../installation/spec.md) | One installation of NotHomeAlone on one server. |
-| [**Member**](../accounts-and-access/spec.md) | A person with an account on the instance (the term is still open). |
+| [**Family**](decisions/0001-one-family-per-instance.md) | The members of one instance. All data is keyed by family; an instance has one. |
+| [**Member**](decisions/0004-the-word-member.md) | A person with an account on the instance, in the family. Polish UI: "osoba". Never "user". |
 | [**Role**](../accounts-and-access/spec.md) | A named set of permissions a member holds. |
 | [**Permission**](../accounts-and-access/spec.md) | What a member may see or do. |
 | [**Module**](../modules/spec.md) | A feature that can be switched on or off for the whole instance. |
-| [**Shopping list**](../shopping-list/spec.md) | The module for things to buy. |
-| [**Note**](../notes/spec.md) | A piece of text a member writes in the notes module. |
+| [**Today**](decisions/0011-across-modules.md) | The home screen: what is on today across the modules. |
+| [**Shopping list**](../shopping-list/spec.md) | The module for things to buy; also one named list in it. |
+| [**Note**](../notes/spec.md) | A text note or checklist a member writes in the notes module. |
 | [**Chat**](../chat/spec.md) | The module for messages between members. |
+| [**Room**](decisions/0008-chat-scope.md) | A named conversation in chat, next to "General". |
 | [**Task**](../tasks/spec.md) | A thing to do, in the tasks module. |
-| [**Event**](../events/spec.md) | Something on the calendar, in the events module. |
+| [**Points**](decisions/0009-tasks-scope.md) | What a member earns for an approved task, spent on rewards. |
+| [**Reward**](decisions/0009-tasks-scope.md) | Something the family defines that a member buys with points. |
+| [**Calendar**](decisions/0005-calendar-module-name.md) | The module for what happens when. Never "Events" as a module name. |
+| [**Event**](../events/spec.md) | Something on the calendar. |
 | [**Live update**](../live-updates/spec.md) | A change that reaches every open screen without a reload. |

@@ -23,10 +23,10 @@ None yet.
 
 ## Open questions
 
-- What does the module contract hold: routes, data, permissions, navigation entries, settings, live update events, the mobile app's needs? (Grilling)
+- What shape does the module contract give each thing a module can bring ([product 0014](../product/decisions/0014-module-contract-needs.md)): routes, data, permissions, navigation, notifications, Today cards, settings, switches for its parts, search results, live update events, the mobile app's needs? (Grilling)
 - Is a module a code module built into every release, or a plugin installed apart? (Grilling)
 - What happens to a module's data when it is switched off: kept hidden, or removed, and after how long? (Grilling)
 - Who may switch a module on or off, and does it need a restart? (Grilling)
-- Can modules depend on each other or link to each other's items, such as a task made from a chat message? (Grilling)
-- Is there per-member or per-role visibility of modules, beyond the instance-wide switch? (Grilling)
+- How does a link to another module's item work when that module is switched off, and may a module require another? Links are [decided](../product/decisions/0014-module-contract-needs.md). (Grilling)
+- Does a member's "none" permission on a module ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)) also hide it from their navigation and Today screen? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - Does the module contract hold up in code: one sample module switched on and off end to end? (Prototype)

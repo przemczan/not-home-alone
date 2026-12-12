@@ -26,6 +26,8 @@ None yet.
 - What does NotHomeAlone's helper service do: updating from Settings, backups, anything else? (Grilling)
 - Which systems are supported: Debian, Ubuntu, Fedora, RHEL; x86-64 and arm64 (such as a Raspberry Pi)? (Grilling)
 - Is there a Docker Compose install too, as the-office has? (Grilling)
+- Does the install meet the goal of one container, one secret and one volume ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md))? (Grilling)
+- How does the install set the instance's default language ([product 0003](../product/decisions/0003-ui-languages.md))? (Grilling)
 - How is it reached from outside the home: a reverse proxy with TLS as in not-unreachable, or something easier for a family? (Grilling)
 - How is the first admin created on a fresh install? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - How are backups made and restored, including shared files? (Grilling)

@@ -1,7 +1,7 @@
 # NotHomeAlone docs
 
 NotHomeAlone is a self-hosted family hub, modelled on familyhub.pl: a shopping
-list, notes, chat, tasks and events for a family, on its own server. These
+list, notes, chat, tasks and a calendar for a family, on its own server. These
 docs are its spec and design, written before any app code.
 
 ## Destination and scope
@@ -45,7 +45,7 @@ mobile app are out of scope; the design only keeps the mobile app possible.
 - [notes](notes/README.md): the notes module.
 - [chat](chat/README.md): the chat module, with file and image sharing.
 - [tasks](tasks/README.md): the tasks module.
-- [events](events/README.md): the events module, a calendar.
+- [events](events/README.md): the Calendar module and its events (the domain is to be renamed `calendar`).
 - [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
 - [installation](installation/README.md): the install script and the helper service, like not-unreachable's.

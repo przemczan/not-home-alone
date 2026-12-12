@@ -7,7 +7,21 @@ uses. Every other domain builds on this one.
 
 ## Decisions
 
-None yet.
+- [0001-one-family-per-instance.md](decisions/0001-one-family-per-instance.md): one family per instance, data keyed by family so several can come later.
+- [0002-audience.md](decisions/0002-audience.md): families first, open to any small household.
+- [0003-ui-languages.md](decisions/0003-ui-languages.md): Polish and English, translations built in, language chosen per member.
+- [0004-the-word-member.md](decisions/0004-the-word-member.md): a person is a "member", "osoba" in the Polish UI.
+- [0005-calendar-module-name.md](decisions/0005-calendar-module-name.md): the module is "Calendar"; its items are events.
+- [0006-shopping-list-scope.md](decisions/0006-shopping-list-scope.md): shopping list features now, later and never.
+- [0007-notes-scope.md](decisions/0007-notes-scope.md): notes features now, later and never.
+- [0008-chat-scope.md](decisions/0008-chat-scope.md): chat features now, later and never.
+- [0009-tasks-scope.md](decisions/0009-tasks-scope.md): tasks features now, later and never.
+- [0010-calendar-scope.md](decisions/0010-calendar-scope.md): calendar features now, later and never.
+- [0011-across-modules.md](decisions/0011-across-modules.md): Today screen, notifications, app install, offline for the shopping list.
+- [0012-later-modules.md](decisions/0012-later-modules.md): modules planned for later, and the one never planned.
+- [0013-accounts-modules-platform-candidates.md](decisions/0013-accounts-modules-platform-candidates.md): accounts, modules and platform features from other apps.
+- [0014-module-contract-needs.md](decisions/0014-module-contract-needs.md): what a module must be able to bring.
+- [0015-familyhub-as-the-model.md](decisions/0015-familyhub-as-the-model.md): familyhub.pl's modules and core flows, adapted; its flow is the default unless a reason changes it.
 
 ## Research
 
@@ -26,14 +40,8 @@ None yet.
 
 - [Docs index](../README.md)
 - [modules](../modules/README.md): how each feature is packaged.
-- Feature domains: [shopping-list](../shopping-list/README.md), [notes](../notes/README.md), [chat](../chat/README.md), [tasks](../tasks/README.md), [events](../events/README.md).
+- Feature domains: [shopping-list](../shopping-list/README.md), [notes](../notes/README.md), [chat](../chat/README.md), [tasks](../tasks/README.md), [events](../events/README.md) (the Calendar module).
 
 ## Open questions
 
-- Which of familyhub.pl's features and flows does NotHomeAlone copy, adapt or leave out? (Grilling)
-- Does one instance serve one family, or can it hold several families, each with its own data? (Grilling)
-- Who is NotHomeAlone for beyond a family: flatmates, a small group of friends? (Grilling)
-- Which languages does the UI ship in at first (Polish, English)? (Grilling)
-- Which features beyond the initial five are expected later, so the module contract can hold them? (Grilling)
-- Which [candidate features from other apps](research/other-apps-comparison.md#candidate-features-to-adopt) does NotHomeAlone adopt, into which module, and which possible new modules (meals, budget, photos, contacts, location, stock, dashboard) does it plan for? (Grilling)
-- Is the word for a person on the instance "member", "user" or something else? (Grilling)
+- Does the family have a name shown in the app, such as "Kowalscy", and who sets it? (Grilling)

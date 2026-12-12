@@ -24,13 +24,13 @@ None yet.
 ## Open questions
 
 - Do all members sign in through an SSO provider, as not-unreachable's users do, or may members (children too) have a password? (Grilling)
-- How does a member join: an invitation link, an email invitation, or added by an admin? (Grilling)
+- How does a member join: an invitation link, an email invitation, or added by an admin? Sign-up closed, joining by invitation, is [decided](../product/decisions/0013-accounts-modules-platform-candidates.md). (Grilling)
 - Which roles exist (such as admin, parent, child, guest), and are they fixed or defined by the instance? (Grilling)
-- Are permissions set per module, per item (a private note, a shared list), or both? (Grilling)
-- Can a member without an email address, such as a young child, have an account? (Grilling)
+- Are permissions also set per item (a private note, a shared list), beyond the per-module edit, view or none [decided](../product/decisions/0013-accounts-modules-platform-candidates.md)? (Grilling)
+- How does a child without email sign in, and how does a parent reset their password? The account is [decided](../product/decisions/0013-accounts-modules-platform-candidates.md). (Grilling)
 - Which account options does a member have: profile, avatar, linked sign-ins, second factor, sessions, deleting the account? (Grilling)
 - Is there an audit log of security events, as in not-unreachable, and who reads it? (Grilling)
-- Which SSO providers are offered: Google and generic OIDC, and GitHub too? (Grilling)
+- Which SSO providers are offered beside generic OIDC, which is [decided](../product/decisions/0013-accounts-modules-platform-candidates.md): Google, and GitHub too? (Grilling)
 - How many admins may an instance have: one, as in not-unreachable, or every parent? (Grilling)
 - What may a parent do to a child's account: edit the profile, manage linked sign-ins, end sessions, read private items? (Grilling)
 - How long do sessions last on shared family devices and phones, and can a device stay signed in for the household rather than one member? (Grilling)

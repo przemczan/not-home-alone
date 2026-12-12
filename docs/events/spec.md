@@ -1,6 +1,6 @@
 # Events spec
 
-Events is a module that keeps the family's calendar. This page holds only
+The Calendar module keeps the family's events. This page holds only
 what is known so far; the open questions are in the
 [README](README.md#open-questions).
 

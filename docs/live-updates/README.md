@@ -26,6 +26,6 @@ None yet.
 - Which transport: WebSocket as in the-office, Server-Sent Events, or both? (Grilling)
 - Which changes are live in each module, and which only show on the next load? (Grilling)
 - How does a screen catch up after being offline, such as a phone in a shop with poor signal? (Grilling)
-- Does the shopping list work offline and sync later, and how are conflicting edits resolved? (Grilling)
+- How are the shopping list's offline changes queued and their conflicts resolved? Offline for the shopping list only is [decided](../product/decisions/0011-across-modules.md). (Grilling)
 - Are push notifications part of live updates, or a domain of their own, for web and the mobile app? (Grilling)
 - Does a live update respect permissions, so a member only gets events for what they may see? (Task)

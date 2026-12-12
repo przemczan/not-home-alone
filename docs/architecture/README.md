@@ -28,6 +28,8 @@ None yet.
 - How is the API shaped (REST with shared contracts, versioned), so the mobile app can use it as the web app does? (Grilling)
 - How does the mobile app sign in to the API: the same sessions, or tokens? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
 - Where are uploaded files stored, and how are they backed up? (Grilling)
+- How is every piece of data keyed by family ([product 0001](../product/decisions/0001-one-family-per-instance.md)) while the instance holds one? (Grilling)
+- Which translation library and file format carry the UI text in Polish and English ([product 0003](../product/decisions/0003-ui-languages.md)), and can the mobile app share them? (Grilling)
 - Which minimum server does it target (such as a Raspberry Pi with 2 GB of memory), and what does that rule out? (Grilling)
 - Do the module contract and the live updates fit the chosen architecture, in a walking skeleton? (Prototype)
 - Keep the-office's four module layers (domain, ports, application, adapters) and its boundary lint rules, or use not-unreachable's lighter routes, service and repository layout? (Grilling)

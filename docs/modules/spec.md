@@ -8,7 +8,7 @@ questions are in the [README](README.md#open-questions).
 
 - Each feature is a module: [shopping list](../shopping-list/spec.md),
   [notes](../notes/spec.md), [chat](../chat/spec.md),
-  [tasks](../tasks/spec.md) and [events](../events/spec.md).
+  [tasks](../tasks/spec.md) and [calendar](../events/spec.md).
 - A module is switched on or off globally, for the whole instance, not per
   member.
 - More modules are expected later, so the module contract must let a new one
