@@ -3,11 +3,26 @@
 How members sign in, what account options they have, and what each member may
 see and do through roles and permissions.
 
-- [spec.md](spec.md): what is known about sign-in, accounts, roles and permissions.
+- [spec.md](spec.md): sign-in, sessions, joining, roles and permissions, item ownership, account options and the audit log.
 
 ## Decisions
 
-None yet.
+- [0001-sign-in-methods.md](decisions/0001-sign-in-methods.md): every member may sign in with SSO, a password or a passkey.
+- [0002-sso-providers.md](decisions/0002-sso-providers.md): Google, GitHub and generic OIDC as SSO providers.
+- [0003-second-factor-and-passkeys.md](decisions/0003-second-factor-and-passkeys.md): a second factor for admins, passkeys for every member.
+- [0004-joining.md](decisions/0004-joining.md): joining by invitation, or added directly with a set-up link.
+- [0005-first-admin.md](decisions/0005-first-admin.md): the first admin comes from a set-up link the installer prints.
+- [0006-members-without-email.md](decisions/0006-members-without-email.md): members without email sign in with a username, reset by a parent.
+- [0007-shared-devices.md](decisions/0007-shared-devices.md): shared devices get a short session; household devices come later.
+- [0008-session-lifetimes.md](decisions/0008-session-lifetimes.md): long sessions on own devices, short on shared ones.
+- [0009-roles.md](decisions/0009-roles.md): fixed roles Parent and Child, with an admin mark.
+- [0010-several-admins.md](decisions/0010-several-admins.md): any number of admins, never fewer than one.
+- [0011-permissions-and-item-ownership.md](decisions/0011-permissions-and-item-ownership.md): module permissions per member; items are private or shared.
+- [0012-parent-manages-child.md](decisions/0012-parent-manages-child.md): a Parent manages a Child's account but never reads private items.
+- [0013-profile-and-avatar.md](decisions/0013-profile-and-avatar.md): a profile with a member colour and an uploaded avatar.
+- [0014-leaving-and-removing.md](decisions/0014-leaving-and-removing.md): a Parent may leave; shared items outlive a removed member.
+- [0015-audit-log.md](decisions/0015-audit-log.md): an audit log of security events only, read by admins.
+- [0016-mobile-app-sign-in.md](decisions/0016-mobile-app-sign-in.md): the mobile app signs in through the system browser.
 
 ## Research
 
@@ -17,22 +32,11 @@ None yet.
 ## Links
 
 - [Docs index](../README.md)
-- [product](../product/spec.md#glossary): the glossary (member, role, permission).
+- [product](../product/spec.md#glossary): the glossary (member, role, Parent, Child, admin, permission).
 - [modules](../modules/README.md): permissions per module, and switching modules on or off.
 - Reference: not-unreachable's `docs/design/domain.md` (sign-in, second factor, SSO providers, invitations).
 
 ## Open questions
 
-- Do all members sign in through an SSO provider, as not-unreachable's users do, or may members (children too) have a password? (Grilling)
-- How does a member join: an invitation link, an email invitation, or added by an admin? Sign-up closed, joining by invitation, is [decided](../product/decisions/0013-accounts-modules-platform-candidates.md). (Grilling)
-- Which roles exist (such as admin, parent, child, guest), and are they fixed or defined by the instance? (Grilling)
-- Are permissions also set per item (a private note, a shared list), beyond the per-module edit, view or none [decided](../product/decisions/0013-accounts-modules-platform-candidates.md)? (Grilling)
-- How does a child without email sign in, and how does a parent reset their password? The account is [decided](../product/decisions/0013-accounts-modules-platform-candidates.md). (Grilling)
-- Which account options does a member have: profile, avatar, linked sign-ins, second factor, sessions, deleting the account? (Grilling)
-- Is there an audit log of security events, as in not-unreachable, and who reads it? (Grilling)
-- Which SSO providers are offered beside generic OIDC, which is [decided](../product/decisions/0013-accounts-modules-platform-candidates.md): Google, and GitHub too? (Grilling)
-- How many admins may an instance have: one, as in not-unreachable, or every parent? (Grilling)
-- What may a parent do to a child's account: edit the profile, manage linked sign-ins, end sessions, read private items? (Grilling)
-- How long do sessions last on shared family devices and phones, and can a device stay signed in for the household rather than one member? (Grilling)
-- How does a member sign in from the native mobile app through an SSO provider and get its bearer token? The token's transport is [decided](../architecture/decisions/0007-mobile-app-authentication.md). (Grilling)
-- Can a member delete their own account, and what happens to the items they shared when a member is removed? (Grilling)
+- Which module permission (edit, view or none) does each role start with, per module, such as a Child with view only on the Calendar ([0009](decisions/0009-roles.md))? (Grilling, with [modules](../modules/README.md))
+- How do per-IP sign-in rate limits, carried over from not-unreachable, let several members of a household behind one router sign in at once ([0001](decisions/0001-sign-in-methods.md))? (Task)

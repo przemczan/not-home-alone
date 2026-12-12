@@ -29,7 +29,7 @@ None yet.
 - Does the install meet the goal of one container, one secret and one volume ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md))? (Grilling)
 - How does the install set the instance's default language ([product 0003](../product/decisions/0003-ui-languages.md))? (Grilling)
 - How is it reached from outside the home: a reverse proxy with TLS as in not-unreachable, or something easier for a family? (Grilling)
-- How is the first admin created on a fresh install? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
+- Which command prints a new set-up link for the first admin, and lets a locked-out only admin back in, and is it the install script's or the helper service's? The set-up link is [decided](../accounts-and-access/decisions/0005-first-admin.md). (Grilling)
 - How are backups made and restored, including shared files? (Grilling)
 - Do backups leave the server (another disk, a NAS, a cloud), given that not-unreachable's stay on the same disk? (Grilling)
 - Does an update's rollback restore uploaded files as well as the database? (Grilling)

@@ -98,7 +98,8 @@ Across every module:
   [0013](decisions/0013-accounts-modules-platform-candidates.md)).
 - The same sign-in providers and account options as not-unreachable, plus
   OIDC; sign-up closed, joining by invitation
-  ([0013](decisions/0013-accounts-modules-platform-candidates.md)).
+  ([0013](decisions/0013-accounts-modules-platform-candidates.md)); how each
+  works is in [accounts-and-access](../accounts-and-access/spec.md).
 - Each module can be switched on or off for the whole instance
   ([modules](../modules/spec.md)); what a module can bring is in
   [0014](decisions/0014-module-contract-needs.md).
@@ -140,8 +141,21 @@ domain's spec; this list links there.
 | [**Instance**](../installation/spec.md) | One installation of NotHomeAlone on one server. |
 | [**Family**](decisions/0001-one-family-per-instance.md) | The members of one instance. All data is keyed by family; an instance has one. |
 | [**Member**](decisions/0004-the-word-member.md) | A person with an account on the instance, in the family. Polish UI: "osoba". Never "user". |
-| [**Role**](../accounts-and-access/spec.md) | A named set of permissions a member holds. |
-| [**Permission**](../accounts-and-access/spec.md) | What a member may see or do. |
+| [**Role**](../accounts-and-access/decisions/0009-roles.md) | What a member is in the family, Parent or Child, which sets what they may do and their starting module permissions. |
+| [**Parent**](../accounts-and-access/decisions/0009-roles.md) | The role of an adult member; a flatmate or grandparent is a Parent too. Manages Children and approves chores. |
+| [**Child**](../accounts-and-access/decisions/0009-roles.md) | The role of a child member, whose account a Parent manages. |
+| [**Admin**](../accounts-and-access/decisions/0010-several-admins.md) | A mark on a Parent who runs the instance: members, invitations, sign-in providers, settings. Not a role. |
+| [**Permission**](../accounts-and-access/spec.md#roles-and-permissions) | What a member may see or do. |
+| [**Module permission**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | Edit, view or none, for one member on one module. |
+| [**Owner**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | The member who made an item. |
+| [**Private item**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | An item only its owner sees, never a Parent or an admin. |
+| [**Shared item**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | An item every member with view on its module sees. |
+| [**Sign-in method**](../accounts-and-access/decisions/0001-sign-in-methods.md) | A way a member signs in: a linked SSO sign-in, a password or a passkey. |
+| [**Invitation**](../accounts-and-access/decisions/0004-joining.md) | A single-use link an admin makes for someone to join. |
+| [**Set-up link**](../accounts-and-access/decisions/0004-joining.md) | A one-time link where a member sets up a sign-in: printed by the installer for the first admin, or handed over in person to a member added directly. |
+| [**Shared device**](../accounts-and-access/decisions/0007-shared-devices.md) | A device a member marks at sign-in as used by others, which gives a short session. |
+| [**Member colour**](../accounts-and-access/decisions/0013-profile-and-avatar.md) | A member's own colour, used by the calendar and their avatar. |
+| [**Audit log**](../accounts-and-access/decisions/0015-audit-log.md) | The record of security events that admins read. |
 | [**Module**](../modules/spec.md) | A feature that can be switched on or off for the whole instance. |
 | [**Today**](decisions/0011-across-modules.md) | The home screen: what is on today across the modules. |
 | [**Shopping list**](../shopping-list/spec.md) | The module for things to buy; also one named list in it. |
