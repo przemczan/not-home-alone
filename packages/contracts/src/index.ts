@@ -66,3 +66,4 @@ export {
   type SuccessStatus,
 } from "./route.ts";
 export { routeTable } from "./route-table.ts";
+export * from "./shopping-list/index.ts";

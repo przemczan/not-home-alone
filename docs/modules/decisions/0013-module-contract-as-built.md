@@ -1,0 +1,165 @@
+# 0013: The module contract as built
+
+The module contract holds in code: the shopping list, the first module, is
+built only through it and switches off and on end to end. This records the
+contract as the walking skeleton built it, and where it departs from the
+[spec](../spec.md).
+
+- **Status:** agreed, 2026-12-12, in [Shopping list core through the module contract, and the modules ADR on the contract as built](/tasks/6b0fc710-8450-4737-94cb-ee7f43d564c0).
+
+## Context
+
+The spec's [module contract](../spec.md#the-module-contract) and
+[0001](0001-module-definition.md) were decided before any code. The
+[README](../README.md) handed one Prototype question to the build: does the
+contract hold up in code, with one module switched on and off end to end?
+Part 1 of the [build plan](../../build-plan.md#1-walking-skeleton) answers it
+with the shopping list's core: shared lists, and items added by name and
+ticked or unticked.
+
+## Decision
+
+**The contract holds.** The shopping list touches nothing of the platform but
+its definition, its web surface, its contracts, its translation namespace and
+its migration. Playwright shows an admin switching it off in Settings ›
+Modules: another member's open screen loses the navigation entry and shows the
+switched-off state without a reload. Switched back on, the entry comes back
+and the lists and items are as they were (`e2e/shopping-list-switch.spec.ts`).
+
+**The definition** (`apps/server/src/platform/modules/module-definition.ts`).
+A module's `index.ts` exports one `ModuleFactory`: its composition root. The
+platform calls it with its ports, the database, the clock and the live events
+publisher (`ModulePlatform`), and it answers the `ModuleDefinition`.
+
+| Field | Part 1 |
+|---|---|
+| `key`: kebab-case and unique; also the translation namespace | filled |
+| `nameKey`: the name's key in that namespace | filled |
+| `roleDefaults`: edit, view or none for Parent and Child | filled |
+| `routes`: each route's contract with its handler, from `moduleRoute` | filled |
+| `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
+| `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled, never called yet |
+| `notificationTypes`, `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
+
+The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
+`navLabelKey`, `routes` and `liveQueries`. `todayCard` and `settingsScreen`
+stay empty until part 11 and the first module with settings.
+
+**The registries.** There are two lists, one per side:
+
+- `apps/server/src/modules.ts` lists the server's modules, and it is the only
+  file that imports a module's `index.ts` for the platform.
+- `apps/web/src/surfaces.ts` lists the web surfaces, in navigation order.
+
+`ModuleRegistry` checks every definition when the server starts: unique keys,
+routes that name their own module with view or edit, and event types of the
+form `<key>.<name>`. The server also refuses to start if the contracts'
+`routeTable` has a module route that no registered module serves.
+
+**The route gate** (`ModuleRouteGuard`) checks each module route in this order:
+
+1. **Switch:** the module is off: 404 `module-switched-off`, for everyone,
+   signed in or not, admins included.
+2. **Sign-in:** signed out: 401 `sign-in-required`.
+3. **Permission:** `none`, or `view` on an `edit` route: 403
+   `module-permission-too-low`.
+4. **Recent sign-in:** only for a route marked `recentSignIn`.
+5. **Handler:** the module's own code. A row of another family answers 404
+   `not-found`.
+
+**Live update events.** A module defines its event types in
+`packages/contracts` with `defineLiveEvent`, ids only, and lists them in
+`eventTypes`. Its composition root gets the `LiveEvents` port. The module
+publishes after the commit, and it gives each event's audience when it
+publishes: `{kind: "module"}` for everyone with view, or `{kind: "members"}`
+for chosen members. The permission filter drops every event of a module that
+is off, and every event for a member whose permission is `none`. Every
+shopping-list event goes to `{kind: "module"}`, since every list is shared in
+this part. On the web, `liveQueries` maps each event type to the query keys it
+makes out of date. The shell invalidates them and the screens refetch; nothing
+is patched from an event.
+
+**Migrations always run.** The platform's tables and every module's
+`adapters/sqlite/schema.ts` share one drizzle-kit history in
+`apps/server/drizzle/`. The server applies it before it listens, whatever a
+module's switch says, so switching a module on never waits for a migration.
+Every module table has a non-null `family_id`, and its indexes start with it.
+
+**The translation namespace** is the module's key: one file per language,
+`packages/translations/locales/<language>/<key>.json`, registered in
+`packages/translations/src/index.ts` and in the web app's `ns` list. A test
+checks that every language has the same keys. Shell-wide texts, such as a
+failed request's error, stay in `common`.
+
+### Departures from the spec
+
+1. **Role defaults only, until part 4.** The spec says admins change a
+   member's permission per member. As built, a member's permission is their
+   role's default. `ModulePermissions` is the one place every check asks, so
+   [part 4](../../build-plan.md#4-accounts-and-access) adds the changes per
+   member there and nothing else moves.
+2. **No row means on.** `module_switches` holds a row only once an admin has
+   switched a module. A module with no row is on. This meets
+   [0005](0005-modules-on-in-a-new-instance.md) for a new instance, and it
+   also starts a module added by a later release as on, which 0005 doesn't
+   cover.
+3. **403 `module-permission-too-low` for `none`.** The spec says only that the
+   routes of a module with none "refuse" the member. As built, they answer
+   403, the same as view on an edit route. The module's existence is no
+   secret: every release has the same modules
+   ([0002](0002-built-in-modules.md)). The navigation, Today and search still
+   hide it ([0009](0009-none-hides-the-module.md)).
+4. **The switch comes before sign-in.** A signed-out caller of a switched-off
+   module gets 404 `module-switched-off`, not 401. Which modules are off is no
+   secret either, and checking the switch first makes "off" answer the same
+   for everyone, as [0003](0003-switching-at-run-time.md) says.
+5. **The definition is built by a factory.** [0001](0001-module-definition.md)
+   says `index.ts` exports the definition itself. As built, it exports a
+   function of the platform's ports. A module needs its database, clock and
+   live events publisher to build its handlers, and tests hand it spies
+   without reaching into its internals.
+6. **The audience is given when publishing, not declared.** The spec's
+   checklist has each event type declared "with its audience". As built, the
+   definition lists only the event types, and each publish gives its audience.
+   One type, such as an item changed on a private list, can then reach the
+   list's members or everyone with view. The item-shown and item-hidden
+   events ([live-updates 0003](../../live-updates/decisions/0003-permission-filter.md))
+   come with the first private items, the shopping list's private lists in
+   part 6.
+7. **The data handlers exist, but nothing calls them yet.** Removing a member
+   comes in part 4. The admin's "delete this module's data" action is in no
+   part of the build plan yet. Module tables point at `members` with foreign
+   keys, so removal must keep the removed member's row, marked removed, which
+   [accounts 0014](../../accounts-and-access/decisions/0014-leaving-and-removing.md)
+   already implies.
+8. **Switches are not in the audit log yet.** Switching publishes a
+   `ModuleSwitched` domain event, which the audit log of
+   [part 4](../../build-plan.md#4-accounts-and-access) records
+   ([0004](0004-who-switches.md)).
+
+## Reasons
+
+- The type checker and the registry's start-up checks enforce the checklist:
+  a module that leaves out a required field, names another module's routes or
+  publishes an undeclared event doesn't build or doesn't start.
+- One gate for every module route, and one filter for every live event, keep
+  the switch and the permissions out of the modules' own code: the shopping
+  list has no `if (switchedOn)` anywhere.
+- A factory keeps the platform's ports explicit, as the composition root's
+  only inputs, and keeps the module's layers free of the platform's internals
+  ([architecture 0004](../../architecture/decisions/0004-module-layers.md)).
+- Giving the audience when publishing matches how the module decides who may
+  see a change: a property of the item, not of the event's type.
+
+## Alternatives rejected
+
+- **A definition exported as a plain value, with the ports reached by
+  import:** modules would import platform singletons, and tests couldn't
+  swap them.
+- **An audience declared per event type:** one type would need a twin for
+  private items, and the module would still have to pick which one to send.
+- **404 for a member with none, as if the module didn't exist:** it hides
+  nothing, since every release has the same modules, and it makes a
+  permission problem look like a missing route.
+- **Migrating a module only when it is switched on:** a switch would wait on
+  a migration, and a failed one would leave a module half on.

@@ -99,6 +99,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   // is safe as modules publish only once the app serves.
   let eventStream: EventStream | undefined;
   const platform: ModulePlatform = {
+    database: deps.db,
+    clock,
     liveEvents: {
       publish: (event, options) => {
         if (eventStream === undefined) throw new Error("A live event was published before start");

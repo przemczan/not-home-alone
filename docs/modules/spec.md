@@ -19,9 +19,11 @@ the rules for switching one. Open questions are in the [README](README.md#open-q
 
 ## The module contract
 
-Every module meets this checklist ([0001](decisions/0001-module-definition.md)).
-The platform reads only the module's definition, exported from its
-`index.ts`, and its web surface; it never imports a module's internals.
+Every module meets this checklist ([0001](decisions/0001-module-definition.md));
+[0013](decisions/0013-module-contract-as-built.md) records it as built, and
+where the code departs from this spec. The platform reads only the module's
+definition, which the factory exported from its `index.ts` builds from the
+platform's ports, and its web surface; it never imports a module's internals.
 
 **Module definition (server, data plus handlers)**
 
@@ -31,8 +33,9 @@ The platform reads only the module's definition, exported from its
   ([0010](decisions/0010-permissions-and-role-defaults.md)).
 - [ ] **Routes** from the contract table, each with the access level (view or
   edit) it needs ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
-- [ ] **Live update event types** that reach screens, each with its audience
-  and the item-shown and item-hidden events for its private items
+- [ ] **Live update event types** that reach screens, with the item-shown and
+  item-hidden events for its private items; each event's audience is given
+  when it is published
   ([live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md),
   [0003](../live-updates/decisions/0003-permission-filter.md)).
 - [ ] **Notification types**, with the member's settings for them, and its
@@ -75,14 +78,18 @@ The platform reads only the module's definition, exported from its
 
 - A member has edit, view or none per module, starting from their role's
   default; admins change it per member
-  ([0010](decisions/0010-permissions-and-role-defaults.md)). Role-only actions
+  ([0010](decisions/0010-permissions-and-role-defaults.md)). Until part 4
+  builds that, it is the role's default
+  ([0013](decisions/0013-module-contract-as-built.md)). Role-only actions
   are in the [role table](../accounts-and-access/spec.md#roles-and-permissions).
 - By default, every change to a shared item needs edit, and deleting it is for
   its owner, a Parent or an admin
   ([0011](decisions/0011-edit-and-delete-default.md)).
 - **None** hides the module from that member everywhere: navigation, Today,
-  search, notifications; its links show "Not available" and its routes refuse
-  them. There is no personal hide ([0009](decisions/0009-none-hides-the-module.md)).
+  search, notifications; its links show "Not available" and its routes answer
+  403 `module-permission-too-low`
+  ([0013](decisions/0013-module-contract-as-built.md)). There is no personal
+  hide ([0009](decisions/0009-none-hides-the-module.md)).
 - When a member is removed, the platform calls every module's member-removed
   handler, switched off or not, in one transaction: private items go, shared
   items, messages and history stay under the name marked removed. Private
@@ -92,14 +99,17 @@ The platform reads only the module's definition, exported from its
 ## Switching a module on or off
 
 - **New instance:** every module is on
-  ([0005](decisions/0005-modules-on-in-a-new-instance.md)).
+  ([0005](decisions/0005-modules-on-in-a-new-instance.md)). A module never
+  switched has no switch row and is on, so one added by a later release
+  starts on too ([0013](decisions/0013-module-contract-as-built.md)).
 - **Who:** admins only, with a recent sign-in, recorded in the audit log
-  ([0004](decisions/0004-who-switches.md)).
+  ([0004](decisions/0004-who-switches.md)) once part 4 builds it.
 - **Restart:** none; the switch takes effect at once. Every module is always
   loaded and migrated ([0003](decisions/0003-switching-at-run-time.md)).
 - **While a module is off** ([0003](decisions/0003-switching-at-run-time.md)):
   - its routes answer 404 `application/problem+json` with the problem type
-    `module-switched-off`;
+    `module-switched-off`, to everyone and before sign-in is checked
+    ([0013](decisions/0013-module-contract-as-built.md));
   - its navigation entry, Today cards, search results and notifications
     disappear, and its live update events aren't sent;
   - its scheduled reminders are skipped, not caught up later;

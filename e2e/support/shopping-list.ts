@@ -1,0 +1,68 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page } from "@playwright/test";
+import { apiHeaders } from "./instance.ts";
+
+/**
+ * Every test shares the instance's one family, so whatever a test makes carries a suffix of its
+ * own and never clashes with what a test running beside it makes.
+ */
+export function unique(name: string): string {
+  return `${name} ${randomUUID().slice(0, 8)}`;
+}
+
+/** The signed-in member's display name, as the server gives it to every member. */
+export async function displayNameOf(page: Page): Promise<string> {
+  const response = await page.request.get("/api/v1/session");
+  expect(response.status(), "reading the session").toBe(200);
+  const session: unknown = await response.json();
+  if (
+    typeof session === "object" &&
+    session !== null &&
+    "member" in session &&
+    typeof session.member === "object" &&
+    session.member !== null &&
+    "displayName" in session.member &&
+    typeof session.member.displayName === "string"
+  ) {
+    return session.member.displayName;
+  }
+  throw new Error("The session names no signed-in member");
+}
+
+/**
+ * Opens a path, and waits until the page's live-updates socket is subscribed: an event published
+ * before that would reach the page neither live nor in the data it fetched first.
+ */
+export async function openLive(page: Page, path: string): Promise<void> {
+  const subscribed = page.waitForEvent("websocket").then((socket) =>
+    socket.waitForEvent("framereceived", {
+      predicate: (frame) =>
+        typeof frame.payload === "string" && frame.payload.includes('"type":"subscribed"'),
+    }),
+  );
+  await page.goto(path);
+  await subscribed;
+}
+
+/** Makes a list through the API, as the page's member; answers its id. */
+export async function makeList(page: Page, name: string): Promise<string> {
+  const response = await page.request.post("/api/v1/shopping-list/lists", {
+    headers: apiHeaders,
+    data: { name },
+  });
+  expect(response.status(), "making a list").toBe(201);
+  const list: unknown = await response.json();
+  if (typeof list === "object" && list !== null && "id" in list && typeof list.id === "string") {
+    return list.id;
+  }
+  throw new Error("The list made has no id");
+}
+
+/** Adds an item to a list through the API, as the page's member. */
+export async function addItem(page: Page, listId: string, name: string): Promise<void> {
+  const response = await page.request.post(`/api/v1/shopping-list/lists/${listId}/items`, {
+    headers: apiHeaders,
+    data: { name },
+  });
+  expect(response.status(), "adding an item").toBe(201);
+}

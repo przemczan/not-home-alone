@@ -2,6 +2,7 @@ import {
   defineLiveEvent,
   problemMediaType,
   problemTypes,
+  SHOPPING_LIST_MODULE_KEY,
   type ModuleRouteDefinition,
   type ProblemType,
 } from "@nothomealone/contracts";
@@ -52,8 +53,9 @@ async function switchModule(family: Family, cookie: string, on: boolean): Promis
   });
 }
 
+// The instance's modules come too: the app serves every module route of the route table.
 const withModules = async (modules: readonly ModuleDefinition[]): Promise<unknown> =>
-  buildTestApp({ modules }).then(
+  buildTestApp({ modules: [...instanceModules, ...modules] }).then(
     async (testApp) => {
       await testApp.close();
       return "started";
@@ -137,7 +139,7 @@ describe("starting with modules", () => {
 describe("GET /api/v1/modules", () => {
   it("lists every module on in a fresh database, with the caller's role default", async () => {
     const family = await familyWith({
-      modules: [fixtureModule({ parent: "edit", child: "none" })],
+      modules: [...instanceModules, fixtureModule({ parent: "edit", child: "none" })],
     });
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const parent = await family.makeSignedInMember({ role: "parent" });
@@ -148,14 +150,15 @@ describe("GET /api/v1/modules", () => {
         await family.app.inject({ method: "GET", url: "/api/v1/modules", headers: { cookie } })
       ).json();
 
+    const shoppingList = { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" };
     expect(await listed(admin.cookie)).toEqual({
-      modules: [{ key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
     });
     expect(await listed(parent.cookie)).toEqual({
-      modules: [{ key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
     });
     expect(await listed(child.cookie)).toEqual({
-      modules: [{ key: FIXTURE_MODULE_KEY, on: true, permission: "none" }],
+      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "none" }],
     });
   });
 
@@ -278,7 +281,7 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
     const restarted = await buildTestApp({
       database: family.database,
       clock: family.clock,
-      modules: [fixtureModule()],
+      modules: [...instanceModules, fixtureModule()],
     });
     try {
       expectProblem(
@@ -296,7 +299,10 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
         headers: { cookie: admin.cookie },
       });
       expect(listed.json()).toEqual({
-        modules: [{ key: FIXTURE_MODULE_KEY, on: false, permission: "edit" }],
+        modules: [
+          { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
+          { key: FIXTURE_MODULE_KEY, on: false, permission: "edit" },
+        ],
       });
     } finally {
       await restarted.close();
@@ -343,7 +349,7 @@ describe("a module route's permission", () => {
 
   it("refuses none on every route, admins included", async () => {
     const family = await familyWith({
-      modules: [fixtureModule({ parent: "none", child: "none" })],
+      modules: [...instanceModules, fixtureModule({ parent: "none", child: "none" })],
     });
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const child = await family.makeSignedInMember({ role: "child" });

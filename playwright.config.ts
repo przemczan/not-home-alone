@@ -42,8 +42,16 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testIgnore: "accounts-journey.spec.ts",
+      testIgnore: ["accounts-journey.spec.ts", "shopping-list-switch.spec.ts"],
       dependencies: ["journey"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Switches a module off for the whole instance, which every other test shares, so it runs
+    // alone, once they are all done.
+    {
+      name: "switching",
+      testMatch: "shopping-list-switch.spec.ts",
+      dependencies: ["chromium"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

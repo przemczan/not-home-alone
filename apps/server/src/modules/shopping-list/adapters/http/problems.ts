@@ -1,0 +1,32 @@
+import { problemTypes } from "@nothomealone/contracts";
+import { HttpProblem } from "../../../../platform/http/problems.ts";
+import {
+  InvalidName,
+  ShoppingItemNotFound,
+  ShoppingListError,
+  ShoppingListNotFound,
+} from "../../domain/errors.ts";
+
+/** The problem answered for a shopping list error; any other error is left as it is. */
+export function problemOf(error: unknown): unknown {
+  if (!(error instanceof ShoppingListError)) return error;
+  if (error instanceof ShoppingListNotFound || error instanceof ShoppingItemNotFound) {
+    return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
+  }
+  // The contract's schemas check the names first, so this answers only a rule they lack.
+  if (error instanceof InvalidName) {
+    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  return error;
+}
+
+/** Runs a handler's work, answering a shopping list error with its problem. */
+export async function answeringProblems<Result>(
+  work: () => Result | Promise<Result>,
+): Promise<Result> {
+  try {
+    return await work();
+  } catch (error) {
+    throw problemOf(error);
+  }
+}

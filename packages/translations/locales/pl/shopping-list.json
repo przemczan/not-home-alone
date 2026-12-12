@@ -1,0 +1,34 @@
+{
+  "name": "Lista zakupów",
+  "lists": {
+    "title": "Listy zakupów",
+    "empty": "Nie ma jeszcze żadnej listy. Utwórz pierwszą poniżej.",
+    "openItemCount_one": "{{count}} pozycja do kupienia",
+    "openItemCount_few": "{{count}} pozycje do kupienia",
+    "openItemCount_many": "{{count}} pozycji do kupienia",
+    "openItemCount_other": "{{count}} pozycji do kupienia",
+    "loadFailed": "Nie udało się wczytać list. Spróbuj ponownie."
+  },
+  "newList": {
+    "title": "Nowa lista",
+    "name": "Nazwa listy",
+    "create": "Utwórz listę"
+  },
+  "list": {
+    "backToLists": "Wszystkie listy",
+    "rename": "Zmień nazwę",
+    "name": "Nazwa listy",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "addItem": "Dodaj pozycję",
+    "itemName": "Nazwa pozycji",
+    "empty": "Lista jest pusta. Dodaj pierwszą pozycję.",
+    "emptyViewOnly": "Lista jest pusta.",
+    "items": "Pozycje",
+    "addedBy": "Dodane przez {{name}}",
+    "boughtBy": "Kupione przez {{name}}",
+    "unknownMember": "osobę, której nie ma już w rodzinie",
+    "notFound": "Nie ma takiej listy.",
+    "loadFailed": "Nie udało się wczytać listy. Spróbuj ponownie."
+  }
+}

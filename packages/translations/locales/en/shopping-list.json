@@ -1,0 +1,32 @@
+{
+  "name": "Shopping list",
+  "lists": {
+    "title": "Shopping lists",
+    "empty": "There are no lists yet. Make the first one below.",
+    "openItemCount_one": "{{count}} item to buy",
+    "openItemCount_other": "{{count}} items to buy",
+    "loadFailed": "The lists couldn't be loaded. Try again."
+  },
+  "newList": {
+    "title": "New list",
+    "name": "List name",
+    "create": "Make the list"
+  },
+  "list": {
+    "backToLists": "All lists",
+    "rename": "Rename",
+    "name": "List name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "addItem": "Add an item",
+    "itemName": "Item name",
+    "empty": "The list is empty. Add the first item.",
+    "emptyViewOnly": "The list is empty.",
+    "items": "Items",
+    "addedBy": "Added by {{name}}",
+    "boughtBy": "Bought by {{name}}",
+    "unknownMember": "someone no longer in the family",
+    "notFound": "There is no such list.",
+    "loadFailed": "The list couldn't be loaded. Try again."
+  }
+}

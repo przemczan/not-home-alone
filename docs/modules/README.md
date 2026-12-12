@@ -19,6 +19,7 @@ or off for the whole instance, and the contract every module follows.
 - [0010-permissions-and-role-defaults.md](decisions/0010-permissions-and-role-defaults.md): only edit, view and none, with a default per role.
 - [0011-edit-and-delete-default.md](decisions/0011-edit-and-delete-default.md): default meaning of edit and delete; modules state departures.
 - [0012-removed-member-handler.md](decisions/0012-removed-member-handler.md): each module handles a removed member's items.
+- [0013-module-contract-as-built.md](decisions/0013-module-contract-as-built.md): the contract as the walking skeleton built it, and where it departs from the spec.
 
 ## Research
 
@@ -38,10 +39,6 @@ None yet.
 
 ## Handed to the build
 
-This Prototype question needs code, so it left Open questions: the user
-decided it becomes the first Task of the first build Initiative, with code
-that stays, not a throwaway prototype. It is part 1 of the
-[build plan](../build-plan.md#1-walking-skeleton), the walking skeleton, which
-writes the contract as built as a modules ADR.
-
-- Does the module contract hold up in code: one sample module switched on and off end to end? (Prototype)
+None now. The Prototype question, whether the module contract holds up in
+code with one module switched on and off end to end, is answered by
+[0013](decisions/0013-module-contract-as-built.md).

@@ -3,7 +3,8 @@ import type {
   ModuleRouteDefinition,
   Permission,
 } from "@nothomealone/contracts";
-import type { Db } from "../database/open.ts";
+import type { Clock } from "../clock.ts";
+import type { Database, Db } from "../database/open.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
 import type { LiveEvents } from "../live-updates/live-events.ts";
 
@@ -124,6 +125,9 @@ export interface ModuleDefinition {
 
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
+  /** The instance's database, which the module's SQLite adapters keep its own tables in. */
+  readonly database: Database;
+  readonly clock: Clock;
   /** Sends the module's events to open screens, filtered by permission. */
   readonly liveEvents: LiveEvents;
 }

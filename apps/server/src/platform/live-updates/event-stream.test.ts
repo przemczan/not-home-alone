@@ -25,6 +25,7 @@ import {
   type FamilyOptions,
   type SignedInTestMember,
 } from "../../../test/support/members.ts";
+import { modules as instanceModules } from "../../modules.ts";
 import { apiHeaders } from "../../test-support/test-app.ts";
 import type { RoleDefaults } from "../modules/module-definition.ts";
 
@@ -137,7 +138,7 @@ async function listening(
   options: Omit<FamilyOptions, "modules"> = {},
 ): Promise<Listening> {
   const fixture = composedFixtureModule(roleDefaults);
-  const family = await makeFamily({ modules: [fixture.create], ...options });
+  const family = await makeFamily({ modules: [...instanceModules, fixture.create], ...options });
   families.push(family);
   await family.app.listen({ host: "127.0.0.1", port: 0 });
   const address = family.app.server.address();
