@@ -2,16 +2,27 @@ import type { Session, SignedInMember } from "@nothomealone/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
 import { useInstance } from "../api/instance.ts";
 import { useModules } from "../api/modules.ts";
 import { forgetMember, useSession, useSignOut } from "../api/session.ts";
 import { ConfirmSignInDialog } from "./confirm-sign-in-dialog.tsx";
 import { guardRedirect } from "./guard.ts";
 import { useLanguage } from "./i18n.ts";
+import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
 import { surfacePath, visibleSurfaces, type WebSurface } from "./surfaces.ts";
 
-/** The frame of every page; `surfaces` are the modules' web surfaces, put in by the router. */
-export function RootLayout({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
+export interface RootLayoutProps {
+  readonly surfaces: readonly WebSurface[];
+  /** Makes the tab's live-updates client; tests give a fake. */
+  readonly createLiveUpdatesClient?: LiveUpdatesClientFactory | undefined;
+}
+
+/**
+ * The frame of every page, which keeps its data live; `surfaces` are the modules' web surfaces,
+ * put in by the router.
+ */
+export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProps) {
   const { t } = useTranslation();
   const instance = useInstance();
   useLanguage(instance.data?.defaultLanguage);
@@ -37,7 +48,7 @@ export function RootLayout({ surfaces }: { readonly surfaces: readonly WebSurfac
   }
 
   return (
-    <>
+    <LiveUpdatesProvider surfaces={surfaces} createClient={createLiveUpdatesClient}>
       <header className="shell-header">
         <Link to="/" className="shell-brand">
           {t("appName")}
@@ -51,7 +62,7 @@ export function RootLayout({ surfaces }: { readonly surfaces: readonly WebSurfac
         {page()}
       </main>
       <ConfirmSignInDialog />
-    </>
+    </LiveUpdatesProvider>
   );
 }
 

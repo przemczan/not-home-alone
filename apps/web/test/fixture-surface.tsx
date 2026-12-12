@@ -25,4 +25,5 @@ export const fixtureSurface: WebSurface = {
   routes: (parent) => [
     createRoute({ getParentRoute: () => parent, path: "/", component: FixturePage }),
   ],
+  liveQueries: { [`${FIXTURE_KEY}.note-added`]: () => [[FIXTURE_KEY]] },
 };

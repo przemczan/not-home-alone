@@ -1,7 +1,11 @@
-import type { ModuleRouteDefinition, Permission } from "@nothomealone/contracts";
-import type { z } from "zod";
+import type {
+  LiveEventDefinition,
+  ModuleRouteDefinition,
+  Permission,
+} from "@nothomealone/contracts";
 import type { Db } from "../database/open.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
+import type { LiveEvents } from "../live-updates/live-events.ts";
 
 export type { Permission };
 
@@ -23,17 +27,6 @@ export function moduleRoute<const Route extends ModuleRouteDefinition>(
   handler: NoInfer<RouteHandler<Route>>,
 ): ModuleRoute {
   return { route, handler: untypedHandler<Route>(handler) };
-}
-
-/**
- * A live update event that reaches screens (docs/live-updates/decisions/0001-websocket-with-replay.md),
- * which live updates read to send and to filter by permission.
- */
-export interface ModuleEventType {
-  /** The event's type, such as `shopping-list.item-added`. */
-  readonly type: string;
-  /** The event's payload, as clients receive it. */
-  readonly schema: z.ZodType;
 }
 
 /** What a module's data handlers run in: the platform's open transaction, for one family. */
@@ -106,8 +99,11 @@ export interface ModuleDefinition {
   readonly roleDefaults: RoleDefaults;
   /** Every route of the module; each names this module and needs view or edit. */
   readonly routes: readonly ModuleRoute[];
-  /** The live update events that reach screens. */
-  readonly eventTypes: readonly ModuleEventType[];
+  /**
+   * The live update events that reach screens (docs/live-updates/decisions/0001-websocket-with-replay.md),
+   * each made with `defineLiveEvent` as `<key>.<name>`: the only types the module may publish.
+   */
+  readonly eventTypes: readonly LiveEventDefinition[];
   /**
    * Deletes a removed member's private items and keeps their shared ones, called for every module,
    * on or off, in the removal's transaction (docs/modules/decisions/0012-removed-member-handler.md).
@@ -125,6 +121,18 @@ export interface ModuleDefinition {
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
 }
+
+/** The platform's ports, which it gives each module's composition root. */
+export interface ModulePlatform {
+  /** Sends the module's events to open screens, filtered by permission. */
+  readonly liveEvents: LiveEvents;
+}
+
+/**
+ * A module's composition root, exported from its `index.ts`: builds its definition, wiring its
+ * services to the platform's ports.
+ */
+export type ModuleFactory = (platform: ModulePlatform) => ModuleDefinition;
 
 /** Nothing to remove after the commit, for a data handler with no files. */
 export const noFilesToRemove: DataRemoved = { filesToRemove: [] };

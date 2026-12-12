@@ -1,4 +1,8 @@
-import { MODULE_KEY_PATTERN, moduleAccessLevels } from "@nothomealone/contracts";
+import {
+  MODULE_EVENT_TYPE_PATTERN,
+  MODULE_KEY_PATTERN,
+  moduleAccessLevels,
+} from "@nothomealone/contracts";
 import type { ModuleDefinition } from "./module-definition.ts";
 
 /** Thrown at start when a module's definition breaks the contract; the server then refuses to start. */
@@ -52,5 +56,17 @@ function assertValid(definition: ModuleDefinition): void {
     if (!(moduleAccessLevels as readonly unknown[]).includes(route.access)) {
       throw new ModuleRegistrationError(`${name} needs a view or edit access level`);
     }
+  }
+  const eventTypes = new Set<string>();
+  for (const { type } of definition.eventTypes) {
+    if (!MODULE_EVENT_TYPE_PATTERN.test(type) || !type.startsWith(`${key}.`)) {
+      throw new ModuleRegistrationError(
+        `The live event type ${JSON.stringify(type)} of module ${key} is not ${key}.<name>`,
+      );
+    }
+    if (eventTypes.has(type)) {
+      throw new ModuleRegistrationError(`Module ${key} declares the live event type ${type} twice`);
+    }
+    eventTypes.add(type);
   }
 }

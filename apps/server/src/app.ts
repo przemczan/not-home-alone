@@ -20,8 +20,17 @@ import {
 } from "./platform/http/routes.ts";
 import { registerSecurityHeaders } from "./platform/http/security-headers.ts";
 import { registerStaticWeb } from "./platform/http/static-web.ts";
+import {
+  registerEventStream,
+  type EventStream,
+  type LiveUpdatesTiming,
+} from "./platform/live-updates/event-stream.ts";
 import type { Logger } from "./platform/logger.ts";
-import { createModulesPlatform, type ModuleDefinition } from "./platform/modules/index.ts";
+import {
+  createModulesPlatform,
+  type ModuleFactory,
+  type ModulePlatform,
+} from "./platform/modules/index.ts";
 
 export const BODY_LIMIT_BYTES = 1024 * 1024;
 
@@ -38,7 +47,9 @@ export interface AppDependencies {
   readonly familyId: string;
   readonly events: DomainEventBus;
   /** The switchable modules, as `src/modules.ts` lists them; tests pass their own. */
-  readonly modules: readonly ModuleDefinition[];
+  readonly modules: readonly ModuleFactory[];
+  /** How often live-updates sockets are pinged and their sessions checked; shorter in tests. */
+  readonly liveUpdatesTiming?: LiveUpdatesTiming;
   /** Told when a session ends, such as on sign-out; one of its own when left out. */
   readonly sessionEnded?: SessionEndedHook;
   readonly clock?: Clock;
@@ -73,22 +84,52 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   await app.register(fastifyCookie);
   const clock = deps.clock ?? systemClock;
   const origin = instanceOrigin(config);
+  const sessionEnded = deps.sessionEnded ?? new SessionEndedHook();
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
     origin,
-    sessionEnded: deps.sessionEnded ?? new SessionEndedHook(),
+    sessionEnded,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });
 
+  // The stream needs the modules' definitions, and they its port: the port forwards to it, which
+  // is safe as modules publish only once the app serves.
+  let eventStream: EventStream | undefined;
+  const platform: ModulePlatform = {
+    liveEvents: {
+      publish: (event, options) => {
+        if (eventStream === undefined) throw new Error("A live event was published before start");
+        eventStream.publish(event, options);
+      },
+    },
+  };
   const modules = createModulesPlatform({
-    modules: deps.modules,
+    modules: deps.modules.map((createModule) => createModule(platform)),
     db: deps.db.db,
     familyId: deps.familyId,
     events: deps.events,
     clock,
+  });
+  eventStream = registerEventStream(app, {
+    familyId: deps.familyId,
+    origin,
+    callers: accounts.callers,
+    sessionEnded,
+    modules: {
+      isOn: (moduleKey) => modules.switches.isOn(moduleKey),
+      permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
+    },
+    eventTypes: modules.registry
+      .all()
+      .flatMap((module) =>
+        module.eventTypes.map((definition) => ({ moduleKey: module.key, definition })),
+      ),
+    events: deps.events,
+    clock,
+    ...deps.liveUpdatesTiming,
   });
 
   registerRoutes(

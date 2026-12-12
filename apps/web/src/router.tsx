@@ -5,6 +5,7 @@ import {
   createRouter,
   type RouterHistory,
 } from "@tanstack/react-router";
+import type { LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { ModuleGate } from "./shell/module-gate.tsx";
 import { NotFound } from "./shell/not-found.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
@@ -16,9 +17,14 @@ import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.t
 import { SetupPage } from "./surfaces/setup/setup-page.tsx";
 import { SignInPage, validateSignInSearch } from "./surfaces/sign-in/sign-in-page.tsx";
 
-function createRouteTree(surfaces: readonly WebSurface[]) {
+function createRouteTree(
+  surfaces: readonly WebSurface[],
+  createLiveUpdatesClient: LiveUpdatesClientFactory | undefined,
+) {
   const rootRoute = createRootRoute({
-    component: () => <RootLayout surfaces={surfaces} />,
+    component: () => (
+      <RootLayout surfaces={surfaces} createLiveUpdatesClient={createLiveUpdatesClient} />
+    ),
     notFoundComponent: NotFound,
   });
   const homeRoute = createRoute({
@@ -77,14 +83,17 @@ export interface AppRouterOptions {
   readonly surfaces?: readonly WebSurface[];
   /** Tests give a memory history. */
   readonly history?: RouterHistory;
+  /** Makes the tab's live-updates client; tests give a fake, so no socket opens. */
+  readonly createLiveUpdatesClient?: LiveUpdatesClientFactory;
 }
 
 /** The app's router. */
 export function createAppRouter({
   surfaces = registeredSurfaces,
   history = createBrowserHistory(),
+  createLiveUpdatesClient,
 }: AppRouterOptions = {}) {
-  return createRouter({ routeTree: createRouteTree(surfaces), history });
+  return createRouter({ routeTree: createRouteTree(surfaces, createLiveUpdatesClient), history });
 }
 
 export const router = createAppRouter();

@@ -1,4 +1,5 @@
 import {
+  defineLiveEvent,
   problemMediaType,
   problemTypes,
   type ModuleRouteDefinition,
@@ -10,6 +11,7 @@ import {
   FIXTURE_MODULE_KEY,
   fixtureModule,
   fixtureRoutes,
+  noteAddedEvent,
 } from "../../../test/fixture-module/index.ts";
 import { makeFamily, type Family, type FamilyOptions } from "../../../test/support/members.ts";
 import { modules as instanceModules } from "../../modules.ts";
@@ -103,7 +105,7 @@ describe("starting with modules", () => {
   });
 
   it("refuses two routes with the same operationId across modules", async () => {
-    const other = { ...fixtureModule(), key: "other-notes" };
+    const other = { ...fixtureModule(), key: "other-notes", eventTypes: [] };
     const routes = other.routes.map((each) => ({
       ...each,
       route: { ...each.route, module: "other-notes" },
@@ -111,6 +113,24 @@ describe("starting with modules", () => {
     await expect(withModules([fixtureModule(), { ...other, routes }])).resolves.toBeInstanceOf(
       RouteRegistrationError,
     );
+  });
+
+  it.each([
+    ["another module's", defineLiveEvent("other-notes.note-added", {})],
+    ["a platform", defineLiveEvent("note-added", {})],
+  ])("refuses %s live event type", async (_case, eventType) => {
+    await expect(withModules([{ ...fixtureModule(), eventTypes: [eventType] }])).resolves.toEqual(
+      expect.objectContaining({
+        name: ModuleRegistrationError.name,
+        message: expect.stringContaining(`is not ${FIXTURE_MODULE_KEY}.<name>`),
+      }),
+    );
+  });
+
+  it("refuses a live event type declared twice", async () => {
+    await expect(
+      withModules([{ ...fixtureModule(), eventTypes: [noteAddedEvent, noteAddedEvent] }]),
+    ).resolves.toEqual(expect.objectContaining({ message: expect.stringContaining("twice") }));
   });
 });
 

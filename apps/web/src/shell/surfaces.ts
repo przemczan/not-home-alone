@@ -1,4 +1,5 @@
-import type { ModuleEntry } from "@nothomealone/contracts";
+import type { LiveEvent, ModuleEntry } from "@nothomealone/contracts";
+import type { QueryKey } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 
@@ -6,7 +7,7 @@ import type { ComponentType } from "react";
  * A module's web surface, registered under the module's key (docs/modules/spec.md). The shell
  * opens it at `/<key>`: its navigation entry leads there, and its routes are children of a route
  * at that path, which shows "switched off" or "Not available" instead of them while the member
- * may not use the module. Task 5 adds `liveQueries`.
+ * may not use the module.
  */
 export interface WebSurface {
   /** The module's key, also its translation namespace. */
@@ -19,6 +20,13 @@ export interface WebSurface {
   readonly todayCard?: ComponentType;
   /** Its screen in Settings; the first module with settings fills it in. */
   readonly settingsScreen?: ComponentType;
+  /**
+   * The module's live event types, each with the queries an event of it makes out of date; the
+   * live-updates provider subscribes to them and invalidates those queries, so they refetch. Every
+   * key starts with the module's key. The event carries ids only, never what changed, so a screen
+   * never patches its data from it.
+   */
+  readonly liveQueries?: Readonly<Record<string, (event: LiveEvent) => readonly QueryKey[]>>;
 }
 
 /** Where a surface opens, and where its navigation entry leads. */

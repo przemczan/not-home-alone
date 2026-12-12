@@ -25,6 +25,7 @@ export {
   type SignedInMember,
   type SignedInSession,
 } from "./accounts.ts";
+export * from "./live-updates/index.ts";
 export {
   MODULE_KEY_PATTERN,
   moduleEntrySchema,

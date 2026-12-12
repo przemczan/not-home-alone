@@ -11,6 +11,7 @@ import { IN_MEMORY, openDatabase, type Database } from "../platform/database/ope
 import { DomainEventBus } from "../platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../platform/family.ts";
 import { SessionEndedHook } from "../platform/http/caller.ts";
+import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
 
@@ -42,11 +43,14 @@ export interface TestApp {
 export async function buildTestApp(
   options: Pick<
     AppDependencies,
-    "webRoot" | "extraRoutes" | "clock" | "passwordHasher" | "sessionEnded"
+    "webRoot" | "extraRoutes" | "clock" | "passwordHasher" | "sessionEnded" | "liveUpdatesTiming"
   > & {
     readonly config?: Config;
-    /** The instance's modules when left out. */
-    readonly modules?: AppDependencies["modules"];
+    /**
+     * The instance's modules when left out. A definition stands for a module that uses no port of
+     * the platform, as most tests' modules don't.
+     */
+    readonly modules?: readonly (ModuleDefinition | ModuleFactory)[];
     /** A bus of its own when left out. */
     readonly events?: DomainEventBus;
     /** A database of its own, migrated, when left out; it stays open after `close()`. */
@@ -61,7 +65,12 @@ export async function buildTestApp(
     db: database,
     familyId,
     events: options.events ?? new DomainEventBus(silentLogger),
-    modules: options.modules ?? instanceModules,
+    modules: (options.modules ?? instanceModules).map((module) =>
+      typeof module === "function" ? module : () => module,
+    ),
+    ...(options.liveUpdatesTiming === undefined
+      ? {}
+      : { liveUpdatesTiming: options.liveUpdatesTiming }),
     ...(options.webRoot === undefined ? {} : { webRoot: options.webRoot }),
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),

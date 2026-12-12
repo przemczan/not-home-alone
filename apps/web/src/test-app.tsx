@@ -5,6 +5,7 @@ import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { vi } from "vitest";
+import type { LiveUpdatesConnection } from "./api/live-updates-client.ts";
 import { createAppRouter } from "./router.tsx";
 import { i18n } from "./shell/i18n.ts";
 import type { WebSurface } from "./shell/surfaces.ts";
@@ -69,14 +70,22 @@ export function stubApi(routes: ApiRoutes) {
   return calls;
 }
 
+/** A live-updates client that never opens a socket: the app's tests have no server to reach. */
+const quietLiveUpdates = (): LiveUpdatesConnection => ({
+  start: () => undefined,
+  stop: () => undefined,
+  subscribe: () => undefined,
+});
+
 /**
  * Renders the whole app at a path, with a fresh cache and the fake server `stubApi` set up, and
- * the given web surfaces instead of the app's own.
+ * the given web surfaces instead of the app's own. Its live updates stay quiet.
  */
 export function renderApp(path: string, surfaces: readonly WebSurface[] = []) {
   const router = createAppRouter({
     surfaces,
     history: createMemoryHistory({ initialEntries: [path] }),
+    createLiveUpdatesClient: quietLiveUpdates,
   });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
