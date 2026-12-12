@@ -38,6 +38,11 @@
     }
   },
   "settings": {
+    "sections": {
+      "label": "Settings sections",
+      "modules": "Modules",
+      "files": "Files"
+    },
     "modules": {
       "title": "Modules",
       "intro": "Switch a module on or off for the whole family. It takes effect at once, and nothing is deleted.",
@@ -47,6 +52,33 @@
       "loadFailed": "Couldn't load the modules. Try again.",
       "forbidden": "Only an admin can switch modules on or off.",
       "confirmNeeded": "Confirm your password to switch a module on or off."
+    },
+    "files": {
+      "title": "Files",
+      "intro": "Set the largest file members may upload and the free space uploads must leave for the database and backups. The next upload uses the new values.",
+      "sizeLimit": {
+        "label": "Largest file",
+        "hint": "From {{min}} to {{max}}.",
+        "notANumber": "Enter a whole number of MB.",
+        "tooSmall": "Enter at least {{min}}.",
+        "tooLarge": "Enter at most {{max}}."
+      },
+      "reserve": {
+        "label": "Free-space reserve",
+        "hint": "Uploads stop while free space is under this. At least {{min}}.",
+        "notANumber": "Enter a number of GB, with one decimal at most.",
+        "tooSmall": "Enter at least {{min}}.",
+        "tooLarge": "Enter at most {{max}}."
+      },
+      "freeSpaceNow": "Free space now: {{size}}",
+      "freeSpaceUnknown": "unknown",
+      "reserveAboveFreeSpace": "Uploads will be refused until more space is free.",
+      "save": "Save changes",
+      "saved": "Saved. The next upload uses the new values.",
+      "loadFailed": "Couldn't load the file settings. Try again.",
+      "forbidden": "Only an admin can change the file settings.",
+      "confirmNeeded": "Confirm your password to change the file settings.",
+      "invalid": "The server refused these values. Check them and try again."
     }
   },
   "confirmSignIn": {

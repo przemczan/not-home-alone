@@ -20,6 +20,10 @@ export default defineConfig({
   testDir: "e2e",
   forbidOnly: process.env["CI"] !== undefined,
   retries: process.env["CI"] === undefined ? 0 : 1,
+  // Each worker runs its own Chromium, whose many processes and threads count against a container's
+  // process limit: with more workers, the 1024 a run environment allows runs out and Chromium can't
+  // start a page. Two workers run the suite as fast as more do.
+  workers: 2,
   reporter: process.env["CI"] === undefined ? "list" : [["list"], ["html", { open: "never" }]],
   globalTeardown: "./e2e/global-teardown.ts",
   use: {

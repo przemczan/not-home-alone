@@ -45,7 +45,7 @@ export const membersDestination: Destination = {
   icon: "users",
 };
 
-/** Settings holds only Modules so far, which only an admin may change. */
+/** Settings opens at Modules; its tabs lead on to Files. Only an admin may change either. */
 export const settingsDestination: Destination = {
   id: "settings",
   path: "/settings/modules",

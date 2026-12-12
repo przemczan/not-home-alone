@@ -25,6 +25,18 @@ export {
   type SignedInMember,
   type SignedInSession,
 } from "./accounts.ts";
+export {
+  FILE_SIZE_LIMIT_MAX_BYTES,
+  FILE_SIZE_LIMIT_MIN_BYTES,
+  fileSettingsRoutes,
+  fileSettingsSchema,
+  FREE_SPACE_RESERVE_MAX_BYTES,
+  FREE_SPACE_RESERVE_MIN_BYTES,
+  GIB,
+  MIB,
+  type FileSettings,
+  type FileSettingsChange,
+} from "./file-settings.ts";
 export { filesRoutes } from "./files.ts";
 export * from "./live-updates/index.ts";
 export {

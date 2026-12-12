@@ -6,6 +6,7 @@ import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { NotAvailable } from "../../shell/module-gate.tsx";
 import type { WebSurface } from "../../shell/surfaces.ts";
+import { SettingsSections } from "./settings-sections.tsx";
 
 /** Settings › Modules: an admin switches each module on or off for the whole family. */
 export function ModulesSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
@@ -37,7 +38,9 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title={t("settings.modules.title")} description={t("settings.modules.intro")} />
+      <PageHeader title={t("settings.modules.title")} description={t("settings.modules.intro")}>
+        <SettingsSections current="modules" />
+      </PageHeader>
       {modules.isError ? <Alert tone="danger">{t("settings.modules.loadFailed")}</Alert> : null}
       {modules.isSuccess && modules.data.modules.length === 0 ? (
         <p className="m-0 type-body text-fg-2">{t("settings.modules.empty")}</p>

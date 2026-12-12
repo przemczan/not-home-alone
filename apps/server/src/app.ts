@@ -29,6 +29,7 @@ import type { Logger } from "./platform/logger.ts";
 import { RateLimiter } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
+import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
 import { StatfsFreeSpace, type FreeSpace } from "./platform/storage/free-space.ts";
 import { UploadRecords } from "./platform/storage/uploads/upload-records.ts";
@@ -152,11 +153,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...deps.liveUpdatesTiming,
   });
 
+  const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
+  const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);
   const uploads = new TusUploads({
     files: deps.files,
     records: new UploadRecords(deps.db.db, deps.familyId),
-    settings: new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock }),
-    freeSpace: deps.freeSpace ?? new StatfsFreeSpace(config.dataDir),
+    settings: fileSettings,
+    freeSpace,
     clock,
     creationLimiter: new RateLimiter([UPLOAD_CREATION_LIMIT], clock),
     familyId: deps.familyId,
@@ -173,6 +176,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...createPlatformHandlers(config),
       ...accounts.handlers,
       ...modules.handlers,
+      ...createFileSettingsHandlers({ fileSettings, freeSpace }),
       ...createUploadHandlers(uploads),
       ...createDownloadHandlers(deps.files),
     },

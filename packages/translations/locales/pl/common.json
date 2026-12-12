@@ -38,6 +38,11 @@
     }
   },
   "settings": {
+    "sections": {
+      "label": "Sekcje ustawień",
+      "modules": "Moduły",
+      "files": "Pliki"
+    },
     "modules": {
       "title": "Moduły",
       "intro": "Włącz lub wyłącz moduł dla całej rodziny. Zmiana działa od razu i nic nie zostaje usunięte.",
@@ -47,6 +52,33 @@
       "loadFailed": "Nie udało się wczytać modułów. Spróbuj ponownie.",
       "forbidden": "Tylko administrator może włączać i wyłączać moduły.",
       "confirmNeeded": "Potwierdź hasło, aby włączyć lub wyłączyć moduł."
+    },
+    "files": {
+      "title": "Pliki",
+      "intro": "Ustaw największy plik, jaki członkowie rodziny mogą przesłać, i wolne miejsce, które przesyłanie musi zostawić na bazę danych i kopie zapasowe. Kolejne przesyłanie użyje nowych wartości.",
+      "sizeLimit": {
+        "label": "Największy plik",
+        "hint": "Od {{min}} do {{max}}.",
+        "notANumber": "Wpisz liczbę całkowitą MB.",
+        "tooSmall": "Wpisz co najmniej {{min}}.",
+        "tooLarge": "Wpisz najwyżej {{max}}."
+      },
+      "reserve": {
+        "label": "Rezerwa wolnego miejsca",
+        "hint": "Przesyłanie zatrzymuje się, gdy wolnego miejsca jest mniej. Co najmniej {{min}}.",
+        "notANumber": "Wpisz liczbę GB, najwyżej z jednym miejscem po przecinku.",
+        "tooSmall": "Wpisz co najmniej {{min}}.",
+        "tooLarge": "Wpisz najwyżej {{max}}."
+      },
+      "freeSpaceNow": "Wolne miejsce teraz: {{size}}",
+      "freeSpaceUnknown": "nieznane",
+      "reserveAboveFreeSpace": "Przesyłanie będzie odrzucane, dopóki nie zwolni się więcej miejsca.",
+      "save": "Zapisz zmiany",
+      "saved": "Zapisano. Kolejne przesyłanie użyje nowych wartości.",
+      "loadFailed": "Nie udało się wczytać ustawień plików. Spróbuj ponownie.",
+      "forbidden": "Tylko administrator może zmieniać ustawienia plików.",
+      "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia plików.",
+      "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
     }
   },
   "confirmSignIn": {

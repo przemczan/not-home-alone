@@ -1183,6 +1183,193 @@
         }
       }
     },
+    "/api/v1/settings/files": {
+      "get": {
+        "operationId": "getFileSettings",
+        "description": "Answers the file size limit, the free-space reserve and the data volume's free space now. Admins only.",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "The instance's limits on uploads, with the data volume's free space now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sizeLimitBytes": {
+                      "type": "integer",
+                      "minimum": 1048576,
+                      "maximum": 10737418240,
+                      "description": "The largest file a member may upload, in bytes: 1 MB to 10 GB, binary units."
+                    },
+                    "freeSpaceReserveBytes": {
+                      "type": "integer",
+                      "minimum": 536870912,
+                      "maximum": 1099511627776,
+                      "description": "The free space uploads must leave on the data volume, in bytes: 512 MB to 1 TB, binary units."
+                    },
+                    "freeSpaceBytes": {
+                      "anyOf": [
+                        { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        { "type": "null" }
+                      ],
+                      "description": "The data volume's free space now, in bytes; null when it can't be read."
+                    }
+                  },
+                  "required": ["sizeLimitBytes", "freeSpaceReserveBytes", "freeSpaceBytes"],
+                  "additionalProperties": false,
+                  "description": "The instance's limits on uploads, with the data volume's free space now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeFileSettings",
+        "description": "Changes the file size limit and the free-space reserve; the next upload uses them, with no restart. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sizeLimitBytes": {
+                    "type": "integer",
+                    "minimum": 1048576,
+                    "maximum": 10737418240,
+                    "description": "The largest file a member may upload, in bytes: 1 MB to 10 GB, binary units."
+                  },
+                  "freeSpaceReserveBytes": {
+                    "type": "integer",
+                    "minimum": 536870912,
+                    "maximum": 1099511627776,
+                    "description": "The free space uploads must leave on the data volume, in bytes: 512 MB to 1 TB, binary units."
+                  }
+                },
+                "required": ["sizeLimitBytes", "freeSpaceReserveBytes"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sizeLimitBytes": {
+                      "type": "integer",
+                      "minimum": 1048576,
+                      "maximum": 10737418240,
+                      "description": "The largest file a member may upload, in bytes: 1 MB to 10 GB, binary units."
+                    },
+                    "freeSpaceReserveBytes": {
+                      "type": "integer",
+                      "minimum": 536870912,
+                      "maximum": 1099511627776,
+                      "description": "The free space uploads must leave on the data volume, in bytes: 512 MB to 1 TB, binary units."
+                    },
+                    "freeSpaceBytes": {
+                      "anyOf": [
+                        { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        { "type": "null" }
+                      ],
+                      "description": "The data volume's free space now, in bytes; null when it can't be read."
+                    }
+                  },
+                  "required": ["sizeLimitBytes", "freeSpaceReserveBytes", "freeSpaceBytes"],
+                  "additionalProperties": false,
+                  "description": "The settings as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/uploads": {
       "post": {
         "operationId": "createUpload",

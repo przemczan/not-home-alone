@@ -3,7 +3,8 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
 const tabClasses = [
-  "-mb-px inline-flex h-control-md flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 border-b-2 border-solid border-transparent bg-transparent p-0",
+  // At least 44px wide too, so a short label ("Files") is still a whole touch target.
+  "-mb-px inline-flex h-control-md min-w-control-md flex-none cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-0 border-b-2 border-solid border-transparent bg-transparent p-0",
   "type-label text-fg-3 no-underline transition-colors duration-fast ease-out hover:text-fg-1 focus-visible:shadow-focus",
   "disabled:cursor-not-allowed disabled:text-fg-disabled",
 ].join(" ");
