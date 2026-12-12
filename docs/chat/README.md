@@ -37,6 +37,6 @@ None yet.
 
 How a private conversation's messages and read positions reach only its
 members is in [live-updates 0006](../live-updates/decisions/0006-chat-conversation-audiences.md).
-When the free-space alert fires is asked in
-[installation](../installation/README.md#open-questions); it is sent as a
-notification ([notifications 0001](../notifications/decisions/0001-notifications-domain.md)).
+When the free-space alert fires is decided in
+[installation 0017](../installation/decisions/0017-free-space-alert.md); it is
+sent as a notification ([notifications 0001](../notifications/decisions/0001-notifications-domain.md)).

@@ -62,10 +62,15 @@ each module's own ([tasks](../tasks/spec.md#reminders),
 
 ## Admin alerts
 
-- A failed backup or low free space reaches admins as platform notification
-  types ([0001](decisions/0001-notifications-domain.md)). When they fire is
-  installation's to decide
-  ([installation](../installation/README.md#open-questions)).
+- Platform notification types for admins only
+  ([0001](decisions/0001-notifications-domain.md)), delivered like any
+  other type; when each fires is installation's
+  ([updates and backups](../installation/updates-and-backups.md#alerts-to-admins)):
+  - **Backup failed:** a failed daily snapshot or copy off the server, once
+    per failed day ([installation 0016](../installation/decisions/0016-backup-alerts.md));
+  - **Backups work again:** the next daily backup after a failure succeeded;
+  - **Free space low:** under twice the upload reserve, and again under it
+    ([installation 0017](../installation/decisions/0017-free-space-alert.md)).
 - An admin reset from the server by `reset-admin` reaches every other admin
   as a platform notification type
   ([accounts 0024](../accounts-and-access/decisions/0024-server-commands-in-audit-log.md)).

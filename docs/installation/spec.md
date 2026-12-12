@@ -31,13 +31,24 @@ Two methods, with one data layout, one backup format and one command set
 
 - **Releases:** one tarball per architecture (x64, arm64) with Node 24 and a
   prebuilt better-sqlite3, and one image for `linux/amd64` and `linux/arm64`.
+- **The image** is published to `ghcr.io/<owner>/nothomealone`, tagged
+  `X.Y.Z`, `X.Y`, `X` and `latest`. The shipped Compose file follows the
+  major tag, so a pull never brings a new major
+  ([0018](decisions/0018-container-image-on-ghcr.md)).
 - **Node security releases:** the system's Node updates never reach the
   release's own Node, so a Node security release means a new NotHomeAlone
   release ([0003](decisions/0003-bundled-node.md)).
 - **No updates from Settings in the container:** Settings shows "update by
   pulling the image" instead ([0002](decisions/0002-install-methods.md)).
 - **Signed releases:** ed25519 over `SHA256SUMS`, fail closed
-  ([0013](decisions/0013-release-signing.md)).
+  ([0013](decisions/0013-release-signing.md)). The image's digest is in
+  `image-digest.txt`, listed in `SHA256SUMS`. An admin who verifies may pin
+  `image: …@sha256:…` and then updates by editing the digest. A GitHub
+  build-provenance attestation comes too
+  ([0019](decisions/0019-image-digest-signed.md)).
+- **Release check:** every 6 hours, off with `UPDATE_CHECK=false`
+  ([0020](decisions/0020-release-check.md)); the Settings screens are in
+  [updates and backups](updates-and-backups.md#settings--updates).
 
 ## Reaching it from outside the home
 
@@ -50,7 +61,12 @@ Two methods, with one data layout, one backup format and one command set
   address, with automatic certificates. It never edits other sites. Opt-in.
 - **Own proxy:** without `--with-caddy` the install prints Caddy and nginx
   examples.
-- **Without a domain:** the docs' Tailscale guide.
+- **Without a domain:** the Tailscale guide
+  ([0022](decisions/0022-tailscale-guide.md)): `tailscale serve` gives
+  `https://<machine>.<tailnet>.ts.net` a Let's Encrypt certificate Tailscale
+  renews, which meets the PWA's need. Members install Tailscale on their
+  phones; the server is shared with them or they join the family's tailnet.
+  The machine name shows in public certificate logs. Funnel is left out.
 
 ## First admin
 
@@ -77,6 +93,6 @@ run through `docker compose exec`, where they apply.
 | `reset-admin <username>` | service user | One-time link to reset an admin's sign-in ([0011](decisions/0011-admin-commands.md)) |
 | `backup` | service user | Takes a backup now ([0007](decisions/0007-backups.md)) |
 | `backup-target <folder>` | root | Sets the off-server folder for archives ([0007](decisions/0007-backups.md)) |
-| `restore <snapshot or archive>` | root | Restores data, files and, from an archive, the key ([0009](decisions/0009-restore-command.md)) |
+| `restore <snapshot or archive>` | root | Restores data, files and, from an archive, the key ([0009](decisions/0009-restore-command.md)); in the container through `docker compose run` ([0021](decisions/0021-restore-in-the-container.md)) |
 | `update-from-ui on\|off` | root | Switches updating from Settings ([0005](decisions/0005-helper-service.md)) |
 | `update-recover` | root | Resumes after an interrupted update ([updates](updates-and-backups.md#updating-from-settings)) |

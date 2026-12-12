@@ -3,9 +3,9 @@
 How NotHomeAlone is installed, upgraded, backed up and removed on a home
 server: a signed install script with a helper service, or one container image.
 
-- [spec.md](spec.md): supported systems, install methods, outside access, the first admin and the server commands.
+- [spec.md](spec.md): supported systems, install methods and the image, outside access, the first admin and the server commands.
 - [install-script.md](install-script.md): the install script step by step, its paths and units, upgrade and uninstall.
-- [updates-and-backups.md](updates-and-backups.md): the helper service and its privilege boundary, updates and rollback, backups and restore.
+- [updates-and-backups.md](updates-and-backups.md): the helper service and its privilege boundary, updates and rollback, the release check, backups and restore, the Settings screens and alerts to admins.
 
 ## Decisions
 
@@ -22,6 +22,15 @@ server: a signed install script with a helper service, or one container image.
 - [0011-admin-commands.md](decisions/0011-admin-commands.md): `setup-link` for the first admin, `reset-admin` for a locked-out one.
 - [0012-upgrade-and-uninstall.md](decisions/0012-upgrade-and-uninstall.md): upgrade with the same command or from Settings; uninstall keeps the data.
 - [0013-release-signing.md](decisions/0013-release-signing.md): releases signed with ed25519, an active key on GitHub and a backup offline.
+- [0014-updates-screen.md](decisions/0014-updates-screen.md): Settings › Updates shows the release, the check and each step of an install.
+- [0015-backups-screen.md](decisions/0015-backups-screen.md): Settings › Backups shows each kind of backup, free space and failures; no restore button.
+- [0016-backup-alerts.md](decisions/0016-backup-alerts.md): a failed daily backup or copy alerts admins once a day, until one works.
+- [0017-free-space-alert.md](decisions/0017-free-space-alert.md): free space alerts at twice the upload reserve and again at the reserve.
+- [0018-container-image-on-ghcr.md](decisions/0018-container-image-on-ghcr.md): the image on GHCR; the Compose file follows its major tag.
+- [0019-image-digest-signed.md](decisions/0019-image-digest-signed.md): the image is signed through its digest in the signed `SHA256SUMS`.
+- [0020-release-check.md](decisions/0020-release-check.md): the app checks for a new release every 6 hours, as not-unreachable.
+- [0021-restore-in-the-container.md](decisions/0021-restore-in-the-container.md): in the container, restore runs in a one-off container while the app is stopped.
+- [0022-tailscale-guide.md](decisions/0022-tailscale-guide.md): the Tailscale guide uses `tailscale serve` with Tailscale's own certificate.
 
 ## Research
 
@@ -40,9 +49,4 @@ server: a signed install script with a helper service, or one container image.
 
 ## Open questions
 
-- What do the Settings screens for updates and backups show: an available update and its progress, "update by pulling the image" in the container, the last backup, the backup target and its failures? (Grilling, with [design-system](../design-system/README.md))
-- Is the admin told when a daily backup or its copy off the server fails? Alerts are sent as notifications to admins ([notifications 0001](../notifications/decisions/0001-notifications-domain.md)). (Grilling)
-- Is the admin told when the data volume's free space nears the reserve under which uploads are refused ([chat 0003](../chat/decisions/0003-file-size-and-free-space-reserve.md))? Asked from [chat](../chat/README.md#open-questions), for the installation leftovers Grilling. Alerts are sent as notifications to admins ([notifications 0001](../notifications/decisions/0001-notifications-domain.md)). (Grilling)
-- Where is the container image published, is it signed like the tarballs ([0013](decisions/0013-release-signing.md)), and how often does the app check for a new release? (Grilling)
-- How does `restore` stop and start the app in the container, where stopping the app stops the container ([0009](decisions/0009-restore-command.md))? (Task)
-- What does the Tailscale guide cover, and does it fit the PWA's HTTPS need with Tailscale's own certificates ([0010](decisions/0010-outside-access.md))? (Task)
+None.

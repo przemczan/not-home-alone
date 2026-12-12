@@ -1,8 +1,8 @@
 # Updates and backups
 
-The helper service, the one root action, updates from Settings with rollback;
-backups of the database and files run unprivileged, daily, with an optional
-copy off the server, and one command restores them.
+The helper service, the one root action, updates from Settings with rollback.
+Backups of the database and files run daily, with an optional copy off the
+server. Then the Settings screens, the alerts to admins and restore.
 
 ## The helper service
 
@@ -49,6 +49,35 @@ copy off the server, and one command restores them.
 5. The result goes to a status file the app reads.
    `sudo nothomealone update-recover` resumes after an interruption.
 
+### The release check
+
+([0020](decisions/0020-release-check.md))
+
+- GitHub's latest-release API, with no version, instance ID or token.
+  It checks 1 to 5 minutes after start if the kept answer is older than 6
+  hours, then every 6 hours ± 30 minutes.
+- **Check now:** once a minute, 10 times an hour at most. A failed check
+  keeps the last good answer.
+- `UPDATE_CHECK=false` stops every request, under both install methods.
+
+### Settings › Updates
+
+([0014](decisions/0014-updates-screen.md)), for admins:
+
+- **A Card with a DescriptionList:** version running, latest release and its
+  notes, last check (or when it failed), **Check now**. The last update's
+  result is a Badge.
+- **Script, updating from Settings on:** **Install update**, with a recent
+  sign-in ([accounts 0008](../accounts-and-access/decisions/0008-session-lifetimes.md)).
+  A ProgressBar shows downloading, checking, backing up, installing and
+  restarting; the screen waits for the health check, then shows the result.
+- **Script, off:** CopyFields with `update-from-ui on` and the one-liner.
+- **Container:** an Alert, "Update by pulling the image", with
+  `docker compose pull` and `docker compose up -d` to copy.
+- **Interrupted:** an Alert with `update-recover` to copy.
+- Each install request and its result goes to the audit log
+  ([accounts 0015](../accounts-and-access/decisions/0015-audit-log.md)).
+
 ## Backups
 
 ([0007](decisions/0007-backups.md), [architecture 0009](../architecture/decisions/0009-backups-cover-files.md))
@@ -74,6 +103,36 @@ copy off the server, and one command restores them.
   ([0008](decisions/0008-secret-key-in-archives.md)).
 - Snapshots and archives belong to the service user, mode 0600, folders 0700.
 
+### Settings › Backups
+
+([0015](decisions/0015-backups-screen.md)), for admins:
+
+- An Alert at the top while the last daily snapshot or its copy failed.
+- **On the server:** the last snapshot (time, size, ok or failed Badge with
+  the reason), the next run, the kept snapshots as a list, each with its
+  `restore` command in a CopyField, and **Back up now**.
+- **Off the server:** the target folder, or "Not set" with the
+  `backup-target` command (the Compose mount in the container); the last
+  archive's time and result; free space on the target.
+- Free space on the data volume against the upload reserve.
+- No restore button: restore stays a server command.
+
+### Alerts to admins
+
+Platform notification types, for admins only, delivered by
+[notifications](../notifications/spec.md#admin-alerts) (in-app list, web
+push, settings per type, quiet hours):
+
+- **Backup failed** ([0016](decisions/0016-backup-alerts.md)): a failed
+  daily snapshot, or a failed or skipped copy off the server, with the
+  reason. One per failed day; manual and pre-update backups send none.
+  While it stands, Settings › Backups and each admin's Today show an Alert.
+- **Backups work again:** once the next daily snapshot and copy succeed.
+- **Free space low** ([0017](decisions/0017-free-space-alert.md)): checked
+  hourly and after each backup. It fires under twice the reserve (4 GB by
+  default), and again under the reserve, when uploads stop. Each line fires
+  once until space recovers past it.
+
 ## Restore
 
 ([0009](decisions/0009-restore-command.md))
@@ -85,6 +144,18 @@ copy off the server, and one command restores them.
 3. puts back the database and files, and `secret.key` from an archive;
 4. starts the service and checks its health.
 
-On a new server: install, then restore an archive. In the container:
-`docker compose exec nothomealone nothomealone restore …`; how it stops and
-starts the app there is an [open question](README.md#open-questions).
+On a new server: install, then restore an archive.
+
+**In the container** ([0021](decisions/0021-restore-in-the-container.md)),
+stopping the app stops the container, so restore runs in a one-off one:
+
+```sh
+docker compose stop nothomealone
+docker compose run --rm nothomealone nothomealone restore <path>
+docker compose start nothomealone
+```
+
+There, restore skips its own stop and start. The server and restore both take
+the data volume's lock, so a restore refuses under a running server, and a
+server can't start during a restore. The archive is read from the data volume
+or the backup-target mount.
