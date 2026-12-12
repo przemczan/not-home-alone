@@ -12,6 +12,7 @@ import { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "./platform/family.ts";
 import { createLogger, type Logger } from "./platform/logger.ts";
 import { dataPaths, ensureDataFolders } from "./platform/paths.ts";
+import { LocalDiskFileStorage } from "./platform/storage/local-disk-file-storage.ts";
 import { notifyReady } from "./platform/systemd-notify.ts";
 
 /** `apps/server/drizzle/`, one level up from both `src/main.ts` and `dist/main.js`. */
@@ -32,14 +33,15 @@ export interface StartOptions {
 
 export interface ServerHandle {
   readonly app: FastifyInstance;
-  /** Stops taking requests, lets running ones finish, then closes the database. */
+  /** Stops taking requests, lets running ones finish, then closes the file storage and the database. */
   close(): Promise<void>;
 }
 
 /**
  * Starts the server: config, logger, data folders, database (snapshot and migrations, before
- * listening), the instance's family, the app, then listens and reports ready. Throws, after logging
- * why, when any step fails; a {@link ConfigError} is thrown before there is a logger.
+ * listening), the instance's family, the file storage's start sweep, the app, then listens and
+ * reports ready. Throws, after logging why, when any step fails; a {@link ConfigError} is thrown
+ * before there is a logger.
  */
 export async function startServer(
   environment: Readonly<Record<string, string | undefined>>,
@@ -48,6 +50,7 @@ export async function startServer(
   const config = loadConfig(environment);
   const logger = createLogger(config.logLevel, options.logDestination);
   let database: Database | undefined;
+  let files: LocalDiskFileStorage | undefined;
   let app: FastifyInstance | undefined;
   try {
     const paths = dataPaths(config.dataDir);
@@ -57,12 +60,15 @@ export async function startServer(
       logger,
     });
     const familyId = ensureInstanceFamily(database.db);
+    files = new LocalDiskFileStorage({ database, paths, logger });
+    await files.startSweep();
     const webRoot = servedWebRoot(options.webRoot, logger);
     app = await buildApp(config, {
       logger,
       db: database,
       familyId,
       events: new DomainEventBus(logger),
+      files,
       modules,
       ...(webRoot === undefined ? {} : { webRoot }),
     });
@@ -72,15 +78,17 @@ export async function startServer(
   } catch (error) {
     logger.fatal({ err: error }, "The server could not start");
     await app?.close();
+    await files?.close();
     database?.sqlite.close();
     throw error;
   }
 
-  const started = { app, database };
+  const started = { app, database, files };
   return {
     app,
     async close() {
       await started.app.close();
+      await started.files.close();
       started.database.sqlite.close();
     },
   };

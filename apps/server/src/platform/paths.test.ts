@@ -13,11 +13,12 @@ describe("data paths", () => {
     await rm(dataDir, { recursive: true, force: true });
   });
 
-  it("lays out the database, backups and files inside DATA_DIR", () => {
+  it("lays out the database, backups, files and incoming files inside DATA_DIR", () => {
     expect(dataPaths("/var/lib/nothomealone")).toEqual({
       database: "/var/lib/nothomealone/db/nothomealone.sqlite",
       backups: "/var/lib/nothomealone/backups",
       files: "/var/lib/nothomealone/files",
+      filesIncoming: "/var/lib/nothomealone/files-incoming",
     });
   });
 
@@ -25,7 +26,12 @@ describe("data paths", () => {
     const paths = dataPaths(join(dataDir, "data"));
     ensureDataFolders(paths);
     ensureDataFolders(paths);
-    for (const folder of [dirname(paths.database), paths.backups, paths.files]) {
+    for (const folder of [
+      dirname(paths.database),
+      paths.backups,
+      paths.files,
+      paths.filesIncoming,
+    ]) {
       expect((await stat(folder)).mode & 0o777).toBe(0o700);
     }
   });

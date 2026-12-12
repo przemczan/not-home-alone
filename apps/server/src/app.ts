@@ -26,6 +26,7 @@ import {
   type LiveUpdatesTiming,
 } from "./platform/live-updates/event-stream.ts";
 import type { Logger } from "./platform/logger.ts";
+import type { FileStorage } from "./platform/storage/file-storage.ts";
 import {
   createModulesPlatform,
   type ModuleFactory,
@@ -46,6 +47,8 @@ export interface AppDependencies {
   /** The instance's family, which every request belongs to. */
   readonly familyId: string;
   readonly events: DomainEventBus;
+  /** The storage port, swept before the app is built. */
+  readonly files: FileStorage;
   /** The switchable modules, as `src/modules.ts` lists them; tests pass their own. */
   readonly modules: readonly ModuleFactory[];
   /** How often live-updates sockets are pinged and their sessions checked; shorter in tests. */
@@ -101,6 +104,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
+    files: deps.files,
     liveEvents: {
       publish: (event, options) => {
         if (eventStream === undefined) throw new Error("A live event was published before start");

@@ -1,4 +1,4 @@
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * The families of the instance, which every module table points to with its `family_id`
@@ -29,3 +29,41 @@ export const moduleSwitches = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.familyId, table.moduleKey] })],
 );
+
+/**
+ * The stored files' details, one row per file in `<data>/files/<id>`, which the storage port writes
+ * once and never changes (docs/architecture/decisions/0017-write-once-storage-port.md).
+ */
+export const files = sqliteTable(
+  "files",
+  {
+    /** A random UUID, also the file's name in `<data>/files/`. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The name the member gave it, such as `receipt.pdf`. */
+    name: text("name").notNull(),
+    mediaType: text("media_type").notNull(),
+    /** Bytes, as read from the file on disk. */
+    size: integer("size").notNull(),
+    /** The member who stored it; no foreign key, as the platform sits below accounts. */
+    ownerMemberId: text("owner_member_id").notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("files_family_id_idx").on(table.familyId)],
+);
+
+/**
+ * Files whose row is deleted but which are still on disk: the storage port unlinks them later,
+ * never while a snapshot holds it (0017). No foreign key to `files`, as that row is gone.
+ */
+export const fileDeletions = sqliteTable("file_deletions", {
+  fileId: text("file_id").primaryKey(),
+  familyId: text("family_id")
+    .notNull()
+    .references(() => families.id),
+  /** Milliseconds since the epoch, read as a `Date`. */
+  requestedAt: integer("requested_at", { mode: "timestamp_ms" }).notNull(),
+});

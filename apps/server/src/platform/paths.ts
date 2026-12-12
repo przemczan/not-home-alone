@@ -7,8 +7,10 @@ export interface DataPaths {
   readonly database: string;
   /** Snapshots, such as the one taken before migrating. */
   readonly backups: string;
-  /** Uploaded files. */
+  /** Stored files, each written once and read-only (docs/architecture/decisions/0017-write-once-storage-port.md). */
   readonly files: string;
+  /** Files being written, renamed into `files` once whole; on the same filesystem, so the rename is atomic. */
+  readonly filesIncoming: string;
 }
 
 export function dataPaths(dataDir: string): DataPaths {
@@ -16,6 +18,7 @@ export function dataPaths(dataDir: string): DataPaths {
     database: join(dataDir, "db", "nothomealone.sqlite"),
     backups: join(dataDir, "backups"),
     files: join(dataDir, "files"),
+    filesIncoming: join(dataDir, "files-incoming"),
   };
 }
 
@@ -23,7 +26,7 @@ const PRIVATE_FOLDER = 0o700;
 
 /** Creates the data folders, readable by the service's user alone. */
 export function ensureDataFolders(paths: DataPaths): void {
-  for (const folder of [dirname(paths.database), paths.backups, paths.files]) {
+  for (const folder of [dirname(paths.database), paths.backups, paths.files, paths.filesIncoming]) {
     mkdirSync(folder, { recursive: true, mode: PRIVATE_FOLDER });
     // mkdir leaves an existing folder's mode, and the umask may widen a new one's.
     chmodSync(folder, PRIVATE_FOLDER);

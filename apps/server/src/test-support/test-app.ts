@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
@@ -12,6 +15,9 @@ import { DomainEventBus } from "../platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../platform/family.ts";
 import { SessionEndedHook } from "../platform/http/caller.ts";
 import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.ts";
+import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
+import type { FileStorage } from "../platform/storage/file-storage.ts";
+import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
 
@@ -27,9 +33,37 @@ export function migratedDatabase(): Database {
   return database;
 }
 
+export interface TestFileStorage {
+  readonly files: LocalDiskFileStorage;
+  /** The data folder the storage's `files/` and `files-incoming/` are in. */
+  readonly dataDir: string;
+  /** Closes the storage and removes its data folder. */
+  close(): Promise<void>;
+}
+
+/** The storage port on a data folder of its own in the system's temporary folder. */
+export async function temporaryFileStorage(
+  database: Database,
+  options: { readonly afterRename?: (fileId: string) => Promise<void> } = {},
+): Promise<TestFileStorage> {
+  const dataDir = await mkdtemp(join(tmpdir(), "nothomealone-files-"));
+  const paths = dataPaths(dataDir);
+  ensureDataFolders(paths);
+  const files = new LocalDiskFileStorage({ database, paths, logger: silentLogger, ...options });
+  return {
+    files,
+    dataDir,
+    async close() {
+      await files.close();
+      await rm(dataDir, { recursive: true, force: true });
+    },
+  };
+}
+
 export interface TestApp {
   readonly app: FastifyInstance;
   readonly database: Database;
+  readonly files: FileStorage;
   /** The instance's family. */
   readonly familyId: string;
   /** Where members reach the instance, which set-up links point to. */
@@ -55,16 +89,24 @@ export async function buildTestApp(
     readonly events?: DomainEventBus;
     /** A database of its own, migrated, when left out; it stays open after `close()`. */
     readonly database?: Database;
+    /** A storage of its own on a temporary data folder when left out; it stays open after `close()`. */
+    readonly files?: FileStorage;
   } = {},
 ): Promise<TestApp> {
   const database = options.database ?? migratedDatabase();
   const config = options.config ?? loadConfig({});
   const familyId = ensureInstanceFamily(database.db);
+  const storage =
+    options.files === undefined
+      ? await temporaryFileStorage(database)
+      : { files: options.files, close: async () => undefined };
+  const { files } = storage;
   const app = await buildApp(config, {
     logger: silentLogger,
     db: database,
     familyId,
     events: options.events ?? new DomainEventBus(silentLogger),
+    files,
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),
@@ -80,6 +122,7 @@ export async function buildTestApp(
   return {
     app,
     database,
+    files,
     familyId,
     origin: instanceOrigin(config),
     issueFirstAdminSetupLink() {
@@ -94,6 +137,7 @@ export async function buildTestApp(
     },
     async close() {
       await app.close();
+      await storage.close();
       if (options.database === undefined) database.sqlite.close();
     },
   };

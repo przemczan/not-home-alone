@@ -61,6 +61,7 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
 | `/etc/nothomealone/credentials/secret.key` | root, 0600 | The one secret, given by `LoadCredential=` |
 | `/var/lib/nothomealone/db/` | service, 0700 | The SQLite database |
 | `/var/lib/nothomealone/files/` | service, 0700 | Uploaded files ([architecture 0008](../architecture/decisions/0008-file-storage.md)) |
+| `/var/lib/nothomealone/files-incoming/` | service, 0700 | Uploads being written, renamed into `files/` once whole ([architecture 0017](../architecture/decisions/0017-write-once-storage-port.md)) |
 | `/var/lib/nothomealone/backups/` | service, 0700 | Snapshots ([0007](decisions/0007-backups.md)) |
 | `/var/lib/nothomealone/updates/` | service, 0700 | Downloaded releases waiting for the helper |
 | `/var/lib/nothomealone-update/` | root, 0755 | The helper's status and work folder |

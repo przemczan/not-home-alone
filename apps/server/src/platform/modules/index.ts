@@ -19,6 +19,12 @@ export {
   type Permission,
   type RoleDefaults,
 } from "./module-definition.ts";
+export type {
+  ByteRange,
+  FileStorage,
+  NewFileDetails,
+  StoredFile,
+} from "../storage/file-storage.ts";
 export { ModulePermissions, type PermissionHolder } from "./module-permissions.ts";
 export { ModuleRegistrationError, ModuleRegistry } from "./module-registry.ts";
 export { ModuleSwitched } from "./module-switched.ts";

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -63,6 +63,20 @@ describe("startServer", () => {
     expect(seenWhenReady).toHaveLength(1);
     expect(seenWhenReady[0]?.migrations).toBeGreaterThan(0);
     expect(seenWhenReady[0]?.health).toBe(200);
+  });
+
+  it("sweeps the file storage before it listens", async () => {
+    const port = await freePort();
+    const { filesIncoming } = dataPaths(dataDir);
+    await mkdir(filesIncoming, { recursive: true });
+    await writeFile(join(filesIncoming, "6f1c2a1e-7d0b-4c47-9a35-0d5b1f0c2e11"), "half an upload");
+
+    server = await startServer(
+      { DATA_DIR: dataDir, LISTEN_PORT: String(port), LOG_LEVEL: "silent" },
+      { webRoot: null, notifyReady: async () => undefined },
+    );
+
+    expect(await readdir(filesIncoming)).toEqual([]);
   });
 
   it("does not report ready when it can't start", async () => {

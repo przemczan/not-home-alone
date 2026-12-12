@@ -7,6 +7,7 @@ import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
 import type { LiveEvents } from "../live-updates/live-events.ts";
+import type { FileStorage } from "../storage/file-storage.ts";
 
 export type { Permission };
 
@@ -130,6 +131,8 @@ export interface ModulePlatform {
   readonly clock: Clock;
   /** Sends the module's events to open screens, filtered by permission. */
   readonly liveEvents: LiveEvents;
+  /** The storage port: the module's only way to store, read and delete files. */
+  readonly files: FileStorage;
 }
 
 /**

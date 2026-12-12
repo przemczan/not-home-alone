@@ -61,6 +61,9 @@ future native mobile app share. What only code can answer is in the
 
 ([0008](decisions/0008-file-storage.md), [0017](decisions/0017-write-once-storage-port.md))
 
+The port lives in `apps/server/src/platform/storage/`, and modules get it as
+`ModulePlatform.files`.
+
 - **Write-once:** an upload lands in `<data>/files-incoming/` on the same
   filesystem, then is renamed to `<data>/files/<id>` read-only, before its row
   is committed; it is never written again, and a new version is a new ID. So a

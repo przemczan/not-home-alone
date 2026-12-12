@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
-import { migratedDatabase } from "../../../../test-support/test-app.ts";
+import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import { shoppingListModule } from "../../index.ts";
 
 const databases: Database[] = [];
@@ -88,14 +88,17 @@ describe("the shopping list's migration", () => {
 });
 
 describe("deleting the module's data", () => {
-  it("removes the family's lists and items only, with no files to remove", () => {
+  it("removes the family's lists and items only, with no files to remove", async () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
+    const storage = await temporaryFileStorage(opened);
+    onTestFinished(() => storage.close());
     const definition = shoppingListModule({
       database: opened,
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
+      files: storage.files,
     });
 
     const removed = opened.db.transaction((tx) =>
