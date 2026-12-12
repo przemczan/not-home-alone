@@ -51,7 +51,12 @@ export default defineConfig({
     },
     {
       name: "phone",
-      testIgnore: ["accounts-journey.spec.ts", "shopping-list-switch.spec.ts"],
+      // App install is checked once, in desktop Chromium: the phone project is the same browser.
+      testIgnore: [
+        "accounts-journey.spec.ts",
+        "shopping-list-switch.spec.ts",
+        "app-install.spec.ts",
+      ],
       dependencies: ["journey"],
       use: phone,
     },

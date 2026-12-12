@@ -51,6 +51,9 @@ describe("the app", () => {
     const policy = response.headers["content-security-policy"];
     expect(policy).toContain("default-src 'self'");
     expect(policy).toContain("script-src 'self'");
+    // The web app's manifest and service worker, from the instance only.
+    expect(policy).toContain("manifest-src 'self'");
+    expect(policy).toContain("worker-src 'self'");
     expect(policy).not.toContain("unsafe-inline");
   });
 

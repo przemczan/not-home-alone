@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     projects: [
       "apps/*",
+      "apps/web/pwa",
       "packages/*",
       "tools/*",
       { test: { name: "scripts", include: ["scripts/**/*.test.ts"] } },

@@ -25,8 +25,11 @@ import { AppShell, Button, Field, Input } from "@nothomealone/design-system";
 ```
 
 Nothing else can be imported from outside the package, apart from the brand's static files
-(`@nothomealone/design-system/brand/*`). Tokens live in `tokens/tokens.json`; after editing it,
-run `pnpm tokens` here to regenerate `src/tokens.css`, `src/theme.css` and the token reference below.
+(`@nothomealone/design-system/brand/*`) and, for build tools such as the web app's manifest, the
+product's name (`@nothomealone/design-system/brand/product-name`) and the token values
+(`@nothomealone/design-system/tokens/source`, which reads them with Node).
+
+Tokens live in `tokens/tokens.json`; after editing it, run `pnpm tokens` here to regenerate `src/tokens.css`, `src/theme.css` and the token reference below.
 `pnpm tokens:check` fails when they drift.
 
 ## CONTENT FUNDAMENTALS

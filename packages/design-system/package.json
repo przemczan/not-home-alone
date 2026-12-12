@@ -8,8 +8,10 @@
     ".": "./src/index.ts",
     "./tokens.css": "./src/tokens.css",
     "./theme.css": "./src/theme.css",
+    "./tokens/source": "./scripts/token-source.ts",
     "./testing/browser-stubs": "./test/browser-stubs.ts",
     "./lint/adherence.oxlintrc.json": "./lint/adherence.oxlintrc.json",
+    "./brand/product-name": "./src/brand/product-name.ts",
     "./brand/*.svg": "./src/brand/*.svg",
     "./brand/*.png": "./src/brand/*.png"
   },

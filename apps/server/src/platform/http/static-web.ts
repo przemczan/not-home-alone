@@ -6,6 +6,13 @@ export const IMMUTABLE = "public, max-age=31536000, immutable";
 export const NO_CACHE = "no-cache";
 const INDEX = "index.html";
 
+/**
+ * The files that make the web app installable, at fixed unhashed paths: revalidated like
+ * `index.html`, so a new build's manifest and service worker arrive at once, and never answered
+ * with `index.html` when missing, which the browser would take for a broken manifest or worker.
+ */
+export const APP_INSTALL_FILES: readonly string[] = ["/manifest.webmanifest", "/service-worker.js"];
+
 /** Vite's content-hashed build output, which never changes under the same name. */
 function isHashedAsset(webRoot: string, file: string): boolean {
   const path = relative(webRoot, file);
@@ -14,8 +21,9 @@ function isHashedAsset(webRoot: string, file: string): boolean {
 
 /**
  * Serves the built web app from `webRoot`: hashed assets cached for a year, everything else
- * revalidated, no directory listings or dotfiles. A file that isn't there goes to the not-found
- * handler, which answers `index.html` for the client router (see not-found.ts).
+ * revalidated, no directory listings or dotfiles. The content types come from the file names,
+ * `application/manifest+json` for the manifest among them. A file that isn't there goes to the
+ * not-found handler, which answers `index.html` for the client router (see not-found.ts).
  */
 export async function registerStaticWeb(app: FastifyInstance, webRoot: string): Promise<void> {
   await app.register(fastifyStatic, {
