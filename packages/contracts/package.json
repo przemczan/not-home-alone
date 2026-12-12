@@ -6,17 +6,24 @@
   "exports": {
     ".": {
       "@nothomealone/source": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "openapi": "node scripts/write-openapi.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "openapi": "node --conditions=@nothomealone/source scripts/write-openapi.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@nothomealone/translations": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "prettier": "3.10.1"
+    "prettier": "3.10.1",
+    "vite": "8.4.2"
   }
 }

@@ -1,0 +1,104 @@
+import { isAbsolute } from "node:path";
+import { languages, type Language } from "@nothomealone/translations";
+import { z } from "zod";
+
+export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
+export type LogLevel = (typeof logLevels)[number];
+
+/** The server's settings, read once at start from the environment (`/etc/nothomealone/config.env`). */
+export interface Config {
+  /** The data volume: the database, uploaded files and backups. */
+  readonly dataDir: string;
+  readonly listenHost: string;
+  readonly listenPort: number;
+  /** Where members reach the instance, such as `https://home.example.org`; required in production. */
+  readonly publicOrigin: string | undefined;
+  readonly logLevel: LogLevel;
+  /** The language the instance was set up in, which a member starts in. */
+  readonly defaultLanguage: Language;
+}
+
+/** Thrown when the environment holds a bad setting; its message names every bad key at once. */
+export class ConfigError extends Error {
+  override readonly name = "ConfigError";
+  readonly keys: readonly string[];
+
+  constructor(problems: readonly ConfigProblem[]) {
+    super(
+      `The configuration is not valid:\n${problems.map((p) => `  ${p.key}: ${p.message}`).join("\n")}`,
+    );
+    this.keys = [...new Set(problems.map((problem) => problem.key))];
+  }
+}
+
+interface ConfigProblem {
+  readonly key: string;
+  readonly message: string;
+}
+
+/** An empty variable (`KEY=` in an env file) counts as unset, so its default applies. */
+const optional = <Schema extends z.ZodType>(schema: Schema) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
+const originSchema = z.string().refine(isHttpOrigin, {
+  message: "must be an http(s) origin such as https://home.example.org, with no path",
+});
+
+const environmentSchema = z.object({
+  NODE_ENV: optional(z.string()),
+  DATA_DIR: optional(z.string().refine(isAbsolute, { message: "must be an absolute path" })),
+  LISTEN_HOST: optional(z.string()),
+  LISTEN_PORT: optional(
+    z.coerce
+      .number()
+      .int({ message: "must be a whole number" })
+      .min(1, { message: "must be from 1 to 65535" })
+      .max(65_535, { message: "must be from 1 to 65535" }),
+  ),
+  PUBLIC_ORIGIN: optional(originSchema),
+  LOG_LEVEL: optional(z.enum(logLevels, { message: `must be one of ${logLevels.join(", ")}` })),
+  DEFAULT_LANGUAGE: optional(
+    z.enum(languages, { message: `must be one of ${languages.join(", ")}` }),
+  ),
+});
+
+/** Reads the config from `process.env` or the like; throws a {@link ConfigError} naming every bad key. */
+export function loadConfig(environment: Readonly<Record<string, string | undefined>>): Config {
+  const parsed = environmentSchema.safeParse(environment);
+  const problems: ConfigProblem[] = parsed.success
+    ? []
+    : parsed.error.issues.map((issue) => ({ key: String(issue.path[0]), message: issue.message }));
+  // Checked apart from the schema, so the problem is reported along with every other one.
+  const production = environment["NODE_ENV"] === "production";
+  const publicOrigin = environment["PUBLIC_ORIGIN"];
+  if (production && (publicOrigin === undefined || publicOrigin === "")) {
+    problems.push({ key: "PUBLIC_ORIGIN", message: "is required when NODE_ENV is production" });
+  }
+  if (!parsed.success || problems.length > 0) throw new ConfigError(problems);
+
+  const values = parsed.data;
+  return {
+    dataDir: values.DATA_DIR ?? "/var/lib/nothomealone",
+    listenHost: values.LISTEN_HOST ?? "127.0.0.1",
+    listenPort: values.LISTEN_PORT ?? 8470,
+    publicOrigin:
+      values.PUBLIC_ORIGIN === undefined ? undefined : new URL(values.PUBLIC_ORIGIN).origin,
+    logLevel: values.LOG_LEVEL ?? "info",
+    defaultLanguage: values.DEFAULT_LANGUAGE ?? "pl",
+  };
+}
+
+function isHttpOrigin(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (
+    (url.protocol === "http:" || url.protocol === "https:") &&
+    url.username === "" &&
+    url.password === "" &&
+    url.pathname === "/" &&
+    url.search === "" &&
+    url.hash === "" &&
+    // The URL parser adds the "/" itself: anything after the host beyond one "/" is a path.
+    (value === url.origin || value === `${url.origin}/`)
+  );
+}

@@ -1,0 +1,13 @@
+{
+  // The server's JavaScript for release: tests left out, and workspace packages read from their
+  // built output rather than their sources.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.fixtures.ts", "src/test-support"]
+}

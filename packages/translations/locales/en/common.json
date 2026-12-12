@@ -1,0 +1,11 @@
+{
+  "appName": "NotHomeAlone",
+  "home": {
+    "welcome": "Welcome to NotHomeAlone"
+  },
+  "notFound": {
+    "title": "There is no such page",
+    "backHome": "Back to the home page"
+  },
+  "serverUnreachable": "Can't reach the server. Check your connection and try again."
+}

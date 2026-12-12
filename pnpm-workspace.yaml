@@ -4,8 +4,12 @@ packages:
   - tools/*
 
 # Supply-chain controls: exact versions, no release younger than three days, and no install
-# script runs unless allowBuilds lets it. No dependency has one yet.
+# script runs unless allowBuilds lets it.
 saveExact: true
 minimumReleaseAge: 4320
 strictDepBuilds: true
-allowBuilds: {}
+allowBuilds:
+  # Builds or downloads its native SQLite binding.
+  better-sqlite3: true
+  # drizzle-kit's bundler; its binaries come as optional dependencies, so its script isn't needed.
+  esbuild: false

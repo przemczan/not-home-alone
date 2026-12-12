@@ -1,0 +1,11 @@
+{
+  "appName": "NotHomeAlone",
+  "home": {
+    "welcome": "Witaj w NotHomeAlone"
+  },
+  "notFound": {
+    "title": "Nie ma takiej strony",
+    "backHome": "Wróć na stronę główną"
+  },
+  "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie."
+}

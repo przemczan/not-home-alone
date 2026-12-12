@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { RouteDefinition } from "./route-table.ts";
+import { problemMediaType, problemSchema } from "./problem.ts";
+import type { RouteDefinition } from "./route.ts";
 
 type JsonSchema = z.core.JSONSchema.JSONSchema;
 
@@ -11,16 +12,20 @@ interface Parameter {
   readonly schema: z.core.JSONSchema._JSONSchema;
 }
 
-interface Operation {
-  readonly operationId: string;
-  readonly parameters?: readonly Parameter[];
-  readonly requestBody?: { readonly required: true; readonly content: JsonContent };
-  readonly responses: Readonly<
-    Record<string, { readonly description: string; readonly content: JsonContent }>
-  >;
+interface Response {
+  readonly description: string;
+  readonly content: Content;
 }
 
-type JsonContent = { readonly "application/json": { readonly schema: JsonSchema } };
+interface Operation {
+  readonly operationId: string;
+  readonly description: string;
+  readonly parameters?: readonly Parameter[];
+  readonly requestBody?: { readonly required: true; readonly content: Content };
+  readonly responses: Readonly<Record<string, Response>>;
+}
+
+type Content = Readonly<Record<string, { readonly schema: JsonSchema }>>;
 
 export interface OpenApiDocument {
   readonly openapi: "3.1.0";
@@ -46,17 +51,29 @@ function operationOf(route: RouteDefinition): Operation {
   const body = route.request?.body;
   return {
     operationId: route.operationId,
+    description: route.description,
     ...(parameters.length > 0 && { parameters }),
     ...(body && { requestBody: { required: true, content: jsonContent(body, "input") } }),
-    responses: Object.fromEntries(
-      Object.entries(route.responses).map(([status, schema]) => [
-        status,
-        {
-          description: schema.description ?? `${status} response`,
-          content: jsonContent(schema, "output"),
-        },
-      ]),
-    ),
+    responses: {
+      ...Object.fromEntries(
+        Object.entries(route.responses).map(([status, schema]) => [
+          status,
+          {
+            description: schema.description ?? `${status} response`,
+            content: jsonContent(schema, "output"),
+          },
+        ]),
+      ),
+      // Every error of every route is a problem (0006), whatever its status.
+      default: problemResponse(),
+    },
+  };
+}
+
+function problemResponse(): Response {
+  return {
+    description: problemSchema.description ?? "An error.",
+    content: { [problemMediaType]: { schema: jsonSchemaOf(problemSchema, "output") } },
   };
 }
 
@@ -71,7 +88,7 @@ function parametersOf(schema: z.ZodObject | undefined, location: Parameter["in"]
   }));
 }
 
-function jsonContent(schema: z.ZodType, io: "input" | "output"): JsonContent {
+function jsonContent(schema: z.ZodType, io: "input" | "output"): Content {
   return { "application/json": { schema: jsonSchemaOf(schema, io) } };
 }
 

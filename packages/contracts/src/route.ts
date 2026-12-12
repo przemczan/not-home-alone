@@ -1,0 +1,39 @@
+import type { z } from "zod";
+
+export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
+
+/**
+ * Who may call a route; the server refuses to register a route whose level it doesn't know.
+ * - `public`: anyone, signed in or not.
+ */
+export const accessLevels = ["public"] as const;
+export type Access = (typeof accessLevels)[number];
+
+/** The success statuses a route declares a body for; every error is a problem (problem.ts). */
+export type SuccessStatus = 200 | 201 | 202;
+
+/**
+ * One route of the API (docs/architecture/decisions/0006-api-shape-and-versioning.md): the server
+ * registers it, the web app's client is typed from it, and the OpenAPI file is generated from it.
+ */
+export interface RouteDefinition {
+  readonly method: HttpMethod;
+  /** Fastify's form, with `:name` for a path parameter, e.g. `/api/v1/members/:memberId`. */
+  readonly path: `/api/v1/${string}`;
+  readonly operationId: string;
+  /** What the route does, for the OpenAPI file, which is the API's documentation (0016). */
+  readonly description: string;
+  readonly access: Access;
+  readonly request?: {
+    readonly params?: z.ZodObject;
+    readonly query?: z.ZodObject;
+    readonly body?: z.ZodType;
+  };
+  /** The response body of each success status the route answers with. */
+  readonly responses: Readonly<Partial<Record<SuccessStatus, z.ZodType>>>;
+}
+
+/** Keeps a route's literal types, so the server and the web client infer its schemas. */
+export function defineRoute<const Route extends RouteDefinition>(route: Route): Route {
+  return route;
+}

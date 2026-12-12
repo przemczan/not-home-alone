@@ -22,6 +22,8 @@ describe("openApiDocument", () => {
         method: "patch",
         path: "/api/v1/members/:memberId",
         operationId: "renameMember",
+        description: "Renames a member.",
+        access: "public",
         request: {
           params: z.object({ memberId: z.string() }),
           query: z.object({ dryRun: z.boolean().optional() }),
@@ -29,7 +31,6 @@ describe("openApiDocument", () => {
         },
         responses: {
           200: z.object({ id: z.string(), name: z.string() }).describe("The renamed member."),
-          404: z.object({ title: z.string() }),
         },
       },
     ]);
@@ -41,6 +42,7 @@ describe("openApiDocument", () => {
         "/api/v1/members/{memberId}": {
           patch: {
             operationId: "renameMember",
+            description: "Renames a member.",
             parameters: [
               { name: "memberId", in: "path", required: true, schema: { type: "string" } },
               { name: "dryRun", in: "query", required: false, schema: { type: "boolean" } },
@@ -72,16 +74,15 @@ describe("openApiDocument", () => {
                   },
                 },
               },
-              404: {
-                description: "404 response",
+              default: {
+                description: "An error, as RFC 9457 problem details.",
                 content: {
-                  "application/json": {
-                    schema: {
+                  "application/problem+json": {
+                    schema: expect.objectContaining({
                       type: "object",
-                      properties: { title: { type: "string" } },
-                      required: ["title"],
+                      required: ["type", "title", "status"],
                       additionalProperties: false,
-                    },
+                    }),
                   },
                 },
               },

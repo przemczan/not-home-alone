@@ -1,0 +1,21 @@
+import enCommon from "../locales/en/common.json" with { type: "json" };
+import plCommon from "../locales/pl/common.json" with { type: "json" };
+
+/** The UI's languages (docs/product/decisions/0003-ui-languages.md), Polish first. */
+export const languages = ["pl", "en"] as const;
+export type Language = (typeof languages)[number];
+
+export function isLanguage(value: string): value is Language {
+  return (languages as readonly string[]).includes(value);
+}
+
+/**
+ * Each language's texts by namespace, one JSON file each in `locales/<language>/<namespace>.json`
+ * (docs/architecture/decisions/0012-translations.md). A module adds its own namespace here.
+ */
+export const resources = {
+  pl: { common: plCommon },
+  en: { common: enCommon },
+} as const satisfies Record<Language, Record<string, unknown>>;
+
+export type Namespace = keyof (typeof resources)[Language];

@@ -1,0 +1,23 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "@tanstack/react-router";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { I18nextProvider } from "react-i18next";
+import { router } from "./router.tsx";
+import { i18n } from "./shell/i18n.ts";
+import { queryClient } from "./shell/query-client.ts";
+// oxlint-disable-next-line import/no-unassigned-import -- a stylesheet is imported for its effect.
+import "./shell/shell.css";
+
+const root = document.getElementById("root");
+if (root === null) throw new Error("index.html has no #root element.");
+
+createRoot(root).render(
+  <StrictMode>
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nextProvider>
+  </StrictMode>,
+);

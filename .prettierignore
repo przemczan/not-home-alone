@@ -2,3 +2,5 @@ pnpm-lock.yaml
 # The agreed docs keep the wording and wrapping they were decided in.
 docs/
 .office/
+# drizzle-kit writes the migrations; they stay as generated.
+apps/server/drizzle/

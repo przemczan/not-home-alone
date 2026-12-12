@@ -1,0 +1,13 @@
+{
+  // Emits JavaScript, so the built server runs under plain node.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/openapi-file.ts"]
+}

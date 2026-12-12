@@ -1,0 +1,14 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+.shell-header {
+  padding: 1rem 1.5rem;
+  font-weight: 600;
+  border-bottom: 1px solid #8884;
+}
+
+.shell-main {
+  padding: 1.5rem;
+}

@@ -1,0 +1,67 @@
+import {
+  problemMediaType,
+  problemTypes,
+  type Problem,
+  type ProblemType,
+} from "@nothomealone/contracts";
+import type { FastifyReply } from "fastify";
+
+const titles: Record<ProblemType, string> = {
+  [problemTypes.badRequest]: "Bad request",
+  [problemTypes.validationFailed]: "The request is not valid",
+  [problemTypes.notFound]: "Not found",
+  [problemTypes.methodNotAllowed]: "Method not allowed",
+  [problemTypes.payloadTooLarge]: "The request body is too large",
+  [problemTypes.unsupportedMediaType]: "Unsupported media type",
+  [problemTypes.internalError]: "Internal server error",
+  [problemTypes.serviceUnavailable]: "Service unavailable",
+};
+
+export interface ProblemDetails {
+  /** What went wrong this time, in English. */
+  readonly detail?: string;
+  /** Every reason the request was refused. */
+  readonly reasons?: readonly string[];
+}
+
+/** Builds a problem body with its type's title. */
+export function problem(status: number, type: ProblemType, details: ProblemDetails = {}): Problem {
+  return {
+    type,
+    title: titles[type],
+    status,
+    ...(details.detail === undefined ? {} : { detail: details.detail }),
+    ...(details.reasons === undefined ? {} : { reasons: [...details.reasons] }),
+  };
+}
+
+/** An error that becomes exactly this problem+json answer; thrown from hooks and handlers. */
+export class HttpProblem extends Error {
+  override readonly name = "HttpProblem";
+  readonly status: number;
+  readonly type: ProblemType;
+  readonly title: string;
+  readonly detail: string | undefined;
+  readonly reasons: readonly string[] | undefined;
+
+  constructor(status: number, type: ProblemType, details: ProblemDetails = {}) {
+    super(details.detail ?? titles[type]);
+    this.status = status;
+    this.type = type;
+    this.title = titles[type];
+    this.detail = details.detail;
+    this.reasons = details.reasons;
+  }
+
+  toProblem(): Problem {
+    return problem(this.status, this.type, {
+      ...(this.detail === undefined ? {} : { detail: this.detail }),
+      ...(this.reasons === undefined ? {} : { reasons: this.reasons }),
+    });
+  }
+}
+
+/** Sends a problem already serialized, so no route's response schema applies to it. */
+export function sendProblem(reply: FastifyReply, body: Problem): FastifyReply {
+  return reply.code(body.status).type(problemMediaType).send(JSON.stringify(body));
+}
