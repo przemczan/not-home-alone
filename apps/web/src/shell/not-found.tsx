@@ -1,12 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { PageMessage } from "./page-message.tsx";
 
 export function NotFound() {
   const { t } = useTranslation();
-  return (
-    <>
-      <h1>{t("notFound.title")}</h1>
-      <Link to="/">{t("notFound.backHome")}</Link>
-    </>
-  );
+  return <PageMessage title={t("notFound.title")} body={t("notFound.body")} />;
 }

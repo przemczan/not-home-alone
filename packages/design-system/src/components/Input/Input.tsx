@@ -41,9 +41,9 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   /** The visible label; with `label`, `hint` or `error` the input is wrapped in a Field. */
   label?: string;
   /** Helper text under the input, linked with `aria-describedby`. */
-  hint?: string;
+  hint?: string | undefined;
   /** Error message: turns the border red, replaces the hint and sets `aria-invalid`. */
-  error?: string;
+  error?: string | undefined;
   /** Marks the label required and sets the native `required`. */
   required?: boolean | undefined;
   /**

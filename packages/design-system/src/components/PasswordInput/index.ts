@@ -1,1 +1,5 @@
-export { PasswordInput, type PasswordInputProps } from "./PasswordInput.tsx";
+export {
+  PasswordInput,
+  type PasswordInputProps,
+  type PasswordRevealLabels,
+} from "./PasswordInput.tsx";

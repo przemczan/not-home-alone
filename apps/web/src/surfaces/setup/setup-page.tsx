@@ -4,12 +4,14 @@ import {
   usernameSchema,
   type SetupLinkDetails,
 } from "@nothomealone/contracts";
+import { Alert, Button, Input, PasswordInput } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCompleteSetup, useSetupLink } from "../../api/setup.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { TextField } from "../../shell/text-field.tsx";
+import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
+import { SignedOutCard } from "../../shell/signed-out-card.tsx";
 import { passwordLengthRejection, passwordRejectionsOf } from "./password-rules.ts";
 
 /** The set-up link's token, from the page's fragment (`#<token>`), or undefined without one. */
@@ -61,8 +63,20 @@ function SetupWithLink({ token }: { readonly token: string }) {
   if (linkUsedUp || problemTypeOf(link.error) === problemTypes.setupLinkInvalid) {
     return <Message title={t("setup.invalid.title")} body={t("setup.invalid.body")} />;
   }
-  if (link.isError) return <p role="alert">{t(commonErrorKey(link.error), { ns: "common" })}</p>;
-  if (link.isPending) return <p>{t("setup.checking")}</p>;
+  if (link.isError) {
+    return (
+      <SignedOutCard title={t("setup.title")}>
+        <Alert tone="danger">{t(commonErrorKey(link.error), { ns: "common" })}</Alert>
+      </SignedOutCard>
+    );
+  }
+  if (link.isPending) {
+    return (
+      <SignedOutCard title={t("setup.title")}>
+        <p className="m-0 type-body text-fg-2">{t("setup.checking")}</p>
+      </SignedOutCard>
+    );
+  }
   return (
     <SetupForm
       token={token}
@@ -75,12 +89,7 @@ function SetupWithLink({ token }: { readonly token: string }) {
 }
 
 function Message({ title, body }: { readonly title: string; readonly body: string }) {
-  return (
-    <>
-      <h1>{title}</h1>
-      <p>{body}</p>
-    </>
-  );
+  return <SignedOutCard title={title} description={body} />;
 }
 
 interface SetupFormProps {
@@ -93,6 +102,7 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
   const { t } = useTranslation("accounts");
   const navigate = useNavigate();
   const completeSetup = useCompleteSetup();
+  const revealLabels = usePasswordRevealLabels();
   const firstAdmin = details.purpose === "first-admin";
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -140,57 +150,69 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
       : t(commonErrorKey(error), { ns: "common" });
 
   return (
-    <>
-      {details.purpose === "first-admin" ? (
-        <>
-          <h1>{t("setup.firstAdmin.title")}</h1>
-          <p>{t("setup.firstAdmin.intro")}</p>
-        </>
-      ) : (
-        <>
-          <h1>{t("setup.member.title", { displayName: details.displayName })}</h1>
-          <p>{t("setup.member.intro", { username: details.username })}</p>
-        </>
-      )}
-      <form onSubmit={submit} noValidate>
+    <SignedOutCard
+      title={
+        details.purpose === "first-admin"
+          ? t("setup.firstAdmin.title")
+          : t("setup.member.title", { displayName: details.displayName })
+      }
+      description={
+        details.purpose === "first-admin"
+          ? t("setup.firstAdmin.intro")
+          : t("setup.member.intro", { username: details.username })
+      }
+    >
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         {firstAdmin ? (
           <>
-            <TextField
+            <Input
               label={t("fields.username")}
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
               value={username}
-              onChange={setUsername}
+              onChange={(event) => {
+                setUsername(event.target.value);
+              }}
               hint={t("usernameHint")}
               error={
                 usernameError ??
                 (errorType === problemTypes.usernameTaken ? t("usernameTaken") : undefined)
               }
             />
-            <TextField
+            <Input
               label={t("fields.displayName")}
               autoComplete="name"
               value={displayName}
-              onChange={setDisplayName}
+              onChange={(event) => {
+                setDisplayName(event.target.value);
+              }}
               error={checked && !displayNameValid ? t("validation.displayName") : undefined}
             />
           </>
         ) : null}
-        <TextField
+        <PasswordInput
           label={t("fields.password")}
-          type="password"
           autoComplete="new-password"
+          revealLabels={revealLabels}
           value={password}
-          onChange={setPassword}
+          onChange={(event) => {
+            setPassword(event.target.value);
+          }}
           hint={t("passwordHint")}
           error={passwordError}
         />
-        {formError === undefined ? null : <p role="alert">{formError}</p>}
-        <button type="submit" disabled={completeSetup.isPending}>
+        {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
+        <Button
+          type="submit"
+          variant="accent"
+          size="lg"
+          fullWidth
+          loading={completeSetup.isPending}
+        >
           {firstAdmin ? t("setup.firstAdmin.submit") : t("setup.member.submit")}
-        </button>
+        </Button>
       </form>
-    </>
+    </SignedOutCard>
   );
 }

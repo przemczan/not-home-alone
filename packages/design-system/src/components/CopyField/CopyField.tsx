@@ -8,6 +8,22 @@ const COPIED_FOR = 1500;
 
 export type CopyOutcome = "copied" | "failed";
 
+/** The field's own words, for a screen in another language; `name` is the label in lower case. */
+export interface CopyFieldMessages {
+  /** The copy button's name. */
+  copy: (name: string) => string;
+  /** The button's name, and what screen readers hear, just after a copy. */
+  copied: string;
+  /** Shown under the box when the clipboard refused the copy; null when the screen says so itself, such as in an Alert. */
+  failed: ((name: string) => string) | null;
+}
+
+const englishMessages: CopyFieldMessages = {
+  copy: (name) => `Copy ${name}`,
+  copied: "Copied",
+  failed: (name) => `Copying did not work. Select the ${name} and copy it by hand.`,
+};
+
 export interface CopyFieldProps {
   /** The text shown and copied, as text: a command, a link, a code. */
   value: string;
@@ -20,6 +36,11 @@ export interface CopyFieldProps {
   what?: string;
   /** Called after each copy attempt: `copied`, or `failed` when the clipboard refused it. */
   onCopy?: (outcome: CopyOutcome) => void;
+  /**
+   * The field's own words in the screen's language.
+   * @defaultValue English
+   */
+  messages?: CopyFieldMessages;
   /** Classes for the wrapper. */
   className?: string;
 }
@@ -32,7 +53,14 @@ export interface CopyFieldProps {
  * @example
  * <CopyField label="Command" value="npx create-vite@latest my-app" onCopy={(outcome) => …} />
  */
-export function CopyField({ value, label, what = "text", onCopy, className }: CopyFieldProps) {
+export function CopyField({
+  value,
+  label,
+  what = "text",
+  onCopy,
+  messages = englishMessages,
+  className,
+}: CopyFieldProps) {
   const id = useId();
   const labelId = `${id}-label`;
   const [outcome, setOutcome] = useState<CopyOutcome | null>(null);
@@ -72,7 +100,7 @@ export function CopyField({ value, label, what = "text", onCopy, className }: Co
         </code>
         {/* A 32px button inside the box, with a 44px hit area. */}
         <IconButton
-          label={outcome === "copied" ? "Copied" : `Copy ${name}`}
+          label={outcome === "copied" ? messages.copied : messages.copy(name)}
           icon={<Icon name={outcome === "copied" ? "check" : "copy"} size={14} />}
           className={cn("relative hit-area size-8", outcome === "copied" && "text-success")}
           onClick={() => void copy()}
@@ -80,9 +108,9 @@ export function CopyField({ value, label, what = "text", onCopy, className }: Co
       </div>
       <output className={cn(outcome === "failed" ? "type-caption text-danger-fg" : "sr-only")}>
         {outcome === "copied"
-          ? "Copied"
-          : outcome === "failed"
-            ? `Copying did not work. Select the ${name} and copy it by hand.`
+          ? messages.copied
+          : outcome === "failed" && messages.failed !== null
+            ? messages.failed(name)
             : ""}
       </output>
     </fieldset>

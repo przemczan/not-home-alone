@@ -5,7 +5,8 @@
   },
   "notFound": {
     "title": "There is no such page",
-    "backHome": "Back to the home page"
+    "backHome": "Go to the home page",
+    "body": "The link may be old or mistyped. Go to the home page and find it from there."
   },
   "serverUnreachable": "Can't reach the server. Check your connection and try again.",
   "nav": {
@@ -33,7 +34,7 @@
     },
     "notAvailable": {
       "title": "Not available",
-      "body": "This isn't available to you."
+      "body": "This isn't available to you. Ask a parent or an admin if you need it."
     }
   },
   "settings": {
@@ -52,9 +53,10 @@
     "title": "Confirm your password",
     "body": "To do this, enter your password again.",
     "password": "Password",
-    "confirm": "Confirm",
+    "confirm": "Confirm password",
     "cancel": "Cancel",
-    "wrongPassword": "That password is wrong. Try again."
+    "wrongPassword": "That password is wrong. Try again.",
+    "close": "Close"
   },
   "errors": {
     "rateLimited": "Too many attempts. Wait a minute and try again.",
@@ -62,5 +64,9 @@
     "generic": "Something went wrong. Try again.",
     "moduleSwitchedOff": "This module is switched off.",
     "modulePermissionTooLow": "You don't have permission for this."
+  },
+  "passwordReveal": {
+    "show": "Show password",
+    "hide": "Hide password"
   }
 }

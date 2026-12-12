@@ -8,6 +8,14 @@ import { ORIGIN, PORT } from "./e2e/support/instance.ts";
 // the main process made; e2e/global-teardown.ts removes it.
 process.env["E2E_DATA_DIR"] ??= mkdtempSync(join(tmpdir(), "nothomealone-e2e-"));
 
+/** The smallest phone the app is laid out for (docs/design-system/spec.md › Layout), in Chrome. */
+const phone = {
+  ...devices["Desktop Chrome"],
+  viewport: { width: 360, height: 780 },
+  hasTouch: true,
+  isMobile: true,
+};
+
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: process.env["CI"] !== undefined,
@@ -34,14 +42,21 @@ export default defineConfig({
     },
   },
   projects: [
-    // Makes the instance's one admin, whom every later test's family starts from.
+    // Makes the instance's one admin, whom every later test's family starts from, so it runs
+    // once, on a phone.
     {
       name: "journey",
       testMatch: "accounts-journey.spec.ts",
-      use: { ...devices["Desktop Chrome"] },
+      use: phone,
     },
     {
-      name: "chromium",
+      name: "phone",
+      testIgnore: ["accounts-journey.spec.ts", "shopping-list-switch.spec.ts"],
+      dependencies: ["journey"],
+      use: phone,
+    },
+    {
+      name: "desktop",
       testIgnore: ["accounts-journey.spec.ts", "shopping-list-switch.spec.ts"],
       dependencies: ["journey"],
       use: { ...devices["Desktop Chrome"] },
@@ -51,7 +66,7 @@ export default defineConfig({
     {
       name: "switching",
       testMatch: "shopping-list-switch.spec.ts",
-      dependencies: ["chromium"],
+      dependencies: ["phone", "desktop"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

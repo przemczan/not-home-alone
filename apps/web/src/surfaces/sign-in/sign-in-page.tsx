@@ -1,11 +1,13 @@
 import { problemTypes } from "@nothomealone/contracts";
+import { Alert, Button, Input, PasswordInput } from "@nothomealone/design-system";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useSignIn } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { safeNextPath } from "../../shell/safe-path.ts";
-import { TextField } from "../../shell/text-field.tsx";
+import { SignedOutCard } from "../../shell/signed-out-card.tsx";
 
 export interface SignInSearch {
   /** The page to go back to once signed in. */
@@ -22,6 +24,7 @@ export function SignInPage() {
   const { next } = useSearch({ from: "/sign-in" });
   const navigate = useNavigate();
   const signIn = useSignIn();
+  const revealLabels = usePasswordRevealLabels();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [checked, setChecked] = useState(false);
@@ -48,31 +51,34 @@ export function SignInPage() {
         : t(commonErrorKey(signIn.error), { ns: "common" });
 
   return (
-    <>
-      <h1>{t("signIn.title")}</h1>
-      <form onSubmit={submit} noValidate>
-        <TextField
+    <SignedOutCard title={t("signIn.title")}>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <Input
           label={t("fields.username")}
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
           value={username}
-          onChange={setUsername}
+          onChange={(event) => {
+            setUsername(event.target.value);
+          }}
           error={checked && username.trim() === "" ? t("validation.usernameRequired") : undefined}
         />
-        <TextField
+        <PasswordInput
           label={t("fields.password")}
-          type="password"
           autoComplete="current-password"
+          revealLabels={revealLabels}
           value={password}
-          onChange={setPassword}
+          onChange={(event) => {
+            setPassword(event.target.value);
+          }}
           error={checked && password === "" ? t("validation.password") : undefined}
         />
-        {error === undefined ? null : <p role="alert">{error}</p>}
-        <button type="submit" disabled={signIn.isPending}>
+        {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
+        <Button type="submit" variant="accent" size="lg" fullWidth loading={signIn.isPending}>
           {t("signIn.submit")}
-        </button>
+        </Button>
       </form>
-    </>
+    </SignedOutCard>
   );
 }

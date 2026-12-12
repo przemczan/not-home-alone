@@ -10,7 +10,19 @@ export interface PasswordInputProps extends Omit<InputProps, "type" | "suffix"> 
    * @defaultValue "current-password"
    */
   autoComplete?: string;
+  /**
+   * The show/hide button's names in the screen's language.
+   * @defaultValue { show: "Show password", hide: "Hide password" }
+   */
+  revealLabels?: PasswordRevealLabels;
 }
+
+export interface PasswordRevealLabels {
+  show: string;
+  hide: string;
+}
+
+const englishRevealLabels: PasswordRevealLabels = { show: "Show password", hide: "Hide password" };
 
 /**
  * A password Input with a button that shows and hides what was typed. The button is a toggle
@@ -23,6 +35,7 @@ export interface PasswordInputProps extends Omit<InputProps, "type" | "suffix"> 
  */
 export function PasswordInput({
   autoComplete = "current-password",
+  revealLabels = englishRevealLabels,
   size = "md",
   disabled = false,
   className,
@@ -40,7 +53,7 @@ export function PasswordInput({
       suffix={
         // A 32px button inside the box, with a 44px hit area.
         <IconButton
-          label={revealed ? "Hide password" : "Show password"}
+          label={revealed ? revealLabels.hide : revealLabels.show}
           aria-pressed={revealed}
           disabled={disabled}
           icon={<Icon name={revealed ? "eye-off" : "eye"} size={size === "lg" ? 16 : 14} />}

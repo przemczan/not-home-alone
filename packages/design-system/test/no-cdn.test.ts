@@ -44,8 +44,9 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
   },
   {
     url: "http://www.w3.org/2000/svg",
-    files: /(^|[\\/])brand[\\/][^\\/]+\.svg$/,
-    reason: "The brand SVGs' namespace (xmlns), an identifier never fetched.",
+    files: /\.svg$/,
+    reason:
+      "An SVG file's own namespace (xmlns), an identifier never fetched: the brand SVGs, and the copies the web build emits to assets/.",
   },
   {
     url: "http://www.w3.org/1999/xlink",

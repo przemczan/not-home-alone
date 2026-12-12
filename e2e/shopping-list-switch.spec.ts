@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signedInFamily } from "./support/family.ts";
 import { apiHeaders, firstAdmin } from "./support/instance.ts";
+import { expectTouchFriendly } from "./support/layout.ts";
+import { goTo } from "./support/navigation.ts";
 import { addItem, makeList, openLive, unique } from "./support/shopping-list.ts";
 
 // Switching the module off switches it off for every test on the instance, so this file runs in
@@ -8,21 +10,44 @@ import { addItem, makeList, openLive, unique } from "./support/shopping-list.ts"
 
 const MODULE_NAME = "Lista zakupów";
 
-/** Flips the module's switch in Settings › Modules, confirming the password if asked to. */
+/**
+ * Flips the module's switch in Settings › Modules. The server is made to ask for the password
+ * first, as it does once the sign-in has aged, and a wrong password is tried before the right one.
+ */
 async function switchModule(admin: Page, on: boolean): Promise<void> {
+  await admin.route(
+    "**/api/v1/modules/shopping-list/switch",
+    (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: "application/problem+json",
+        json: {
+          // problemTypes.recentSignInRequired in @nothomealone/contracts.
+          type: "/problems/recent-sign-in-required",
+          title: "Recent sign-in required",
+          status: 403,
+        },
+      }),
+    { times: 1 },
+  );
   const toggle = admin.getByRole("switch", { name: MODULE_NAME });
   await toggle.click();
+
   const dialog = admin.getByRole("dialog", { name: "Potwierdź hasło" });
+  const password = dialog.getByLabel("Hasło", { exact: true });
+  const confirm = dialog.getByRole("button", { name: "Potwierdź hasło" });
+  await password.fill("not the password");
+  await confirm.click();
+  await expect(dialog.getByText("To hasło jest nieprawidłowe. Spróbuj ponownie.")).toBeVisible();
+  await expectTouchFriendly(admin);
+  await password.fill(firstAdmin().password);
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+
   const state = admin
     .getByRole("listitem")
     .filter({ has: toggle })
     .getByText(on ? "Włączony" : "Wyłączony", { exact: true });
-  // A fresh sign-in needs no confirmation, but one may have aged by the time this runs.
-  await expect(dialog.or(state)).toBeVisible();
-  if (await dialog.isVisible()) {
-    await dialog.getByLabel("Hasło").fill(firstAdmin().password);
-    await dialog.getByRole("button", { name: "Potwierdź" }).click();
-  }
   await expect(state).toBeVisible();
   if (on) await expect(toggle).toBeChecked();
   else await expect(toggle).not.toBeChecked();
@@ -38,6 +63,8 @@ test("switching the module off hides it from an open screen, and back on leaves 
   try {
     const listName = unique("Na działkę");
     const item = unique("Węgiel");
+    // B is on a phone, so the module's message is checked at that width too.
+    await ben.setViewportSize({ width: 360, height: 780 });
     const listId = await makeList(ben, listName);
     await addItem(ben, listId, item);
 
@@ -47,7 +74,7 @@ test("switching the module off hides it from an open screen, and back on leaves 
     await expect(nav.getByRole("link", { name: MODULE_NAME })).toBeVisible();
 
     await admin.goto("/");
-    await admin.getByRole("link", { name: "Ustawienia" }).click();
+    await goTo(admin, "Ustawienia");
     await expect(admin.getByRole("heading", { name: "Moduły" })).toBeVisible();
 
     await test.step("off: B's screen loses the entry and says so", async () => {
@@ -57,6 +84,7 @@ test("switching the module off hides it from an open screen, and back on leaves 
       ).toBeVisible();
       await expect(nav.getByRole("link", { name: MODULE_NAME })).toHaveCount(0);
       await expect(ben.getByRole("checkbox", { name: item })).toHaveCount(0);
+      await expectTouchFriendly(ben);
     });
 
     await test.step("on again: the entry and B's list come back unchanged", async () => {

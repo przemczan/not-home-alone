@@ -26,6 +26,11 @@ export interface DialogProps {
   actions?: React.ReactNode;
   /** Called on Escape, the close button and a click on the backdrop; without it the dialog has no close button. */
   onClose?: () => void;
+  /**
+   * The close button's name in the screen's language.
+   * @defaultValue "Close"
+   */
+  closeLabel?: string;
   /** The element focused when the dialog opens, such as the field it asks for; the first focusable element when left out. */
   initialFocus?: React.RefObject<HTMLElement | null>;
   /**
@@ -66,6 +71,7 @@ export function Dialog({
   children,
   actions,
   onClose,
+  closeLabel = "Close",
   initialFocus,
   width = 480,
   tone,
@@ -102,7 +108,7 @@ export function Dialog({
         </div>
         {onClose && (
           <IconButton
-            label="Close"
+            label={closeLabel}
             icon={<Icon name="x" />}
             onClick={onClose}
             className="-mt-2.5 -mr-2.5"

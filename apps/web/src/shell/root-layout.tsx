@@ -1,5 +1,11 @@
 import type { SignedInMember } from "@nothomealone/contracts";
-import { Alert, cn, useTheme, type UseThemeResult } from "@nothomealone/design-system";
+import {
+  Alert,
+  ToastProvider,
+  cn,
+  useTheme,
+  type UseThemeResult,
+} from "@nothomealone/design-system";
 import { Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +20,7 @@ import { guardRedirect, setupPath, signInPath } from "./guard.ts";
 import { useLanguage } from "./i18n.ts";
 import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
 import { navigationFor } from "./navigation.ts";
+import { ShownThemeContext } from "./shown-theme.ts";
 import { SideBar } from "./side-bar.tsx";
 import { useUnreadCounts } from "./unread-counts.tsx";
 import { visibleSurfaces, type WebSurface } from "./surfaces.ts";
@@ -73,22 +80,26 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
 
   return (
     <LiveUpdatesProvider surfaces={surfaces} createClient={createLiveUpdatesClient}>
-      {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
-      <div className={cn("flex min-h-dvh flex-col", member !== undefined && "md:h-dvh")}>
-        {member === undefined ? (
-          <>
-            <AppHeader />
-            <main className="flex-1 pr-safe pl-safe">
-              <div className="p-4 md:p-page">{content}</div>
-            </main>
-          </>
-        ) : (
-          <SignedInFrame member={member} surfaces={surfaces} theme={theme}>
-            {content}
-          </SignedInFrame>
-        )}
-      </div>
-      <ConfirmSignInDialog />
+      <ShownThemeContext value={theme.theme}>
+        <ToastProvider>
+          {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
+          <div className={cn("flex min-h-dvh flex-col", member !== undefined && "md:h-dvh")}>
+            {member === undefined ? (
+              <>
+                <AppHeader />
+                <main className="flex-1 pr-safe pl-safe">
+                  <div className="p-4 md:p-page">{content}</div>
+                </main>
+              </>
+            ) : (
+              <SignedInFrame member={member} surfaces={surfaces} theme={theme}>
+                {content}
+              </SignedInFrame>
+            )}
+          </div>
+          <ConfirmSignInDialog />
+        </ToastProvider>
+      </ShownThemeContext>
     </LiveUpdatesProvider>
   );
 }

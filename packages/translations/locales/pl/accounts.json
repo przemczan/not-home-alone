@@ -9,7 +9,7 @@
     "parent": "Rodzic",
     "child": "Dziecko"
   },
-  "admin": "Admin",
+  "admin": "Administrator",
   "usernameHint": "Od 3 do 32 liter, cyfr, kropek, podkreśleń lub łączników.",
   "validation": {
     "username": "Użyj od 3 do 32 liter, cyfr, kropek, podkreśleń lub łączników.",
@@ -30,6 +30,7 @@
     "failed": "Nazwa użytkownika lub hasło są nieprawidłowe."
   },
   "setup": {
+    "title": "Konfiguracja konta",
     "checking": "Sprawdzamy Twój link konfiguracyjny…",
     "noLink": {
       "title": "Otwórz swój link konfiguracyjny",
@@ -41,7 +42,7 @@
     },
     "firstAdmin": {
       "title": "Skonfiguruj NotHomeAlone",
-      "intro": "Jesteś pierwszą osobą w rodzinie i jej adminem. Wybierz nazwę użytkownika, swoją nazwę i hasło.",
+      "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło.",
       "submit": "Załóż konto"
     },
     "member": {

@@ -37,7 +37,7 @@ export function AppHeader({ familyName, account }: AppHeaderProps) {
       <div className="flex h-topbar items-center gap-3 px-4 md:px-page">
         <Link
           to="/"
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-fg-1 no-underline hover:text-fg-1"
+          className="flex min-h-control-md min-w-0 flex-1 items-center gap-2.5 text-fg-1 no-underline hover:text-fg-1"
         >
           {/* The family name names the link; the mark beside it is decoration here. */}
           <span aria-hidden="true" className="grid flex-none">

@@ -1,4 +1,5 @@
 import { problemTypes, type AddedMember } from "@nothomealone/contracts";
+import { THEME_STORAGE_KEY } from "@nothomealone/design-system";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
@@ -107,6 +108,24 @@ describe("the guard", () => {
       "The username or password is wrong.",
     );
   });
+});
+
+describe("the sign-in page", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it.each(["light", "dark"] as const)(
+    "shows the full logo drawn for the %s theme",
+    async (theme) => {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+      stubApi({ "GET /api/v1/session": () => signedOut() });
+      renderApp("/sign-in");
+
+      const logo = await screen.findByRole("img", { name: "NotHomeAlone" });
+      expect(logo).toHaveAttribute("src", expect.stringContaining(`logo-full-${theme}.svg`));
+    },
+  );
 });
 
 describe("the header", () => {
@@ -241,7 +260,10 @@ describe("the members page", () => {
 
     const list = await screen.findByRole("list", { name: "Members" });
     const items = within(list).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Anna Parent Admin", "Ola Child"]);
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent(/Anna.*Parent.*Admin/);
+    expect(items[1]).toHaveTextContent(/Ola.*Child/);
+    expect(items[1]).not.toHaveTextContent("Admin");
     expect(screen.queryByRole("heading", { name: "Add a member" })).toBeNull();
   });
 
@@ -252,7 +274,7 @@ describe("the members page", () => {
     });
     renderApp("/members");
 
-    const role = await screen.findByRole("group", { name: "Role" });
+    const role = await screen.findByRole("radiogroup", { name: "Role" });
     expect(within(role).getByRole("radio", { name: "Parent" })).not.toBeChecked();
     expect(within(role).getByRole("radio", { name: "Child" })).toBeChecked();
   });
@@ -308,12 +330,12 @@ describe("the members page", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(dialog).getByLabelText("Password"), "wrong password!");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
     expect(await within(dialog).findByText("That password is wrong. Try again.")).toBeVisible();
 
     await user.clear(within(dialog).getByLabelText("Password"));
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
 
     expect(await screen.findByRole("heading", { name: "Set-up link for Kuba" })).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -322,9 +344,12 @@ describe("the members page", () => {
     ).toHaveLength(2);
     expect(calls.every((call) => call.headers.get("X-NHA-Request") === "1")).toBe(true);
 
-    expect(screen.getByLabelText("Set-up link")).toHaveValue(added.setupLink.url);
+    expect(screen.getByRole("group", { name: "Set-up link" })).toHaveTextContent(
+      added.setupLink.url,
+    );
     await user.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(await screen.findByText("Link copied.")).toBeVisible();
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Copied the link.")).toBeVisible();
     await expect(navigator.clipboard.readText()).resolves.toBe(added.setupLink.url);
   });
 
@@ -349,5 +374,27 @@ describe("the members page", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+  });
+
+  it("fails as before when the member presses Escape", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/members": () => members,
+      "POST /api/v1/members": () => problem(problemTypes.recentSignInRequired, 403),
+    });
+    const { user } = renderApp("/members");
+
+    await user.type(await screen.findByLabelText("Username"), "kuba");
+    await user.type(screen.getByLabelText("Display name"), "Kuba");
+    await user.click(screen.getByRole("button", { name: "Add member" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    expect(within(dialog).getByLabelText("Password")).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Confirm your password to add a member.",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

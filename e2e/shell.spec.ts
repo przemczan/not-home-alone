@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signedInFamily } from "./support/family.ts";
+import { expectTouchFriendly } from "./support/layout.ts";
 
 test("the shell loads in the instance's default language", async ({ page }) => {
   await page.goto("/");
@@ -7,6 +8,7 @@ test("the shell loads in the instance's default language", async ({ page }) => {
   // Signed out, every page leads to sign-in.
   await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+  await expectTouchFriendly(page);
 });
 
 test("a client path the server doesn't know falls back to the shell", async ({ browser }) => {
@@ -15,6 +17,9 @@ test("a client path the server doesn't know falls back to the shell", async ({ b
   await page.goto("/no/such/page");
 
   await expect(page.getByRole("heading", { name: "Nie ma takiej strony" })).toBeVisible();
+  await expectTouchFriendly(page);
+  await page.getByRole("link", { name: "Przejdź na stronę główną" }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 /** Where the page's init scripts keep what they saw, across reloads of the tab. */

@@ -97,19 +97,19 @@ describe("the lists screen", () => {
     const { user } = renderApp("/shopping-list", surfaces);
 
     const shown = await screen.findByRole("list", { name: "Shopping lists" });
-    expect(within(shown).getByRole("link", { name: "Groceries" })).toHaveAttribute(
+    expect(within(shown).getByRole("link", { name: /^Groceries/ })).toHaveAttribute(
       "href",
       `/shopping-list/${LIST_ID}`,
     );
     expect(within(shown).getByText("1 item to buy")).toBeVisible();
     expect(within(shown).getByText("3 items to buy")).toBeVisible();
 
-    const field = screen.getByLabelText("List name");
+    const field = screen.getByRole("textbox", { name: "List name" });
     expect(field).toHaveAttribute("maxLength", "80");
     await user.type(field, "  Party  ");
     await user.click(screen.getByRole("button", { name: "Make the list" }));
 
-    expect(await within(shown).findByRole("link", { name: "Party" })).toBeVisible();
+    expect(await within(shown).findByRole("link", { name: /^Party/ })).toBeVisible();
     expect(within(shown).getByText("0 items to buy")).toBeVisible();
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Party" });
     expect(field).toHaveValue("");
@@ -120,7 +120,9 @@ describe("the lists screen", () => {
     renderApp("/shopping-list", surfaces);
 
     expect(
-      await screen.findByText("There are no lists yet. Make the first one below."),
+      await screen.findByText(
+        "There are no lists yet. Make the first one and the whole family sees it.",
+      ),
     ).toBeVisible();
   });
 });
@@ -148,6 +150,9 @@ describe("the list screen", () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getByRole("checkbox", { name: "Milk" })).not.toBeChecked();
     expect(await within(rows[0]!).findByText("Added by Ben")).toBeVisible();
+    expect(within(rows[0]!).getByRole("checkbox", { name: "Milk" })).toHaveAccessibleDescription(
+      "Added by Ben",
+    );
     expect(within(rows[1]!).getByRole("checkbox", { name: "Bread" })).toBeChecked();
     expect(within(rows[1]!).getByText("Added by someone no longer in the family")).toBeVisible();
     expect(within(rows[1]!).getByText("Bought by Anna")).toBeVisible();
@@ -179,15 +184,15 @@ describe("the list screen", () => {
     });
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
-    await user.click(await screen.findByRole("button", { name: "Rename" }));
-    const nameField = screen.getByLabelText("List name");
+    await user.click(await screen.findByRole("button", { name: "Rename the list" }));
+    const nameField = screen.getByRole("textbox", { name: "List name" });
     await user.clear(nameField);
     await user.type(nameField, "Weekend");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save the name" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Weekend" })).toBeVisible();
     expect(screen.queryByLabelText("List name")).toBeNull();
 
-    const itemField = screen.getByLabelText("Item name");
+    const itemField = screen.getByRole("textbox", { name: "Item name" });
     await user.type(itemField, "Milk{Enter}");
 
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
@@ -217,11 +222,11 @@ describe("a member who may only view", () => {
     });
     const { user } = renderApp("/shopping-list", surfaces);
 
-    await user.click(await screen.findByRole("link", { name: "Groceries" }));
+    await user.click(await screen.findByRole("link", { name: /^Groceries/ }));
 
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Bread" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rename the list" })).toBeNull();
     expect(screen.queryByLabelText("Item name")).toBeNull();
 
     await user.click(screen.getByRole("link", { name: "All lists" }));

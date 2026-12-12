@@ -1,1 +1,6 @@
-export { CopyField, type CopyFieldProps, type CopyOutcome } from "./CopyField.tsx";
+export {
+  CopyField,
+  type CopyFieldMessages,
+  type CopyFieldProps,
+  type CopyOutcome,
+} from "./CopyField.tsx";

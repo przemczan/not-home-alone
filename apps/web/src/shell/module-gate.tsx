@@ -1,7 +1,9 @@
-import { Link, Outlet } from "@tanstack/react-router";
+import { Alert } from "@nothomealone/design-system";
+import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useModules } from "../api/modules.ts";
 import { commonErrorKey } from "./errors.ts";
+import { PageMessage } from "./page-message.tsx";
 import { moduleAccess, type WebSurface } from "./surfaces.ts";
 
 /**
@@ -12,7 +14,7 @@ export function ModuleGate({ surface }: { readonly surface: WebSurface }) {
   const { t } = useTranslation();
   const modules = useModules();
 
-  if (modules.isError) return <p role="alert">{t(commonErrorKey(modules.error))}</p>;
+  if (modules.isError) return <Alert tone="danger">{t(commonErrorKey(modules.error))}</Alert>;
   if (!modules.isSuccess) return null;
   const access = moduleAccess(surface.key, modules.data.modules);
   if (access === "switched-off") return <SwitchedOff name={t(surface.navLabelKey)} />;
@@ -23,11 +25,10 @@ export function ModuleGate({ surface }: { readonly surface: WebSurface }) {
 function SwitchedOff({ name }: { readonly name: string }) {
   const { t } = useTranslation();
   return (
-    <>
-      <h1>{t("modules.switchedOff.title", { module: name })}</h1>
-      <p>{t("modules.switchedOff.body")}</p>
-      <Link to="/">{t("notFound.backHome")}</Link>
-    </>
+    <PageMessage
+      title={t("modules.switchedOff.title", { module: name })}
+      body={t("modules.switchedOff.body")}
+    />
   );
 }
 
@@ -35,10 +36,6 @@ function SwitchedOff({ name }: { readonly name: string }) {
 export function NotAvailable() {
   const { t } = useTranslation();
   return (
-    <>
-      <h1>{t("modules.notAvailable.title")}</h1>
-      <p>{t("modules.notAvailable.body")}</p>
-      <Link to="/">{t("notFound.backHome")}</Link>
-    </>
+    <PageMessage title={t("modules.notAvailable.title")} body={t("modules.notAvailable.body")} />
   );
 }

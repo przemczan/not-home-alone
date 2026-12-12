@@ -7,42 +7,58 @@ import {
   type Role,
   type SignedInMember,
 } from "@nothomealone/contracts";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CopyField,
+  Input,
+  PageHeader,
+  RadioGroup,
+  useToast,
+  type CopyOutcome,
+} from "@nothomealone/design-system";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddMember, useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { TextField } from "../../shell/text-field.tsx";
 
 export function MembersPage() {
   const { t } = useTranslation("accounts");
   const session = useSession();
   const members = useMembers();
-  const headingId = useId();
   const me = session.data?.signedIn === true ? session.data.member : undefined;
 
   return (
-    <>
-      <h1 id={headingId}>{t("members.title")}</h1>
-      {members.isError ? <p role="alert">{t("members.loadFailed")}</p> : null}
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title={t("members.title")} />
+      {members.isError ? <Alert tone="danger">{t("members.loadFailed")}</Alert> : null}
       {members.isSuccess ? (
-        <ul aria-labelledby={headingId} className="flex list-none flex-col gap-3 p-0">
-          {members.data.members.map((member) => (
-            <li key={member.id}>
-              <span className="font-semibold">{member.displayName}</span>{" "}
-              <span>{t(`roles.${member.role}`)}</span>
-              {member.isAdmin ? (
-                <>
-                  {" "}
-                  <span className="text-fg-3">{t("admin")}</span>
-                </>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <Card padding="none">
+          <ul aria-label={t("members.title")} className="m-0 flex list-none flex-col p-0">
+            {members.data.members.map((member) => (
+              <li
+                key={member.id}
+                className="flex min-h-row min-w-0 flex-wrap items-center gap-3 border-b border-solid border-border px-4 py-2 last:border-b-0"
+              >
+                <Avatar name={member.displayName} />
+                <span className="min-w-0 flex-1 type-body font-semibold break-words text-fg-1">
+                  {member.displayName}
+                </span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge>{t(`roles.${member.role}`)}</Badge>
+                  {member.isAdmin ? <Badge tone="accent">{t("admin")}</Badge> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
       {me?.role === "parent" ? <AddMemberForm me={me} /> : null}
-    </>
+    </div>
   );
 }
 
@@ -96,60 +112,64 @@ function AddMemberForm({ me }: { readonly me: SignedInMember }) {
           ? t("members.add.confirmNeeded")
           : t(commonErrorKey(error), { ns: "common" });
 
+  const usernameError =
+    checked && !usernameValid
+      ? t("validation.username")
+      : errorType === problemTypes.usernameTaken
+        ? t("usernameTaken")
+        : undefined;
+
   return (
-    <section aria-labelledby={headingId}>
-      <h2 id={headingId}>{t("members.add.title")}</h2>
-      <form onSubmit={submit} noValidate>
-        <TextField
-          label={t("fields.username")}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={username}
-          onChange={setUsername}
-          hint={t("usernameHint")}
-          error={
-            checked && !usernameValid
-              ? t("validation.username")
-              : errorType === problemTypes.usernameTaken
-                ? t("usernameTaken")
-                : undefined
-          }
-        />
-        <TextField
-          label={t("fields.displayName")}
-          autoComplete="off"
-          value={displayName}
-          onChange={setDisplayName}
-          error={checked && !displayNameValid ? t("validation.displayName") : undefined}
-        />
-        {addable.length > 1 ? (
-          <fieldset className="mb-4 flex flex-col gap-1 border-0 p-0">
-            <legend>{t("fields.role")}</legend>
-            {addable.map((choice) => (
-              <label key={choice}>
-                <input
-                  type="radio"
-                  name="role"
-                  value={choice}
-                  checked={role === choice}
-                  onChange={() => {
-                    setRole(choice);
-                  }}
-                />{" "}
-                {t(`roles.${choice}`)}
-              </label>
-            ))}
-          </fieldset>
-        ) : (
-          <p>{t("members.add.childOnly")}</p>
-        )}
-        {formError === undefined ? null : <p role="alert">{formError}</p>}
-        <button type="submit" disabled={addMember.isPending}>
-          {t("members.add.submit")}
-        </button>
-      </form>
-      {/* Keyed by the link, so a "Copied" note never shows against the next member's link. */}
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
+      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        {t("members.add.title")}
+      </h2>
+      <Card>
+        <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
+          <Input
+            label={t("fields.username")}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={username}
+            onChange={(event) => {
+              setUsername(event.target.value);
+            }}
+            hint={t("usernameHint")}
+            error={usernameError}
+          />
+          <Input
+            label={t("fields.displayName")}
+            autoComplete="off"
+            value={displayName}
+            onChange={(event) => {
+              setDisplayName(event.target.value);
+            }}
+            error={checked && !displayNameValid ? t("validation.displayName") : undefined}
+          />
+          {addable.length > 1 ? (
+            <RadioGroup
+              label={t("fields.role")}
+              name="role"
+              value={role}
+              onChange={(value) => {
+                const choice = addable.find((candidate) => candidate === value);
+                if (choice !== undefined) setRole(choice);
+              }}
+              options={addable.map((choice) => ({ value: choice, label: t(`roles.${choice}`) }))}
+            />
+          ) : (
+            <p className="m-0 type-body-sm text-fg-2">{t("members.add.childOnly")}</p>
+          )}
+          {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
+          <div>
+            <Button type="submit" disabled={addMember.isPending}>
+              {t("members.add.submit")}
+            </Button>
+          </div>
+        </form>
+      </Card>
+      {/* Keyed by the link, so a copy failure never shows against the next member's link. */}
       {added === undefined ? null : <SetupLink key={added.setupLink.url} added={added} />}
     </section>
   );
@@ -157,52 +177,37 @@ function AddMemberForm({ me }: { readonly me: SignedInMember }) {
 
 function SetupLink({ added }: { readonly added: AddedMember }) {
   const { t, i18n } = useTranslation("accounts");
-  const headingId = useId();
-  const fieldId = useId();
-  const [copied, setCopied] = useState<"copied" | "failed" | undefined>(undefined);
+  const toast = useToast();
+  const [copyFailed, setCopyFailed] = useState(false);
   const { displayName } = added.member;
   const expiresAt = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: "long",
     timeStyle: "short",
   }).format(new Date(added.setupLink.expiresAt));
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(added.setupLink.url);
-      setCopied("copied");
-    } catch {
-      setCopied("failed");
-    }
+  function onCopy(outcome: CopyOutcome) {
+    setCopyFailed(outcome === "failed");
+    if (outcome === "copied") toast.show({ tone: "success", title: t("members.link.copied") });
   }
 
   return (
-    <section aria-labelledby={headingId} className="mt-6">
-      <h3 id={headingId}>{t("members.link.title", { displayName })}</h3>
-      <p>{t("members.link.body", { displayName, expiresAt })}</p>
-      <label htmlFor={fieldId}>{t("members.link.label")}</label>
-      <input
-        id={fieldId}
-        readOnly
-        value={added.setupLink.url}
-        onFocus={(event) => {
-          event.target.select();
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => {
-          void copy();
-        }}
-      >
-        {t("members.link.copy")}
-      </button>
-      <p role="status">
-        {copied === "copied"
-          ? t("members.link.copied")
-          : copied === "failed"
-            ? t("members.link.copyFailed")
-            : null}
-      </p>
-    </section>
+    <Card title={<span className="break-words">{t("members.link.title", { displayName })}</span>}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <p className="m-0 type-body break-words text-fg-2">
+          {t("members.link.body", { displayName, expiresAt })}
+        </p>
+        <CopyField
+          label={t("members.link.label")}
+          value={added.setupLink.url}
+          onCopy={onCopy}
+          messages={{
+            copy: () => t("members.link.copy"),
+            copied: t("members.link.copied"),
+            failed: null,
+          }}
+        />
+        {copyFailed ? <Alert tone="danger">{t("members.link.copyFailed")}</Alert> : null}
+      </div>
+    </Card>
   );
 }

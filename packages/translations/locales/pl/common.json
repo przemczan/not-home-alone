@@ -5,7 +5,8 @@
   },
   "notFound": {
     "title": "Nie ma takiej strony",
-    "backHome": "Wróć na stronę główną"
+    "backHome": "Przejdź na stronę główną",
+    "body": "Link może być stary albo z literówką. Przejdź na stronę główną i stamtąd znajdź to, czego szukasz."
   },
   "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
   "nav": {
@@ -33,7 +34,7 @@
     },
     "notAvailable": {
       "title": "Niedostępne",
-      "body": "Ta część nie jest dla Ciebie dostępna."
+      "body": "Ta część nie jest dla Ciebie dostępna. Jeśli jej potrzebujesz, poproś rodzica lub administratora."
     }
   },
   "settings": {
@@ -52,9 +53,10 @@
     "title": "Potwierdź hasło",
     "body": "Aby to zrobić, wpisz ponownie swoje hasło.",
     "password": "Hasło",
-    "confirm": "Potwierdź",
+    "confirm": "Potwierdź hasło",
     "cancel": "Anuluj",
-    "wrongPassword": "To hasło jest nieprawidłowe. Spróbuj ponownie."
+    "wrongPassword": "To hasło jest nieprawidłowe. Spróbuj ponownie.",
+    "close": "Zamknij"
   },
   "errors": {
     "rateLimited": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",
@@ -62,5 +64,9 @@
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
     "moduleSwitchedOff": "Ten moduł jest wyłączony.",
     "modulePermissionTooLow": "Nie masz do tego uprawnień."
+  },
+  "passwordReveal": {
+    "show": "Pokaż hasło",
+    "hide": "Ukryj hasło"
   }
 }

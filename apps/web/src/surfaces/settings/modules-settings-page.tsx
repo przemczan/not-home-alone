@@ -1,5 +1,5 @@
 import { problemTypes, type ModuleEntry } from "@nothomealone/contracts";
-import { useId } from "react";
+import { Alert, Card, PageHeader, Switch } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useModules, useSwitchModule } from "../../api/modules.ts";
 import { useSession } from "../../api/session.ts";
@@ -16,7 +16,6 @@ export function ModulesSettingsPage({ surfaces }: { readonly surfaces: readonly 
 
 function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
-  const headingId = useId();
   const modules = useModules();
   const switchModule = useSwitchModule();
 
@@ -37,35 +36,37 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
           : t(commonErrorKey(error));
 
   return (
-    <>
-      <h1 id={headingId}>{t("settings.modules.title")}</h1>
-      <p>{t("settings.modules.intro")}</p>
-      {modules.isError ? <p role="alert">{t("settings.modules.loadFailed")}</p> : null}
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title={t("settings.modules.title")} description={t("settings.modules.intro")} />
+      {modules.isError ? <Alert tone="danger">{t("settings.modules.loadFailed")}</Alert> : null}
       {modules.isSuccess && modules.data.modules.length === 0 ? (
-        <p>{t("settings.modules.empty")}</p>
+        <p className="m-0 type-body text-fg-2">{t("settings.modules.empty")}</p>
       ) : null}
       {modules.isSuccess && modules.data.modules.length > 0 ? (
-        <ul aria-labelledby={headingId} className="flex list-none flex-col gap-3 p-0">
-          {modules.data.modules.map((module) => (
-            <li key={module.key}>
-              <label>
-                <input
-                  type="checkbox"
-                  role="switch"
+        <Card padding="none">
+          <ul aria-label={t("settings.modules.title")} className="m-0 flex list-none flex-col p-0">
+            {modules.data.modules.map((module) => (
+              <li
+                key={module.key}
+                className="flex min-h-row min-w-0 items-center border-b border-solid border-border px-4 py-1 last:border-b-0"
+              >
+                {/* The name alone names the switch; On/Off is its description, shown under the name. */}
+                <Switch
+                  label={<span className="break-words">{nameOf(module)}</span>}
+                  description={t(module.on ? "settings.modules.on" : "settings.modules.off")}
                   checked={module.on}
                   disabled={switchModule.isPending}
-                  onChange={(event) => {
-                    switchModule.mutate({ key: module.key, on: event.target.checked });
+                  onChange={(on) => {
+                    switchModule.mutate({ key: module.key, on });
                   }}
-                />{" "}
-                {nameOf(module)}
-              </label>{" "}
-              <span>{t(module.on ? "settings.modules.on" : "settings.modules.off")}</span>
-            </li>
-          ))}
-        </ul>
+                  className="min-w-0"
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
-      {switchError === undefined ? null : <p role="alert">{switchError}</p>}
-    </>
+      {switchError === undefined ? null : <Alert tone="danger">{switchError}</Alert>}
+    </div>
   );
 }
