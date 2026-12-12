@@ -18,11 +18,12 @@ None yet.
 - [Docs index](../README.md)
 - [architecture](../architecture/README.md): the transport and the API.
 - [modules](../modules/README.md): which events a module publishes.
+- [the-office-code-architecture.md](../architecture/research/the-office-code-architecture.md#live-updates): how the-office pushes live updates, and its catch-up gap; [the-office-stack.md](../architecture/research/the-office-stack.md#live-updates-transport--carry-over-adapt-catch-up): WebSocket against Server-Sent Events.
 - Reference: the-office's WebSocket event stream (`apps/service/src/platform/`, `packages/contracts/src/`).
 
 ## Open questions
 
-- Which transport: WebSocket as in the-office, Server-Sent Events, or both? (Research)
+- Which transport: WebSocket as in the-office, Server-Sent Events, or both? (Grilling)
 - Which changes are live in each module, and which only show on the next load? (Grilling)
 - How does a screen catch up after being offline, such as a phone in a shop with poor signal? (Grilling)
 - Does the shopping list work offline and sync later, and how are conflicting edits resolved? (Grilling)

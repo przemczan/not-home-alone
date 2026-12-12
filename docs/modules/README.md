@@ -18,6 +18,7 @@ None yet.
 - [Docs index](../README.md)
 - [architecture](../architecture/README.md): where modules sit in the code.
 - [accounts-and-access](../accounts-and-access/README.md): permissions a module declares.
+- [the-office-code-architecture.md](../architecture/research/the-office-code-architecture.md#switching-modules-on-or-off): what the-office's module layout implies for switching modules on or off.
 - Reference: the-office's `docs/spec/5.3-modules.md` and `apps/service/docs/module-template.md` (modules as bounded contexts).
 
 ## Open questions
