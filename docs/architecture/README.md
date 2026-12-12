@@ -3,11 +3,23 @@
 NotHomeAlone's stack and code architecture, starting from the-office's, and
 an API that a future native mobile app can use.
 
-- [spec.md](spec.md): what is known about the stack and the code architecture.
+- [spec.md](spec.md): the chosen stack, code layout and data, and how the mobile app uses the API.
 
 ## Decisions
 
-None yet.
+- [0001-minimum-target-server.md](decisions/0001-minimum-target-server.md): a 64-bit server with 2 GB, such as a Raspberry Pi 4 or 5.
+- [0002-sqlite-database.md](decisions/0002-sqlite-database.md): SQLite with Drizzle, migrations at start after a snapshot.
+- [0003-fastify-server.md](decisions/0003-fastify-server.md): Fastify 5 with zod route validation, no NestJS.
+- [0004-module-layers.md](decisions/0004-module-layers.md): four layers per module, plain wiring, boundary lint rules.
+- [0005-web-app-stack.md](decisions/0005-web-app-stack.md): React, Vite, TanStack Router and TanStack Query.
+- [0006-api-shape-and-versioning.md](decisions/0006-api-shape-and-versioning.md): one REST API under `/api/v1` for web and mobile, with OpenAPI.
+- [0007-mobile-app-authentication.md](decisions/0007-mobile-app-authentication.md): one session, as a cookie or a bearer token.
+- [0008-file-storage.md](decisions/0008-file-storage.md): files on disk in the data volume, tus uploads, Range downloads.
+- [0009-backups-cover-files.md](decisions/0009-backups-cover-files.md): a backup holds the database and the files together.
+- [0010-family-key.md](decisions/0010-family-key.md): `family_id` on every module table.
+- [0011-checks-and-tooling.md](decisions/0011-checks-and-tooling.md): pnpm, Node 24, oxlint, type check, Prettier, Vitest, Playwright.
+- [0012-translations.md](decisions/0012-translations.md): i18next with JSON files per language.
+- Live updates transport: [live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md).
 
 ## Research
 
@@ -18,24 +30,13 @@ None yet.
 
 - [Docs index](../README.md)
 - [modules](../modules/README.md), [live-updates](../live-updates/README.md), [installation](../installation/README.md).
-- Reference: the-office's `AGENTS.md` (Project layout and defaults) and `apps/service/docs/module-template.md`.
+- Reference: the-office's `AGENTS.md`, `apps/service/docs/module-template.md` and `tools/lint-rules/`.
 - Reference: not-unreachable's `docs/design/stack.md` (Fastify, SQLite, one process serving the API and the web app).
 
 ## Open questions
 
-- Which database: PostgreSQL as in the-office, or SQLite as in not-unreachable, for a small home server? (Grilling)
-- Which server framework: NestJS as in the-office, or Fastify as in not-unreachable? (Grilling)
-- How is the API shaped (REST with shared contracts, versioned), so the mobile app can use it as the web app does? (Grilling)
-- How does the mobile app sign in to the API: the same sessions, or tokens? (Grilling, with [accounts-and-access](../accounts-and-access/README.md))
-- Where are uploaded files stored, and how are they backed up? (Grilling)
-- How is every piece of data keyed by family ([product 0001](../product/decisions/0001-one-family-per-instance.md)) while the instance holds one? (Grilling)
-- Which translation library and file format carry the UI text in Polish and English ([product 0003](../product/decisions/0003-ui-languages.md)), and can the mobile app share them? (Grilling)
-- Which minimum server does it target (such as a Raspberry Pi with 2 GB of memory), and what does that rule out? (Grilling)
 - Do the module contract and the live updates fit the chosen architecture, in a walking skeleton? (Prototype)
-- Keep the-office's four module layers (domain, ports, application, adapters) and its boundary lint rules, or use not-unreachable's lighter routes, service and repository layout? (Grilling)
-- If not NestJS, how are ports bound without an injection container: plain constructor wiring or a small container? (Grilling)
-- How does a native mobile app get the API's shapes: OpenAPI generated from the zod contracts, or a TypeScript-based mobile app? (Grilling)
-- Do uploads need to be resumable (tus, as in not-unreachable) for phones on poor signal? (Grilling)
-- Do backups cover uploaded files as well as the database? (Grilling, with [installation](../installation/README.md))
-- How much memory do the candidate stacks use idle and under a family's load on the minimum server? The research notes only estimate it. (Prototype)
-- Which Node line: 22 as in the-office or 24 as in not-unreachable, and npm or pnpm workspaces? (Task)
+- How much memory does the chosen stack use idle and under a family's load on a 2 GB Raspberry Pi? The research notes only estimate it. (Prototype)
+- How long is `/api/v1` kept once `/api/v2` exists, and how is an old mobile app told to update? (Grilling)
+- Where is the OpenAPI file published for a mobile app built outside this repository, and is the API documented for others? (Grilling)
+- Outgoing webhooks and Home Assistant ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)), later: how do they fit the API and domain events? (Grilling)

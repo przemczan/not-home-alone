@@ -34,5 +34,5 @@ None yet.
 - How many admins may an instance have: one, as in not-unreachable, or every parent? (Grilling)
 - What may a parent do to a child's account: edit the profile, manage linked sign-ins, end sessions, read private items? (Grilling)
 - How long do sessions last on shared family devices and phones, and can a device stay signed in for the household rather than one member? (Grilling)
-- How does the mobile app sign in to the API, given not-unreachable's cookie-only sessions and origin checks? (Grilling)
+- How does a member sign in from the native mobile app through an SSO provider and get its bearer token? The token's transport is [decided](../architecture/decisions/0007-mobile-app-authentication.md). (Grilling)
 - Can a member delete their own account, and what happens to the items they shared when a member is removed? (Grilling)

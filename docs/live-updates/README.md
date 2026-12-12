@@ -3,11 +3,11 @@
 How a change one member makes reaches every other open screen, and the mobile
 app later, without a reload.
 
-- [spec.md](spec.md): what is known about live updates.
+- [spec.md](spec.md): the transport, the event shape and catch-up, and what is known about live updates.
 
 ## Decisions
 
-None yet.
+- [0001-websocket-with-replay.md](decisions/0001-websocket-with-replay.md): one WebSocket at `/api/v1/events`, numbered events, replay on reconnect.
 
 ## Research
 
@@ -23,9 +23,8 @@ None yet.
 
 ## Open questions
 
-- Which transport: WebSocket as in the-office, Server-Sent Events, or both? (Grilling)
 - Which changes are live in each module, and which only show on the next load? (Grilling)
-- How does a screen catch up after being offline, such as a phone in a shop with poor signal? (Grilling)
 - How are the shopping list's offline changes queued and their conflicts resolved? Offline for the shopping list only is [decided](../product/decisions/0011-across-modules.md). (Grilling)
-- Are push notifications part of live updates, or a domain of their own, for web and the mobile app? (Grilling)
+- Where do push notifications live: a domain of their own for web push and, later, the mobile app's push? Web push is separate from the socket ([0001](decisions/0001-websocket-with-replay.md)). (Grilling)
 - Does a live update respect permissions, so a member only gets events for what they may see? (Task)
+- How many events, or how many minutes, does the replay buffer keep before a client must refetch everything? (Task)
