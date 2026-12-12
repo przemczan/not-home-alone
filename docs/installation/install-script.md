@@ -1,0 +1,95 @@
+# The install script
+
+What the install script does, step by step, the paths and units it creates,
+and how it upgrades and uninstalls. It carries over not-unreachable's script
+without SMB and shared folders ([0004](decisions/0004-install-script.md)).
+
+## Two scripts
+
+- **The one-liner**, attached to each release as `install.sh`:
+  `curl -fsSL …/releases/latest/download/install.sh | sudo bash`, options
+  after `bash -s --`. It downloads the release, verifies `SHA256SUMS` and its
+  signature ([0013](decisions/0013-release-signing.md)), then runs the
+  tarball's installer.
+- **The tarball installer** installs, upgrades and uninstalls; it downloads
+  and verifies nothing.
+- **Options:** `--public-origin URL`, `--language pl|en`, `--with-caddy`,
+  `--yes`, `--uninstall [--purge]`, `--apply-update` (the helper's); the
+  one-liner adds `--version X.Y.Z`.
+
+## Steps
+
+1. **Preflight**, before anything changes: root; a supported system
+   ([0001](decisions/0001-supported-systems.md)); systemd 252+; glibc; the
+   tarball's architecture matches `uname -m`; enough free disk space; no
+   update from Settings running.
+2. **Service user** `nothomealone`, a system user whose ID systemd picks,
+   made by `systemd-sysusers`.
+3. **Release** unpacked to `/opt/nothomealone/<version>/`, with its own Node
+   24 ([0003](decisions/0003-bundled-node.md)); `current` swapped to it.
+4. **Secret key** `secret.key`: 32 random bytes, made only if missing, never
+   overwritten.
+5. **Config** `config.env`, written once on a first install: the public
+   address and the default language, asked or given by option
+   ([product 0003](../product/decisions/0003-ui-languages.md)).
+6. **Units, polkit rule, CLI wrapper** written; the service enabled and
+   started. The service migrates the database before it reports ready
+   ([architecture 0002](../architecture/decisions/0002-sqlite-database.md)).
+7. **Caddy**, only with `--with-caddy` ([0010](decisions/0010-outside-access.md)).
+8. **Checks:** the layout audit and the `systemd-analyze security` exposure
+   gate; either failing fails the install.
+9. **Finish:** on a first install, prints the set-up link
+   ([0011](decisions/0011-admin-commands.md)), the proxy examples unless Caddy
+   was set up, and a warning that a backup archive holds everything, the key
+   included ([0008](decisions/0008-secret-key-in-archives.md)).
+
+## Paths
+
+| Path | Owner, mode | What |
+|---|---|---|
+| `/opt/nothomealone/<version>/`, `current` symlink | root, 0755 | Releases, read-only; Node, the installer and the signing keys inside |
+| `/usr/local/bin/nothomealone` | root, 0755 | The CLI wrapper |
+| `/usr/lib/nothomealone/` | root, 0644 files | The helper's files and its polkit rule |
+| `/etc/nothomealone/config.env` | root:service, 0640 | Settings |
+| `/etc/nothomealone/credentials/secret.key` | root, 0600 | The one secret, given by `LoadCredential=` |
+| `/var/lib/nothomealone/db/` | service, 0700 | The SQLite database |
+| `/var/lib/nothomealone/files/` | service, 0700 | Uploaded files ([architecture 0008](../architecture/decisions/0008-file-storage.md)) |
+| `/var/lib/nothomealone/backups/` | service, 0700 | Snapshots ([0007](decisions/0007-backups.md)) |
+| `/var/lib/nothomealone/updates/` | service, 0700 | Downloaded releases waiting for the helper |
+| `/var/lib/nothomealone-update/` | root, 0755 | The helper's status and work folder |
+| `/run/nothomealone/` | service, 0700 | Runtime folder, holds request files |
+
+Logs go to journald only. In the container, `/var/lib/nothomealone` is the one
+volume and the key is the one secret ([0002](decisions/0002-install-methods.md)).
+
+## Units
+
+- `nothomealone.service`: `Type=notify`, its own user, `ProtectSystem=strict`,
+  no capabilities, private tmp and devices, `UMask=0077`; listens on
+  `127.0.0.1`. It also runs the daily backup ([0007](decisions/0007-backups.md));
+  with a backup target set, a drop-in adds that folder to `ReadWritePaths=`.
+- `nothomealone-update.service` and `nothomealone-update-apply.service`: the
+  helper ([updates](updates-and-backups.md#the-helper-service)). Only the main
+  service is enabled.
+
+## Upgrade
+
+([0012](decisions/0012-upgrade-and-uninstall.md))
+
+- Run the one-liner again, or update from Settings
+  ([updates](updates-and-backups.md#updating-from-settings)).
+- The new release is unpacked beside the others and `current` swapped
+  atomically; config, key, data and the user are kept; units, rules and the
+  CLI are rewritten; files the release no longer ships are deleted.
+- Before migrating, a full backup is taken
+  ([0006](decisions/0006-update-rollback-with-files.md)).
+- The previous release is kept, older ones pruned.
+
+## Uninstall
+
+([0012](decisions/0012-upgrade-and-uninstall.md))
+
+- `--uninstall` removes the code, units, polkit rule, CLI and update state;
+  it keeps config, key, data and the user.
+- `--purge` removes those too, after the admin types `delete everything`.
+- Caddy stays installed; only NotHomeAlone's own site file is removed.

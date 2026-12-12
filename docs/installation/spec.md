@@ -1,18 +1,80 @@
 # Installation spec
 
-NotHomeAlone is self-hosted and installs with a script and a helper service,
-like not-unreachable's. This page holds only what is known so far; the open
-questions are in the [README](README.md#open-questions).
+How NotHomeAlone is installed and reached on a family's server: supported
+systems, the two install methods, outside access, the first admin and the
+server commands. The script's steps and the updates and backups have pages of their own.
 
-## What is known
+- [install-script.md](install-script.md): the install script step by step,
+  its paths and units, upgrade and uninstall.
+- [updates-and-backups.md](updates-and-backups.md): the helper service,
+  updating from Settings and rollback, backups and restore.
 
-- It runs on the family's own server (self-hosted).
-- It installs with an install script similar to not-unreachable's.
-- It comes with a helper service similar to not-unreachable's.
-- For orientation, not-unreachable today installs with one command that
-  downloads the latest release, checks it against the release's signed
-  `SHA256SUMS` and installs it as a hardened systemd service behind a TLS
-  reverse proxy; the same command upgrades it (its `README.md` and
-  `docs/install.md`). Its helpers, each started by its own systemd
-  unit, are a mount helper (SMB), a folder helper and an update helper (its
-  `docs/design/deployment.md`).
+## Supported systems
+
+- Debian 12+, Ubuntu 24.04+, Fedora 40+, RHEL, AlmaLinux and Rocky 9+, and
+  64-bit Raspberry Pi OS ([0001](decisions/0001-supported-systems.md)).
+- x86-64 and arm64 only; 32-bit systems are refused, as the minimum server
+  says ([architecture 0001](../architecture/decisions/0001-minimum-target-server.md)).
+
+## Install methods
+
+Two methods, with one data layout, one backup format and one command set
+([0002](decisions/0002-install-methods.md)):
+
+| | Install script (primary) | Container image |
+|---|---|---|
+| Install | `curl -fsSL …/install.sh \| sudo bash` | Compose file, `docker compose up -d` |
+| Runs as | hardened systemd service | one container, one secret, one volume |
+| Node | private Node 24 in the release ([0003](decisions/0003-bundled-node.md)) | inside the image |
+| Update | the same command, or Settings through the helper | `docker compose pull`, `up -d`; Settings says so |
+| Commands | `sudo nothomealone <command>` | `docker compose exec nothomealone nothomealone <command>` |
+
+- **Releases:** one tarball per architecture (x64, arm64) with Node 24 and a
+  prebuilt better-sqlite3, and one image for `linux/amd64` and `linux/arm64`.
+- **Node security releases:** the system's Node updates never reach the
+  release's own Node, so a Node security release means a new NotHomeAlone
+  release ([0003](decisions/0003-bundled-node.md)).
+- **No updates from Settings in the container:** Settings shows "update by
+  pulling the image" instead ([0002](decisions/0002-install-methods.md)).
+- **Signed releases:** ed25519 over `SHA256SUMS`, fail closed
+  ([0013](decisions/0013-release-signing.md)).
+
+## Reaching it from outside the home
+
+([0010](decisions/0010-outside-access.md))
+
+- The app listens on `127.0.0.1` and trusts only loopback as a proxy; the web
+  app needs HTTPS, so outside access always ends in real TLS.
+- **With a domain:** `--with-caddy` installs Caddy from its official signed
+  package repository and adds NotHomeAlone's own site file for the public
+  address, with automatic certificates. It never edits other sites. Opt-in.
+- **Own proxy:** without `--with-caddy` the install prints Caddy and nginx
+  examples.
+- **Without a domain:** the docs' Tailscale guide.
+
+## First admin
+
+- A fresh install ends by printing a set-up link: 1 hour, single use; until
+  an admin exists every page leads to set-up
+  ([accounts 0005](../accounts-and-access/decisions/0005-first-admin.md)).
+- `sudo nothomealone setup-link` prints a new one while no admin exists
+  ([0011](decisions/0011-admin-commands.md)). The container has no installer
+  to print the first one, so its admin runs `setup-link` through
+  `docker compose exec`.
+- **Locked-out only admin:** `sudo nothomealone reset-admin <username>` prints
+  a one-time, 1-hour link where they set a new password and second factor.
+
+## Server commands
+
+`/usr/local/bin/nothomealone`, root only. In the container the same commands
+run through `docker compose exec`, where they apply.
+
+| Command | Runs as | Does |
+|---|---|---|
+| `setup-link` | service user | New set-up link while no admin exists ([0011](decisions/0011-admin-commands.md)) |
+| `reset-admin <username>` | service user | One-time link to reset an admin's sign-in ([0011](decisions/0011-admin-commands.md)) |
+| `backup` | service user | Takes a backup now ([0007](decisions/0007-backups.md)) |
+| `backup-target <folder>` | root | Sets the off-server folder for archives ([0007](decisions/0007-backups.md)) |
+| `restore <snapshot or archive>` | root | Restores data, files and, from an archive, the key ([0009](decisions/0009-restore-command.md)) |
+| `update-from-ui on\|off` | root | Switches updating from Settings ([0005](decisions/0005-helper-service.md)) |
+| `update-recover` | root | Resumes after an interrupted update ([updates](updates-and-backups.md#updating-from-settings)) |

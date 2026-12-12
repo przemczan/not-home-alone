@@ -40,3 +40,4 @@ see and do through roles and permissions.
 
 - Which module permission (edit, view or none) does each role start with, per module, such as a Child with view only on the Calendar ([0009](decisions/0009-roles.md))? (Grilling, with [modules](../modules/README.md))
 - How do per-IP sign-in rate limits, carried over from not-unreachable, let several members of a household behind one router sign in at once ([0001](decisions/0001-sign-in-methods.md))? (Task)
+- Does an admin reset by `sudo nothomealone reset-admin` ([installation 0011](../installation/decisions/0011-admin-commands.md)) show in the audit log ([0015](decisions/0015-audit-log.md))? (Grilling)

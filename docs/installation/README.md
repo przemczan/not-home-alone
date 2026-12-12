@@ -1,13 +1,27 @@
 # Installation
 
 How NotHomeAlone is installed, upgraded, backed up and removed on a home
-server: an install script and a helper service like not-unreachable's.
+server: a signed install script with a helper service, or one container image.
 
-- [spec.md](spec.md): what is known about installation.
+- [spec.md](spec.md): supported systems, install methods, outside access, the first admin and the server commands.
+- [install-script.md](install-script.md): the install script step by step, its paths and units, upgrade and uninstall.
+- [updates-and-backups.md](updates-and-backups.md): the helper service and its privilege boundary, updates and rollback, backups and restore.
 
 ## Decisions
 
-None yet.
+- [0001-supported-systems.md](decisions/0001-supported-systems.md): not-unreachable's systems plus 64-bit Raspberry Pi OS, x86-64 and arm64 only.
+- [0002-install-methods.md](decisions/0002-install-methods.md): an install script with systemd first, and one container image beside it.
+- [0003-bundled-node.md](decisions/0003-bundled-node.md): each release ships its own Node 24; the system's Node is never touched.
+- [0004-install-script.md](decisions/0004-install-script.md): the install script, not-unreachable's without SMB and shared folders.
+- [0005-helper-service.md](decisions/0005-helper-service.md): the helper service only updates from Settings, on by default.
+- [0006-update-rollback-with-files.md](decisions/0006-update-rollback-with-files.md): an update backs up files too, and stored files are write-once.
+- [0007-backups.md](decisions/0007-backups.md): one backup command, run daily by the app, with an optional copy off the server.
+- [0008-secret-key-in-archives.md](decisions/0008-secret-key-in-archives.md): the secret key is inside every backup archive.
+- [0009-restore-command.md](decisions/0009-restore-command.md): one command restores a snapshot or an archive.
+- [0010-outside-access.md](decisions/0010-outside-access.md): Caddy on request for a family with a domain, Tailscale for one without.
+- [0011-admin-commands.md](decisions/0011-admin-commands.md): `setup-link` for the first admin, `reset-admin` for a locked-out one.
+- [0012-upgrade-and-uninstall.md](decisions/0012-upgrade-and-uninstall.md): upgrade with the same command or from Settings; uninstall keeps the data.
+- [0013-release-signing.md](decisions/0013-release-signing.md): releases signed with ed25519, an active key on GitHub and a backup offline.
 
 ## Research
 
@@ -23,16 +37,9 @@ None yet.
 
 ## Open questions
 
-- What does NotHomeAlone's helper service do: updating from Settings, backups, anything else? (Grilling)
-- Which systems are supported: Debian, Ubuntu, Fedora, RHEL; x86-64 and arm64 (such as a Raspberry Pi)? (Grilling)
-- Is there a Docker Compose install too, as the-office has? (Grilling)
-- Does the install meet the goal of one container, one secret and one volume ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md))? (Grilling)
-- How does the install set the instance's default language ([product 0003](../product/decisions/0003-ui-languages.md))? (Grilling)
-- How is it reached from outside the home: a reverse proxy with TLS as in not-unreachable, or something easier for a family? (Grilling)
-- Which command prints a new set-up link for the first admin, and lets a locked-out only admin back in, and is it the install script's or the helper service's? The set-up link is [decided](../accounts-and-access/decisions/0005-first-admin.md). (Grilling)
-- How are backups made and restored, including shared files? (Grilling)
-- Do backups leave the server (another disk, a NAS, a cloud), given that not-unreachable's stay on the same disk? (Grilling)
-- Does an update's rollback restore uploaded files as well as the database? (Grilling)
-- Which Raspberry Pi systems pass the preflight: Raspberry Pi OS's `/etc/os-release` ID, and 32-bit Pis, which not-unreachable refuses? (Research)
-- Is a Node already on the server at another major version replaced, or refused as not-unreachable does? (Grilling)
-- Who signs NotHomeAlone's releases, and where are its signing keys kept? (Grilling)
+- Which `/etc/os-release` ID does 64-bit Raspberry Pi OS report, so the preflight accepts it and still refuses the 32-bit one ([0001](decisions/0001-supported-systems.md))? (Research)
+- What do the Settings screens for updates and backups show: an available update and its progress, "update by pulling the image" in the container, the last backup, the backup target and its failures? (Grilling, with [design-system](../design-system/README.md))
+- Is the admin told when a daily backup or its copy off the server fails, and how? (Grilling)
+- Where is the container image published, is it signed like the tarballs ([0013](decisions/0013-release-signing.md)), and how often does the app check for a new release? (Grilling)
+- How does `restore` stop and start the app in the container, where stopping the app stops the container ([0009](decisions/0009-restore-command.md))? (Task)
+- What does the Tailscale guide cover, and does it fit the PWA's HTTPS need with Tailscale's own certificates ([0010](decisions/0010-outside-access.md))? (Task)

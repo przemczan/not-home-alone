@@ -39,4 +39,5 @@ an API that a future native mobile app can use.
 - How much memory does the chosen stack use idle and under a family's load on a 2 GB Raspberry Pi? The research notes only estimate it. (Prototype)
 - How long is `/api/v1` kept once `/api/v2` exists, and how is an old mobile app told to update? (Grilling)
 - Where is the OpenAPI file published for a mobile app built outside this repository, and is the API documented for others? (Grilling)
+- How does the storage port keep files write-once ([installation 0006](../installation/decisions/0006-update-rollback-with-files.md)), and hold deletions while a snapshot links files, so every file a snapshot's database names is in it? (Task)
 - Outgoing webhooks and Home Assistant ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)), later: how do they fit the API and domain events? (Grilling)
