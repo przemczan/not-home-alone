@@ -340,6 +340,7 @@ A missing component is added here, never styled ad hoc in a screen.
 | `--sidebar-width`     | `240px`              | Fixed sidebar width.                                                                                  | `--spacing-sidebar`                                    |
 | `--sidebar-collapsed` | `56px`               | Collapsed (icons-only) sidebar width.                                                                 | `--spacing-sidebar-collapsed`                          |
 | `--topbar-height`     | `56px`               | Sticky topbar height.                                                                                 | `--spacing-topbar`                                     |
+| `--bottom-bar-height` | `64px`               | Phone bottom bar height, above the bottom safe area.                                                  | `--spacing-bottom-bar`                                 |
 | `--page-padding`      | `24px`               | Padding around page content.                                                                          | `--spacing-page`                                       |
 | `--card-padding`      | `20px`               | Card body padding.                                                                                    | `--spacing-card`                                       |
 | `--content-max`       | `1440px`             | Maximum content width.                                                                                | `--container-content`                                  |

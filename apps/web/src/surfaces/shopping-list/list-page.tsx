@@ -74,7 +74,7 @@ function ListHeading({
 
   if (draft === undefined) {
     return (
-      <div className="shopping-list-heading">
+      <div className="flex flex-wrap items-center gap-3">
         <h1>{list.name}</h1>
         {canEdit ? (
           <button
@@ -109,7 +109,7 @@ function ListHeading({
         {rename.isError ? (
           <p role="alert">{t(commonErrorKey(rename.error), { ns: "common" })}</p>
         ) : null}
-        <div className="shell-actions">
+        <div className="flex gap-3">
           <button type="submit" disabled={rename.isPending}>
             {t("list.save")}
           </button>
@@ -193,7 +193,7 @@ function Items({
       <h2 id={headingId}>{t("list.items")}</h2>
       {items.length === 0 ? <p>{t(canEdit ? "list.empty" : "list.emptyViewOnly")}</p> : null}
       {items.length > 0 ? (
-        <ul aria-labelledby={headingId} className="shopping-list-items">
+        <ul aria-labelledby={headingId} className="flex list-none flex-col gap-3 p-0">
           {items.map((item) => (
             <li key={item.id}>
               <label>
@@ -209,7 +209,7 @@ function Items({
               </label>
               {/* Named once the members load: a name not found before then isn't one who left. */}
               {members.isSuccess ? (
-                <span className="shopping-item-who">
+                <span className="flex flex-wrap gap-x-4 ps-7 type-caption text-fg-3">
                   <span>{t("list.addedBy", { name: nameOf(item.addedBy) })}</span>
                   {item.boughtBy === null ? null : (
                     <span>{t("list.boughtBy", { name: nameOf(item.boughtBy) })}</span>

@@ -21,8 +21,10 @@ export function TextField({ label, value, onChange, hint, error, ...input }: Tex
     .filter((part) => part !== "")
     .join(" ");
   return (
-    <div className="shell-field">
-      <label htmlFor={id}>{label}</label>
+    <div className="mb-4 flex max-w-96 flex-col gap-1">
+      <label htmlFor={id} className="type-label text-fg-1">
+        {label}
+      </label>
       <input
         {...input}
         id={id}
@@ -32,14 +34,15 @@ export function TextField({ label, value, onChange, hint, error, ...input }: Tex
         }}
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={describedBy === "" ? undefined : describedBy}
+        className="h-control-md rounded-control border border-solid border-border-control bg-surface px-3 text-fg-1"
       />
       {hint === undefined ? null : (
-        <p id={hintId} className="shell-field-hint">
+        <p id={hintId} className="m-0 type-caption text-fg-3">
           {hint}
         </p>
       )}
       {error === undefined ? null : (
-        <p id={errorId} className="shell-field-error">
+        <p id={errorId} className="m-0 type-caption text-danger-fg">
           {error}
         </p>
       )}

@@ -22,6 +22,7 @@ function FixturePage() {
 export const fixtureSurface: WebSurface = {
   key: FIXTURE_KEY,
   navLabelKey: `${FIXTURE_KEY}:name`,
+  navIcon: "notebook-pen",
   routes: (parent) => [
     createRoute({ getParentRoute: () => parent, path: "/", component: FixturePage }),
   ],

@@ -2,21 +2,29 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_STORAGE_KEY, applyInitialTheme, initialTheme, useTheme } from "./useTheme.ts";
 
-function stubColourScheme(dark: boolean): void {
-  vi.stubGlobal(
-    "matchMedia",
-    (query: string): MediaQueryList =>
-      ({
-        matches: dark && query.includes("dark"),
-        media: query,
-        onchange: null,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        dispatchEvent: () => false,
-      }) as MediaQueryList,
-  );
+/** Stubs the system's colour scheme; the returned function changes it and tells the listeners. */
+function stubColourScheme(dark: boolean): (dark: boolean) => void {
+  let isDark = dark;
+  const lists: { matches: boolean; media: string; dispatchEvent: (event: Event) => boolean }[] = [];
+  const matches = (query: string) => isDark && query.includes("dark");
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const list = Object.assign(new EventTarget(), {
+      matches: matches(query),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    });
+    lists.push(list);
+    return list;
+  });
+  return (next) => {
+    isDark = next;
+    for (const list of lists) {
+      list.matches = matches(list.media);
+      list.dispatchEvent(new Event("change"));
+    }
+  };
 }
 
 beforeEach(() => {
@@ -103,5 +111,62 @@ describe("useTheme", () => {
 
     expect(document.documentElement.dataset["theme"]).toBe("light");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+  });
+
+  it("starts on auto without a stored choice and follows the system live", () => {
+    const changeColourScheme = stubColourScheme(false);
+    const { result } = renderHook(() => useTheme());
+
+    expect(result.current.preference).toBe("auto");
+    expect(result.current.theme).toBe("light");
+
+    act(() => {
+      changeColourScheme(true);
+    });
+
+    expect(result.current.theme).toBe("dark");
+    expect(document.documentElement.dataset["theme"]).toBe("dark");
+  });
+
+  it("stores Light and Dark, and stops following the system", () => {
+    const changeColourScheme = stubColourScheme(false);
+    const { result } = renderHook(() => useTheme());
+
+    act(() => {
+      result.current.setPreference("dark");
+    });
+
+    expect(result.current.preference).toBe("dark");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+
+    act(() => {
+      changeColourScheme(false);
+      result.current.setPreference("light");
+    });
+
+    expect(document.documentElement.dataset["theme"]).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+
+    act(() => {
+      changeColourScheme(true);
+    });
+
+    expect(result.current.theme).toBe("light");
+  });
+
+  it("clears the stored choice on Auto and shows the system's theme", () => {
+    stubColourScheme(true);
+    window.localStorage.setItem(THEME_STORAGE_KEY, "light");
+    const { result } = renderHook(() => useTheme());
+
+    expect(result.current.preference).toBe("light");
+
+    act(() => {
+      result.current.setPreference("auto");
+    });
+
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(result.current.theme).toBe("dark");
+    expect(document.documentElement.dataset["theme"]).toBe("dark");
   });
 });

@@ -70,13 +70,13 @@ function PasswordDialog({ onAnswer }: { readonly onAnswer: Answer }) {
         : t(commonErrorKey(confirm.error));
 
   return (
-    <div className="shell-backdrop">
+    <div className="fixed inset-0 z-modal grid place-items-center bg-surface-inverse/60 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
-        className="shell-dialog"
+        className="w-full max-w-112 rounded-dialog bg-surface-raised p-card text-fg-1 shadow-floating"
         onKeyDown={(event) => {
           if (event.key === "Escape") onAnswer(false);
         }}
@@ -93,7 +93,7 @@ function PasswordDialog({ onAnswer }: { readonly onAnswer: Answer }) {
             onChange={setPassword}
             error={error}
           />
-          <div className="shell-actions">
+          <div className="flex gap-3">
             <button type="submit" disabled={confirm.isPending}>
               {t("confirmSignIn.confirm")}
             </button>

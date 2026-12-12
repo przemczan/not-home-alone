@@ -10,11 +10,22 @@
   "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
   "nav": {
     "label": "Główne",
-    "home": "Strona główna",
+    "today": "Dziś",
     "members": "Osoby",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "more": "Więcej",
+    "unread": "Nieprzeczytane: {{count}}"
   },
   "signOut": "Wyloguj się",
+  "accountMenu": {
+    "label": "Konto: {{name}}"
+  },
+  "theme": {
+    "label": "Motyw",
+    "auto": "Automatyczny",
+    "light": "Jasny",
+    "dark": "Ciemny"
+  },
   "modules": {
     "switchedOff": {
       "title": "Moduł {{module}} jest wyłączony",

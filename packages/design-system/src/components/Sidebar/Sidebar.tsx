@@ -29,8 +29,16 @@ export interface SidebarProps {
   sections?: SidebarSection[];
   /** The id of the current page's item. */
   activeId?: string;
-  /** Called with an item's id when it is chosen (links navigate as well). */
-  onSelect?: (id: string) => void;
+  /**
+   * Called with an item's id and the click when it is chosen. Links navigate as well, unless the
+   * caller prevents the click's default, such as to navigate inside a single-page app.
+   */
+  onSelect?: (id: string, event: React.MouseEvent<HTMLElement>) => void;
+  /**
+   * The navigation's accessible name.
+   * @defaultValue "Main"
+   */
+  label?: string;
   /** The bottom strip: usually the signed-in user. */
   footer?: React.ReactNode;
   /**
@@ -64,7 +72,7 @@ interface SidebarNavItemProps {
   readonly item: SidebarItem;
   readonly active: boolean;
   readonly collapsed: boolean;
-  readonly onSelect?: ((id: string) => void) | undefined;
+  readonly onSelect?: ((id: string, event: React.MouseEvent<HTMLElement>) => void) | undefined;
 }
 
 /** One navigation entry: a link when it has an `href`, else a button. */
@@ -73,7 +81,7 @@ function SidebarNavItem({ item, active, collapsed, onSelect }: SidebarNavItemPro
     "aria-current": active ? ("page" as const) : undefined,
     "aria-label": collapsed ? item.label : undefined,
     title: collapsed ? item.label : undefined,
-    onClick: () => onSelect?.(item.id),
+    onClick: (event: React.MouseEvent<HTMLElement>) => onSelect?.(item.id, event),
     className: itemVariants({ active, collapsed }),
   };
   const content = (
@@ -134,12 +142,13 @@ export function Sidebar({
   activeId,
   onSelect,
   footer,
+  label = "Main",
   collapsed = false,
   className,
 }: SidebarProps) {
   return (
     <nav
-      aria-label="Main"
+      aria-label={label}
       className={cn(
         "flex h-full flex-none flex-col overflow-hidden border-r border-solid border-border bg-sidebar transition-all duration-base ease-out",
         collapsed ? "w-sidebar-collapsed" : "w-sidebar",

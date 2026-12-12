@@ -1,16 +1,23 @@
-import type { Session, SignedInMember } from "@nothomealone/contracts";
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import type { SignedInMember } from "@nothomealone/contracts";
+import { Alert, cn, useTheme, type UseThemeResult } from "@nothomealone/design-system";
+import { Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
 import { useInstance } from "../api/instance.ts";
 import { useModules } from "../api/modules.ts";
-import { forgetMember, useSession, useSignOut } from "../api/session.ts";
+import { useSession } from "../api/session.ts";
+import { AppHeader } from "./app-header.tsx";
+import { BottomBar } from "./bottom-bar.tsx";
 import { ConfirmSignInDialog } from "./confirm-sign-in-dialog.tsx";
-import { guardRedirect } from "./guard.ts";
+import { guardRedirect, setupPath, signInPath } from "./guard.ts";
 import { useLanguage } from "./i18n.ts";
 import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
-import { surfacePath, visibleSurfaces, type WebSurface } from "./surfaces.ts";
+import { navigationFor } from "./navigation.ts";
+import { SideBar } from "./side-bar.tsx";
+import { useUnreadCounts } from "./unread-counts.tsx";
+import { visibleSurfaces, type WebSurface } from "./surfaces.ts";
+import { SIDE_BAR_QUERY, useMediaQuery } from "./use-media-query.ts";
 
 export interface RootLayoutProps {
   readonly surfaces: readonly WebSurface[];
@@ -20,7 +27,8 @@ export interface RootLayoutProps {
 
 /**
  * The frame of every page, which keeps its data live; `surfaces` are the modules' web surfaces,
- * put in by the router.
+ * put in by the router. Signed in, it adds the navigation: the bottom bar on phones, the side bar
+ * from 768px. Phone styles come first; wider layouts only from `md` and `lg` (decision 0003).
  */
 export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProps) {
   const { t } = useTranslation();
@@ -28,11 +36,16 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   useLanguage(instance.data?.defaultLanguage);
   const session = useSession();
   const location = useLocation();
+  // Here, not in the avatar menu, so Auto follows the system while signed out too.
+  const theme = useTheme();
 
   const redirect =
     session.data === undefined
       ? undefined
       : guardRedirect(session.data, location.pathname, location.href);
+  // Sign-in and set-up stand alone, without the avatar menu and the navigation.
+  const standalone = location.pathname === signInPath || location.pathname === setupPath;
+  const member = session.data?.signedIn === true && !standalone ? session.data.member : undefined;
 
   function page() {
     if (!instance.isSuccess || !session.isSuccess) return null;
@@ -47,70 +60,67 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     );
   }
 
+  const content = (
+    <>
+      {instance.isError || session.isError ? (
+        <Alert tone="danger" className="mb-4">
+          {t("serverUnreachable")}
+        </Alert>
+      ) : null}
+      {page()}
+    </>
+  );
+
   return (
     <LiveUpdatesProvider surfaces={surfaces} createClient={createLiveUpdatesClient}>
-      <header className="shell-header">
-        <Link to="/" className="shell-brand">
-          {t("appName")}
-        </Link>
-        {session.data?.signedIn === true ? (
-          <MemberMenu member={session.data.member} surfaces={surfaces} />
-        ) : null}
-      </header>
-      <main className="shell-main">
-        {instance.isError || session.isError ? <p role="alert">{t("serverUnreachable")}</p> : null}
-        {page()}
-      </main>
+      {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
+      <div className={cn("flex min-h-dvh flex-col", member !== undefined && "md:h-dvh")}>
+        {member === undefined ? (
+          <>
+            <AppHeader />
+            <main className="flex-1 pr-safe pl-safe">
+              <div className="p-4 md:p-page">{content}</div>
+            </main>
+          </>
+        ) : (
+          <SignedInFrame member={member} surfaces={surfaces} theme={theme}>
+            {content}
+          </SignedInFrame>
+        )}
+      </div>
       <ConfirmSignInDialog />
     </LiveUpdatesProvider>
   );
 }
 
-interface MemberMenuProps {
+interface SignedInFrameProps {
   readonly member: SignedInMember;
   readonly surfaces: readonly WebSurface[];
+  readonly theme: UseThemeResult;
+  readonly children: ReactNode;
 }
 
-function MemberMenu({ member, surfaces }: MemberMenuProps) {
-  const { t } = useTranslation();
+/** The header with the avatar menu, the one main navigation for the width, and the page. */
+function SignedInFrame({ member, surfaces, theme, children }: SignedInFrameProps) {
   const modules = useModules();
   const shown = modules.isSuccess ? visibleSurfaces(surfaces, modules.data.modules) : [];
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const signOut = useSignOut();
-
-  async function leave(signedOut: Session) {
-    // Off the page first, so it never shows to the signed-out caller.
-    await navigate({ to: "/sign-in" });
-    forgetMember(queryClient, signedOut);
-  }
+  const navigation = navigationFor(shown, member.isAdmin);
+  const unreadCounts = useUnreadCounts(navigation.sideBar);
+  // One main navigation at a time: two would give screen readers two "Main" landmarks.
+  const wide = useMediaQuery(SIDE_BAR_QUERY);
 
   return (
     <>
-      <nav aria-label={t("nav.label")} className="shell-nav">
-        <Link to="/">{t("nav.home")}</Link>
-        {shown.map((surface) => (
-          <Link key={surface.key} to={surfacePath(surface)}>
-            {t(surface.navLabelKey)}
-          </Link>
-        ))}
-        <Link to="/members">{t("nav.members")}</Link>
-        {member.isAdmin ? <Link to="/settings/modules">{t("nav.settings")}</Link> : null}
-      </nav>
-      <span className="shell-member">{member.displayName}</span>
-      <button
-        type="button"
-        disabled={signOut.isPending}
-        onClick={() => {
-          signOut.mutate(undefined, {
-            onSuccess: (signedOut) => {
-              void leave(signedOut);
-            },
-          });
-        }}
-      >
-        {t("signOut")}
-      </button>
+      <AppHeader
+        account={{ member, settingsInAccountMenu: navigation.settingsInAccountMenu, theme }}
+      />
+      <div className="flex flex-1 md:min-h-0">
+        {wide && <SideBar destinations={navigation.sideBar} unreadCounts={unreadCounts} />}
+        <main className="min-w-0 flex-1 pr-safe pb-safe-bottom-bar pl-safe md:overflow-y-auto md:pb-0">
+          <div className="p-4 pb-0 md:p-page lg:mx-auto lg:max-w-content">{children}</div>
+        </main>
+      </div>
+      {!wide && <BottomBar navigation={navigation} unreadCounts={unreadCounts} />}
     </>
   );
 }

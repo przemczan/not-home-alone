@@ -1,0 +1,237 @@
+import type { ModuleEntry } from "@nothomealone/contracts";
+import { THEME_STORAGE_KEY } from "@nothomealone/design-system";
+import { screen, waitFor, within } from "@testing-library/react";
+import { createRoute } from "@tanstack/react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { atDesktopWidth } from "../test/viewport.ts";
+import { renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
+import { i18n } from "./shell/i18n.ts";
+import type { WebSurface } from "./shell/surfaces.ts";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+  delete document.documentElement.dataset["theme"];
+});
+
+/** A module's web surface for these tests: one page, whose heading is the module's name. */
+function surfaceOf(key: string, name: string, extra: Partial<WebSurface> = {}): WebSurface {
+  i18n.addResourceBundle("en", key, { name });
+  return {
+    key,
+    navLabelKey: `${key}:name`,
+    navIcon: "notebook-pen",
+    routes: (parent) => [
+      createRoute({
+        getParentRoute: () => parent,
+        path: "/",
+        component: () => <h1>{`${name} page`}</h1>,
+      }),
+    ],
+    ...extra,
+  };
+}
+
+const fiveSurfaces = [
+  surfaceOf("shelf-one", "One"),
+  surfaceOf("shelf-two", "Two"),
+  surfaceOf("shelf-three", "Three"),
+  surfaceOf("shelf-four", "Four"),
+  surfaceOf("shelf-five", "Five"),
+];
+
+const allOn = (surfaces: readonly WebSurface[]): { modules: ModuleEntry[] } => ({
+  modules: surfaces.map(({ key }) => ({ key, on: true, permission: "edit" })),
+});
+
+function signedInWith(surfaces: readonly WebSurface[], session = signedInAs()) {
+  stubApi({
+    "GET /api/v1/session": () => session,
+    "GET /api/v1/modules": () => allOn(surfaces),
+  });
+}
+
+const linkNames = (container: HTMLElement) =>
+  within(container)
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+
+describe("the header", () => {
+  it("shows the mark, NotHomeAlone for the family name, and the member's initials", async () => {
+    signedInWith([], signedInAs({ displayName: "Anna Nowak" }));
+    renderApp("/");
+
+    // The header comes again once the session is in, so it is found after the avatar.
+    const account = await screen.findByRole("button", { name: "Account: Anna Nowak" });
+    const header = screen.getByRole("banner");
+    expect(header).toContainElement(account);
+    expect(within(header).getByRole("link", { name: "NotHomeAlone" })).toHaveAttribute("href", "/");
+    // A small avatar has room for one 14px initial (decision 0006).
+    expect(within(account).getByText("A")).toBeVisible();
+  });
+
+  it("has no avatar menu while signed out", async () => {
+    stubApi({ "GET /api/v1/session": () => signedOut() });
+    renderApp("/sign-in");
+
+    const header = await screen.findByRole("banner");
+    expect(within(header).getByRole("link", { name: "NotHomeAlone" })).toBeVisible();
+    expect(within(header).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});
+
+describe("the theme picker", () => {
+  it("stores Light and Dark on the device, and Auto clears the choice", async () => {
+    signedInWith([]);
+    const { user } = renderApp("/");
+    const account = await screen.findByRole("button", { name: "Account: Anna" });
+
+    await user.click(account);
+    expect(screen.getByRole("menuitemradio", { name: "Auto" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Dark" }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(document.documentElement.dataset["theme"]).toBe("dark");
+
+    await user.click(account);
+    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Light" }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(document.documentElement.dataset["theme"]).toBe("light");
+
+    await user.click(account);
+    await user.click(screen.getByRole("menuitemradio", { name: "Auto" }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    // The test's system setting matches no media query: light.
+    expect(document.documentElement.dataset["theme"]).toBe("light");
+  });
+});
+
+describe("the bottom bar", () => {
+  it("holds Today and every module with four or fewer, and Settings is in the avatar menu", async () => {
+    const four = fiveSurfaces.slice(0, 4);
+    signedInWith(four);
+    const { user } = renderApp("/", four);
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() => {
+      expect(linkNames(nav)).toEqual(["Today", "One", "Two", "Three", "Four"]);
+    });
+    expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Account: Anna" }));
+    await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+    expect(await screen.findByRole("list", { name: "Modules" })).toBeVisible();
+  });
+
+  it("marks the active tab", async () => {
+    signedInWith(fiveSurfaces.slice(0, 2));
+    const { user } = renderApp("/", fiveSurfaces.slice(0, 2));
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Today" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    await user.click(await within(nav).findByRole("link", { name: "Two" }));
+
+    expect(await screen.findByRole("heading", { name: "Two page" })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: "Two" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("puts the rest and Settings in the More sheet past four modules, which closes on a choice", async () => {
+    signedInWith(fiveSurfaces);
+    const { user } = renderApp("/", fiveSurfaces);
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() => {
+      expect(linkNames(nav)).toEqual(["Today", "One", "Two", "Three"]);
+    });
+
+    await user.click(within(nav).getByRole("button", { name: "More" }));
+    const sheet = screen.getByRole("dialog", { name: "More" });
+    expect(linkNames(sheet)).toEqual(["Four", "Five", "Settings"]);
+
+    await user.click(within(sheet).getByRole("link", { name: "Five" }));
+
+    expect(await screen.findByRole("heading", { name: "Five page" })).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "More" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Account: Anna" }));
+    expect(screen.getByRole("menuitem", { name: "Members" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+  });
+
+  it("leaves out a module the member has none on", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/modules": () => ({
+        modules: fiveSurfaces.map(({ key }) => ({
+          key,
+          on: true,
+          permission: key === "shelf-two" ? "none" : "view",
+        })),
+      }),
+    });
+    renderApp("/", fiveSurfaces);
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() => {
+      expect(linkNames(nav)).toEqual(["Today", "One", "Three", "Four", "Five"]);
+    });
+  });
+
+  it("shows a module's unread count in its badge slot", async () => {
+    const counting = surfaceOf("shelf-counting", "Counting", {
+      unreadCount: { queryKey: ["shelf-counting", "unread"], queryFn: async () => 3 },
+    });
+    signedInWith([counting]);
+    renderApp("/", [counting]);
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(await within(nav).findByRole("link", { name: /^Counting\s*3 unread$/ })).toBeVisible();
+  });
+});
+
+describe("the side bar", () => {
+  it("replaces the bottom bar at desktop width, with every destination", async () => {
+    atDesktopWidth();
+    signedInWith(fiveSurfaces);
+    renderApp("/", fiveSurfaces);
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() => {
+      expect(linkNames(nav)).toEqual([
+        "Today",
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five",
+        "Members",
+        "Settings",
+      ]);
+    });
+    expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
+    expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(1);
+  });
+
+  it("leaves Settings out for a member who isn't an admin", async () => {
+    atDesktopWidth();
+    signedInWith(fiveSurfaces.slice(0, 1), signedInAs({ isAdmin: false }));
+    renderApp("/", fiveSurfaces.slice(0, 1));
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() => {
+      expect(linkNames(nav)).toEqual(["Today", "One", "Members"]);
+    });
+  });
+});

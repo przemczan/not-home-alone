@@ -30,6 +30,7 @@ function listQueries(definition: (typeof shoppingListEvents)[number]) {
 export const shoppingListSurface: WebSurface = {
   key: SHOPPING_LIST_MODULE_KEY,
   navLabelKey: `${SHOPPING_LIST_MODULE_KEY}:name`,
+  navIcon: "shopping-cart",
   routes: (parent) => {
     const listsRoute = createRoute({
       getParentRoute: () => parent,

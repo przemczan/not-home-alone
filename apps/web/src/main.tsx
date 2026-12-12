@@ -1,3 +1,6 @@
+// oxlint-disable-next-line import/no-unassigned-import -- first, before any module makes a schema.
+import "./zod-without-eval.ts";
+import { applyInitialTheme } from "@nothomealone/design-system";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
@@ -7,11 +10,13 @@ import { router } from "./router.tsx";
 import { i18n } from "./shell/i18n.ts";
 import { queryClient } from "./shell/query-client.ts";
 // oxlint-disable-next-line import/no-unassigned-import -- a stylesheet is imported for its effect.
-import "./shell/shell.css";
+import "./main.css";
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root element.");
 
+// Before the first render, so the page never flashes the other theme.
+applyInitialTheme();
 createRoot(root).render(
   <StrictMode>
     <I18nextProvider i18n={i18n}>

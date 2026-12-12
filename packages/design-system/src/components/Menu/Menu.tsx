@@ -12,6 +12,7 @@ import {
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 import { toCssLength } from "../../lib/toCssLength.ts";
+import { Icon } from "../Icon/index.ts";
 
 /** The gap between the trigger and the menu, in px. */
 const GAP = 4;
@@ -72,6 +73,11 @@ export interface MenuItem {
   danger?: boolean;
   /** Shown, but skipped by the arrow keys and not selectable. */
   disabled?: boolean;
+  /**
+   * Makes the item one choice of a group, such as a theme: a `menuitemradio`, checked while true,
+   * with a check at the right. Left out, it is a plain `menuitem`.
+   */
+  checked?: boolean;
   /** Called when the item is chosen; the menu then closes. */
   onSelect?: () => void;
   /** Renders a separator instead of an item. */
@@ -290,7 +296,8 @@ export function Menu({
             <button
               key={index}
               type="button"
-              role="menuitem"
+              role={item.checked === undefined ? "menuitem" : "menuitemradio"}
+              aria-checked={item.checked}
               tabIndex={-1}
               disabled={item.disabled}
               className={itemVariants({ danger: item.danger ?? false })}
@@ -305,6 +312,11 @@ export function Menu({
                 </span>
               )}
               <span className="flex-1">{item.label}</span>
+              {item.checked === true && (
+                <span aria-hidden="true" className="grid text-accent">
+                  <Icon name="check" size={14} />
+                </span>
+              )}
               {item.shortcut != null && (
                 // type-caption sets the size; kbd keeps its mono family from the base styles.
                 <span className="type-caption text-fg-3">

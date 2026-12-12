@@ -1,5 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { ORIGIN, printSetupLink, saveFirstAdmin } from "./support/instance.ts";
+
+/** Signs the member out from their avatar menu. */
+async function signOut(page: Page, displayName: string): Promise<void> {
+  await page.getByRole("button", { name: `Konto: ${displayName}` }).click();
+  await page.getByRole("menuitem", { name: "Wyloguj się" }).click();
+}
 
 // The instance's first admin can be made only once, so this journey runs once, before all the
 // others (the `journey` project in playwright.config.ts), and keeps the admin's credentials for them.
@@ -28,8 +34,7 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await page.getByLabel("Nazwa wyświetlana").fill("Mama");
     await page.getByLabel("Hasło").fill(admin.password);
     await page.getByRole("button", { name: "Załóż konto" }).click();
-    await expect(page.getByRole("button", { name: "Wyloguj się" })).toBeVisible();
-    await expect(page.getByText("Mama")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Konto: Mama" })).toBeVisible();
   });
   saveFirstAdmin(admin);
 
@@ -66,17 +71,13 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await expect(child.getByRole("heading", { name: "Witaj, Ola" })).toBeVisible();
     await child.getByLabel("Hasło").fill(childPassword);
     await child.getByRole("button", { name: "Ustaw hasło" }).click();
-    await expect(child.getByRole("button", { name: "Wyloguj się" })).toBeVisible();
-
-    await child.getByRole("button", { name: "Wyloguj się" }).click();
+    await signOut(child, "Ola");
     await expect(child).toHaveURL(/\/sign-in/);
 
     await child.getByLabel("Nazwa użytkownika").fill("ola");
     await child.getByLabel("Hasło").fill(childPassword);
     await child.getByRole("button", { name: "Zaloguj się" }).click();
-    await expect(child.getByText("Ola")).toBeVisible();
-
-    await child.getByRole("button", { name: "Wyloguj się" }).click();
+    await signOut(child, "Ola");
     await expect(child.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
     await child.goto("/members");
     await expect(child).toHaveURL(`${ORIGIN}/sign-in?next=%2Fmembers`);

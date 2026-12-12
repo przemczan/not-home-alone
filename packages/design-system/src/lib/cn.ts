@@ -25,8 +25,12 @@ const twMerge = extendTailwindMerge<"type-role" | "duration-token" | "z-token">(
         "sidebar",
         "sidebar-collapsed",
         "topbar",
+        "bottom-bar",
         "page",
         "card",
+        // The safe-area paddings (pt-safe, pb-safe-bottom-bar…), so they replace a padding and back.
+        "safe",
+        "safe-bottom-bar",
       ],
     },
     classGroups: {

@@ -1,5 +1,8 @@
 import type { WebSurface } from "./shell/surfaces.ts";
 import { shoppingListSurface } from "./surfaces/shopping-list/shopping-list-surface.tsx";
 
-/** Every module's web surface, in navigation order. The shopping list is the first module. */
+/**
+ * Every module's web surface, in navigation order: Shopping, Calendar, Chat, Tasks, Notes
+ * (docs/design-system/spec.md › Navigation). The shopping list is the first module built.
+ */
 export const surfaces: readonly WebSurface[] = [shoppingListSurface];

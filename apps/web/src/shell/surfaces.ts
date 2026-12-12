@@ -1,4 +1,5 @@
 import type { LiveEvent, ModuleEntry } from "@nothomealone/contracts";
+import type { IconName } from "@nothomealone/design-system";
 import type { QueryKey } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
 import type { ComponentType } from "react";
@@ -7,13 +8,20 @@ import type { ComponentType } from "react";
  * A module's web surface, registered under the module's key (docs/modules/spec.md). The shell
  * opens it at `/<key>`: its navigation entry leads there, and its routes are children of a route
  * at that path, which shows "switched off" or "Not available" instead of them while the member
- * may not use the module.
+ * may not use the module. A module with no web surface yet shows nowhere in the navigation.
  */
 export interface WebSurface {
   /** The module's key, also its translation namespace. */
   readonly key: string;
   /** The i18n key of its navigation label, in the module's namespace, e.g. `shopping-list:name`. */
   readonly navLabelKey: string;
+  /** The icon of its navigation entry, in the bottom bar, the More sheet and the side bar. */
+  readonly navIcon: IconName;
+  /**
+   * The badge slot of its navigation entry: the query of the member's unread count there. The
+   * shell reads every surface's with one `useQueries`; a count of 0 shows no badge.
+   */
+  readonly unreadCount?: UnreadCountQuery;
   /** Its routes, made children of `parent`, the route at `/<key>`. */
   readonly routes: (parent: AnyRoute) => readonly AnyRoute[];
   /** Its card on the Today screen; part 11 fills it in. */
@@ -27,6 +35,12 @@ export interface WebSurface {
    * never patches its data from it.
    */
   readonly liveQueries?: Readonly<Record<string, (event: LiveEvent) => readonly QueryKey[]>>;
+}
+
+/** The query of a module's unread count, which its live queries keep up to date. */
+export interface UnreadCountQuery {
+  readonly queryKey: QueryKey;
+  readonly queryFn: () => Promise<number>;
 }
 
 /** Where a surface opens, and where its navigation entry leads. */

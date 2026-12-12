@@ -121,15 +121,16 @@ describe("the header", () => {
     });
     const { router, user } = renderApp("/");
 
-    const header = await screen.findByRole("banner");
-    expect(await within(header).findByText("Anna")).toBeVisible();
-    expect(within(header).getByRole("link", { name: "Members" })).toBeVisible();
+    const account = await screen.findByRole("button", { name: "Account: Anna" });
+    expect(screen.getByRole("banner")).toContainElement(account);
 
-    await user.click(within(header).getByRole("button", { name: "Sign out" }));
+    await user.click(account);
+    expect(screen.getByRole("menuitem", { name: "Members" })).toBeVisible();
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/sign-in");
-    expect(within(header).queryByText("Anna")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Account: / })).toBeNull();
     expect(calls.some((call) => call.method === "DELETE")).toBe(true);
   });
 });

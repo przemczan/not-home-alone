@@ -101,6 +101,11 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The shell's safe-path check's placeholder base for new URL() (a reserved .invalid name): never fetched.",
   },
   {
+    url: "https://tailwindcss.com",
+    files: /\.css$/,
+    reason: "Tailwind's licence banner comment in the compiled CSS: text, never fetched.",
+  },
+  {
     url: "https://openfontlicense.org",
     files: /fonts\/OFL\.txt$/,
     reason: "The licence text of the bundled Geist fonts.",

@@ -149,4 +149,26 @@ describe("Menu", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(isOpen()).toBe(true);
   });
+
+  it("shows a group of choices as radio items, the current one checked", async () => {
+    const onDark = vi.fn<() => void>();
+    render(
+      <Menu
+        trigger={<button type="button">Account</button>}
+        items={[
+          { heading: "Theme" },
+          { label: "Auto", checked: true },
+          { label: "Dark", checked: false, onSelect: onDark },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(screen.getByRole("menuitemradio", { name: "Auto" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    const dark = screen.getByRole("menuitemradio", { name: "Dark" });
+    expect(dark.getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(dark);
+    expect(onDark).toHaveBeenCalledTimes(1);
+  });
 });

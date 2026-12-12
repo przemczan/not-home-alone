@@ -42,5 +42,6 @@ export * from "./components/Topbar/index.ts";
 export * from "./components/UploadQueue/index.ts";
 export * from "./layouts/AppShell/index.ts";
 export * from "./layouts/AuthLayout/index.ts";
-// The public helper only: lib/ also holds internals (toCssLength) that stay inside the package.
+// The public helpers only: lib/ also holds internals (toCssLength) that stay inside the package.
+export { breakpointQueries } from "./lib/breakpoints.ts";
 export { cn } from "./lib/cn.ts";

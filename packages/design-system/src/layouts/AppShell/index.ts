@@ -4,5 +4,6 @@ export {
   applyInitialTheme,
   useTheme,
   type Theme,
+  type ThemePreference,
   type UseThemeResult,
 } from "./useTheme.ts";

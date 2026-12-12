@@ -21,7 +21,7 @@ export function ListsPage() {
       {lists.isError ? <p role="alert">{t("lists.loadFailed")}</p> : null}
       {lists.isSuccess && lists.data.lists.length === 0 ? <p>{t("lists.empty")}</p> : null}
       {lists.isSuccess && lists.data.lists.length > 0 ? (
-        <ul aria-labelledby={headingId} className="shopping-lists">
+        <ul aria-labelledby={headingId} className="flex list-none flex-col gap-3 p-0">
           {lists.data.lists.map((list) => (
             <li key={list.id}>
               <Link to={listPath(list.id)}>{list.name}</Link>{" "}

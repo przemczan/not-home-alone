@@ -26,15 +26,15 @@ export function MembersPage() {
       <h1 id={headingId}>{t("members.title")}</h1>
       {members.isError ? <p role="alert">{t("members.loadFailed")}</p> : null}
       {members.isSuccess ? (
-        <ul aria-labelledby={headingId} className="members-list">
+        <ul aria-labelledby={headingId} className="flex list-none flex-col gap-3 p-0">
           {members.data.members.map((member) => (
             <li key={member.id}>
-              <span className="members-name">{member.displayName}</span>{" "}
+              <span className="font-semibold">{member.displayName}</span>{" "}
               <span>{t(`roles.${member.role}`)}</span>
               {member.isAdmin ? (
                 <>
                   {" "}
-                  <span className="members-admin">{t("admin")}</span>
+                  <span className="text-fg-3">{t("admin")}</span>
                 </>
               ) : null}
             </li>
@@ -124,7 +124,7 @@ function AddMemberForm({ me }: { readonly me: SignedInMember }) {
           error={checked && !displayNameValid ? t("validation.displayName") : undefined}
         />
         {addable.length > 1 ? (
-          <fieldset className="members-roles">
+          <fieldset className="mb-4 flex flex-col gap-1 border-0 p-0">
             <legend>{t("fields.role")}</legend>
             {addable.map((choice) => (
               <label key={choice}>
@@ -176,7 +176,7 @@ function SetupLink({ added }: { readonly added: AddedMember }) {
   }
 
   return (
-    <section aria-labelledby={headingId} className="members-link">
+    <section aria-labelledby={headingId} className="mt-6">
       <h3 id={headingId}>{t("members.link.title", { displayName })}</h3>
       <p>{t("members.link.body", { displayName, expiresAt })}</p>
       <label htmlFor={fieldId}>{t("members.link.label")}</label>

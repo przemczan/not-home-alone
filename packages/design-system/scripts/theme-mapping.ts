@@ -41,6 +41,7 @@ const layoutSizes: Readonly<Record<string, string>> = {
   "sidebar-width": "--spacing-sidebar",
   "sidebar-collapsed": "--spacing-sidebar-collapsed",
   "topbar-height": "--spacing-topbar",
+  "bottom-bar-height": "--spacing-bottom-bar",
   "page-padding": "--spacing-page",
   "card-padding": "--spacing-card",
   "content-max": "--container-content",

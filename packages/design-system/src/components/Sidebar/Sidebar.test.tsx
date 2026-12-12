@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Sidebar, type SidebarSection } from "./Sidebar.tsx";
 
@@ -44,11 +45,31 @@ describe("Sidebar", () => {
     expect(other.classList).toContain("text-sidebar-fg");
   });
 
-  it("calls onSelect with the item's id", async () => {
-    const onSelect = vi.fn<(id: string) => void>();
+  it("calls onSelect with the item's id and the click", async () => {
+    const onSelect = vi.fn<(id: string, event: React.MouseEvent<HTMLElement>) => void>();
     render(<Sidebar sections={sections} onSelect={onSelect} />);
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(onSelect).toHaveBeenCalledWith("settings");
+    expect(onSelect).toHaveBeenCalledWith("settings", expect.objectContaining({ type: "click" }));
+  });
+
+  it("lets a link's navigation be handled by the caller", async () => {
+    render(
+      <Sidebar
+        sections={sections}
+        onSelect={(_id, event) => {
+          event.preventDefault();
+        }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: /Users/ });
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  it("takes its accessible name from label", () => {
+    render(<Sidebar label="Główna" sections={sections} />);
+    expect(screen.getByRole("navigation", { name: "Główna" })).toBeTruthy();
   });
 
   it("shows icons only when collapsed, keeping each item named by its label", () => {

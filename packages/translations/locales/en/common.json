@@ -10,11 +10,22 @@
   "serverUnreachable": "Can't reach the server. Check your connection and try again.",
   "nav": {
     "label": "Main",
-    "home": "Home",
+    "today": "Today",
     "members": "Members",
-    "settings": "Settings"
+    "settings": "Settings",
+    "more": "More",
+    "unread": "{{count}} unread"
   },
   "signOut": "Sign out",
+  "accountMenu": {
+    "label": "Account: {{name}}"
+  },
+  "theme": {
+    "label": "Theme",
+    "auto": "Auto",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "modules": {
     "switchedOff": {
       "title": "{{module}} is switched off",

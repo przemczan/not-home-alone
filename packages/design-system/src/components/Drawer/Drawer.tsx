@@ -12,13 +12,29 @@ const drawerVariants = cva("flex-col bg-surface-raised text-fg-1", {
     inline: {
       // `open:flex`, never `flex`: a display class would show the closed dialog.
       false: [
-        "fixed inset-y-0 right-0 left-auto m-0 h-full max-h-full w-(--nha-drawer-w) max-w-full open:flex",
-        "border-0 border-l border-solid border-border shadow-floating",
-        "transition duration-slow ease-out starting:open:translate-x-6 starting:open:opacity-0",
+        "fixed m-0 max-w-full open:flex",
+        "border-0 border-solid border-border shadow-floating",
+        "transition duration-slow ease-out starting:open:opacity-0",
       ],
       true: "flex h-full w-(--nha-drawer-w) max-w-full border-l border-solid border-border",
     },
+    placement: { right: "", bottom: "" },
   },
+  compoundVariants: [
+    {
+      inline: false,
+      placement: "right",
+      className:
+        "inset-y-0 right-0 left-auto h-full max-h-full w-(--nha-drawer-w) border-l starting:open:translate-x-6",
+    },
+    {
+      inline: false,
+      placement: "bottom",
+      // The bottom safe area pads the sheet, so its last row stays above the home indicator.
+      className:
+        "inset-x-0 top-auto bottom-0 max-h-full w-full rounded-t-dialog border-t pb-safe starting:open:translate-y-6",
+    },
+  ],
 });
 
 export interface DrawerProps {
@@ -39,7 +55,13 @@ export interface DrawerProps {
   /** Called on Escape, the close button and a click on the backdrop; without it there is no close button. */
   onClose?: () => void;
   /**
-   * Width in px, at most the viewport.
+   * Where the panel comes from: `right`, a side panel; `bottom`, a full-width sheet with rounded top
+   * corners that clears the bottom safe area, for phones.
+   * @defaultValue "right"
+   */
+  placement?: "right" | "bottom";
+  /**
+   * Width in px, at most the viewport; only for `placement="right"`.
    * @defaultValue 480
    */
   width?: number;
@@ -53,10 +75,10 @@ export interface DrawerProps {
 }
 
 /**
- * A side panel from the right for a record's details or a longer form, on the native `<dialog>`
- * and `showModal()` like Dialog: focus stays inside, the page behind is inert, Escape closes. It
- * slides in 24px and fades over 280ms (none with reduced motion). The content renders only while
- * open.
+ * A side panel from the right for a record's details or a longer form, or a bottom sheet on phones
+ * (`placement="bottom"`), on the native `<dialog>` and `showModal()` like Dialog: focus stays
+ * inside, the page behind is inert, Escape closes. It slides in 24px and fades over 280ms (none
+ * with reduced motion). The content renders only while open.
  *
  * @example
  * <Drawer open={event !== null} onClose={() => setEvent(null)} title="Session signed out" description="20 Oct, 14:02 UTC · evt_10482">
@@ -70,6 +92,7 @@ export function Drawer({
   children,
   footer,
   onClose,
+  placement = "right",
   width = 480,
   inline = false,
   className,
@@ -134,7 +157,7 @@ export function Drawer({
       {...labels}
       {...handlers}
       style={{ "--nha-drawer-w": toCssLength(width) }}
-      className={cn(drawerVariants({ inline }), className)}
+      className={cn(drawerVariants({ inline, placement }), className)}
     >
       {open && content}
     </dialog>

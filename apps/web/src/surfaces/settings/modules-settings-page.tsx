@@ -45,7 +45,7 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
         <p>{t("settings.modules.empty")}</p>
       ) : null}
       {modules.isSuccess && modules.data.modules.length > 0 ? (
-        <ul aria-labelledby={headingId} className="settings-modules">
+        <ul aria-labelledby={headingId} className="flex list-none flex-col gap-3 p-0">
           {modules.data.modules.map((module) => (
             <li key={module.key}>
               <label>

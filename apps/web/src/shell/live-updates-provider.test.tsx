@@ -38,6 +38,7 @@ function stubSession(session: () => Session): void {
 const notesSurface: WebSurface = {
   key: "notes",
   navLabelKey: "notes:name",
+  navIcon: "notebook-pen",
   routes: () => [],
   liveQueries: {
     "notes.note-changed": (event) => [

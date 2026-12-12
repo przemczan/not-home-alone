@@ -165,6 +165,31 @@ const hitAreaUtility = `@utility hit-area {
   }
 }`;
 
+/**
+ * Padding for the device's safe areas (a notch, the home indicator), which the page reaches with
+ * `viewport-fit=cover`. `pb-safe-bottom-bar` is a phone page's bottom padding: the 16px page padding
+ * (space-4) above the bottom bar and the safe area under it.
+ */
+const safeAreaUtilities = `@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+@utility pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@utility pb-safe-bottom-bar {
+  padding-bottom: calc(var(--space-4) + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+}`;
+
 function tokenUtilities(source: TokenSource): string[] {
   return exposures(source).flatMap(({ token, exposure }) =>
     exposure.kind === "utility"
@@ -283,6 +308,8 @@ export function renderThemeCss(source: TokenSource): string {
     ...tokenUtilities(source),
     "",
     hitAreaUtility,
+    "",
+    safeAreaUtilities,
     "",
     baseRules,
     "",

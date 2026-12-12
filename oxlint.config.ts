@@ -18,6 +18,16 @@ const {
 const adherenceFile = import.meta
   .resolve("@nothomealone/design-system/lint/adherence.oxlintrc.json");
 const fromAdherenceFile = (file: string): string => fileURLToPath(new URL(file, adherenceFile));
+type AdherenceOverride = NonNullable<Oxlintrc["overrides"]>[number];
+const adherenceOverrides: readonly AdherenceOverride[] = adherence.overrides ?? [];
+const overridesFor = (file: string): AdherenceOverride[] =>
+  adherenceOverrides.filter((override) => override.files.includes(file));
+// The adherence config's fixtures stand in for an app's screens: apps/web/src gets their rules,
+// then the tests' exemptions again, as an override here comes after the extended ones.
+const screenRules = overridesFor("fixtures/*.tsx").reduce<NonNullable<AdherenceOverride["rules"]>>(
+  (rules, override) => ({ ...rules, ...override.rules }),
+  {},
+);
 
 export default defineConfig({
   extends: [
@@ -54,6 +64,7 @@ export default defineConfig({
   ],
   // The boundary rules of docs/architecture/decisions/0004-module-layers.md; see tools/lint-rules/.
   jsPlugins: [inRepository("./tools/lint-rules/src/plugin.ts")],
+  overrides: [{ files: ["apps/web/src/**"], rules: screenRules }, ...overridesFor("**/*.test.tsx")],
   rules: {
     "nothomealone/module-boundaries": "error",
     "nothomealone/workspace-boundaries": "error",

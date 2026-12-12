@@ -86,4 +86,20 @@ describe("Drawer", () => {
     expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
     expect(screen.getByRole("complementary", { name: "Preview" }).textContent).toContain("Body");
   });
+
+  it("opens as a full-width bottom sheet with rounded top corners above the safe area", () => {
+    render(
+      <Drawer placement="bottom" title="More" width={560}>
+        Tasks
+      </Drawer>,
+    );
+    const sheet = screen.getByRole("dialog", { name: "More" });
+    expect(sheet.classList).toContain("bottom-0");
+    expect(sheet.classList).toContain("w-full");
+    expect(sheet.classList).toContain("rounded-t-dialog");
+    expect(sheet.classList).toContain("pb-safe");
+    expect(sheet.classList).toContain("starting:open:translate-y-6");
+    expect(sheet.classList).not.toContain("w-(--nha-drawer-w)");
+    expect(sheet.classList).not.toContain("starting:open:translate-x-6");
+  });
 });
