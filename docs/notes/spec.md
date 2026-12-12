@@ -1,13 +1,98 @@
 # Notes spec
 
-Notes is a module for notes members write and share. This page holds only
-what is known so far; the open questions are in the
-[README](README.md#open-questions).
+Notes is a module for Markdown notes and checklists, private by default and
+shared with the family by their owner: who sees a note, folders, editing at
+the same time, version history, and who may do what.
 
-## What is known
+## The module
 
 - It is one of the five initial modules, and can be switched off for the
   whole instance ([modules](../modules/spec.md)).
 - Members use it, each with their own account
   ([accounts-and-access](../accounts-and-access/spec.md)).
-- familyhub.pl's notes are the model ([product](../product/spec.md)).
+- familyhub.pl's notes are the model; which features are in now and later is
+  in [product 0007](../product/decisions/0007-notes-scope.md).
+- It needs a connection; offline use comes later
+  ([product 0011](../product/decisions/0011-across-modules.md)).
+
+## Private and shared notes
+
+- Every note has an owner, the member who made it. A new note is **private**:
+  only its owner sees it, never a Parent or an admin
+  ([0001](decisions/0001-private-by-default.md),
+  [accounts 0011](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md)).
+- The owner may **share** a note with the family, and make it private again,
+  at any time. A shared note is seen by every member with view on notes and
+  changed by every member with edit.
+- Made private again, a note and its whole history leave the other members'
+  screens. Their own folder, pin and archive for it are kept, hidden, and come
+  back if the owner shares it again.
+- Notes aren't shared with chosen members.
+- A private note shows only for its owner everywhere: search and links.
+- When a member is removed, their private notes and their folders go; their
+  shared notes stay under their name marked removed, and their filing of
+  other members' notes goes
+  ([modules 0012](../modules/decisions/0012-removed-member-handler.md)).
+
+## Folders, pins and archive
+
+- Folders belong to one member and are never shared
+  ([0002](decisions/0002-own-folders-pins-and-archive.md)).
+- Every member files a shared note in one of their own folders or in "No
+  folder", where it sits until they file it.
+- Each member pins, archives and unarchives a shared note for themselves
+  only; it stays as it is for everyone else.
+- A note's colour is the same for everyone.
+
+## Editing at the same time
+
+- Two members may edit one shared note at once
+  ([0003](decisions/0003-version-check-on-save.md)).
+- A save of the title and text names the note's version it started from. If
+  the note was saved since, the server refuses it, and the editor shows the
+  newer title and text: the member saves their own over it, or keeps theirs
+  as a new private note.
+- An open note shows a banner when another member saves it.
+- A checklist's items are rows of their own, not Markdown. Each item saves on
+  its own (text, tick, order, indent), outside the version check, so ticks
+  never clash.
+
+## Version history
+
+- Each note keeps its **last 20 versions**: snapshots of its title, text and
+  checklist items, with who saved each and when
+  ([0004](decisions/0004-version-history.md)).
+- Only content changes make a version: not ticks, folder, pin, archive or
+  colour. Saves by the same member within 10 minutes count as one version.
+- Whoever sees the note sees its history. The owner restores a private
+  note's version, any member with edit a shared note's. Restoring adds a new
+  version.
+- Deleting a note deletes its history.
+
+## Who may do what
+
+The default meaning of edit and delete applies
+([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), with
+the departures in bold ([0005](decisions/0005-edit-and-delete.md)):
+
+| Action | Needs |
+|---|---|
+| See shared notes and their history | view |
+| **File, pin, archive or unarchive a shared note for oneself** (departure) | view |
+| **Make, rename, recolour or delete one's own folders** (departure) | view |
+| Make a note | edit |
+| Change a shared note's title, text, colour or checklist items | edit |
+| Tick or untick a checklist item | edit |
+| Restore a version of a shared note | edit |
+| **Share a note, or make it private again** (departure) | its owner |
+| Delete a note | its owner, a Parent or an admin |
+
+- A private note is seen and changed only by its owner.
+- Deleting a note is final; there is no bin.
+
+## Later
+
+- Photo notes, voice notes and drawings
+  ([product 0007](../product/decisions/0007-notes-scope.md)).
+- Live merging of edits, with cursors, if editing at the same time turns out
+  common ([0003](decisions/0003-version-check-on-save.md)).

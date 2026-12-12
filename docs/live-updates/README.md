@@ -26,6 +26,7 @@ None yet.
 - Which changes are live in each module, and which only show on the next load? (Grilling)
 - How are the shopping list's offline changes queued and their conflicts resolved? Offline for the shopping list only is [decided](../product/decisions/0011-across-modules.md); asked from [shopping-list](../shopping-list/README.md#open-questions). (Grilling)
 - When an owner shares a private shopping list ([shopping-list 0001](../shopping-list/decisions/0001-private-lists.md)), how do other members' open screens and offline copies get the list and its items, and how does a private list's event reach only its owner? (Grilling)
+- When a note's owner makes a shared note private again ([notes 0001](../notes/decisions/0001-private-by-default.md)), how do other members' open screens drop it, and does the event behind the "saved by another member" banner ([notes 0003](../notes/decisions/0003-version-check-on-save.md)) carry who saved and the new version? Asked from [notes](../notes/README.md#open-questions). (Grilling)
 - Where do push notifications live: a domain of their own for web push and, later, the mobile app's push? Web push is separate from the socket ([0001](decisions/0001-websocket-with-replay.md)). (Grilling)
 - Does a live update respect permissions, so a member only gets events for what they may see? (Task)
 - How many events, or how many minutes, does the replay buffer keep before a client must refetch everything? (Task)

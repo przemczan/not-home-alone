@@ -1,12 +1,17 @@
 # Notes
 
-The notes module: notes members write and share with the family.
+The notes module: Markdown notes and checklists, private by default and
+shared with the family by their owner.
 
-- [spec.md](spec.md): what is known about notes.
+- [spec.md](spec.md): private and shared notes, folders, editing at the same time, version history, and who may do what.
 
 ## Decisions
 
-None yet.
+- [0001-private-by-default.md](decisions/0001-private-by-default.md): a new note is private; its owner shares it with the family and back.
+- [0002-own-folders-pins-and-archive.md](decisions/0002-own-folders-pins-and-archive.md): each member files, pins and archives notes for themselves.
+- [0003-version-check-on-save.md](decisions/0003-version-check-on-save.md): a save from an older version is refused; checklist items save one by one.
+- [0004-version-history.md](decisions/0004-version-history.md): the last 20 versions of each note, restored by whoever may edit it.
+- [0005-edit-and-delete.md](decisions/0005-edit-and-delete.md): only the owner shares; filing, pinning and archiving need view.
 
 ## Research
 
@@ -23,8 +28,5 @@ None yet.
 
 ## Open questions
 
-- Is a new note private or shared by default, and can it be shared with chosen members only, not just the whole family? (Grilling)
-- Are folders each member's own, or shared with the family along with shared notes? (Grilling)
-- Can two members edit one shared note at once, and how are their edits merged? (Grilling)
-- Is there a history of a note's versions? (Grilling)
-- Where do notes depart from the default meaning of edit and delete ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)), such as who may move a shared note between folders? Sharing with chosen members is asked above. (Grilling)
+None yet. How a note made private again, or saved by another member, reaches
+open screens is asked in [live-updates](../live-updates/README.md#open-questions).
