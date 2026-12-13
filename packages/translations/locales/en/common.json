@@ -9,6 +9,7 @@
     "body": "The link may be old or mistyped. Go to the home page and find it from there."
   },
   "serverUnreachable": "Can't reach the server. Check your connection and try again.",
+  "familyName": "Family: {{name}}",
   "nav": {
     "label": "Main",
     "today": "Today",
@@ -44,6 +45,7 @@
     "sections": {
       "label": "Settings sections",
       "modules": "Modules",
+      "family": "Family",
       "files": "Files",
       "signIn": "Sign-in",
       "auditLog": "Audit log"
@@ -57,6 +59,25 @@
       "loadFailed": "Couldn't load the modules. Try again.",
       "forbidden": "Only an admin can switch modules on or off.",
       "confirmNeeded": "Confirm your password to switch a module on or off."
+    },
+    "family": {
+      "title": "Family",
+      "intro": "Name your family and set its time zone. The name shows in the app's header and on invitations, never on the sign-in page. New events and due times take the time zone; ones saved before keep theirs.",
+      "name": {
+        "label": "Family name",
+        "hint": "Optional. Up to {{max}} characters. Left empty, the app shows NotHomeAlone.",
+        "tooLong": "Use at most {{max}} characters."
+      },
+      "timeZone": {
+        "label": "Time zone",
+        "hint": "New events and due times use it."
+      },
+      "save": "Save changes",
+      "saved": "Saved.",
+      "loadFailed": "Couldn't load the family settings. Try again.",
+      "forbidden": "Only an admin can change the family settings.",
+      "confirmNeeded": "Confirm your password to change the family settings.",
+      "invalid": "The server refused these values. Check them and try again."
     },
     "files": {
       "title": "Files",

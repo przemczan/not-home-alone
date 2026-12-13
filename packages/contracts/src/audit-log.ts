@@ -36,6 +36,7 @@ export const auditEventTypes = [
   "password.changed",
   "module.switched",
   "settings.changed",
+  "admin.reset",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 
@@ -54,6 +55,7 @@ export const auditEventAreas = [
   "password",
   "module",
   "settings",
+  "admin",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
 
 /** Whether an event type belongs to an area: its own name, or its part before the dot. */
@@ -75,8 +77,14 @@ export type AuditOutcome = (typeof auditOutcomes)[number];
 const noDetails = z.strictObject({}).describe("This event has no details.");
 
 const setupLinkPurposeSchema = z
-  .enum(["first-admin", "member"])
-  .describe("What the set-up link sets up: the first admin, or a member added beforehand.");
+  .enum(["first-admin", "member", "admin-reset"])
+  .describe(
+    "What the set-up link sets up: the first admin, a member added beforehand, or an admin reset by the server's `reset-admin` command.",
+  );
+
+/** What `reset-admin` resets; the second factor joins with the second-factor build. */
+export const adminResetParts = ["password", "second-factor"] as const;
+export type AdminResetPart = (typeof adminResetParts)[number];
 
 const roleSchema = z.enum(["parent", "child"]).describe("A member's role: a Parent or a Child.");
 
@@ -101,6 +109,13 @@ const fileSettingsValuesSchema = z
 const auditRetentionValuesSchema = z
   .strictObject({ days: z.number().int().describe("How many days entries are kept.") })
   .describe("The audit log's retention.");
+
+const familyValuesSchema = z
+  .strictObject({
+    name: z.string().nullable().describe("The family's name; null for none."),
+    timeZone: z.string().describe("The family's time zone."),
+  })
+  .describe("The family's name and time zone.");
 
 const signInLimitsValuesSchema = z
   .strictObject({
@@ -150,6 +165,7 @@ const settingsChangedDetails = z
       sessionLifetimesValuesSchema,
       "The session lifetimes changed.",
     ),
+    settingChange("family", familyValuesSchema, "The family's name or time zone changed."),
   ])
   .describe("Which settings changed, and their values before and after.");
 
@@ -201,8 +217,10 @@ export const auditEventSchemas = {
     .strictObject({
       purpose: setupLinkPurposeSchema,
       reason: z
-        .enum(["added", "reset"])
-        .describe("Why: the member was just added, or their password is reset by a new link."),
+        .enum(["first-admin", "added", "reset"])
+        .describe(
+          "Why: the instance waits for its first admin, the member was just added, or their password is reset by a new link.",
+        ),
       expiresAt: z.iso.datetime().describe("When the link stops working, if not used before."),
     })
     .describe("The set-up link issued, never its URL."),
@@ -276,6 +294,17 @@ export const auditEventSchemas = {
     })
     .describe("The module switched."),
   "settings.changed": settingsChangedDetails,
+  "admin.reset": z
+    .strictObject({
+      reset: z
+        .array(z.enum(adminResetParts))
+        .min(1)
+        .describe("What was reset: the password, and the second factor once the admin has one."),
+      sessionsEnded: sessionsEndedSchema,
+    })
+    .describe(
+      "A locked-out admin reset from the server: what was reset, and how many sessions ended. Never the link.",
+    ),
 } as const satisfies Record<AuditEventType, z.ZodType>;
 
 /** An event's type and details, as {@link auditEventSchemas} has them. */

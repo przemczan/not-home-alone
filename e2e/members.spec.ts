@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { newDevice, signedInFamily, signedInMember } from "./support/family.ts";
-import { ORIGIN } from "./support/instance.ts";
+import { FAMILY_NAME, ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 
 const SIGN_IN_FAILED = "Nazwa użytkownika lub hasło są nieprawidłowe.";
@@ -63,6 +63,7 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
       await invitee.goto(invitationLink);
       await expect(invitee.getByRole("heading", { name: "Dołącz do rodziny" })).toBeVisible();
       await expect(invitee.getByText("Dołączasz jako Rodzic.")).toBeVisible();
+      await expect(invitee.getByText(`Rodzina: ${FAMILY_NAME}`)).toBeVisible();
       // The token is read, then cleared from the address, so it isn't left in the history.
       await expect(invitee).toHaveURL(`${ORIGIN}/join`);
       await expectTouchFriendly(invitee);

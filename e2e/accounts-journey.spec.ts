@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ORIGIN, printSetupLink, saveFirstAdmin } from "./support/instance.ts";
+import { FAMILY_NAME, ORIGIN, printSetupLink, saveFirstAdmin } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import { goTo } from "./support/navigation.ts";
 
@@ -37,8 +37,16 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await page.getByLabel("Nazwa użytkownika").fill(admin.username);
     await page.getByLabel("Nazwa wyświetlana").fill("Mama");
     await page.getByLabel("Hasło", { exact: true }).fill(admin.password);
+    await page.getByRole("button", { name: "Dalej" }).click();
+
+    await expect(page.getByRole("heading", { name: "Twoja rodzina" })).toBeVisible();
+    await expectTouchFriendly(page);
+    // The server's own zone is offered; the run environment's is whatever its host's is.
+    await expect(page.getByLabel("Strefa czasowa")).not.toHaveValue("");
+    await page.getByLabel("Nazwa rodziny").fill(FAMILY_NAME);
     await page.getByRole("button", { name: "Załóż konto" }).click();
     await expect(page.getByRole("button", { name: "Konto: Mama" })).toBeVisible();
+    await expect(page.getByRole("banner")).toContainText(FAMILY_NAME);
   });
   saveFirstAdmin(admin);
 

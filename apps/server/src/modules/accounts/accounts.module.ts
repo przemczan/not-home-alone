@@ -38,6 +38,7 @@ import { ReadProfile } from "./application/read-profile.ts";
 import { MemberSetupLinks } from "./application/member-setup-links.ts";
 import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
 import { ReplaceOneTimePassword } from "./application/replace-one-time-password.ts";
+import { ResetAdmin } from "./application/reset-admin.ts";
 import { ResolveSession } from "./application/resolve-session.ts";
 import { RevokeInvitation } from "./application/revoke-invitation.ts";
 import { SessionStarter } from "./application/session-starter.ts";
@@ -53,7 +54,9 @@ import { UpdateProfile } from "./application/update-profile.ts";
 import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
+import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
+import { noSecondFactors, type SecondFactorResetter } from "./ports/second-factor-resetter.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
 
 export interface AccountsModuleDependencies {
@@ -75,6 +78,10 @@ export interface AccountsModuleDependencies {
   readonly files: FileStorage;
   /** sharp by default; tests may pass one that pretends a photo is larger. */
   readonly avatarProcessor?: AvatarProcessor;
+  /** The family's name and time zone, which the platform keeps. */
+  readonly familyProfile: FamilyProfile;
+  /** What removes an admin's second factor on `reset-admin`; none exist yet. */
+  readonly secondFactors?: SecondFactorResetter;
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -85,6 +92,8 @@ export interface AccountsModule {
   readonly handlers: RouteHandlers;
   readonly callers: CallerResolver;
   readonly issueFirstAdminSetupLink: IssueFirstAdminSetupLink;
+  /** The server's `reset-admin` command. */
+  readonly resetAdmin: ResetAdmin;
   readonly listMembers: ListMembers;
   /** Sweeps the sessions that ended; the server runs it every hour. */
   readonly removeEndedSessions: RemoveEndedSessions;
@@ -92,7 +101,7 @@ export interface AccountsModule {
 
 /** The composition root of accounts: members, sessions and set-up links. */
 export function createAccountsModule(dependencies: AccountsModuleDependencies): AccountsModule {
-  const { database, clock, origin, audit, securitySettings } = dependencies;
+  const { database, clock, origin, audit, securitySettings, familyProfile } = dependencies;
   const lifetimes = (): SessionLifetimes =>
     sessionLifetimesFromMinutes(securitySettings.sessionLifetimes());
   const members = new SqliteMemberRepository(database.db);
@@ -154,7 +163,9 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       transactions,
       clock,
       audit,
+      family: familyProfile,
     }),
+    familyProfile,
     listMembers,
     addMember: new AddMember({ members, setupLinks, transactions, clock, audit }),
     createInvitation: new CreateInvitation({
@@ -238,6 +249,19 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       transactions,
       clock,
       publicOrigin: origin,
+      audit,
+    }),
+    resetAdmin: new ResetAdmin({
+      members,
+      sessions,
+      links,
+      secondFactors: dependencies.secondFactors ?? noSecondFactors,
+      notifier,
+      tokens,
+      transactions,
+      clock,
+      publicOrigin: origin,
+      audit,
     }),
     listMembers,
     removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),

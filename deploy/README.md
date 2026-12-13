@@ -25,3 +25,13 @@ systemd-run --pipe --wait --quiet --uid=nothomealone --gid=nothomealone --proper
 
 The last command prints the first admin's one-time set-up link. The service runs the release's own
 Node, `/opt/nothomealone/current/node/bin/node`, never the system's.
+
+## Resetting a locked-out admin
+
+When an admin can't sign in and no other admin can help, run the same `systemd-run` command with
+`dist/cli.js reset-admin <username>` in place of `dist/cli.js setup-link`. It clears the admin's
+password, ends every session they have, and prints a one-time link, valid for
+1 hour, to set a new password. It refuses an unknown username, a member who isn't an admin and a
+disabled admin. Both commands write their own entry in the audit log, by "server command". In a
+development checkout, `pnpm setup-link` and `pnpm reset-admin <username>` run them after
+`pnpm build`.

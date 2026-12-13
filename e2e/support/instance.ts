@@ -10,6 +10,9 @@ export const PORT = 8471;
  */
 export const ORIGIN = `http://localhost:${String(PORT)}`;
 
+/** The family's name, which the journey test gives at set-up. */
+export const FAMILY_NAME = "Kowalscy";
+
 /** The headers the web app sends with a data-changing request. */
 export const apiHeaders = { origin: ORIGIN, "x-nha-request": "1" } as const;
 
@@ -22,7 +25,16 @@ export function dataDirectory(): string {
 
 /** Runs `pnpm setup-link` on the server's data folder, as the installer does, and answers its output. */
 export function printSetupLink(): string {
-  return execFileSync("pnpm", ["--silent", "setup-link"], {
+  return runServerCommand(["setup-link"]);
+}
+
+/** Runs `pnpm reset-admin <username>` on the server's data folder and answers its output. */
+export function printAdminResetLink(username: string): string {
+  return runServerCommand(["reset-admin", username]);
+}
+
+function runServerCommand(command: readonly string[]): string {
+  return execFileSync("pnpm", ["--silent", ...command], {
     env: { ...process.env, DATA_DIR: dataDirectory(), PUBLIC_ORIGIN: ORIGIN, LOG_LEVEL: "warn" },
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],

@@ -56,6 +56,7 @@ async function twoSessions(): Promise<[string, string]> {
       token: setupTokenOf(server.issueFirstAdminSetupLink().url),
       username: "ola",
       displayName: "Ola",
+      timeZone: "Europe/Warsaw",
       password: MEMBER_PASSWORD,
     },
   });

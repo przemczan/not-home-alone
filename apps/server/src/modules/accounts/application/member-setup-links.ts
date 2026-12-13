@@ -44,7 +44,7 @@ export class MemberSetupLinks {
     origin: AuditOrigin,
   ): IssuedSetupLink {
     const now = this.#clock.now();
-    this.#links.removeUnused(member.familyId, "member", member.id);
+    this.#links.removeUnused(member.familyId, member.id);
     const token = this.#tokens.newToken();
     const expiresAt = new Date(now.getTime() + MEMBER_LINK_LIFETIME_MS);
     this.#links.add({

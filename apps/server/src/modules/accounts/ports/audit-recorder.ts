@@ -6,7 +6,10 @@ export interface AuditOrigin {
 
 type NoDetails = Record<string, never>;
 
-type SetupLinkPurpose = "first-admin" | "member";
+type SetupLinkPurpose = "first-admin" | "member" | "admin-reset";
+
+/** What `reset-admin` resets. */
+export type AdminResetPart = "password" | "second-factor";
 
 type Role = "parent" | "child";
 
@@ -47,7 +50,7 @@ export type AccountsAuditEvent =
       readonly type: "setup-link.issued";
       readonly details: {
         readonly purpose: SetupLinkPurpose;
-        readonly reason: "added" | "reset";
+        readonly reason: "first-admin" | "added" | "reset";
         readonly expiresAt: string;
       };
     }
@@ -90,6 +93,10 @@ export type AccountsAuditEvent =
   | {
       readonly type: "password.changed";
       readonly details: { readonly reason: "one-time-password-replaced" };
+    }
+  | {
+      readonly type: "admin.reset";
+      readonly details: { readonly reset: AdminResetPart[]; readonly sessionsEnded: number };
     };
 
 /** Who did it. */

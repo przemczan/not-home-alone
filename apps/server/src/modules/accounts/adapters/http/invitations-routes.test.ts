@@ -199,7 +199,7 @@ describe("accepting an invitation", () => {
     const { token } = await invite({ role: "parent" });
     const response = await inspect(token);
     expect(response.statusCode, response.body).toBe(200);
-    expect(response.json()).toEqual({ role: "parent" });
+    expect(response.json()).toEqual({ role: "parent", familyName: null });
     expect((await inspect(token)).statusCode).toBe(200);
   });
 
@@ -224,6 +224,7 @@ describe("accepting an invitation", () => {
       },
       sharedDevice: false,
       recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
+      family: { name: null, timeZone: "UTC" },
     });
     const memberId = response.json<{ member: { id: string } }>().member.id;
     const cookie = sessionCookieHeader(sessionTokenOf(response) ?? "");

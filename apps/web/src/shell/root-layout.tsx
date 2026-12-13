@@ -58,6 +58,9 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   // menu and the navigation.
   const standalone = standalonePaths.includes(location.pathname);
   const member = session.data?.signedIn === true && !standalone ? session.data.member : undefined;
+  // Only a signed-in member learns the family's name (product decision 0016).
+  const familyName =
+    session.data?.signedIn === true ? (session.data.family.name ?? undefined) : undefined;
 
   function page() {
     if (!instance.isSuccess || !session.isSuccess) return null;
@@ -94,13 +97,18 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
           <div className={cn("flex min-h-dvh flex-col", member !== undefined && "md:h-dvh")}>
             {member === undefined ? (
               <>
-                <AppHeader />
+                <AppHeader familyName={familyName} />
                 <main className="flex-1 pr-safe pl-safe">
                   <div className="p-4 md:p-page">{content}</div>
                 </main>
               </>
             ) : (
-              <SignedInFrame member={member} surfaces={surfaces} theme={theme}>
+              <SignedInFrame
+                member={member}
+                familyName={familyName}
+                surfaces={surfaces}
+                theme={theme}
+              >
                 {content}
               </SignedInFrame>
             )}
@@ -114,13 +122,14 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
 
 interface SignedInFrameProps {
   readonly member: SignedInMember;
+  readonly familyName: string | undefined;
   readonly surfaces: readonly WebSurface[];
   readonly theme: UseThemeResult;
   readonly children: ReactNode;
 }
 
 /** The header with the avatar menu, the one main navigation for the width, and the page. */
-function SignedInFrame({ member, surfaces, theme, children }: SignedInFrameProps) {
+function SignedInFrame({ member, familyName, surfaces, theme, children }: SignedInFrameProps) {
   const modules = useModules();
   const shown = modules.isSuccess ? visibleSurfaces(surfaces, modules.data.modules) : [];
   const navigation = navigationFor(shown, member.isAdmin);
@@ -131,6 +140,7 @@ function SignedInFrame({ member, surfaces, theme, children }: SignedInFrameProps
   return (
     <>
       <AppHeader
+        familyName={familyName}
         account={{ member, settingsInAccountMenu: navigation.settingsInAccountMenu, theme }}
       />
       <div className="flex flex-1 md:min-h-0">

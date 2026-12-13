@@ -57,6 +57,7 @@ describe("migrate", () => {
         "0007_session_lifetimes",
         "0008_members_and_invitations",
         "0009_member_profiles",
+        "0010_family_settings",
       ],
       snapshot: undefined,
     });
@@ -84,6 +85,7 @@ describe("migrate", () => {
       "0007_session_lifetimes",
       "0008_members_and_invitations",
       "0009_member_profiles",
+      "0010_family_settings",
     ]);
     database.sqlite.close();
   });
@@ -320,6 +322,65 @@ describe("migrate", () => {
           .prepare("UPDATE members SET birthday_year = 2000 WHERE id = 'big-01'")
           .run(),
       ).toThrow(/CHECK constraint failed: members_birthday_check/);
+      database.sqlite.close();
+    });
+
+    it("gives existing families no name or time zone, keeps their set-up links and allows admin-reset ones", async () => {
+      const before = "0010_family_settings";
+      const previousRelease = join(root, "before-family-settings");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('admin', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO setup_links (id, family_id, token_hash, purpose, member_id, created_by,
+          expires_at, used_at)
+          VALUES ('first', 'family', x'01', 'first-admin', NULL, NULL, 100, 50),
+                 ('member', 'family', x'02', 'member', 'kid', 'admin', 200, NULL);
+      `);
+      const links = database.sqlite.prepare("SELECT * FROM setup_links ORDER BY id").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT id, name, time_zone FROM families").all()).toEqual([
+        { id: "family", name: null, time_zone: null },
+      ]);
+      expect(database.sqlite.prepare("SELECT * FROM setup_links ORDER BY id").all()).toEqual(links);
+      const addLink = database.sqlite.prepare<[string, Buffer, string, string | null]>(
+        "INSERT INTO setup_links (id, family_id, token_hash, purpose, member_id, expires_at) VALUES (?, 'family', ?, ?, ?, 300)",
+      );
+      addLink.run("reset", Buffer.from([3]), "admin-reset", "admin");
+      expect(() => addLink.run("reset-nobody", Buffer.from([4]), "admin-reset", null)).toThrow(
+        /CHECK constraint failed: setup_links_member_check/,
+      );
+      expect(() =>
+        addLink.run("first-with-member", Buffer.from([5]), "first-admin", "admin"),
+      ).toThrow(/CHECK constraint failed: setup_links_member_check/);
+      expect(() => addLink.run("other", Buffer.from([6]), "invite", null)).toThrow(
+        /CHECK constraint failed: setup_links_purpose_check/,
+      );
+      // The rebuilt table still goes with the member it sets up.
+      database.sqlite.prepare("DELETE FROM members WHERE id = 'admin'").run();
+      expect(database.sqlite.prepare("SELECT id FROM setup_links ORDER BY id").all()).toEqual([
+        { id: "first" },
+        { id: "member" },
+      ]);
+      expect(
+        database.sqlite.prepare("SELECT created_by FROM setup_links WHERE id = 'member'").get(),
+      ).toEqual({ created_by: null });
       database.sqlite.close();
     });
 

@@ -37,6 +37,9 @@
   "setup": {
     "title": "Set up your account",
     "checking": "Checking your set-up link…",
+    "stepOf": "Step {{step}} of {{count}}",
+    "continue": "Continue",
+    "back": "Back",
     "noLink": {
       "title": "Open your set-up link",
       "body": "To set up your account, open the set-up link you were given. Setting up NotHomeAlone for the first time? Open the link the installer printed."
@@ -47,12 +50,30 @@
     },
     "firstAdmin": {
       "title": "Set up NotHomeAlone",
-      "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password.",
+      "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you name your family and check its time zone.",
       "submit": "Create account"
+    },
+    "family": {
+      "title": "Your family",
+      "intro": "Give your family a name if you like, and check its time zone. Admins can change both later in Settings › Family.",
+      "name": {
+        "label": "Family name",
+        "hint": "Optional, such as \"Kowalscy\". Up to {{max}} characters. It shows in the app, never on the sign-in page.",
+        "tooLong": "Use at most {{max}} characters."
+      },
+      "timeZone": {
+        "label": "Time zone",
+        "hint": "New events and due times use it. The server's time zone is chosen for you: change it if your family lives in another."
+      }
     },
     "member": {
       "title": "Welcome, {{displayName}}",
       "intro": "Your username is {{username}}. Choose a password to finish setting up your account.",
+      "submit": "Set password"
+    },
+    "adminReset": {
+      "title": "Set a new password",
+      "intro": "Your admin account {{username}} was reset on the server. Choose a new password to sign in again.",
       "submit": "Set password"
     }
   },
@@ -274,6 +295,9 @@
       "password": {
         "one-time-set": "One-time password set",
         "changed": "Password changed"
+      },
+      "admin": {
+        "reset": "Admin reset"
       }
     },
     "areas": {
@@ -285,7 +309,8 @@
       "session": "All ended sessions",
       "invitation": "All invitation events",
       "member": "All member changes",
-      "password": "All password changes"
+      "password": "All password changes",
+      "admin": "All admin resets"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -311,6 +336,12 @@
       "setupLink": {
         "first-admin": "For the first admin.",
         "member": "For a new member.",
+        "admin-reset": "For an admin reset on the server.",
+        "reasons": {
+          "first-admin": "For the first admin.",
+          "added": "For a new member.",
+          "reset": "To reset a member's password."
+        },
         "expires": "Expires {{time}}."
       },
       "moduleOn": "{{module}} switched on.",
@@ -319,8 +350,10 @@
         "files": "Files: largest file {{beforeSize}} → {{afterSize}}, free-space reserve {{beforeReserve}} → {{afterReserve}}.",
         "audit-retention": "Audit log retention: {{before}} → {{after}} days.",
         "sign-in-limits": "Failed sign-in limits: a minute {{beforeMinute}} → {{afterMinute}}, an hour {{beforeHour}} → {{afterHour}}.",
-        "session-lifetimes": "Session lifetimes: own device {{ownBefore}} → {{ownAfter}}; shared device {{sharedBefore}} → {{sharedAfter}}."
+        "session-lifetimes": "Session lifetimes: own device {{ownBefore}} → {{ownAfter}}; shared device {{sharedBefore}} → {{sharedAfter}}.",
+        "family": "Family: name {{beforeName}} → {{afterName}}, time zone {{beforeTimeZone}} → {{afterTimeZone}}."
       },
+      "noFamilyName": "none",
       "lifetime": "{{idle}} unused, {{max}} at most",
       "signedInOnSharedDevice": "On a shared device.",
       "sessionEnded": {
@@ -346,6 +379,15 @@
       "avatarChange": {
         "set": "Photo set.",
         "removed": "Photo removed."
+      },
+      "adminReset": {
+        "reset": "Reset: {{parts}}.",
+        "parts": {
+          "password": "password",
+          "second-factor": "second factor"
+        },
+        "sessionsEnded_one": "{{count}} session ended.",
+        "sessionsEnded_other": "{{count}} sessions ended."
       }
     },
     "today": "Today",

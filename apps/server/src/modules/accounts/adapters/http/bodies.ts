@@ -7,6 +7,7 @@ import type {
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import type { Caller } from "../../../../platform/http/caller.ts";
 import type { Invitation } from "../../domain/invitation.ts";
+import type { FamilyDetails } from "../../ports/family-profile.ts";
 import { memberState, type Member } from "../../domain/member.ts";
 
 /** The caller of a route whose access needs one; the guard has checked that already. */
@@ -15,9 +16,16 @@ export function signedInCaller(context: RequestContext): Caller {
   return context.caller;
 }
 
+/** Answers a member's signed-in session, with the family's details. */
+export type SessionAnswer = (
+  member: Member,
+  session: { readonly sharedDevice: boolean; readonly recentSignInUntil: Date },
+) => SignedInSession;
+
 export function signedInSession(
   member: Member,
   session: { readonly sharedDevice: boolean; readonly recentSignInUntil: Date },
+  family: FamilyDetails,
 ): SignedInSession {
   return {
     signedIn: true,
@@ -34,6 +42,7 @@ export function signedInSession(
     },
     sharedDevice: session.sharedDevice,
     recentSignInUntil: session.recentSignInUntil.toISOString(),
+    family: { name: family.name, timeZone: family.timeZone },
   };
 }
 

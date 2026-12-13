@@ -17,7 +17,7 @@ import type { SignedIn } from "../../application/session-starter.ts";
 import type { SetAdmin } from "../../application/set-admin.ts";
 import type { SetMemberDisabled } from "../../application/set-member-disabled.ts";
 import type { SetOneTimePassword } from "../../application/set-one-time-password.ts";
-import { invitationBody, memberBody, signedInCaller, signedInSession } from "./bodies.ts";
+import { invitationBody, memberBody, signedInCaller, type SessionAnswer } from "./bodies.ts";
 import { answeringProblems } from "./problems.ts";
 
 /** Invitations, and managing another member (docs/accounts-and-access/spec.md#joining). */
@@ -41,13 +41,17 @@ export interface MembersHandlerTools {
   readonly usingSetupLink: (context: RequestContext) => void;
   /** Ends the session the browser had before, sets the new one's cookie, and answers it. */
   readonly startSession: (context: RequestContext, signedIn: SignedIn) => SignedInSession;
+  /** Answers a member's signed-in session, with the family's details. */
+  readonly sessionAnswer: SessionAnswer;
+  /** The family's name, which invitation pages show. */
+  readonly familyName: () => string | null;
 }
 
 export function createMembersHandlers(
   services: MembersServices,
   tools: MembersHandlerTools,
 ): RouteHandlers {
-  const { usingSetupLink, startSession } = tools;
+  const { usingSetupLink, startSession, sessionAnswer, familyName } = tools;
 
   return {
     ...handle(invitationsRoutes.createInvitation, ({ body }, context) =>
@@ -90,7 +94,7 @@ export function createMembersHandlers(
       answeringProblems(() => {
         usingSetupLink(context);
         const invitation = services.inspectInvitation.execute(context.familyId, body.token);
-        return { status: 200, body: { role: invitation.role } };
+        return { status: 200, body: { role: invitation.role, familyName: familyName() } };
       }),
     ),
 
@@ -172,7 +176,7 @@ export function createMembersHandlers(
           body.password,
           auditOriginOf(context),
         );
-        return { status: 200, body: signedInSession(member, caller) };
+        return { status: 200, body: sessionAnswer(member, caller) };
       }),
     ),
   };

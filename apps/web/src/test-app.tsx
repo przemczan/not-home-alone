@@ -1,4 +1,4 @@
-import { problemMediaType, type Session } from "@nothomealone/contracts";
+import { problemMediaType, type Family, type Session } from "@nothomealone/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
@@ -29,6 +29,7 @@ export const signedOut = (needsSetup = false): Session => ({ signedIn: false, ne
 
 export const signedInAs = (
   member: Partial<Extract<Session, { signedIn: true }>["member"]> = {},
+  family: Family = { name: null, timeZone: "Europe/Warsaw" },
 ): Session => ({
   signedIn: true,
   member: {
@@ -45,6 +46,7 @@ export const signedInAs = (
   },
   sharedDevice: false,
   recentSignInUntil: "2026-12-12T10:00:00.000Z",
+  family,
 });
 
 export function problem(type: string, status: number, extra: object = {}): Response {

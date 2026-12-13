@@ -96,8 +96,8 @@ export const setupLinks = sqliteTable(
       .references(() => families.id),
     /** The SHA-256 of the link's token; the token itself is never stored. */
     tokenHash: blob("token_hash", { mode: "buffer" }).notNull().unique(),
-    purpose: text("purpose", { enum: ["first-admin", "member"] }).notNull(),
-    /** The member a `member` link sets up. */
+    purpose: text("purpose", { enum: ["first-admin", "member", "admin-reset"] }).notNull(),
+    /** The member a `member` or `admin-reset` link sets up. */
     memberId: text("member_id").references(() => members.id, { onDelete: "cascade" }),
     /** The member who made the link; null when the server command did. */
     createdBy: text("created_by").references(() => members.id, { onDelete: "set null" }),
@@ -106,10 +106,13 @@ export const setupLinks = sqliteTable(
   },
   (table) => [
     index("setup_links_family_purpose_idx").on(table.familyId, table.purpose, table.memberId),
-    check("setup_links_purpose_check", sql`${table.purpose} IN ('first-admin', 'member')`),
+    check(
+      "setup_links_purpose_check",
+      sql`${table.purpose} IN ('first-admin', 'member', 'admin-reset')`,
+    ),
     check(
       "setup_links_member_check",
-      sql`(${table.purpose} = 'member') = (${table.memberId} IS NOT NULL)`,
+      sql`(${table.purpose} IN ('member', 'admin-reset')) = (${table.memberId} IS NOT NULL)`,
     ),
   ],
 );

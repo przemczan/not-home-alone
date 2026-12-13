@@ -34,6 +34,14 @@ export class AdminAlreadyExists extends AccountsError {
   }
 }
 
+/**
+ * `reset-admin` names no enabled admin: an unknown username, a member who isn't an admin, or a
+ * disabled admin, which an enabled admin enables first.
+ */
+export class NotAnAdmin extends AccountsError {
+  override readonly name = "NotAnAdmin";
+}
+
 export class InvitationInvalid extends AccountsError {
   override readonly name = "InvitationInvalid";
 }

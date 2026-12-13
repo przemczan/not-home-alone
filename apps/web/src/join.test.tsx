@@ -14,7 +14,7 @@ describe("joining by an invitation", () => {
     let session = signedOut();
     const calls = stubApi({
       "GET /api/v1/session": () => session,
-      "POST /api/v1/invitations/inspect": () => ({ role: "child" }),
+      "POST /api/v1/invitations/inspect": () => ({ role: "child", familyName: "Kowalscy" }),
       "POST /api/v1/invitations/accept": () => {
         session = signedInAs({
           username: "ola",
@@ -32,6 +32,7 @@ describe("joining by an invitation", () => {
         "You're joining as a Child. Choose your username, your name and a password.",
       ),
     ).toBeVisible();
+    expect(screen.getByText("Family: Kowalscy")).toBeVisible();
     expect(window.location.hash).toBe("");
     expect(calls.find((call) => call.path === "/api/v1/invitations/inspect")?.body).toEqual({
       token: "invite-token",
@@ -64,7 +65,7 @@ describe("joining by an invitation", () => {
     window.history.replaceState(null, "", "/join#invite-token");
     stubApi({
       "GET /api/v1/session": () => signedOut(),
-      "POST /api/v1/invitations/inspect": () => ({ role: "parent" }),
+      "POST /api/v1/invitations/inspect": () => ({ role: "parent", familyName: null }),
       "POST /api/v1/invitations/accept": () => problem(problemTypes.usernameTaken, 409),
     });
     const { user } = renderApp("/join");
@@ -75,6 +76,7 @@ describe("joining by an invitation", () => {
     await user.click(screen.getByRole("button", { name: "Join" }));
 
     expect(await screen.findByText("That username is taken. Choose another.")).toBeVisible();
+    expect(screen.queryByText(/^Family:/)).toBeNull();
   });
 
   it("says when the invitation doesn't work", async () => {

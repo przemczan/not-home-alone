@@ -22,8 +22,9 @@ import type { SessionStatus } from "../../application/session-status.ts";
 import type { SignedIn } from "../../application/session-starter.ts";
 import type { SignIn } from "../../application/sign-in.ts";
 import type { SignOut } from "../../application/sign-out.ts";
+import type { FamilyProfile } from "../../ports/family-profile.ts";
 import { recentSignInUntil } from "../../domain/session.ts";
-import { memberBody, signedInCaller, signedInSession } from "./bodies.ts";
+import { memberBody, signedInCaller, signedInSession, type SessionAnswer } from "./bodies.ts";
 import { createMembersHandlers, type MembersServices } from "./members-handlers.ts";
 import { answeringProblems } from "./problems.ts";
 import { createProfileHandlers, type ProfileServices } from "./profile-handlers.ts";
@@ -50,12 +51,21 @@ export interface AccountsServices extends MembersServices, ProfileServices {
   readonly addMember: AddMember;
 }
 
+/** The accounts handlers' services, with the family's name and time zone they answer. */
+export interface AccountsHandlersDependencies extends AccountsServices {
+  readonly familyProfile: FamilyProfile;
+}
+
 /**
  * The accounts routes' handlers, with the per-address limit on set-up links, which invitations
  * share.
  */
-export function createAccountsHandlers(services: AccountsServices, clock: Clock): RouteHandlers {
+export function createAccountsHandlers(
+  services: AccountsHandlersDependencies,
+  clock: Clock,
+): RouteHandlers {
   const setupLinkUses = new RateLimiter(setupLinkRules, clock);
+  const { familyProfile } = services;
 
   const usingSetupLink = (context: RequestContext): void => {
     const address = clientAddressKey(context.clientAddress);
@@ -63,17 +73,28 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
     setupLinkUses.record(address);
   };
 
+  /** The signed-in session's answer, with the family's details only a signed-in member learns. */
+  const sessionAnswer: SessionAnswer = (member, session) =>
+    signedInSession(member, session, familyProfile.current());
+
   /** Ends the session the browser had before, sets the new one's cookie, and answers it. */
   const startSession = (context: RequestContext, signedIn: SignedIn): SignedInSession => {
     if (context.caller !== null && context.caller.sessionId !== signedIn.sessionId) {
       services.signOut.execute(context.caller, auditOriginOf(context));
     }
     context.sessionCookie.set(signedIn.token, signedIn.cookieMaxAgeSeconds);
-    return signedInSession(signedIn.member, signedIn);
+    return sessionAnswer(signedIn.member, signedIn);
   };
 
+  const familyName = (): string | null => familyProfile.current().name;
+
   return {
-    ...createMembersHandlers(services, { usingSetupLink, startSession }),
+    ...createMembersHandlers(services, {
+      usingSetupLink,
+      startSession,
+      sessionAnswer,
+      familyName,
+    }),
     ...createProfileHandlers(services),
 
     ...handle(accountsRoutes.getSession, (_input, context) => {
@@ -90,7 +111,7 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
           },
         };
       }
-      return { status: 200, body: signedInSession(member, context.caller) };
+      return { status: 200, body: sessionAnswer(member, context.caller) };
     }),
 
     ...handle(accountsRoutes.signIn, ({ body }, context) =>
@@ -150,12 +171,23 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
       answeringProblems(() => {
         usingSetupLink(context);
         const usable = services.inspectSetupLink.execute(context.familyId, body.token);
-        if (!("member" in usable)) return { status: 200, body: { purpose: "first-admin" } };
+        const family = familyProfile.current();
+        if (!("member" in usable)) {
+          return {
+            status: 200,
+            body: {
+              purpose: "first-admin",
+              familyName: family.name,
+              serverTimeZone: familyProfile.serverTimeZone(),
+            },
+          };
+        }
         const { member } = usable;
         return {
           status: 200,
           body: {
-            purpose: "member",
+            purpose: usable.link.purpose,
+            familyName: family.name,
             username: member.username,
             displayName: member.displayName,
             role: member.role,

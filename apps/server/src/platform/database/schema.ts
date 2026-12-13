@@ -8,6 +8,13 @@ export const families = sqliteTable("families", {
   id: text("id").primaryKey(),
   /** Milliseconds since the epoch, read as a `Date`. */
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  /** The family's name (docs/product/decisions/0016-family-name.md); null for none. */
+  name: text("name"),
+  /**
+   * The family's IANA time zone (docs/accounts-and-access/decisions/0021-family-time-zone.md); null
+   * reads as the server's.
+   */
+  timeZone: text("time_zone"),
 });
 
 /**

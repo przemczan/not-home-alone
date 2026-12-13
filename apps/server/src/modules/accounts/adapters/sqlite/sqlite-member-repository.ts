@@ -85,6 +85,10 @@ export class SqliteMemberRepository implements MemberRepository {
     this.#update(familyId, memberId, { passwordHash, passwordChangeRequired: true });
   }
 
+  clearPassword(familyId: string, memberId: string): void {
+    this.#update(familyId, memberId, { passwordHash: null, passwordChangeRequired: false });
+  }
+
   setAdmin(familyId: string, memberId: string, isAdmin: boolean): void {
     this.#update(familyId, memberId, { isAdmin });
   }

@@ -50,6 +50,7 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     before: { days: 365 },
     after: { days: 90 },
   },
+  "admin.reset": { reset: ["password"], sessionsEnded: 2 },
 };
 
 function entryOf(type: string, details: unknown): unknown {

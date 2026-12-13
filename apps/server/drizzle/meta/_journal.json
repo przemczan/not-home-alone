@@ -71,6 +71,13 @@
       "when": 1797147056062,
       "tag": "0009_member_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797148182757,
+      "tag": "0010_family_settings",
+      "breakpoints": true
     }
   ]
 }

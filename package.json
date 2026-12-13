@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "openapi": "pnpm --filter @nothomealone/contracts openapi",
     "setup-link": "node apps/server/dist/cli.js setup-link",
+    "reset-admin": "node apps/server/dist/cli.js reset-admin",
     "release:build": "node scripts/release/build-tarball.ts --arch x64 --arch arm64",
     "release:smoke": "node scripts/release/smoke.ts"
   },

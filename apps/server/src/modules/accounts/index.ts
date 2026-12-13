@@ -6,7 +6,9 @@ export {
 } from "./accounts.module.ts";
 export type { IssuedSetupLink } from "./application/issue-first-admin-setup-link.ts";
 export type { ListMembers } from "./application/list-members.ts";
-export { AdminAlreadyExists } from "./domain/errors.ts";
+export { AdminAlreadyExists, NotAnAdmin } from "./domain/errors.ts";
 export type { Member, Role } from "./domain/member.ts";
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";
+export type { FamilyProfile } from "./ports/family-profile.ts";
 export type { PasswordHasher } from "./ports/password-hasher.ts";
+export type { SecondFactorResetter } from "./ports/second-factor-resetter.ts";

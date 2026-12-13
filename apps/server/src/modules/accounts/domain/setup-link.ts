@@ -2,14 +2,17 @@ const HOUR_MS = 60 * 60 * 1000;
 
 /** docs/accounts-and-access/decisions/0005-first-admin.md: the installer's link lasts an hour. */
 export const FIRST_ADMIN_LINK_LIFETIME_MS = HOUR_MS;
+/** docs/installation/decisions/0011-admin-commands.md: `reset-admin`'s link lasts an hour. */
+export const ADMIN_RESET_LINK_LIFETIME_MS = HOUR_MS;
 /** docs/accounts-and-access/decisions/0004-joining.md: a member added directly gets a day. */
 export const MEMBER_LINK_LIFETIME_MS = 24 * HOUR_MS;
 
 /**
- * What a set-up link sets up: the first admin, who picks their own username and display name, or a
- * member already added, who sets only a password.
+ * What a set-up link sets up: the first admin, who picks their own username and display name, a
+ * member already added, who sets only a password, or an admin reset by the `reset-admin` command,
+ * who sets a new one.
  */
-export type SetupLinkPurpose = "first-admin" | "member";
+export type SetupLinkPurpose = "first-admin" | "member" | "admin-reset";
 
 /** A one-time link to set a password; the token itself is never stored, only its SHA-256. */
 export interface SetupLink {
@@ -17,7 +20,7 @@ export interface SetupLink {
   readonly familyId: string;
   readonly tokenHash: Uint8Array;
   readonly purpose: SetupLinkPurpose;
-  /** The member a `member` link sets up; null for `first-admin`. */
+  /** The member a `member` or `admin-reset` link sets up; null for `first-admin`. */
   readonly memberId: string | null;
   /** The member who made the link; null when the server command did. */
   readonly createdBy: string | null;

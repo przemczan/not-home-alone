@@ -1,4 +1,4 @@
-import { problemTypes, type AddedMember } from "@nothomealone/contracts";
+import { problemTypes, type AddedMember, type SetupLinkDetails } from "@nothomealone/contracts";
 import { THEME_STORAGE_KEY } from "@nothomealone/design-system";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -201,20 +201,27 @@ describe("the header", () => {
 });
 
 describe("the set-up page", () => {
-  it("takes the token off the address and sets up the first admin", async () => {
+  const firstAdminLink: SetupLinkDetails = {
+    purpose: "first-admin",
+    familyName: null,
+    serverTimeZone: "Europe/Warsaw",
+  };
+
+  it("takes the token off the address and sets up the first admin, then the family", async () => {
     window.history.replaceState(null, "", "/setup#first-token");
     let session = signedOut(true);
     const calls = stubApi({
       "GET /api/v1/session": () => session,
-      "POST /api/v1/setup-links/inspect": () => ({ purpose: "first-admin" }),
+      "POST /api/v1/setup-links/inspect": () => firstAdminLink,
       "POST /api/v1/setup": () => {
-        session = signedInAs();
+        session = signedInAs({}, { name: "Kowalscy", timeZone: "Europe/Warsaw" });
         return session;
       },
     });
     const { router, user } = renderApp("/setup");
 
     expect(await screen.findByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
+    expect(screen.getByText("Step 1 of 2")).toBeVisible();
     expect(window.location.hash).toBe("");
     expect(window.location.pathname).toBe("/setup");
     expect(calls.find((call) => call.path === "/api/v1/setup-links/inspect")?.body).toEqual({
@@ -224,6 +231,14 @@ describe("the set-up page", () => {
     await user.type(screen.getByLabelText("Username"), "anna");
     await user.type(screen.getByLabelText("Display name"), "Anna");
     await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByRole("heading", { name: "Your family" })).toBeVisible();
+    expect(screen.getByText("Step 2 of 2")).toBeVisible();
+    expect(calls.some((call) => call.path === "/api/v1/setup")).toBe(false);
+    // The server's time zone is offered.
+    expect(screen.getByLabelText("Time zone")).toHaveValue("Europe/Warsaw");
+    await user.type(screen.getByLabelText("Family name"), "  Kowalscy ");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
@@ -233,6 +248,104 @@ describe("the set-up page", () => {
       username: "anna",
       displayName: "Anna",
       password: "correct horse battery",
+      familyName: "Kowalscy",
+      timeZone: "Europe/Warsaw",
+    });
+    // The header shows the family's name.
+    expect(within(screen.getByRole("banner")).getByText("Kowalscy")).toBeVisible();
+  });
+
+  it("leaves the family name out when none is given, and sends the time zone chosen", async () => {
+    window.history.replaceState(null, "", "/setup#first-token");
+    let session = signedOut(true);
+    const calls = stubApi({
+      "GET /api/v1/session": () => session,
+      "POST /api/v1/setup-links/inspect": () => ({ ...firstAdminLink, serverTimeZone: "UTC" }),
+      "POST /api/v1/setup": () => {
+        session = signedInAs();
+        return session;
+      },
+    });
+    const { user } = renderApp("/setup");
+
+    await user.type(await screen.findByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Display name"), "Anna");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    const timeZone = await screen.findByLabelText("Time zone");
+    expect(timeZone).toHaveValue("UTC");
+    // Back keeps what was typed.
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByLabelText("Username")).toHaveValue("anna");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    await user.selectOptions(await screen.findByLabelText("Time zone"), "America/New_York");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(calls.find((call) => call.path === "/api/v1/setup")?.body).toEqual({
+      token: "first-token",
+      username: "anna",
+      displayName: "Anna",
+      password: "correct horse battery",
+      timeZone: "America/New_York",
+    });
+    // Without a family name, the header shows the product's.
+    expect(within(screen.getByRole("banner")).getByText("NotHomeAlone")).toBeVisible();
+  });
+
+  it("goes back to the account step when the server refuses the username", async () => {
+    window.history.replaceState(null, "", "/setup#first-token");
+    stubApi({
+      "GET /api/v1/session": () => signedOut(true),
+      "POST /api/v1/setup-links/inspect": () => firstAdminLink,
+      "POST /api/v1/setup": () => problem(problemTypes.usernameTaken, 409),
+    });
+    const { user } = renderApp("/setup");
+
+    await user.type(await screen.findByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Display name"), "Anna");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("That username is taken. Choose another.")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
+  });
+
+  it("asks a reset admin for a new password", async () => {
+    window.history.replaceState(null, "", "/setup#reset-token");
+    let session = signedOut();
+    const calls = stubApi({
+      "GET /api/v1/session": () => session,
+      "POST /api/v1/setup-links/inspect": () => ({
+        purpose: "admin-reset",
+        familyName: "Kowalscy",
+        username: "anna",
+        displayName: "Anna",
+        role: "parent",
+      }),
+      "POST /api/v1/setup": () => {
+        session = signedInAs();
+        return session;
+      },
+    });
+    const { user } = renderApp("/setup");
+
+    expect(await screen.findByRole("heading", { name: "Set a new password" })).toBeVisible();
+    expect(screen.getByText(/Your admin account anna was reset on the server\./)).toBeVisible();
+    expect(screen.getByText("Family: Kowalscy")).toBeVisible();
+    expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(screen.queryByText(/^Step /)).toBeNull();
+
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Set password" }));
+
+    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(calls.find((call) => call.path === "/api/v1/setup")?.body).toEqual({
+      token: "reset-token",
+      password: "correct horse battery",
     });
   });
 
@@ -240,7 +353,7 @@ describe("the set-up page", () => {
     window.history.replaceState(null, "", "/setup");
     const calls = stubApi({
       "GET /api/v1/session": () => signedOut(true),
-      "POST /api/v1/setup-links/inspect": () => ({ purpose: "first-admin" }),
+      "POST /api/v1/setup-links/inspect": () => firstAdminLink,
     });
     renderApp("/setup");
     expect(await screen.findByRole("heading", { name: "Open your set-up link" })).toBeVisible();
@@ -260,6 +373,7 @@ describe("the set-up page", () => {
       "GET /api/v1/session": () => signedOut(),
       "POST /api/v1/setup-links/inspect": () => ({
         purpose: "member",
+        familyName: null,
         username: "ola",
         displayName: "Ola",
         role: "child",

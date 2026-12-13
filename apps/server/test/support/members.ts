@@ -59,6 +59,7 @@ export type FamilyOptions = Pick<
   | "files"
   | "apiVersions"
   | "avatarProcessor"
+  | "secondFactors"
 >;
 
 /**
@@ -96,7 +97,7 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
       url: "/api/v1/setup",
       headers: apiHeaders,
       remoteAddress: nextAddress(),
-      payload: { token, username, displayName, password: MEMBER_PASSWORD },
+      payload: { token, username, displayName, timeZone: "UTC", password: MEMBER_PASSWORD },
     });
     admin = { username };
     return signedIn(response);

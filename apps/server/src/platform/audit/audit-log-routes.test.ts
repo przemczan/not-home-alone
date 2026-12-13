@@ -125,7 +125,7 @@ describe("GET /api/v1/audit-log", () => {
         .map((entry) => entry.id)
         .toSorted(),
     );
-    expect(entries).toHaveLength(10);
+    expect(entries).toHaveLength(11);
     expect(entries[0]?.at).toBe(t2.toISOString());
     expect(entries.at(-1)?.at).toBe(t0.toISOString());
     const times = entries.map((entry) => entry.at);
@@ -161,6 +161,7 @@ describe("GET /api/v1/audit-log", () => {
     );
     expect(kinds((await page(admin, { area: "setup-link" })).entries).toSorted()).toEqual(
       [
+        "setup-link.issued succeeded -",
         `setup-link.used succeeded ${admin.member.id}`,
         `setup-link.issued succeeded ${parent.member.id}`,
         `setup-link.used succeeded ${parent.member.id}`,
@@ -217,11 +218,11 @@ describe("GET /api/v1/audit-log", () => {
     expect(between.entries).toHaveLength(2);
     expect(between.entries.every((entry) => entry.at === t1.toISOString())).toBe(true);
     expect((await page(admin, { from: t2.toISOString() })).entries).toHaveLength(3);
-    expect((await page(admin, { to: t1.toISOString() })).entries).toHaveLength(5);
+    expect((await page(admin, { to: t1.toISOString() })).entries).toHaveLength(6);
     expect(
       (await page(admin, { from: t0.toISOString(), to: new Date(t0.getTime() + 1).toISOString() }))
         .entries,
-    ).toHaveLength(5);
+    ).toHaveLength(6);
   });
 
   it("narrows each filter by the others", async () => {

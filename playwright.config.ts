@@ -60,6 +60,7 @@ export default defineConfig({
         "accounts-journey.spec.ts",
         "shopping-list-switch.spec.ts",
         "audit-log.spec.ts",
+        "family-settings.spec.ts",
         "app-install.spec.ts",
       ],
       dependencies: ["journey"],
@@ -67,7 +68,12 @@ export default defineConfig({
     },
     {
       name: "desktop",
-      testIgnore: ["accounts-journey.spec.ts", "shopping-list-switch.spec.ts", "audit-log.spec.ts"],
+      testIgnore: [
+        "accounts-journey.spec.ts",
+        "shopping-list-switch.spec.ts",
+        "audit-log.spec.ts",
+        "family-settings.spec.ts",
+      ],
       dependencies: ["journey"],
       use: { ...devices["Desktop Chrome"] },
     },
@@ -84,6 +90,14 @@ export default defineConfig({
     {
       name: "audit-log",
       testMatch: "audit-log.spec.ts",
+      dependencies: ["switching"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Renames the family, which every page's header and every set-up and join page shows, so it
+    // runs once the phone and desktop projects are done, and gives the name back.
+    {
+      name: "family",
+      testMatch: "family-settings.spec.ts",
       dependencies: ["switching"],
       use: { ...devices["Desktop Chrome"] },
     },

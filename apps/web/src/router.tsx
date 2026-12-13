@@ -21,6 +21,7 @@ import { JoinPage } from "./surfaces/join/join-page.tsx";
 import { MemberPage } from "./surfaces/members/member-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
 import { AuditLogSettingsPage } from "./surfaces/settings/audit-log-settings-page.tsx";
+import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
@@ -79,6 +80,11 @@ function createRouteTree(
     path: "/settings/modules",
     component: () => <ModulesSettingsPage surfaces={surfaces} />,
   });
+  const familySettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/family",
+    component: FamilySettingsPage,
+  });
   const filesSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/files",
@@ -132,6 +138,7 @@ function createRouteTree(
     membersRoute,
     memberRoute,
     modulesSettingsRoute,
+    familySettingsRoute,
     filesSettingsRoute,
     signInSettingsRoute,
     auditLogSettingsRoute,

@@ -24,7 +24,10 @@ export interface AppHeaderAccount {
 }
 
 interface AppHeaderProps {
-  /** The family's name (Settings › Family, part 4); "NotHomeAlone" without one. */
+  /**
+   * The family's name (docs/product/decisions/0016-family-name.md), set in Settings › Family;
+   * "NotHomeAlone" without one.
+   */
   readonly familyName?: string | undefined;
   /** The signed-in member's avatar menu; none while signed out. */
   readonly account?: AppHeaderAccount | undefined;

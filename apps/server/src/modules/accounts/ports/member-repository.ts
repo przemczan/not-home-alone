@@ -20,6 +20,8 @@ export interface MemberRepository {
   setPasswordHash(familyId: string, memberId: string, passwordHash: string): void;
   /** Sets a one-time password, which the member must replace at their next sign-in. */
   setOneTimePasswordHash(familyId: string, memberId: string, passwordHash: string): void;
+  /** Removes the member's password, so they can't sign in until they set a new one. */
+  clearPassword(familyId: string, memberId: string): void;
   setAdmin(familyId: string, memberId: string, isAdmin: boolean): void;
   /** Disables the member as of `disabledAt`, or enables them with null. */
   setDisabled(familyId: string, memberId: string, disabledAt: Date | null): void;

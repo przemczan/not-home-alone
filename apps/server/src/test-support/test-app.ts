@@ -6,20 +6,18 @@ import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
 import { modules as instanceModules } from "../modules.ts";
-import { createAccountsModule, type IssuedSetupLink } from "../modules/accounts/index.ts";
-import { AuditLog } from "../platform/audit/audit-log.ts";
+import type { IssuedSetupLink, SecondFactorResetter } from "../modules/accounts/index.ts";
 import { systemClock } from "../platform/clock.ts";
-import { SecuritySettings } from "../platform/security/security-settings.ts";
 import { instanceOrigin, loadConfig, type Config } from "../platform/config.ts";
 import { migrate } from "../platform/database/migrate.ts";
 import { IN_MEMORY, openDatabase, type Database } from "../platform/database/open.ts";
 import { DomainEventBus } from "../platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../platform/family.ts";
-import { SessionEndedHook } from "../platform/http/caller.ts";
 import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.ts";
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
+import { createServerCommands } from "../server-commands.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
 
@@ -72,6 +70,8 @@ export interface TestApp {
   readonly origin: string;
   /** The first admin's set-up link, as the `setup-link` server command issues it. */
   issueFirstAdminSetupLink(): IssuedSetupLink;
+  /** A locked-out admin's link, as the `reset-admin` server command issues it. */
+  resetAdmin(username: string): IssuedSetupLink;
   close(): Promise<void>;
 }
 
@@ -104,6 +104,8 @@ export async function buildTestApp(
     readonly database?: Database;
     /** A storage of its own on a temporary data folder when left out; it stays open after `close()`. */
     readonly files?: FileStorage;
+    /** What the `reset-admin` command resets a second factor with; none exist when left out. */
+    readonly secondFactors?: SecondFactorResetter;
   } = {},
 ): Promise<TestApp> {
   const database = options.database ?? migratedDatabase();
@@ -137,26 +139,24 @@ export async function buildTestApp(
     ...(options.avatarProcessor === undefined ? {} : { avatarProcessor: options.avatarProcessor }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
   });
+  // As the server commands run: their own accounts module on the same database.
+  const serverCommands = createServerCommands({
+    database,
+    familyId,
+    clock: options.clock ?? systemClock,
+    origin: instanceOrigin(config),
+    files,
+    ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
+    ...(options.secondFactors === undefined ? {} : { secondFactors: options.secondFactors }),
+  });
   return {
     app,
     database,
     files,
     familyId,
     origin: instanceOrigin(config),
-    issueFirstAdminSetupLink() {
-      // As the server command does: its own accounts module on the same database.
-      const clock = options.clock ?? systemClock;
-      return createAccountsModule({
-        database,
-        clock,
-        origin: instanceOrigin(config),
-        sessionEnded: new SessionEndedHook(),
-        audit: new AuditLog({ db: database.db, familyId, clock }),
-        securitySettings: new SecuritySettings({ db: database.db, familyId, clock }),
-        files,
-        ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
-      }).issueFirstAdminSetupLink.execute(familyId);
-    },
+    issueFirstAdminSetupLink: () => serverCommands.setupLink(),
+    resetAdmin: (username) => serverCommands.resetAdmin(username),
     async close() {
       await app.close();
       await storage.close();

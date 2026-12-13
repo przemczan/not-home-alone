@@ -2,6 +2,7 @@ import { Card, PRODUCT_NAME } from "@nothomealone/design-system";
 import darkLogo from "@nothomealone/design-system/brand/logo-full-dark.svg";
 import lightLogo from "@nothomealone/design-system/brand/logo-full-light.svg";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useShownTheme } from "./shown-theme.ts";
 
 const fullLogo = { light: lightLogo, dark: darkLogo } as const;
@@ -11,6 +12,8 @@ interface SignedOutCardProps {
   readonly title: string;
   /** A line or two under the heading. */
   readonly description?: string | undefined;
+  /** The family's name, on a link only someone the family chose holds (product decision 0016). */
+  readonly familyName?: string | undefined;
   readonly children?: ReactNode;
 }
 
@@ -19,7 +22,8 @@ interface SignedOutCardProps {
  * (docs/design-system/spec.md#logo), above a card holding the page. It is AuthLayout's look
  * without its `<main>`, which the shell already gives.
  */
-export function SignedOutCard({ title, description, children }: SignedOutCardProps) {
+export function SignedOutCard({ title, description, familyName, children }: SignedOutCardProps) {
+  const { t } = useTranslation();
   const theme = useShownTheme();
   return (
     <div className="mx-auto flex w-full max-w-95 flex-col gap-6 md:pt-6">
@@ -28,6 +32,11 @@ export function SignedOutCard({ title, description, children }: SignedOutCardPro
       <Card variant="raised" padding="lg">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
+            {familyName === undefined ? null : (
+              <p className="m-0 type-body-sm break-words text-fg-2">
+                {t("familyName", { name: familyName })}
+              </p>
+            )}
             <h1 className="m-0 type-section-title break-words text-fg-1">{title}</h1>
             {description === undefined ? null : (
               <p className="m-0 type-body break-words text-fg-2">{description}</p>

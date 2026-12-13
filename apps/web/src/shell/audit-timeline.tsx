@@ -57,6 +57,8 @@ function iconOf(entry: AuditEntry): IconName {
       return "user";
     case "member.email-changed":
       return "mail";
+    case "admin.reset":
+      return "shield";
     default:
       return "log-in";
   }
@@ -190,11 +192,16 @@ function detailsOf(
       )}`;
     case "sign-in.account-locked":
       return t("audit.details.lockedUntil", { time: format.moment(entry.details.lockedUntil) });
-    case "setup-link.issued":
-      return `${t(`audit.details.setupLink.${entry.details.purpose}`)} ${t(
-        "audit.details.setupLink.expires",
-        { time: format.moment(entry.details.expiresAt) },
-      )}`;
+    case "setup-link.issued": {
+      // A reset admin's link says so; otherwise why it was issued: first admin, new member, reset.
+      const why =
+        entry.details.purpose === "admin-reset"
+          ? t("audit.details.setupLink.admin-reset")
+          : t(`audit.details.setupLink.reasons.${entry.details.reason}`);
+      return `${why} ${t("audit.details.setupLink.expires", {
+        time: format.moment(entry.details.expiresAt),
+      })}`;
+    }
     case "setup-link.used":
       return t(`audit.details.setupLink.${entry.details.purpose}`);
     case "module.switched":
@@ -250,9 +257,22 @@ function detailsOf(
               format.duration,
             ),
           });
+        case "family":
+          return t("audit.details.settings.family", {
+            beforeName: change.before.name ?? t("audit.details.noFamilyName"),
+            afterName: change.after.name ?? t("audit.details.noFamilyName"),
+            beforeTimeZone: change.before.timeZone,
+            afterTimeZone: change.after.timeZone,
+          });
       }
       return undefined;
     }
+    case "admin.reset":
+      return `${t("audit.details.adminReset.reset", {
+        parts: entry.details.reset
+          .map((part) => t(`audit.details.adminReset.parts.${part}`))
+          .join(", "),
+      })} ${t("audit.details.adminReset.sessionsEnded", { count: entry.details.sessionsEnded })}`;
     case "session.ended":
       return entry.details.reason === "ended-all"
         ? t("audit.details.sessionEnded.ended-all", { count: entry.details.count })

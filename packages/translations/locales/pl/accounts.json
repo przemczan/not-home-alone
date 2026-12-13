@@ -37,6 +37,9 @@
   "setup": {
     "title": "Konfiguracja konta",
     "checking": "Sprawdzamy Twój link konfiguracyjny…",
+    "stepOf": "Krok {{step}} z {{count}}",
+    "continue": "Dalej",
+    "back": "Wstecz",
     "noLink": {
       "title": "Otwórz swój link konfiguracyjny",
       "body": "Aby założyć konto, otwórz otrzymany link konfiguracyjny. Konfigurujesz NotHomeAlone po raz pierwszy? Otwórz link wypisany przez instalator."
@@ -47,12 +50,30 @@
     },
     "firstAdmin": {
       "title": "Skonfiguruj NotHomeAlone",
-      "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło.",
+      "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem nazwiesz rodzinę i sprawdzisz jej strefę czasową.",
       "submit": "Załóż konto"
+    },
+    "family": {
+      "title": "Twoja rodzina",
+      "intro": "Jeśli chcesz, nadaj rodzinie nazwę i sprawdź jej strefę czasową. Administratorzy mogą później zmienić obie w Ustawieniach › Rodzina.",
+      "name": {
+        "label": "Nazwa rodziny",
+        "hint": "Opcjonalna, na przykład „Kowalscy”. Najwyżej {{max}} znaków. Widać ją w aplikacji, nigdy na stronie logowania.",
+        "tooLong": "Wpisz najwyżej {{max}} znaków."
+      },
+      "timeZone": {
+        "label": "Strefa czasowa",
+        "hint": "Używają jej nowe wydarzenia i terminy. Wybraliśmy strefę czasową serwera: zmień ją, jeśli Twoja rodzina mieszka w innej."
+      }
     },
     "member": {
       "title": "Witaj, {{displayName}}",
       "intro": "Twoja nazwa użytkownika to {{username}}. Wybierz hasło, aby dokończyć zakładanie konta.",
+      "submit": "Ustaw hasło"
+    },
+    "adminReset": {
+      "title": "Ustaw nowe hasło",
+      "intro": "Twoje konto administratora {{username}} zostało zresetowane na serwerze. Wybierz nowe hasło, aby znów się zalogować.",
       "submit": "Ustaw hasło"
     }
   },
@@ -278,6 +299,9 @@
       "password": {
         "one-time-set": "Ustawiono hasło jednorazowe",
         "changed": "Zmieniono hasło"
+      },
+      "admin": {
+        "reset": "Reset administratora"
       }
     },
     "areas": {
@@ -289,7 +313,8 @@
       "session": "Wszystkie zakończenia sesji",
       "invitation": "Wszystkie zdarzenia zaproszeń",
       "member": "Wszystkie zmiany członków",
-      "password": "Wszystkie zmiany haseł"
+      "password": "Wszystkie zmiany haseł",
+      "admin": "Wszystkie resety administratorów"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -315,6 +340,12 @@
       "setupLink": {
         "first-admin": "Dla pierwszego administratora.",
         "member": "Dla nowej osoby.",
+        "admin-reset": "Dla administratora zresetowanego na serwerze.",
+        "reasons": {
+          "first-admin": "Dla pierwszego administratora.",
+          "added": "Dla nowej osoby.",
+          "reset": "Do zresetowania hasła."
+        },
         "expires": "Wygasa {{time}}."
       },
       "moduleOn": "Moduł {{module}} został włączony.",
@@ -323,8 +354,10 @@
         "files": "Pliki: największy plik {{beforeSize}} → {{afterSize}}, rezerwa wolnego miejsca {{beforeReserve}} → {{afterReserve}}.",
         "audit-retention": "Przechowywanie dziennika zdarzeń: {{before}} → {{after}} dni.",
         "sign-in-limits": "Limity nieudanych logowań: na minutę {{beforeMinute}} → {{afterMinute}}, na godzinę {{beforeHour}} → {{afterHour}}.",
-        "session-lifetimes": "Czas trwania sesji: własne urządzenie {{ownBefore}} → {{ownAfter}}; wspólne urządzenie {{sharedBefore}} → {{sharedAfter}}."
+        "session-lifetimes": "Czas trwania sesji: własne urządzenie {{ownBefore}} → {{ownAfter}}; wspólne urządzenie {{sharedBefore}} → {{sharedAfter}}.",
+        "family": "Rodzina: nazwa {{beforeName}} → {{afterName}}, strefa czasowa {{beforeTimeZone}} → {{afterTimeZone}}."
       },
+      "noFamilyName": "brak",
       "lifetime": "{{idle}} bez używania, najwyżej {{max}}",
       "signedInOnSharedDevice": "Na wspólnym urządzeniu.",
       "sessionEnded": {
@@ -352,6 +385,17 @@
       "avatarChange": {
         "set": "Ustawiono zdjęcie.",
         "removed": "Usunięto zdjęcie."
+      },
+      "adminReset": {
+        "reset": "Zresetowano: {{parts}}.",
+        "parts": {
+          "password": "hasło",
+          "second-factor": "drugi składnik"
+        },
+        "sessionsEnded_one": "Zakończono {{count}} sesję.",
+        "sessionsEnded_few": "Zakończono {{count}} sesje.",
+        "sessionsEnded_many": "Zakończono {{count}} sesji.",
+        "sessionsEnded_other": "Zakończono {{count}} sesji."
       }
     },
     "today": "Dziś",

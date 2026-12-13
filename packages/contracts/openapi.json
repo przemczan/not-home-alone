@@ -421,9 +421,31 @@
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                        },
+                        "family": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                              "type": ["string", "null"]
+                            },
+                            "timeZone": {
+                              "type": "string",
+                              "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                            }
+                          },
+                          "required": ["name", "timeZone"],
+                          "additionalProperties": false,
+                          "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
                         }
                       },
-                      "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                      "required": [
+                        "signedIn",
+                        "member",
+                        "sharedDevice",
+                        "recentSignInUntil",
+                        "family"
+                      ],
                       "additionalProperties": false,
                       "description": "The caller is signed in."
                     },
@@ -628,9 +650,25 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    },
+                    "family": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                          "type": ["string", "null"]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                        }
+                      },
+                      "required": ["name", "timeZone"],
+                      "additionalProperties": false,
+                      "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
                     }
                   },
-                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -876,9 +914,25 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    },
+                    "family": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                          "type": ["string", "null"]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                        }
+                      },
+                      "required": ["name", "timeZone"],
+                      "additionalProperties": false,
+                      "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
                     }
                   },
-                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -955,7 +1009,7 @@
         },
         "responses": {
           "200": {
-            "description": "What a set-up link sets up: the first admin, who chooses a username and display name, or a member added beforehand, who sets only a password.",
+            "description": "What a set-up link sets up: the first admin, who chooses a username, display name and the family's details, a member added beforehand, who sets only a password, or a reset admin, who sets a new one.",
             "content": {
               "application/json": {
                 "schema": {
@@ -967,9 +1021,17 @@
                           "type": "string",
                           "const": "first-admin",
                           "description": "The link sets up the instance's first admin, who chooses every detail."
+                        },
+                        "familyName": {
+                          "description": "The family's name, so the member sees whose family it is; null when it has none.",
+                          "type": ["string", "null"]
+                        },
+                        "serverTimeZone": {
+                          "type": "string",
+                          "description": "The server's time zone, offered as the family's time zone."
                         }
                       },
-                      "required": ["purpose"],
+                      "required": ["purpose", "familyName", "serverTimeZone"],
                       "additionalProperties": false
                     },
                     {
@@ -979,6 +1041,10 @@
                           "type": "string",
                           "const": "member",
                           "description": "The link sets up a member added beforehand, who sets only a password."
+                        },
+                        "familyName": {
+                          "description": "The family's name, so the member sees whose family it is; null when it has none.",
+                          "type": ["string", "null"]
                         },
                         "username": {
                           "type": "string",
@@ -994,11 +1060,40 @@
                           "description": "A member's role: a Parent or a Child."
                         }
                       },
-                      "required": ["purpose", "username", "displayName", "role"],
+                      "required": ["purpose", "familyName", "username", "displayName", "role"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "purpose": {
+                          "type": "string",
+                          "const": "admin-reset",
+                          "description": "The link resets a locked-out admin, from the server's `reset-admin` command; they set a new password."
+                        },
+                        "familyName": {
+                          "description": "The family's name, so the member sees whose family it is; null when it has none.",
+                          "type": ["string", "null"]
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The admin's username, in lowercase."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        }
+                      },
+                      "required": ["purpose", "familyName", "username", "displayName", "role"],
                       "additionalProperties": false
                     }
                   ],
-                  "description": "What a set-up link sets up: the first admin, who chooses a username and display name, or a member added beforehand, who sets only a password."
+                  "description": "What a set-up link sets up: the first admin, who chooses a username, display name and the family's details, a member added beforehand, who sets only a password, or a reset admin, who sets a new one."
                 }
               }
             }
@@ -1047,11 +1142,11 @@
     "/api/v1/setup": {
       "post": {
         "operationId": "completeSetup",
-        "description": "Uses a set-up link: the first admin gives a username, display name and password, a member added beforehand a password. Signs the member in.",
+        "description": "Uses a set-up link: the first admin gives a username, display name, password and the family's time zone, a member added beforehand or a reset admin a password. Signs the member in.",
         "x-access": "public",
         "requestBody": {
           "required": true,
-          "description": "The set-up link and the member's new password; the first admin gives a username and display name too.",
+          "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family.",
           "content": {
             "application/json": {
               "schema": {
@@ -1081,11 +1176,22 @@
                     "minLength": 1,
                     "maxLength": 4096,
                     "description": "The password, as typed."
+                  },
+                  "familyName": {
+                    "description": "The first admin's name for the family, 1–60 characters; empty or left out for none.",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "timeZone": {
+                    "description": "The family's time zone, which the first admin confirms.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   }
                 },
                 "required": ["token", "password"],
                 "additionalProperties": false,
-                "description": "The set-up link and the member's new password; the first admin gives a username and display name too."
+                "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family."
               }
             }
           }
@@ -1192,9 +1298,25 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    },
+                    "family": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                          "type": ["string", "null"]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                        }
+                      },
+                      "required": ["name", "timeZone"],
+                      "additionalProperties": false,
+                      "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
                     }
                   },
-                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -2204,9 +2326,13 @@
                       "type": "string",
                       "enum": ["parent", "child"],
                       "description": "The role the invitee joins with."
+                    },
+                    "familyName": {
+                      "description": "The family's name, so the invitee sees which family they join; null when it has none.",
+                      "type": ["string", "null"]
                     }
                   },
-                  "required": ["role"],
+                  "required": ["role", "familyName"],
                   "additionalProperties": false,
                   "description": "What the invitation offers."
                 }
@@ -2402,9 +2528,25 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    },
+                    "family": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                          "type": ["string", "null"]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                        }
+                      },
+                      "required": ["name", "timeZone"],
+                      "additionalProperties": false,
+                      "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
                     }
                   },
-                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -3207,9 +3349,25 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    },
+                    "family": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                          "type": ["string", "null"]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                        }
+                      },
+                      "required": ["name", "timeZone"],
+                      "additionalProperties": false,
+                      "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
                     }
                   },
-                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -5484,6 +5642,172 @@
         }
       }
     },
+    "/api/v1/settings/family": {
+      "get": {
+        "operationId": "getFamilySettings",
+        "description": "Answers the family's name and time zone. Admins only.",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "The family's name and time zone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                      "type": ["string", "null"]
+                    },
+                    "timeZone": {
+                      "type": "string",
+                      "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                    }
+                  },
+                  "required": ["name", "timeZone"],
+                  "additionalProperties": false,
+                  "description": "The family's name and time zone."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeFamilySettings",
+        "description": "Changes the family's name and time zone; a new time zone applies from then on. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The new name and time zone, both at once.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": "The family's name, such as \"Kowalscy\", 1–60 characters; empty for none."
+                  },
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                  }
+                },
+                "required": ["name", "timeZone"],
+                "additionalProperties": false,
+                "description": "The new name and time zone, both at once."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The family's name and time zone as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                      "type": ["string", "null"]
+                    },
+                    "timeZone": {
+                      "type": "string",
+                      "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                    }
+                  },
+                  "required": ["name", "timeZone"],
+                  "additionalProperties": false,
+                  "description": "The family's name and time zone as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/security": {
       "get": {
         "operationId": "getSecuritySettings",
@@ -5953,7 +6277,8 @@
                 "password.one-time-set",
                 "password.changed",
                 "module.switched",
-                "settings.changed"
+                "settings.changed",
+                "admin.reset"
               ],
               "description": "The event's type."
             }
@@ -5975,7 +6300,8 @@
                 "member",
                 "password",
                 "module",
-                "settings"
+                "settings",
+                "admin"
               ]
             }
           },
@@ -6663,13 +6989,13 @@
                                 "properties": {
                                   "purpose": {
                                     "type": "string",
-                                    "enum": ["first-admin", "member"],
-                                    "description": "What the set-up link sets up: the first admin, or a member added beforehand."
+                                    "enum": ["first-admin", "member", "admin-reset"],
+                                    "description": "What the set-up link sets up: the first admin, a member added beforehand, or an admin reset by the server's `reset-admin` command."
                                   },
                                   "reason": {
                                     "type": "string",
-                                    "enum": ["added", "reset"],
-                                    "description": "Why: the member was just added, or their password is reset by a new link."
+                                    "enum": ["first-admin", "added", "reset"],
+                                    "description": "Why: the instance waits for its first admin, the member was just added, or their password is reset by a new link."
                                   },
                                   "expiresAt": {
                                     "type": "string",
@@ -6751,8 +7077,8 @@
                                 "properties": {
                                   "purpose": {
                                     "type": "string",
-                                    "enum": ["first-admin", "member"],
-                                    "description": "What the set-up link sets up: the first admin, or a member added beforehand."
+                                    "enum": ["first-admin", "member", "admin-reset"],
+                                    "description": "What the set-up link sets up: the first admin, a member added beforehand, or an admin reset by the server's `reset-admin` command."
                                   }
                                 },
                                 "required": ["purpose"],
@@ -8238,6 +8564,51 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The session lifetimes changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "family",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "description": "The family's name; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "timeZone": {
+                                            "type": "string",
+                                            "description": "The family's time zone."
+                                          }
+                                        },
+                                        "required": ["name", "timeZone"],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "description": "The family's name; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "timeZone": {
+                                            "type": "string",
+                                            "description": "The family's time zone."
+                                          }
+                                        },
+                                        "required": ["name", "timeZone"],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "The family's name or time zone changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."
@@ -8256,6 +8627,93 @@
                             ],
                             "additionalProperties": false,
                             "description": "A settings.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "admin.reset",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "reset": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": ["password", "second-factor"]
+                                    },
+                                    "description": "What was reset: the password, and the second factor once the admin has one."
+                                  },
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  }
+                                },
+                                "required": ["reset", "sessionsEnded"],
+                                "additionalProperties": false,
+                                "description": "A locked-out admin reset from the server: what was reset, and how many sessions ended. Never the link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A admin.reset entry."
                           }
                         ],
                         "description": "One security event."
@@ -8959,13 +9417,13 @@
                                 "properties": {
                                   "purpose": {
                                     "type": "string",
-                                    "enum": ["first-admin", "member"],
-                                    "description": "What the set-up link sets up: the first admin, or a member added beforehand."
+                                    "enum": ["first-admin", "member", "admin-reset"],
+                                    "description": "What the set-up link sets up: the first admin, a member added beforehand, or an admin reset by the server's `reset-admin` command."
                                   },
                                   "reason": {
                                     "type": "string",
-                                    "enum": ["added", "reset"],
-                                    "description": "Why: the member was just added, or their password is reset by a new link."
+                                    "enum": ["first-admin", "added", "reset"],
+                                    "description": "Why: the instance waits for its first admin, the member was just added, or their password is reset by a new link."
                                   },
                                   "expiresAt": {
                                     "type": "string",
@@ -9047,8 +9505,8 @@
                                 "properties": {
                                   "purpose": {
                                     "type": "string",
-                                    "enum": ["first-admin", "member"],
-                                    "description": "What the set-up link sets up: the first admin, or a member added beforehand."
+                                    "enum": ["first-admin", "member", "admin-reset"],
+                                    "description": "What the set-up link sets up: the first admin, a member added beforehand, or an admin reset by the server's `reset-admin` command."
                                   }
                                 },
                                 "required": ["purpose"],
@@ -10534,6 +10992,51 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The session lifetimes changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "family",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "description": "The family's name; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "timeZone": {
+                                            "type": "string",
+                                            "description": "The family's time zone."
+                                          }
+                                        },
+                                        "required": ["name", "timeZone"],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "description": "The family's name; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "timeZone": {
+                                            "type": "string",
+                                            "description": "The family's time zone."
+                                          }
+                                        },
+                                        "required": ["name", "timeZone"],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "The family's name or time zone changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."
@@ -10552,6 +11055,93 @@
                             ],
                             "additionalProperties": false,
                             "description": "A settings.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "admin.reset",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "reset": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": ["password", "second-factor"]
+                                    },
+                                    "description": "What was reset: the password, and the second factor once the admin has one."
+                                  },
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  }
+                                },
+                                "required": ["reset", "sessionsEnded"],
+                                "additionalProperties": false,
+                                "description": "A locked-out admin reset from the server: what was reset, and how many sessions ended. Never the link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A admin.reset entry."
                           }
                         ],
                         "description": "One security event."

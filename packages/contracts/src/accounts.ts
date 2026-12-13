@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  familyNameValueSchema,
+  familySchema,
+  familyNameSchema,
+  timeZoneSchema,
+} from "./family-settings.ts";
 import { languageSchema } from "./platform.ts";
 import { defineRoute } from "./route.ts";
 
@@ -150,6 +156,9 @@ export const signedInSessionSchema = z
     recentSignInUntil: z.iso
       .datetime()
       .describe("Until when the member counts as recently signed in, for `recentSignIn` routes."),
+    family: familySchema.describe(
+      "The family's name and time zone, which only a signed-in member learns (product decision 0016).",
+    ),
   })
   .describe("The caller is signed in.");
 
@@ -195,7 +204,11 @@ export const memberSchema = z
 
 export type Member = z.infer<typeof memberSchema>;
 
-export const setupLinkPurposeSchema = z.enum(["first-admin", "member"]);
+export const setupLinkPurposeSchema = z.enum(["first-admin", "member", "admin-reset"]);
+
+const familyNameOnLinkSchema = familyNameValueSchema.describe(
+  "The family's name, so the member sees whose family it is; null when it has none.",
+);
 
 export const setupLinkDetailsSchema = z
   .discriminatedUnion("purpose", [
@@ -203,18 +216,34 @@ export const setupLinkDetailsSchema = z
       purpose: z
         .literal("first-admin")
         .describe("The link sets up the instance's first admin, who chooses every detail."),
+      familyName: familyNameOnLinkSchema,
+      serverTimeZone: z
+        .string()
+        .describe("The server's time zone, offered as the family's time zone."),
     }),
     z.strictObject({
       purpose: z
         .literal("member")
         .describe("The link sets up a member added beforehand, who sets only a password."),
+      familyName: familyNameOnLinkSchema,
       username: z.string().describe("The member's username, in lowercase, given when added."),
       displayName: z.string().describe("The name the family sees, given when added."),
       role: roleSchema,
     }),
+    z.strictObject({
+      purpose: z
+        .literal("admin-reset")
+        .describe(
+          "The link resets a locked-out admin, from the server's `reset-admin` command; they set a new password.",
+        ),
+      familyName: familyNameOnLinkSchema,
+      username: z.string().describe("The admin's username, in lowercase."),
+      displayName: z.string().describe("The name the family sees."),
+      role: roleSchema,
+    }),
   ])
   .describe(
-    "What a set-up link sets up: the first admin, who chooses a username and display name, or a member added beforehand, who sets only a password.",
+    "What a set-up link sets up: the first admin, who chooses a username, display name and the family's details, a member added beforehand, who sets only a password, or a reset admin, who sets a new one.",
   );
 
 export type SetupLinkDetails = z.infer<typeof setupLinkDetailsSchema>;
@@ -308,7 +337,7 @@ export const accountsRoutes = {
     path: "/api/v1/setup",
     operationId: "completeSetup",
     description:
-      "Uses a set-up link: the first admin gives a username, display name and password, a member added beforehand a password. Signs the member in.",
+      "Uses a set-up link: the first admin gives a username, display name, password and the family's time zone, a member added beforehand or a reset admin a password. Signs the member in.",
     access: "public",
     request: {
       body: z
@@ -317,9 +346,17 @@ export const accountsRoutes = {
           username: usernameSchema.optional(),
           displayName: displayNameSchema.optional(),
           password: passwordSchema,
+          familyName: familyNameSchema
+            .optional()
+            .describe(
+              "The first admin's name for the family, 1–60 characters; empty or left out for none.",
+            ),
+          timeZone: timeZoneSchema
+            .optional()
+            .describe("The family's time zone, which the first admin confirms."),
         })
         .describe(
-          "The set-up link and the member's new password; the first admin gives a username and display name too.",
+          "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family.",
         ),
     },
     responses: { 200: signedInSessionSchema },

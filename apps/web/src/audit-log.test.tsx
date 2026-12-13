@@ -164,6 +164,76 @@ describe("Settings › Audit log", () => {
     expect(within(yesterday).getByText("For: Anna")).toBeVisible();
   });
 
+  it("describes an admin reset, a family change and set-up links", async () => {
+    const serverCommand = {
+      ...entryBase,
+      actor: { kind: "server-command", memberId: null },
+      ip: null,
+      userAgent: null,
+    } as const;
+    const entries: AuditEntry[] = [
+      {
+        ...serverCommand,
+        id: "r3",
+        at: "2026-12-12T11:00:00.000Z",
+        type: "admin.reset",
+        targetMemberId: annaId,
+        details: { reset: ["password", "second-factor"], sessionsEnded: 2 },
+      },
+      {
+        ...entryBase,
+        id: "r2",
+        at: "2026-12-12T10:50:00.000Z",
+        type: "settings.changed",
+        details: {
+          setting: "family",
+          before: { name: null, timeZone: "Europe/Warsaw" },
+          after: { name: "Kowalscy", timeZone: "UTC" },
+        },
+      },
+      {
+        ...serverCommand,
+        id: "r1",
+        at: "2026-12-12T10:40:00.000Z",
+        type: "setup-link.issued",
+        details: {
+          purpose: "first-admin",
+          reason: "first-admin",
+          expiresAt: "2026-12-13T10:40:00.000Z",
+        },
+      },
+      {
+        ...entryBase,
+        id: "r0",
+        at: "2026-12-12T10:30:00.000Z",
+        type: "setup-link.used",
+        targetMemberId: annaId,
+        details: { purpose: "admin-reset" },
+      },
+    ];
+    adminApi({ [`GET ${url}`]: () => ({ entries, nextCursor: null }) });
+    renderApp("/settings/audit-log");
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const resetRow = within(itemOf(within(today).getByText("Admin reset")));
+    expect(resetRow.getByText("Reset: password, second factor. 2 sessions ended.")).toBeVisible();
+    expect(resetRow.getByText("By: Server command")).toBeVisible();
+    expect(resetRow.getByText("For: Anna")).toBeVisible();
+
+    expect(
+      within(today).getByText("Family: name none → Kowalscy, time zone Europe/Warsaw → UTC."),
+    ).toBeVisible();
+    const issuedRow = within(itemOf(within(today).getByText("Set-up link issued")));
+    expect(issuedRow.getByText(/^For the first admin\. Expires /)).toBeVisible();
+    const usedRow = within(itemOf(within(today).getByText("Set-up link used")));
+    expect(usedRow.getByText("For an admin reset on the server.")).toBeVisible();
+
+    const event = screen.getByLabelText("Event");
+    expect(within(event).getByRole("option", { name: "Admin reset" })).toHaveValue(
+      "type:admin.reset",
+    );
+  });
+
   it("asks the server again with each filter, From and To as whole local days", async () => {
     const calls = adminApi();
     const { user } = renderApp("/settings/audit-log");

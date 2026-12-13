@@ -55,6 +55,7 @@ function JoinWithInvitation({ token }: { readonly token: string }) {
     <JoinForm
       token={token}
       role={invitation.data.role}
+      familyName={invitation.data.familyName ?? undefined}
       onUsedUp={() => {
         setUsedUp(true);
       }}
@@ -65,10 +66,11 @@ function JoinWithInvitation({ token }: { readonly token: string }) {
 interface JoinFormProps {
   readonly token: string;
   readonly role: Role;
+  readonly familyName: string | undefined;
   readonly onUsedUp: () => void;
 }
 
-function JoinForm({ token, role, onUsedUp }: JoinFormProps) {
+function JoinForm({ token, role, familyName, onUsedUp }: JoinFormProps) {
   const { t } = useTranslation("accounts");
   const navigate = useNavigate();
   const accept = useAcceptInvitation();
@@ -125,6 +127,7 @@ function JoinForm({ token, role, onUsedUp }: JoinFormProps) {
     <SignedOutCard
       title={t("join.title")}
       description={t("join.intro", { role: t(`roles.${role}`) })}
+      familyName={familyName}
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Input

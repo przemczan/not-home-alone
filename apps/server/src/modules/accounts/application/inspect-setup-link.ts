@@ -8,11 +8,15 @@ import type { TokenGenerator } from "../ports/token-generator.ts";
 
 export type UsableSetupLink =
   | { readonly link: SetupLink & { readonly purpose: "first-admin" } }
-  | { readonly link: SetupLink & { readonly purpose: "member" }; readonly member: Member };
+  | {
+      readonly link: SetupLink & { readonly purpose: "member" | "admin-reset" };
+      readonly member: Member;
+    };
 
 /**
  * Finds the set-up link a token opens, if it can still be used: unused, unexpired, for the first
- * admin only while no admin exists, and for a member only while they aren't disabled.
+ * admin only while no admin exists, and for a member or a reset admin only while they aren't
+ * disabled.
  */
 export class InspectSetupLink {
   readonly #links: SetupLinkRepository;

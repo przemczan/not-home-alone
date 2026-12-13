@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
-import type { SetupLink, SetupLinkPurpose } from "../../domain/setup-link.ts";
+import type { SetupLink } from "../../domain/setup-link.ts";
 import type { SetupLinkRepository } from "../../ports/setup-link-repository.ts";
 import { setupLinks } from "./schema.ts";
 
@@ -28,13 +28,12 @@ export class SqliteSetupLinkRepository implements SetupLinkRepository {
       .get();
   }
 
-  removeUnused(familyId: string, purpose: SetupLinkPurpose, memberId: string | null): void {
+  removeUnused(familyId: string, memberId: string | null): void {
     this.#db
       .delete(setupLinks)
       .where(
         and(
           eq(setupLinks.familyId, familyId),
-          eq(setupLinks.purpose, purpose),
           memberId === null ? isNull(setupLinks.memberId) : eq(setupLinks.memberId, memberId),
           isNull(setupLinks.usedAt),
         ),

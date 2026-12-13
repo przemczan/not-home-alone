@@ -7,6 +7,7 @@ import {
   signedInSessionSchema,
   usernameSchema,
 } from "./accounts.ts";
+import { familyNameValueSchema } from "./family-settings.ts";
 import { defineRoute, noContent } from "./route.ts";
 
 /** docs/accounts-and-access/decisions/0004-joining.md: how long an invitation lasts, in days. */
@@ -104,7 +105,12 @@ export const invitationsRoutes = {
     },
     responses: {
       200: z
-        .strictObject({ role: roleSchema.describe("The role the invitee joins with.") })
+        .strictObject({
+          role: roleSchema.describe("The role the invitee joins with."),
+          familyName: familyNameValueSchema.describe(
+            "The family's name, so the invitee sees which family they join; null when it has none.",
+          ),
+        })
         .describe("What the invitation offers."),
     },
   }),

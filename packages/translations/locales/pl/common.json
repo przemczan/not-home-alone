@@ -9,6 +9,7 @@
     "body": "Link może być stary albo z literówką. Przejdź na stronę główną i stamtąd znajdź to, czego szukasz."
   },
   "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+  "familyName": "Rodzina: {{name}}",
   "nav": {
     "label": "Główne",
     "today": "Dziś",
@@ -44,6 +45,7 @@
     "sections": {
       "label": "Sekcje ustawień",
       "modules": "Moduły",
+      "family": "Rodzina",
       "files": "Pliki",
       "signIn": "Logowanie",
       "auditLog": "Dziennik zdarzeń"
@@ -57,6 +59,25 @@
       "loadFailed": "Nie udało się wczytać modułów. Spróbuj ponownie.",
       "forbidden": "Tylko administrator może włączać i wyłączać moduły.",
       "confirmNeeded": "Potwierdź hasło, aby włączyć lub wyłączyć moduł."
+    },
+    "family": {
+      "title": "Rodzina",
+      "intro": "Nazwij rodzinę i ustaw jej strefę czasową. Nazwa jest widoczna w nagłówku aplikacji i w zaproszeniach, nigdy na stronie logowania. Nowe wydarzenia i terminy przyjmują tę strefę czasową; zapisane wcześniej zachowują swoją.",
+      "name": {
+        "label": "Nazwa rodziny",
+        "hint": "Opcjonalna. Najwyżej {{max}} znaków. Gdy jest pusta, aplikacja pokazuje NotHomeAlone.",
+        "tooLong": "Wpisz najwyżej {{max}} znaków."
+      },
+      "timeZone": {
+        "label": "Strefa czasowa",
+        "hint": "Używają jej nowe wydarzenia i terminy."
+      },
+      "save": "Zapisz zmiany",
+      "saved": "Zapisano.",
+      "loadFailed": "Nie udało się wczytać ustawień rodziny. Spróbuj ponownie.",
+      "forbidden": "Tylko administrator może zmieniać ustawienia rodziny.",
+      "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia rodziny.",
+      "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
     },
     "files": {
       "title": "Pliki",

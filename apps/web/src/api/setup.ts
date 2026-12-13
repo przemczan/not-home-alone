@@ -20,6 +20,10 @@ export interface SetupInput {
   /** The first admin's own; a member added beforehand has theirs already. */
   readonly username?: string;
   readonly displayName?: string;
+  /** The first admin's name for the family; left out for none. */
+  readonly familyName?: string;
+  /** The family's time zone, which the first admin confirms. */
+  readonly timeZone?: string;
 }
 
 /** Uses a set-up link, which signs the member in. */

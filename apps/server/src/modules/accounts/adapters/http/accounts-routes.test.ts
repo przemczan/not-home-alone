@@ -149,6 +149,7 @@ describe("GET /api/v1/session", () => {
       },
       sharedDevice: false,
       recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
+      family: { name: null, timeZone: expect.any(String) },
     });
   });
 
@@ -168,12 +169,17 @@ describe("the first admin's set-up", () => {
 
     const inspected = await post("/api/v1/setup-links/inspect", { token });
     expect(inspected.statusCode).toBe(200);
-    expect(inspected.json()).toEqual({ purpose: "first-admin" });
+    expect(inspected.json()).toEqual({
+      purpose: "first-admin",
+      familyName: null,
+      serverTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
 
     const response = await post("/api/v1/setup", {
       token,
       username: "Ola.K",
       displayName: "  Ola  ",
+      timeZone: "Europe/Warsaw",
       password: MEMBER_PASSWORD,
     });
     expect(response.statusCode, response.body).toBe(200);
@@ -202,7 +208,13 @@ describe("the first admin's set-up", () => {
 
   it("works once only", async () => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
-    const details = { token, username: "ola", displayName: "Ola", password: MEMBER_PASSWORD };
+    const details = {
+      token,
+      username: "ola",
+      displayName: "Ola",
+      timeZone: "Europe/Warsaw",
+      password: MEMBER_PASSWORD,
+    };
     expect((await post("/api/v1/setup", details)).statusCode).toBe(200);
 
     expectProblem(await post("/api/v1/setup", details), 400, problemTypes.setupLinkInvalid);
@@ -232,6 +244,7 @@ describe("the first admin's set-up", () => {
         token,
         username: "ola",
         displayName: "Ola",
+        timeZone: "Europe/Warsaw",
         password: MEMBER_PASSWORD,
       }),
       400,
@@ -265,6 +278,7 @@ describe("the first admin's set-up", () => {
         token,
         username: "ola",
         displayName: "Ola",
+        timeZone: "Europe/Warsaw",
         password: MEMBER_PASSWORD,
       }),
       400,
@@ -293,7 +307,7 @@ describe("the first admin's set-up", () => {
 
   it("refuses a password the rules don't allow, with each reason, and keeps the link usable", async () => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
-    const details = { token, username: "ola", displayName: "Ola" };
+    const details = { token, username: "ola", displayName: "Ola", timeZone: "Europe/Warsaw" };
 
     const short = await post("/api/v1/setup", { ...details, password: "short" });
     expectProblem(short, 422, problemTypes.passwordRejected);
@@ -343,6 +357,7 @@ describe("the setup-link server command's link", () => {
         token: setupTokenOf(link.url),
         username: "ola",
         displayName: "Ola",
+        timeZone: "Europe/Warsaw",
         password: MEMBER_PASSWORD,
       },
     });
@@ -362,6 +377,7 @@ describe("the setup-link server command's link", () => {
         token: setupTokenOf(server.issueFirstAdminSetupLink().url),
         username: "ola",
         displayName: "Ola",
+        timeZone: "Europe/Warsaw",
         password: MEMBER_PASSWORD,
       },
     });
@@ -465,6 +481,7 @@ describe("POST /api/v1/session (sign-in)", () => {
           token: setupTokenOf(server.issueFirstAdminSetupLink().url),
           username: "ola",
           displayName: "Ola",
+          timeZone: "Europe/Warsaw",
           password: MEMBER_PASSWORD,
         },
       });
@@ -675,6 +692,7 @@ describe("members", () => {
       const inspected = await post("/api/v1/setup-links/inspect", { token: added.token });
       expect(inspected.json()).toEqual({
         purpose: "member",
+        familyName: null,
         username,
         displayName: `New ${role}`,
         role,
@@ -1181,16 +1199,32 @@ describe("the audit log of accounts", () => {
     });
   });
 
-  it("records the first admin's set-up link used", async () => {
-    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+  it("records the first admin's set-up link issued by the server command, then used", async () => {
+    const link = family.issueFirstAdminSetupLink();
+    const token = setupTokenOf(link.url);
     const response = await post(
       "/api/v1/setup",
-      { token, username: "ola", displayName: "Ola", password: MEMBER_PASSWORD },
+      { token, username: "ola", displayName: "Ola", timeZone: "UTC", password: MEMBER_PASSWORD },
       fromClient("203.0.113.12"),
     );
     expect(response.statusCode, response.body).toBe(200);
     const { member } = response.json<{ member: { id: string } }>();
     expect(auditEntries(family)).toEqual([
+      {
+        id: expect.any(String),
+        type: "setup-link.issued",
+        details: {
+          purpose: "first-admin",
+          reason: "first-admin",
+          expiresAt: link.expiresAt.toISOString(),
+        },
+        at: now(),
+        actor: { kind: "server-command", memberId: null },
+        targetMemberId: null,
+        outcome: "succeeded",
+        ip: null,
+        userAgent: null,
+      },
       {
         id: expect.any(String),
         type: "setup-link.used",
@@ -1226,6 +1260,7 @@ describe("the audit log of accounts", () => {
       token: firstToken,
       username: "ola",
       displayName: "Ola",
+      timeZone: "Europe/Warsaw",
       password: MEMBER_PASSWORD,
     });
     expect(setUp.statusCode, setUp.body).toBe(200);

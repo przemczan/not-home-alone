@@ -50,6 +50,8 @@ import type { Logger } from "./platform/logger.ts";
 import { registerApiRateLimit } from "./platform/http/api-rate-limit.ts";
 import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
+import { FamilySettings } from "./platform/family-settings.ts";
+import { createFamilySettingsHandlers } from "./platform/family-settings-routes.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
 import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
@@ -138,6 +140,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const sessionEnded = deps.sessionEnded ?? new SessionEndedHook();
   const auditLog = new AuditLog({ db: deps.db.db, familyId: deps.familyId, clock });
   const securitySettings = new SecuritySettings({ db: deps.db.db, familyId: deps.familyId, clock });
+  const familySettings = new FamilySettings({ db: deps.db.db, familyId: deps.familyId });
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
@@ -145,6 +148,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     sessionEnded,
     audit: auditLog,
     securitySettings,
+    familyProfile: familySettings,
     files: deps.files,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
@@ -249,6 +253,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...modules.handlers,
       ...createFileSettingsHandlers({ fileSettings, freeSpace, auditLog }),
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
+      ...createFamilySettingsHandlers({ familySettings, auditLog }),
       ...createAuditLogHandlers(auditLog),
       ...createUploadHandlers(uploads),
       ...createDownloadHandlers(deps.files),

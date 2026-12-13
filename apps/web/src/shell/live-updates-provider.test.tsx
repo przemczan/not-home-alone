@@ -32,6 +32,7 @@ const signedInAs = (): Session => ({
   },
   sharedDevice: false,
   recentSignInUntil: OCCURRED_AT,
+  family: { name: null, timeZone: "Europe/Warsaw" },
 });
 
 /** Stands in for the server, which answers only the session. */
