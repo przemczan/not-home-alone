@@ -18,6 +18,8 @@ import {
   type TestMachine,
 } from "../../test-support/update-machine.ts";
 import { AuditLog } from "../audit/audit-log.ts";
+import type { Database } from "../database/open.ts";
+import { releaseChecks } from "../database/schema.ts";
 import { ensureInstanceFamily } from "../family.ts";
 import { HelperUpdateService } from "./update-service.ts";
 
@@ -34,11 +36,33 @@ afterEach(async () => {
 
 interface Fixture {
   readonly family: Family;
+  /** Keeps `version` as the latest release, as a good release check would; null for none. */
+  readonly keepLatest: (version: string | null) => void;
   readonly machine: TestMachine;
   readonly systemctl: FakeSystemctl;
 }
 
-/** A family whose server runs RUNNING, installed by the script on a machine of its own. */
+/** Keeps `version` as the family's latest release, as a good release check answer does. */
+function keepLatest(database: Database, familyId: string, version: string | null): void {
+  const answer = {
+    latestVersion: version,
+    latestUrl:
+      version === null ? null : `https://github.com/example/nothomealone/releases/tag/v${version}`,
+    latestNotes: version === null ? null : "",
+    latestPublishedAt: version === null ? null : new Date("2026-02-27T12:00:00.000Z"),
+    checkedAt: new Date("2026-03-01T08:00:00.000Z"),
+  };
+  database.db
+    .insert(releaseChecks)
+    .values({ familyId, ...answer })
+    .onConflictDoUpdate({ target: releaseChecks.familyId, set: answer })
+    .run();
+}
+
+/**
+ * A family whose server runs RUNNING, installed by the script on a machine of its own, with
+ * NEWER kept as the latest release.
+ */
 async function fixture(): Promise<Fixture> {
   const machine = await scriptInstallMachine({ version: RUNNING, architecture: "x64" });
   const database = migratedDatabase();
@@ -57,6 +81,7 @@ async function fixture(): Promise<Fixture> {
     logger: silentLogger,
   });
   const family = await makeFamily({ database, updates });
+  keepLatest(database, familyId, NEWER);
   cleanups.push(
     () => family.close(),
     async () => {
@@ -64,7 +89,14 @@ async function fixture(): Promise<Fixture> {
     },
     () => machine.remove(),
   );
-  return { family, machine, systemctl };
+  return {
+    family,
+    keepLatest: (version) => {
+      keepLatest(database, familyId, version);
+    },
+    machine,
+    systemctl,
+  };
 }
 
 function expectProblem(response: InjectResponse, status: number, type: ProblemType): void {
@@ -165,12 +197,24 @@ describe("POST /api/v1/updates/install", () => {
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     expect((await install(family, admin.cookie)).statusCode).toBe(202);
 
-    expectProblem(await install(family, admin.cookie, "1.4.0"), 409, problemTypes.updateInProgress);
+    expectProblem(await install(family, admin.cookie), 409, problemTypes.updateInProgress);
     expect(updateAuditTypes(family)).toEqual(["update.requested"]);
   });
 
+  it("refuses any release but the latest the check kept", async () => {
+    const { family, keepLatest: keep } = await fixture();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    expectProblem(await install(family, admin.cookie, "1.4.0"), 409, problemTypes.updateNotLatest);
+    expectProblem(await install(family, admin.cookie, "1.2.1"), 409, problemTypes.updateNotLatest);
+    keep(null);
+    expectProblem(await install(family, admin.cookie), 409, problemTypes.updateNotLatest);
+    expect(updateAuditTypes(family)).toEqual([]);
+  });
+
   it("refuses a release that isn't newer", async () => {
-    const { family } = await fixture();
+    const { family, keepLatest: keep } = await fixture();
+    keep(RUNNING);
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
 
     expectProblem(await install(family, admin.cookie, RUNNING), 409, problemTypes.updateNotNewer);

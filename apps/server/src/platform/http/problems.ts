@@ -55,6 +55,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.updateInProgress]: "An update is already running",
   [problemTypes.updateNotNewer]: "The release is not newer than the one running",
   [problemTypes.updatesUnavailable]: "Updates can't be installed from Settings",
+  [problemTypes.releaseCheckOff]: "The release check is off",
+  [problemTypes.updateNotLatest]: "Only the latest release can be installed",
 };
 
 export interface ProblemDetails {

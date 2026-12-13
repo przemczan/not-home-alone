@@ -137,6 +137,46 @@ server. Then the Settings screens, the alerts to admins and restore.
   keeps the last good answer.
 - `UPDATE_CHECK=false` stops every request, under both install methods.
 
+#### As built
+
+- **Code:** `apps/server/src/platform/updates/release-check.ts` (the check),
+  `release-check-timer.ts` (the timer) and `updates-overview-routes.ts`.
+- **The request:** `GET https://api.github.com/repos/<owner>/<repo>/releases/latest`,
+  the repository from the release's signed `REPOSITORY` file, with only
+  `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`
+  and `User-Agent: NotHomeAlone`; no cookie or token. Redirects are refused,
+  the answer is given up after 15 s and refused past 1 MiB.
+- **The answer:** `tag_name` `vX.Y.Z` or `X.Y.Z`, not a draft or a
+  prerelease, `html_url` under `https://github.com/<owner>/<repo>/releases/`,
+  `published_at` a time; `body` is kept as plain text, cut to 20,000
+  characters. 404 means no release yet, a good answer with no latest
+  release. A failure is `rate-limited` (403 or 429), `network` (no answer,
+  a timeout or a redirect) or `bad-answer` (anything else).
+- **Storage:** `release_checks`, one row per family: the latest release's
+  version, URL, notes and publication time (null while there is none),
+  `checked_at` (the last good answer), and `failed_at` and `failure`, which
+  a good answer clears. A failure keeps the last good answer. Checks that
+  overlap, such as the timer's and Check now, share one request.
+- **The timer:** one `setTimeout` in the app process. At start, 1 to 5
+  minutes later when the last attempt (good or failed) is missing or over
+  6 hours old, else 6 hours ± 30 minutes after it, at least a minute from
+  now; then 6 hours ± 30 minutes after each check. It isn't started under
+  `UPDATE_CHECK=false` or without a repository.
+- **API:** `GET /api/v1/updates` answers the release running, the repository
+  (which the screen's one-liner names), the latest release, the check's state, whether the latest is newer and on the running
+  release's image tag track (`0.Y` while the major is 0, else the major), the
+  availability and the last run. `POST /api/v1/updates/check` runs the check
+  and answers the same, 200 even when the check failed; once a minute and 10
+  times an hour for the instance, else `rate-limited` with `Retry-After`;
+  `release-check-off` under `UPDATE_CHECK=false`. Both are for admins.
+- **Installs:** `POST /api/v1/updates/install` takes only the latest release
+  the check kept; any other version, or none kept, is `update-not-latest`.
+- **Development only:** `UPDATE_CHECK_API_ORIGIN` points the check at another
+  origin and `UPDATE_CHECK_REPOSITORY` names the repository of a build with
+  no `REPOSITORY` file; the server refuses to start with either under
+  `NODE_ENV=production`. The e2e tests use them with
+  `e2e/support/mock-github-release.ts`.
+
 ### Settings › Updates
 
 ([0014](decisions/0014-updates-screen.md)), for admins:

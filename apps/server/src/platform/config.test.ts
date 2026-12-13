@@ -23,6 +23,8 @@ describe("loadConfig", () => {
       production: false,
       installMethod: "script",
       updateCheck: true,
+      updateCheckApiOrigin: "https://api.github.com",
+      updateCheckRepository: undefined,
     });
   });
 
@@ -49,6 +51,8 @@ describe("loadConfig", () => {
       production: true,
       installMethod: "container",
       updateCheck: false,
+      updateCheckApiOrigin: "https://api.github.com",
+      updateCheckRepository: undefined,
     });
   });
 
@@ -101,6 +105,44 @@ describe("loadConfig", () => {
   it.each(["no", "0", "False"])("refuses %s as UPDATE_CHECK", (value) => {
     expect(configErrorOf({ UPDATE_CHECK: value }).keys).toEqual(["UPDATE_CHECK"]);
   });
+
+  it("reads the release check's development overrides outside production", () => {
+    const config = loadConfig({
+      UPDATE_CHECK_API_ORIGIN: "http://127.0.0.1:8479/",
+      UPDATE_CHECK_REPOSITORY: "example/nothomealone",
+    });
+    expect(config.updateCheckApiOrigin).toBe("http://127.0.0.1:8479");
+    expect(config.updateCheckRepository).toBe("example/nothomealone");
+  });
+
+  it("refuses the release check's development overrides in production", () => {
+    const error = configErrorOf({
+      NODE_ENV: "production",
+      PUBLIC_ORIGIN: "https://home.example.org",
+      UPDATE_CHECK_API_ORIGIN: "https://api.github.com",
+      UPDATE_CHECK_REPOSITORY: "example/nothomealone",
+    });
+    expect(error.keys).toEqual(["UPDATE_CHECK_API_ORIGIN", "UPDATE_CHECK_REPOSITORY"]);
+    expect(error.message).toContain("development only");
+  });
+
+  it.each(["ftp://api.example.org", "https://api.example.org/v3", "api.github.com"])(
+    "refuses %s as UPDATE_CHECK_API_ORIGIN",
+    (origin) => {
+      expect(configErrorOf({ UPDATE_CHECK_API_ORIGIN: origin }).keys).toEqual([
+        "UPDATE_CHECK_API_ORIGIN",
+      ]);
+    },
+  );
+
+  it.each(["nothomealone", "a/b/c", "owner/repo?x", "-owner/repo"])(
+    "refuses %s as UPDATE_CHECK_REPOSITORY",
+    (repository) => {
+      expect(configErrorOf({ UPDATE_CHECK_REPOSITORY: repository }).keys).toEqual([
+        "UPDATE_CHECK_REPOSITORY",
+      ]);
+    },
+  );
 
   it("refuses an unknown LOG_LEVEL", () => {
     expect(configErrorOf({ LOG_LEVEL: "verbose" }).keys).toEqual(["LOG_LEVEL"]);

@@ -2,6 +2,7 @@ import { isAbsolute } from "node:path";
 import { installMethods, type InstallMethod } from "@nothomealone/contracts";
 import { languages, type Language } from "@nothomealone/translations";
 import { z } from "zod";
+import { REPOSITORY_PATTERN } from "./updates/release-root.ts";
 
 export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 export type LogLevel = (typeof logLevels)[number];
@@ -29,7 +30,23 @@ export interface Config {
    * Settings either (docs/installation/decisions/0020-release-check.md).
    */
   readonly updateCheck: boolean;
+  /**
+   * Where the release check asks for the latest release (`UPDATE_CHECK_API_ORIGIN`): GitHub's API,
+   * or, outside production, a local stub such as the e2e tests'.
+   */
+  readonly updateCheckApiOrigin: string;
+  /**
+   * The repository the release check asks about when the release has no `REPOSITORY` file
+   * (`UPDATE_CHECK_REPOSITORY`, outside production only), such as a server run from the repository.
+   */
+  readonly updateCheckRepository: string | undefined;
 }
+
+/** GitHub's REST API, which the release check asks (docs/installation/decisions/0020-release-check.md). */
+export const GITHUB_API_ORIGIN = "https://api.github.com";
+
+/** Settings that point the release check elsewhere, for tests: a release asks GitHub only. */
+const DEVELOPMENT_ONLY_KEYS = ["UPDATE_CHECK_API_ORIGIN", "UPDATE_CHECK_REPOSITORY"] as const;
 
 /** Thrown when the environment holds a bad setting; its message names every bad key at once. */
 export class ConfigError extends Error {
@@ -77,6 +94,10 @@ const environmentSchema = z.object({
     z.enum(installMethods, { message: `must be one of ${installMethods.join(", ")}` }),
   ),
   UPDATE_CHECK: optional(z.enum(["true", "false"], { message: "must be true or false" })),
+  UPDATE_CHECK_API_ORIGIN: optional(originSchema),
+  UPDATE_CHECK_REPOSITORY: optional(
+    z.string().regex(REPOSITORY_PATTERN, { message: "must be a GitHub owner/repository" }),
+  ),
 });
 
 /** Reads the config from `process.env` or the like; throws a {@link ConfigError} naming every bad key. */
@@ -90,6 +111,12 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
   const publicOrigin = environment["PUBLIC_ORIGIN"];
   if (production && (publicOrigin === undefined || publicOrigin === "")) {
     problems.push({ key: "PUBLIC_ORIGIN", message: "is required when NODE_ENV is production" });
+  }
+  for (const key of DEVELOPMENT_ONLY_KEYS) {
+    const value = environment[key];
+    if (production && value !== undefined && value !== "") {
+      problems.push({ key, message: "is for development only and not allowed in production" });
+    }
   }
   if (!parsed.success || problems.length > 0) throw new ConfigError(problems);
 
@@ -105,6 +132,11 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     production,
     installMethod: values.INSTALL_METHOD ?? "script",
     updateCheck: values.UPDATE_CHECK !== "false",
+    updateCheckApiOrigin:
+      values.UPDATE_CHECK_API_ORIGIN === undefined
+        ? GITHUB_API_ORIGIN
+        : new URL(values.UPDATE_CHECK_API_ORIGIN).origin,
+    updateCheckRepository: values.UPDATE_CHECK_REPOSITORY,
   };
 }
 

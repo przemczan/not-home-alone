@@ -83,6 +83,8 @@ export type FamilyOptions = Pick<
   | "ssoProtocol"
   | "config"
   | "updates"
+  | "fetch"
+  | "random"
 >;
 
 /**

@@ -7,6 +7,7 @@ import {
 import { HttpProblem } from "../http/problems.ts";
 import { auditOriginOf } from "../http/request-context.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
+import type { ReleaseCheck } from "./release-check.ts";
 import {
   NotNewer,
   UpdateInProgress,
@@ -17,9 +18,14 @@ import {
 
 /**
  * The handlers of Settings › Updates' install (docs/installation/decisions/0014-updates-screen.md):
- * the last run, and Install update, which answers once the download has started.
+ * the last run, and Install update, which answers once the download has started. Only the latest
+ * release the check kept can be installed, so a stale screen or a crafted request can't install
+ * an older one.
  */
-export function createUpdatesHandlers(updates: UpdateService): RouteHandlers {
+export function createUpdatesHandlers(
+  updates: UpdateService,
+  releaseCheck: Pick<ReleaseCheck, "latest">,
+): RouteHandlers {
   const answer = async (run: UpdateRun | null): Promise<Updates> => ({
     availability: await updates.availability(),
     run: run === null ? null : runAnswer(run),
@@ -32,6 +38,12 @@ export function createUpdatesHandlers(updates: UpdateService): RouteHandlers {
     })),
     ...handle(updatesRoutes.installUpdate, async ({ body }, context) => {
       if (context.caller === null) throw new Error("An admin route ran without a caller");
+      if (releaseCheck.latest()?.version !== body.version) {
+        throw new HttpProblem(409, problemTypes.updateNotLatest, {
+          detail:
+            "Only the latest release the check found can be installed; check for updates again.",
+        });
+      }
       try {
         const run = await updates.request({
           version: body.version,
@@ -68,7 +80,8 @@ function refusalOf(error: unknown): HttpProblem | undefined {
   return undefined;
 }
 
-function runAnswer(run: UpdateRun): UpdateRunAnswer {
+/** A run as the API answers it. */
+export function runAnswer(run: UpdateRun): UpdateRunAnswer {
   return {
     ...run,
     startedAt: run.startedAt.toISOString(),

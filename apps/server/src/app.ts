@@ -84,8 +84,12 @@ import {
 import { TusUploads, UPLOAD_CREATION_LIMIT } from "./platform/storage/uploads/tus-uploads.ts";
 import {
   createUpdatesHandlers,
+  createUpdatesOverviewHandlers,
   HelperUpdateService,
   readRunningRelease,
+  ReleaseCheck,
+  ReleaseCheckTimer,
+  type Fetch,
   type UpdateService,
 } from "./platform/updates/index.ts";
 import {
@@ -117,6 +121,10 @@ export interface AppDependencies {
   readonly releaseRoot?: string;
   /** Updates from Settings through the helper service by default; tests pass a fake. */
   readonly updates?: UpdateService;
+  /** Reaches GitHub for the release check; tests pass a fake, which reaches nothing. */
+  readonly fetch?: Fetch;
+  /** A number in [0, 1) for the release check's timing, `Math.random` by default. */
+  readonly random?: () => number;
   /** The API versions and their state; the contracts' list by default, tests declare their own. */
   readonly apiVersions?: readonly ApiVersion[];
   readonly events: DomainEventBus;
@@ -399,10 +407,30 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       logger: deps.logger,
     });
   updates.start();
+  const releaseCheck = new ReleaseCheck({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    // A build run from the repository has no REPOSITORY file; UPDATE_CHECK_REPOSITORY names one.
+    repository: updates.runningRelease().repository ?? config.updateCheckRepository ?? null,
+    enabled: config.updateCheck,
+    clock,
+    logger: deps.logger,
+    apiOrigin: config.updateCheckApiOrigin,
+    ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }),
+  });
+  const releaseCheckTimer = new ReleaseCheckTimer({
+    check: releaseCheck,
+    clock,
+    logger: deps.logger,
+    ...(deps.random === undefined ? {} : { random: deps.random }),
+  });
+  // It sets no timer while the check is off or there is no repository to ask about.
+  releaseCheckTimer.start();
   app.addHook("onClose", async () => {
     hourlyChores.stop();
     // Before the caller closes the file storage and the database, which a running backup uses.
     await dailyBackupTimer.stop();
+    await releaseCheckTimer.stop();
     await updates.stop();
     await startedNotifications().reminderTimer.stop();
   });
@@ -468,7 +496,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         fileSettings,
         installMethod: config.installMethod,
       }),
-      ...createUpdatesHandlers(updates),
+      ...createUpdatesHandlers(updates, releaseCheck),
+      ...createUpdatesOverviewHandlers({
+        updates,
+        releaseCheck,
+        installMethod: config.installMethod,
+        clock,
+      }),
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
       ...createFamilySettingsHandlers({ familySettings, auditLog }),
       ...createAuditLogHandlers(auditLog),

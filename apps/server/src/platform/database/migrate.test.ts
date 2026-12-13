@@ -71,6 +71,7 @@ describe("migrate", () => {
         "0021_backups",
         "0022_backup_failure",
         "0023_update_runs",
+        "0024_release_checks",
       ],
       snapshot: undefined,
     });
@@ -99,6 +100,7 @@ describe("migrate", () => {
         "notification_type_settings",
         "notification_quiet_hours",
         "update_runs",
+        "release_checks",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -127,6 +129,7 @@ describe("migrate", () => {
       "0021_backups",
       "0022_backup_failure",
       "0023_update_runs",
+      "0024_release_checks",
     ]);
     database.sqlite.close();
   });

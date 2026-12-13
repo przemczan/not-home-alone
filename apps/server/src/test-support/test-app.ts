@@ -21,6 +21,7 @@ import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
 import type { FreeSpace } from "../platform/storage/free-space.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
+import type { Fetch } from "../platform/updates/index.ts";
 import { createServerCommands } from "../server-commands.ts";
 import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
 import { FakePushSender } from "./fake-push-sender.ts";
@@ -89,6 +90,9 @@ export interface TestApp {
 /** Far above any reserve: the free space a test sees unless it passes its own. */
 const ampleFreeSpace: FreeSpace = { availableBytes: () => Promise.resolve(1024 * GIB) };
 
+/** Refuses every request, as tests reach no network. */
+const noNetwork: Fetch = () => Promise.reject(new TypeError("Tests reach no network"));
+
 /** The app on a migrated in-memory database, for `inject()`. */
 export async function buildTestApp(
   options: Pick<
@@ -104,7 +108,10 @@ export async function buildTestApp(
     | "apiVersions"
     | "apiRateLimit"
     | "updates"
+    | "random"
   > & {
+    /** One that refuses every request when left out: no test reaches GitHub. */
+    readonly fetch?: Fetch;
     /** A {@link FakeSsoProtocol} of its own when left out. */
     readonly ssoProtocol?: SsoProtocol;
     /** A {@link FakePasskeyVerifier} of its own when left out: no test has an authenticator. */
@@ -164,6 +171,8 @@ export async function buildTestApp(
     ...(options.clock === undefined ? {} : { clock: options.clock }),
     ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
     ...(options.updates === undefined ? {} : { updates: options.updates }),
+    fetch: options.fetch ?? noNetwork,
+    ...(options.random === undefined ? {} : { random: options.random }),
     // Ample by default, so the free space check at start never alerts whatever the machine's disk.
     freeSpace: options.freeSpace ?? ampleFreeSpace,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),

@@ -29,6 +29,7 @@ import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
+import { UpdatesSettingsPage } from "./surfaces/settings/updates-settings-page.tsx";
 import { SetupPage } from "./surfaces/setup/setup-page.tsx";
 import { SignInPage, validateSignInSearch } from "./surfaces/sign-in/sign-in-page.tsx";
 
@@ -104,6 +105,11 @@ function createRouteTree(
     path: "/settings/backups",
     component: BackupsSettingsPage,
   });
+  const updatesSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/updates",
+    component: UpdatesSettingsPage,
+  });
   const signInSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/sign-in",
@@ -166,6 +172,7 @@ function createRouteTree(
     familySettingsRoute,
     filesSettingsRoute,
     backupsSettingsRoute,
+    updatesSettingsRoute,
     signInSettingsRoute,
     auditLogSettingsRoute,
     profileRoute,

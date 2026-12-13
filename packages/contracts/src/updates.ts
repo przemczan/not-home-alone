@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { installMethods } from "./backups.ts";
 import { defineRoute } from "./route.ts";
 
 /**
@@ -113,8 +114,111 @@ export const installUpdateSchema = z
 
 export type InstallUpdate = z.infer<typeof installUpdateSchema>;
 
-/** Settings › Updates' install (docs/installation/decisions/0014-updates-screen.md). */
+/** The release notes kept and shown at most, in characters; a longer body is cut. */
+export const RELEASE_NOTES_MAX_LENGTH = 20_000;
+
+/** Why the last release check failed, as a code the screen words. */
+export const releaseCheckFailures = ["network", "bad-answer", "rate-limited"] as const;
+export type ReleaseCheckFailure = (typeof releaseCheckFailures)[number];
+
+export const releaseSchema = z
+  .strictObject({
+    version: releaseVersionSchema.describe("The release's version."),
+    url: z
+      .url({ protocol: /^https$/, hostname: /^github\.com$/ })
+      .describe("The release's page on GitHub, with its notes."),
+    notes: z
+      .string()
+      .max(RELEASE_NOTES_MAX_LENGTH)
+      .describe("The release notes as plain text, cut to 20,000 characters; never HTML."),
+    publishedAt: z.iso.datetime().describe("When the release was published."),
+  })
+  .describe("A published release on GitHub.");
+
+export type Release = z.infer<typeof releaseSchema>;
+
+export const releaseCheckSchema = z
+  .strictObject({
+    enabled: z
+      .boolean()
+      .describe("Whether the server asks GitHub for releases; `UPDATE_CHECK=false` turns it off."),
+    lastCheckedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When the last good answer came; null before the first."),
+    lastFailedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When the last check failed, if it failed after the last good answer; else null."),
+    failure: z
+      .enum(releaseCheckFailures)
+      .nullable()
+      .describe(
+        "Why the last check failed: `network`, a `bad-answer` from GitHub, or `rate-limited` by GitHub; null when it didn't.",
+      ),
+  })
+  .describe("The release check's state.");
+
+export type ReleaseCheck = z.infer<typeof releaseCheckSchema>;
+
+export const updatesOverviewSchema = z
+  .strictObject({
+    installMethod: z
+      .enum(installMethods)
+      .describe("How the instance was installed: `script`, or the `container` image."),
+    running: z
+      .strictObject({
+        version: z.string().describe("The version running."),
+        architecture: z.enum(["x64", "arm64"]).describe("The machine's architecture."),
+      })
+      .describe("The release running."),
+    repository: z
+      .string()
+      .nullable()
+      .describe(
+        "The GitHub repository releases come from, `owner/name`, as the install script's one-liner names it; null for a build that names none.",
+      ),
+    check: releaseCheckSchema,
+    latest: releaseSchema
+      .nullable()
+      .describe(
+        "The latest release the last good check found; null before one, or when there is none.",
+      ),
+    newer: z.boolean().describe("Whether the latest release is newer than the one running."),
+    sameTrack: z
+      .boolean()
+      .describe(
+        "Whether the latest release is on the running release's image tag track (`0.Y` while the major is 0, else the major), which `docker compose pull` follows.",
+      ),
+    availability: updatesSchema.shape.availability,
+    run: updatesSchema.shape.run,
+  })
+  .describe(
+    "Settings › Updates: the release running, the latest release, the check and the last run.",
+  );
+
+export type UpdatesOverview = z.infer<typeof updatesOverviewSchema>;
+
+/** Settings › Updates (docs/installation/decisions/0014-updates-screen.md). */
 export const updatesRoutes = {
+  getUpdates: defineRoute({
+    method: "get",
+    path: "/api/v1/updates",
+    operationId: "getUpdates",
+    description:
+      "Answers the release running, the latest release the check found, the last check or its failure, whether updates can be installed from Settings, and the last run. Admins only.",
+    access: "admin",
+    responses: { 200: updatesOverviewSchema },
+  }),
+  checkForUpdates: defineRoute({
+    method: "post",
+    path: "/api/v1/updates/check",
+    operationId: "checkForUpdates",
+    description:
+      "Asks GitHub for the latest release now and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: `rate-limited` with `Retry-After` beyond that. `release-check-off` under `UPDATE_CHECK=false`. Admins only.",
+    access: "admin",
+    responses: { 200: updatesOverviewSchema },
+  }),
   getUpdateRun: defineRoute({
     method: "get",
     path: "/api/v1/updates/run",
@@ -129,7 +233,7 @@ export const updatesRoutes = {
     path: "/api/v1/updates/install",
     operationId: "installUpdate",
     description:
-      "Starts installing a newer release: the server downloads it, checks its signature, and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; `GET /api/v1/updates/run` follows the run. `update-in-progress` while a run is active, `update-not-newer` for a release not newer than the one running, `updates-unavailable` when updates from Settings are off or unsupported. Admins only, with a recent sign-in.",
+      "Starts installing the latest release: the server downloads it, checks its signature, and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; `GET /api/v1/updates/run` follows the run. `update-in-progress` while a run is active, `update-not-latest` for any release but the latest the check found, `update-not-newer` for a release not newer than the one running, `updates-unavailable` when updates from Settings are off or unsupported. Admins only, with a recent sign-in.",
     access: "admin",
     recentSignIn: true,
     request: { body: installUpdateSchema },

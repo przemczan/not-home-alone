@@ -8,6 +8,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import type { ReleaseCheckFailure } from "@nothomealone/contracts";
 import type { UpdateReason, UpdateState, UpdateStep } from "@nothomealone/update-helper";
 import { BACKUP_FAILED_CONTEXTS } from "../backups/backup-types.ts";
 import { SNAPSHOT_KINDS } from "../backups/layout.ts";
@@ -527,3 +528,25 @@ export const updateRuns = sqliteTable(
   },
   (table) => [index("update_runs_started_at_idx").on(table.startedAt)],
 );
+
+/**
+ * The release check's last answer (docs/installation/decisions/0020-release-check.md): the latest
+ * release GitHub named, kept through failed checks, and when the last check failed and why.
+ */
+export const releaseChecks = sqliteTable("release_checks", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  /** The latest release's `X.Y.Z`; null while GitHub has no release. */
+  latestVersion: text("latest_version"),
+  /** Its page on GitHub, under `https://github.com/<repository>/releases/`. */
+  latestUrl: text("latest_url"),
+  /** Its notes as plain text, cut to `RELEASE_NOTES_MAX_LENGTH`. */
+  latestNotes: text("latest_notes"),
+  latestPublishedAt: integer("latest_published_at", { mode: "timestamp_ms" }),
+  /** When the last good answer came; null before the first. */
+  checkedAt: integer("checked_at", { mode: "timestamp_ms" }),
+  /** When the last check failed, if it failed after the last good answer; else null. */
+  failedAt: integer("failed_at", { mode: "timestamp_ms" }),
+  failure: text("failure").$type<ReleaseCheckFailure>(),
+});

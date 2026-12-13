@@ -117,6 +117,10 @@ export const problemTypes = {
    * an install that doesn't support it, such as the container image.
    */
   updatesUnavailable: "/problems/updates-unavailable",
+  /** The release check is off by `UPDATE_CHECK=false`; nothing asks GitHub. */
+  releaseCheckOff: "/problems/release-check-off",
+  /** Only the latest release the check found can be installed from Settings. */
+  updateNotLatest: "/problems/update-not-latest",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

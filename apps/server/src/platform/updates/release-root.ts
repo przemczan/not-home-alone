@@ -45,7 +45,8 @@ export interface RunningReleaseOptions {
   readonly machineArchitecture?: string;
 }
 
-const REPOSITORY = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
+/** A GitHub `owner/name`, as the signed `REPOSITORY` file holds it. */
+export const REPOSITORY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
 /** Reads the running release once, at start: a release's files don't change while it runs. */
 export function readRunningRelease(options: RunningReleaseOptions): RunningRelease {
@@ -67,7 +68,7 @@ export function readRunningRelease(options: RunningReleaseOptions): RunningRelea
   return {
     version: options.release,
     architecture: isArchitecture(architecture) ? architecture : machineArchitecture,
-    repository: repository !== undefined && REPOSITORY.test(repository) ? repository : null,
+    repository: repository !== undefined && REPOSITORY_PATTERN.test(repository) ? repository : null,
     keysFolder: join(root, RELEASE_KEYS_FOLDER),
     scriptInstall:
       dirname(root) === realRoot(helperPaths(filesystemRoot).installFolder) &&

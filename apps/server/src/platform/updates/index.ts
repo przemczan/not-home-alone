@@ -18,3 +18,24 @@ export {
   type UpdateServiceTiming,
 } from "./update-service.ts";
 export { createUpdatesHandlers } from "./updates-routes.ts";
+export {
+  composeTrack,
+  RELEASE_ANSWER_MAX_BYTES,
+  RELEASE_CHECK_HEADERS,
+  RELEASE_CHECK_TIMEOUT_MS,
+  ReleaseCheck,
+  type ReleaseCheckDependencies,
+  type ReleaseCheckOverview,
+  type RunningVersion,
+} from "./release-check.ts";
+export {
+  RELEASE_CHECK_INTERVAL_MS,
+  RELEASE_CHECK_JITTER_MS,
+  ReleaseCheckTimer,
+  type ReleaseCheckTimerDependencies,
+} from "./release-check-timer.ts";
+export {
+  CHECK_NOW_LIMITS,
+  createUpdatesOverviewHandlers,
+  type UpdatesOverviewDependencies,
+} from "./updates-overview-routes.ts";
