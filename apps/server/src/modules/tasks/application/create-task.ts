@@ -1,14 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { newTask, type NewTaskDetails, type Task } from "../domain/task.ts";
+import { newSeries, type Repeat } from "../domain/series.ts";
+import { inSeries, newTask, type NewTaskDetails, type Task } from "../domain/task.ts";
 import { mayMake } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { checkAssignee } from "./assignees.ts";
 import { requireAllowed } from "./visible-task.ts";
 import type { TaskWriting } from "./writing.ts";
 
+/** What a new task asks for: its fields, and how it repeats. */
+export interface NewTaskRequest extends NewTaskDetails {
+  /** Null or left out: it doesn't repeat. */
+  readonly repeat?: Repeat | null | undefined;
+}
+
 /**
- * Makes a task owned by the member, shared unless they make it private. A task given to another
- * member tells them so.
+ * Makes a task owned by the member, shared unless they make it private, and the series it is the
+ * first copy of when it repeats. A task given to another member tells them so.
  */
 export class CreateTask {
   readonly #writing: TaskWriting;
@@ -19,18 +26,31 @@ export class CreateTask {
 
   /**
    * Throws `TaskActionNotAllowed` without edit, `AssigneeNotAllowed` for an assignee who may not be
-   * given it, `DueTimeNeedsDate` and `InvalidTaskText` for fields the rules refuse.
+   * given it, `DueTimeNeedsDate`, `InvalidTaskText` and `InvalidRepeat` for fields the rules refuse.
    */
-  async execute(actor: Actor, details: NewTaskDetails): Promise<Task> {
-    const { tasks, transactions, changes, notifications, members, clock } = this.#writing;
+  async execute(actor: Actor, request: NewTaskRequest): Promise<Task> {
+    const { tasks, series, transactions, changes, notifications, members, clock } = this.#writing;
+    const { repeat, ...details } = request;
     requireAllowed(mayMake(actor));
-    const task = newTask(
+    const at = clock.now();
+    const plain = newTask(
       { id: randomUUID(), familyId: actor.familyId, ownerId: actor.memberId, stepId: randomUUID },
       details,
-      clock.now(),
+      at,
     );
+    const newOne =
+      repeat === undefined || repeat === null
+        ? null
+        : newSeries(
+            { id: randomUUID(), familyId: actor.familyId, ownerId: actor.memberId },
+            repeat,
+            plain.dueDate,
+            at,
+          );
+    const task = newOne === null ? plain : inSeries(plain, newOne);
     transactions.run(() => {
       if (task.assigneeId !== null && !task.private) checkAssignee(members, task.assigneeId);
+      if (newOne !== null) series.add(newOne);
       tasks.add(task);
     });
     changes.taskCreated(task);

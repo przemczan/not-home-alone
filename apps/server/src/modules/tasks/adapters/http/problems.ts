@@ -4,6 +4,7 @@ import {
   AssigneeNotAllowed,
   ChecklistStepNotFound,
   DueTimeNeedsDate,
+  InvalidRepeat,
   InvalidTaskCursor,
   InvalidTaskText,
   TaskActionNotAllowed,
@@ -29,6 +30,10 @@ export function problemOf(error: unknown): unknown {
   }
   // The contract's schemas check the texts first, so this answers only a rule they lack.
   if (error instanceof InvalidTaskText) {
+    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  // The schemas check each rule's own fields; whether it fits the task's due date is the domain's.
+  if (error instanceof InvalidRepeat) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
   if (error instanceof InvalidTaskCursor) {

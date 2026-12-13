@@ -10,12 +10,15 @@ import {
   taskDoneEvent,
   taskShownEvent,
   taskUndoneEvent,
+  type MarkTaskDoneResult,
   type NotificationPage,
   type Permission,
   type ProblemType,
   type Task,
   type TaskAssignee,
   type TaskPage,
+  type TaskRepeat,
+  type UndoTaskDoneResult,
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
@@ -96,7 +99,10 @@ const calls = {
     url: `/api/v1/tasks/${taskId}`,
     payload,
   }),
-  delete: (taskId: string): Call => ({ method: "DELETE", url: `/api/v1/tasks/${taskId}` }),
+  delete: (taskId: string, scope?: "this" | "series"): Call => ({
+    method: "DELETE",
+    url: `/api/v1/tasks/${taskId}${scope === undefined ? "" : `?scope=${scope}`}`,
+  }),
   share: (taskId: string): Call => ({ method: "PUT", url: `/api/v1/tasks/${taskId}/shared` }),
   done: (taskId: string): Call => ({ method: "PUT", url: `/api/v1/tasks/${taskId}/done` }),
   undo: (taskId: string): Call => ({ method: "DELETE", url: `/api/v1/tasks/${taskId}/done` }),
@@ -227,6 +233,8 @@ describe("the tasks routes", () => {
       doneAt: null,
       createdAt: family.clock.now().toISOString(),
       checklist: [{ id: expect.any(String), text: "Toys", ticked: false }],
+      repeat: null,
+      seriesId: null,
     });
     expect(await answered<Task>(call(family, parent, calls.get(task.id)))).toEqual(task);
   });
@@ -864,5 +872,479 @@ describe("another family's rows", () => {
       title: "Theirs",
       status: "open",
     });
+  });
+});
+
+async function markedDone(
+  family: Family,
+  member: SignedInTestMember,
+  taskId: string,
+): Promise<MarkTaskDoneResult> {
+  return answered<MarkTaskDoneResult>(call(family, member, calls.done(taskId)));
+}
+
+async function undone(
+  family: Family,
+  member: SignedInTestMember,
+  taskId: string,
+): Promise<UndoTaskDoneResult> {
+  return answered<UndoTaskDoneResult>(call(family, member, calls.undo(taskId)));
+}
+
+/** Marks the task done, and answers the next copy it made, which it must make. */
+async function nextCopy(family: Family, member: SignedInTestMember, taskId: string): Promise<Task> {
+  const { nextTaskId } = await markedDone(family, member, taskId);
+  if (nextTaskId === null) throw new Error("Marking the task done made no next copy");
+  return answered<Task>(call(family, member, calls.get(nextTaskId)));
+}
+
+describe("recurring tasks", () => {
+  // The family's clock starts on Sunday 2026-03-01, 09:00 UTC, the family's time zone.
+  const daily: TaskRepeat = { unit: "day", interval: 1, ends: { kind: "never" } };
+
+  it("makes a task repeating by each unit, in a series, and the next copy on its schedule", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const cases: { repeat: TaskRepeat; shown?: TaskRepeat; next: string }[] = [
+      { repeat: { unit: "day", interval: 2, ends: { kind: "never" } }, next: "2026-03-03" },
+      {
+        repeat: { unit: "week", interval: 1, weekdays: [3, 1], ends: { kind: "after", times: 5 } },
+        shown: { unit: "week", interval: 1, weekdays: [1, 3], ends: { kind: "after", times: 5 } },
+        next: "2026-03-02",
+      },
+      {
+        repeat: {
+          unit: "month",
+          interval: 1,
+          dayOfMonth: 31,
+          ends: { kind: "on", date: "2026-12-31" },
+        },
+        next: "2026-03-31",
+      },
+      { repeat: { unit: "year", interval: 1, ends: { kind: "never" } }, next: "2027-03-01" },
+    ];
+    const seriesIds = new Set<string>();
+    for (const { repeat, shown, next } of cases) {
+      const task = await made(family, parent, { dueDate: "2026-03-01", repeat });
+      expect(task).toMatchObject({ repeat: shown ?? repeat, seriesId: expect.any(String) });
+      seriesIds.add(task.seriesId ?? "");
+      expect(await answered<Task>(call(family, parent, calls.get(task.id)))).toEqual(task);
+
+      const copy = await nextCopy(family, parent, task.id);
+      expect(copy).toMatchObject({ dueDate: next, seriesId: task.seriesId, repeat: task.repeat });
+    }
+    expect(seriesIds.size).toBe(cases.length);
+  });
+
+  it("refuses a repeat the rules refuse, and clearing a copy's due date", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const refused = [
+      { title: "x", repeat: daily },
+      { title: "x", dueDate: "2026-03-01", repeat: { ...daily, interval: 0 } },
+      { title: "x", dueDate: "2026-03-01", repeat: { ...daily, interval: 100 } },
+      {
+        title: "x",
+        dueDate: "2026-03-01",
+        repeat: { unit: "week", interval: 1, weekdays: [], ends: { kind: "never" } },
+      },
+      {
+        title: "x",
+        dueDate: "2026-03-05",
+        repeat: { ...daily, ends: { kind: "on", date: "2026-03-04" } },
+      },
+    ];
+    for (const payload of refused) {
+      expectProblem(
+        await call(family, parent, calls.create(payload)),
+        400,
+        problemTypes.validationFailed,
+      );
+    }
+    expect(await idsIn(family, parent, "all")).toEqual([]);
+
+    const plain = await made(family, parent);
+    expectProblem(
+      await call(family, parent, calls.change(plain.id, { repeat: daily })),
+      400,
+      problemTypes.validationFailed,
+    );
+    const copy = await made(family, parent, { dueDate: "2026-03-01", repeat: daily });
+    expectProblem(
+      await call(family, parent, calls.change(copy.id, { dueDate: null })),
+      400,
+      problemTypes.validationFailed,
+    );
+    expect(await answered<Task>(call(family, parent, calls.get(copy.id)))).toEqual(copy);
+  });
+
+  it("makes one next copy on marking done, with the copy's fields and its steps unticked", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const task = await made(family, parent, {
+      title: "Feed the cat",
+      description: "Two scoops",
+      category: "pet-care",
+      priority: "high",
+      assigneeId: child.member.id,
+      dueDate: "2026-03-01",
+      dueTime: "18:00",
+      checklist: [{ text: "Food" }, { text: "Water" }],
+      repeat: daily,
+    });
+    await answered(call(family, child, calls.tick(task.id, stepOf(task))));
+    family.clock.advance({ minutes: 30 });
+
+    const done = await markedDone(family, child, task.id);
+    expect(done).toMatchObject({ id: task.id, status: "done", nextTaskId: expect.any(String) });
+    const copy = await answered<Task>(call(family, child, calls.get(done.nextTaskId ?? "")));
+    expect(copy).toEqual({
+      ...task,
+      id: done.nextTaskId,
+      dueDate: "2026-03-02",
+      createdAt: family.clock.now().toISOString(),
+      checklist: [
+        { id: expect.any(String), text: "Food", ticked: false },
+        { id: expect.any(String), text: "Water", ticked: false },
+      ],
+    });
+    expect(copy.checklist.map((step) => step.id)).not.toContain(stepOf(task));
+    expect(await idsIn(family, child, "mine")).toEqual([copy.id]);
+    expect(await idsIn(family, child, "completed")).toEqual([task.id]);
+    // Marking it done again makes no second copy, and still names the one it made.
+    expect(await markedDone(family, child, task.id)).toMatchObject({ nextTaskId: copy.id });
+    expect(await idsIn(family, child, "all")).toEqual([copy.id]);
+  });
+
+  it("dates the next copy after the later of its due date and today", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const late = await made(family, parent, {
+      dueDate: "2026-02-25",
+      repeat: { ...daily, interval: 2 },
+    });
+    const early = await made(family, parent, { dueDate: "2026-03-05", repeat: daily });
+    const today = await made(family, parent, { dueDate: "2026-03-01", repeat: daily });
+
+    // 02-25, 02-27 and 03-01 are past or today: the next on the schedule is 03-03.
+    expect((await nextCopy(family, parent, late.id)).dueDate).toBe("2026-03-03");
+    expect((await nextCopy(family, parent, early.id)).dueDate).toBe("2026-03-06");
+    expect((await nextCopy(family, parent, today.id)).dueDate).toBe("2026-03-02");
+
+    family.clock.advance({ days: 3 });
+    const later = await made(family, parent, { dueDate: "2026-03-02", repeat: daily });
+    expect((await nextCopy(family, parent, later.id)).dueDate).toBe("2026-03-05");
+  });
+
+  it("reads today in the family's time zone, not the server's", async () => {
+    const family = await tasksFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const settings = await call(family, admin, {
+      method: "PUT",
+      url: "/api/v1/settings/family",
+      payload: { name: "", timeZone: "Pacific/Auckland" },
+    });
+    expect(settings.statusCode, settings.body).toBe(200);
+    // 12:00 UTC on 1 March is already 01:00 on 2 March in Auckland (UTC+13).
+    family.clock.set("2026-03-01T12:00:00.000Z");
+    const overdue = await made(family, admin, { dueDate: "2026-02-27", repeat: daily });
+
+    expect((await nextCopy(family, admin, overdue.id)).dueDate).toBe("2026-03-03");
+  });
+
+  it("leaves the copy to anyone when its assignee may no longer be given tasks", async () => {
+    const family = await tasksFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const task = await made(family, admin, {
+      assigneeId: child.member.id,
+      dueDate: "2026-03-01",
+      repeat: daily,
+    });
+    await setPermission(family, admin, child, "none");
+    expect((await nextCopy(family, admin, task.id)).assigneeId).toBeNull();
+  });
+
+  it("ends after N times, counting the first, and on a date", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const twice = await made(family, parent, {
+      dueDate: "2026-03-01",
+      repeat: { ...daily, ends: { kind: "after", times: 2 } },
+    });
+    const second = await nextCopy(family, parent, twice.id);
+    expect(await markedDone(family, parent, second.id)).toMatchObject({ nextTaskId: null });
+
+    const until = await made(family, parent, {
+      dueDate: "2026-03-01",
+      repeat: { ...daily, ends: { kind: "on", date: "2026-03-02" } },
+    });
+    const last = await nextCopy(family, parent, until.id);
+    expect(last.dueDate).toBe("2026-03-02");
+    expect(await markedDone(family, parent, last.id)).toMatchObject({ nextTaskId: null });
+    expect(await idsIn(family, parent, "all")).toEqual([]);
+  });
+
+  it("takes an undone copy's unchanged next copy back, and counts it no more", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const task = await made(family, parent, {
+      dueDate: "2026-03-01",
+      repeat: { ...daily, ends: { kind: "after", times: 2 } },
+    });
+    const copy = await nextCopy(family, parent, task.id);
+    family.clock.advance({ minutes: 1 });
+
+    const undoneTask = await undone(family, parent, task.id);
+    expect(undoneTask).toMatchObject({ id: task.id, status: "open", nextTask: "removed" });
+    expectProblem(await call(family, parent, calls.get(copy.id)), 404, problemTypes.notFound);
+    expect(await idsIn(family, parent, "all")).toEqual([task.id]);
+
+    // The copy taken back no longer counts towards the two.
+    const again = await nextCopy(family, parent, task.id);
+    expect(again.id).not.toBe(copy.id);
+    expect(await markedDone(family, parent, again.id)).toMatchObject({ nextTaskId: null });
+  });
+
+  it("keeps a changed next copy on undo, and makes no third copy while it is open", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const changes: ((copy: Task) => Call)[] = [
+      (copy) => calls.change(copy.id, { title: "Changed" }),
+      (copy) => calls.tick(copy.id, stepOf(copy)),
+    ];
+    for (const change of changes) {
+      const task = await made(family, parent, {
+        dueDate: "2026-03-01",
+        checklist: [{ text: "Toys" }],
+        repeat: daily,
+      });
+      const copy = await nextCopy(family, parent, task.id);
+      family.clock.advance({ minutes: 1 });
+      await answered(call(family, parent, change(copy)));
+
+      expect(await undone(family, parent, task.id)).toMatchObject({
+        status: "open",
+        nextTask: "kept",
+      });
+      expect((await idsIn(family, parent, "all")).toSorted()).toEqual(
+        [task.id, copy.id].toSorted(),
+      );
+      expect(await markedDone(family, parent, task.id)).toMatchObject({ nextTaskId: null });
+      expect(await idsIn(family, parent, "all")).toEqual([copy.id]);
+      expect((await call(family, parent, calls.delete(copy.id, "series"))).statusCode).toBe(204);
+    }
+  });
+
+  it("answers none for undoing a task that doesn't repeat", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const task = await made(family, parent);
+    await markedDone(family, parent, task.id);
+    expect(await undone(family, parent, task.id)).toMatchObject({
+      status: "open",
+      nextTask: "none",
+    });
+  });
+
+  it("makes the next copy when the open copy alone is deleted, and none for a done one", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const task = await made(family, parent, { dueDate: "2026-03-01", repeat: daily });
+
+    expect((await call(family, parent, calls.delete(task.id, "this"))).statusCode).toBe(204);
+    const [skipped] = await idsIn(family, parent, "all");
+    const next = await answered<Task>(call(family, parent, calls.get(skipped ?? "")));
+    expect(next).toMatchObject({ dueDate: "2026-03-02", seriesId: task.seriesId });
+
+    // With no scope, `this` is meant.
+    expect((await call(family, parent, calls.delete(next.id))).statusCode).toBe(204);
+    const [after] = await idsIn(family, parent, "all");
+    expect(await answered<Task>(call(family, parent, calls.get(after ?? "")))).toMatchObject({
+      dueDate: "2026-03-03",
+    });
+
+    const third = await nextCopy(family, parent, after ?? "");
+    expect((await call(family, parent, calls.delete(third.id, "series"))).statusCode).toBe(204);
+    expect(await idsIn(family, parent, "completed")).toEqual([after]);
+    // A done copy deleted alone makes no copy.
+    expect((await call(family, parent, calls.delete(after ?? "", "this"))).statusCode).toBe(204);
+    expect(await idsIn(family, parent, "all")).toEqual([]);
+  });
+
+  it("deletes the whole series: every open copy and the repeat, done copies staying in Completed", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const first = await made(family, parent, { dueDate: "2026-02-27", repeat: daily });
+    const second = await nextCopy(family, parent, first.id);
+    const third = await nextCopy(family, parent, second.id);
+    family.clock.advance({ minutes: 1 });
+    await answered(call(family, parent, calls.change(third.id, { title: "Changed" })));
+    expect(await undone(family, parent, second.id)).toMatchObject({ nextTask: "kept" });
+
+    expect((await call(family, parent, calls.delete(second.id, "series"))).statusCode).toBe(204);
+
+    for (const gone of [second.id, third.id]) {
+      expectProblem(await call(family, parent, calls.get(gone)), 404, problemTypes.notFound);
+    }
+    expect(await idsIn(family, parent, "all")).toEqual([]);
+    expect(await idsIn(family, parent, "completed")).toEqual([first.id]);
+    expect(await answered<Task>(call(family, parent, calls.get(first.id)))).toMatchObject({
+      status: "done",
+      seriesId: null,
+      repeat: null,
+    });
+    // Undoing the done copy now takes back nothing and repeats no more.
+    expect(await undone(family, parent, first.id)).toMatchObject({ nextTask: "none" });
+    expect(await markedDone(family, parent, first.id)).toMatchObject({ nextTaskId: null });
+  });
+
+  it("let only the owner, a Parent or an admin delete a copy or its series", async () => {
+    const family = await tasksFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const sibling = await family.makeSignedInMember({ role: "child" });
+    const viewer = await family.makeSignedInMember({ role: "child" });
+    await setPermission(family, admin, owner, "edit");
+    await setPermission(family, admin, sibling, "edit");
+    const series = async (): Promise<Task> =>
+      made(family, owner, { dueDate: "2026-03-01", repeat: daily });
+
+    const task = await series();
+    for (const scope of ["this", "series"] as const) {
+      expectProblem(
+        await call(family, sibling, calls.delete(task.id, scope)),
+        403,
+        problemTypes.forbidden,
+      );
+      expectProblem(
+        await call(family, viewer, calls.delete(task.id, scope)),
+        403,
+        problemTypes.modulePermissionTooLow,
+      );
+    }
+    expect(await idsIn(family, owner, "all")).toEqual([task.id]);
+    expect((await call(family, owner, calls.delete(task.id, "series"))).statusCode).toBe(204);
+    for (const member of [parent, admin]) {
+      const theirs = await series();
+      expect((await call(family, member, calls.delete(theirs.id, "series"))).statusCode).toBe(204);
+      expectProblem(await call(family, member, calls.get(theirs.id)), 404, problemTypes.notFound);
+    }
+    expect(await idsIn(family, owner, "all")).toEqual([]);
+  });
+
+  it("keep a private series its owner's: its copies stay private and hidden from everyone else", async () => {
+    const family = await tasksFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const task = await made(family, owner, {
+      private: true,
+      dueDate: "2026-03-01",
+      checklist: [{ text: "Toys" }],
+      repeat: daily,
+    });
+
+    const copy = await nextCopy(family, owner, task.id);
+    expect(copy).toMatchObject({
+      private: true,
+      ownerId: owner.member.id,
+      assigneeId: owner.member.id,
+      seriesId: task.seriesId,
+    });
+    for (const member of [parent, admin]) {
+      for (const route of everyTaskRoute(copy.id, stepOf(copy))) {
+        expectProblem(await call(family, member, route.call), 404, problemTypes.notFound);
+      }
+      expectProblem(
+        await call(family, member, calls.delete(copy.id, "series")),
+        404,
+        problemTypes.notFound,
+      );
+      expect(await idsIn(family, member, "all")).toEqual([]);
+    }
+    expect(await idsIn(family, owner, "all")).toEqual([copy.id]);
+  });
+
+  it("applies a changed repeat from the next copy, and ends the series with no repeat", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const task = await made(family, parent, { dueDate: "2026-03-01", repeat: daily });
+    const copy = await nextCopy(family, parent, task.id);
+    expect(copy.dueDate).toBe("2026-03-02");
+
+    const fridays: TaskRepeat = {
+      unit: "week",
+      interval: 1,
+      weekdays: [5],
+      ends: { kind: "never" },
+    };
+    const changed = await answered<Task>(
+      call(family, parent, calls.change(copy.id, { repeat: fridays })),
+    );
+    expect(changed).toMatchObject({
+      repeat: fridays,
+      seriesId: task.seriesId,
+      dueDate: "2026-03-02",
+    });
+    // The same rule again changes nothing.
+    family.published.splice(0);
+    expect(
+      await answered<Task>(call(family, parent, calls.change(copy.id, { repeat: fridays }))),
+    ).toEqual(changed);
+    expect(family.published).toEqual([]);
+    // The done copy shows its series' rule now.
+    expect(await answered<Task>(call(family, parent, calls.get(task.id)))).toMatchObject({
+      repeat: fridays,
+    });
+
+    const friday = await nextCopy(family, parent, copy.id);
+    expect(friday).toMatchObject({ dueDate: "2026-03-06", repeat: fridays });
+
+    const ended = await answered<Task>(
+      call(family, parent, calls.change(friday.id, { repeat: null })),
+    );
+    expect(ended).toMatchObject({ repeat: null, seriesId: null, dueDate: "2026-03-06" });
+    expect(await markedDone(family, parent, friday.id)).toMatchObject({ nextTaskId: null });
+    expect(await idsIn(family, parent, "all")).toEqual([]);
+    expect(await answered<Task>(call(family, parent, calls.get(task.id)))).toMatchObject({
+      repeat: null,
+      seriesId: null,
+    });
+  });
+
+  it("publish the next copy's created event, and tell its assignee nothing new", async () => {
+    const family = await tasksFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const toModule: PublishOptions = { audience: { kind: "module" } };
+    const task = await made(family, parent, {
+      assigneeId: child.member.id,
+      dueDate: "2026-03-01",
+      repeat: daily,
+    });
+    const given = await notificationsOf(family, child);
+    expect(given).toEqual([expect.objectContaining({ type: "tasks.task-given", itemId: task.id })]);
+    family.published.splice(0);
+
+    const copy = await nextCopy(family, child, task.id);
+
+    expect(family.published).toEqual([
+      { event: { type: taskDoneEvent.type, taskId: task.id }, options: toModule },
+      { event: { type: taskCreatedEvent.type, taskId: copy.id }, options: toModule },
+    ]);
+    expect(copy.assigneeId).toBe(child.member.id);
+    const after = await notificationsOf(family, child);
+    expect(after.filter((each) => each.itemId === copy.id)).toEqual([]);
+    expect(after).toHaveLength(given.length);
+
+    family.published.splice(0);
+    await undone(family, child, task.id);
+    expect(family.published).toEqual([
+      { event: { type: taskUndoneEvent.type, taskId: task.id }, options: toModule },
+      { event: { type: taskDeletedEvent.type, taskId: copy.id }, options: toModule },
+    ]);
   });
 });

@@ -29,8 +29,8 @@ and the lists and items are as they were (`e2e/shopping-list-switch.spec.ts`).
 **The definition** (`apps/server/src/platform/modules/module-definition.ts`).
 A module's `index.ts` exports one `ModuleFactory`: its composition root. The
 platform calls it with its ports, the database, the clock, the live events
-publisher, the file storage, the notifications port, the reminders port and the
-members port (`ModulePlatform`), and it answers the `ModuleDefinition`.
+publisher, the file storage, the notifications port, the reminders port, the
+members port and the time zones port (`ModulePlatform`), and it answers the `ModuleDefinition`.
 
 | Field | Part 1 |
 |---|---|
@@ -76,6 +76,15 @@ removed or unknown member; `list()`, every member not removed; and
 permission on a module. It stays generic: later parts add what they need, such
 as every Parent for approval. A module still never reads accounts' tables, and
 its handlers check their finer rules after the route gate.
+
+**Time zones.** `ModulePlatform.timeZones` has one call, `family(tx)`, which
+answers the family's IANA time zone: the one set in Settings, otherwise the
+server's. It reads through the caller's transaction, as the reminders port
+writes, so a module that dates something by the family's wall clock reads the
+zone and writes the result in one transaction. Recurring tasks read "today"
+with it ([tasks 0010](../../tasks/decisions/0010-recurring-as-built.md)). A
+member's own zone and a hook for its change come with task reminders, not
+before.
 
 **The registries.** There are two lists, one per side:
 

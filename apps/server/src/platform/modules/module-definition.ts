@@ -186,6 +186,16 @@ export interface ModuleMembers {
   permissionFor(member: ModuleMemberHolder, moduleKey: string): Permission;
 }
 
+/**
+ * The time zones a module reads its wall-clock dates in (docs/modules/decisions/0013-module-contract-as-built.md),
+ * each read through the caller's transaction, as the reminders port writes, so a change of zone and
+ * the work that reads it never disagree.
+ */
+export interface ModuleTimeZones {
+  /** The family's IANA time zone: the one set in Settings, otherwise the server's. */
+  family(tx: Db): string;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
@@ -199,6 +209,8 @@ export interface ModulePlatform {
   readonly notifications: ModuleNotifications;
   /** Stores and removes the module's reminders, in the transaction of the change they follow. */
   readonly reminders: ModuleReminders;
+  /** Reads the time zones a module's wall-clock dates are in. */
+  readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */
   readonly members: ModuleMembers;
 }

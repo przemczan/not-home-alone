@@ -21,8 +21,10 @@ export interface TaskRepository {
     limit: number,
   ): Task[];
   find(familyId: string, taskId: string): Task | undefined;
+  /** The series' open copies, whoever sees them, in no particular order. */
+  openCopies(familyId: string, seriesId: string): Task[];
   add(task: Task): void;
-  /** Saves every field of the task and its checklist as it is now. */
+  /** Saves every field of the task and its checklist as it is now; its series is saved apart. */
   update(task: Task): void;
   /** Deletes the task and its checklist. */
   delete(familyId: string, taskId: string): void;

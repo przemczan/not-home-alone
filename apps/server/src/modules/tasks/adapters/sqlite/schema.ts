@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
 import { families } from "../../../../platform/database/schema.ts";
 
 /**
@@ -14,6 +21,67 @@ const membersTable = sqliteTable("members", { id: text("id").primaryKey() });
 // wall clock, as text. Every index starts with `family_id`
 // (docs/architecture/decisions/0010-family-key.md). The member columns keep a removed member's id,
 // as shared tasks stay under their name (docs/modules/decisions/0012-removed-member-handler.md).
+
+/**
+ * A recurring task's series (docs/tasks/decisions/0010-recurring-as-built.md): its rule, the date
+ * its schedule counts from and how many copies it made. Each copy is a row of `tasks`.
+ */
+export const taskSeries = sqliteTable(
+  "task_series",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The member who made the series, its copies' owner. */
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** `day`, `week`, `month` or `year`. */
+    unit: text("unit", { enum: ["day", "week", "month", "year"] }).notNull(),
+    /** Every 1–99 units. */
+    interval: integer("interval").notNull(),
+    /** A weekly series' weekdays: bit 0 Monday to bit 6 Sunday; null for other units. */
+    weekdays: integer("weekdays"),
+    /** A monthly series' day of the month, 1–31; null for other units. */
+    dayOfMonth: integer("day_of_month"),
+    /** `YYYY-MM-DD`: the first copy's due date, or the copy's whose edit last changed the rule. */
+    anchorDate: text("anchor_date").notNull(),
+    /** `never`, `on` a date or `after` a number of copies. */
+    endKind: text("end_kind", { enum: ["never", "on", "after"] }).notNull(),
+    /** `YYYY-MM-DD`, the last day a copy may be due; only for `on`. */
+    endDate: text("end_date"),
+    /** 1–999 copies in all; only for `after`. */
+    endCount: integer("end_count"),
+    /** Copies made since the anchor, the anchor's own included. */
+    copiesMade: integer("copies_made").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("task_series_family_owner_idx").on(table.familyId, table.ownerId),
+    check("task_series_unit_check", sql`${table.unit} IN ('day', 'week', 'month', 'year')`),
+    check("task_series_interval_check", sql`${table.interval} BETWEEN 1 AND 99`),
+    check(
+      "task_series_weekdays_check",
+      sql`(${table.unit} = 'week') = (${table.weekdays} IS NOT NULL) AND (${table.weekdays} IS NULL OR ${table.weekdays} BETWEEN 1 AND 127)`,
+    ),
+    check(
+      "task_series_day_of_month_check",
+      sql`(${table.unit} = 'month') = (${table.dayOfMonth} IS NOT NULL) AND (${table.dayOfMonth} IS NULL OR ${table.dayOfMonth} BETWEEN 1 AND 31)`,
+    ),
+    check("task_series_end_kind_check", sql`${table.endKind} IN ('never', 'on', 'after')`),
+    check(
+      "task_series_end_date_check",
+      sql`(${table.endKind} = 'on') = (${table.endDate} IS NOT NULL)`,
+    ),
+    check(
+      "task_series_end_count_check",
+      sql`(${table.endKind} = 'after') = (${table.endCount} IS NOT NULL) AND (${table.endCount} IS NULL OR ${table.endCount} BETWEEN 1 AND 999)`,
+    ),
+    check("task_series_copies_made_check", sql`${table.copiesMade} >= 1`),
+  ],
+);
 
 export const tasks = sqliteTable(
   "tasks",
@@ -50,8 +118,15 @@ export const tasks = sqliteTable(
     doneAt: integer("done_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    /** The series a recurring task is a copy of; null for a task that doesn't repeat. */
+    seriesId: text("series_id").references(() => taskSeries.id),
+    /** The next copy marking this copy done made; undoing done takes it back while unchanged. */
+    nextCopyId: text("next_copy_id").references((): AnySQLiteColumn => tasks.id, {
+      onDelete: "set null",
+    }),
   },
   (table) => [
+    index("tasks_family_series_idx").on(table.familyId, table.seriesId),
     index("tasks_family_status_idx").on(table.familyId, table.status, table.dueDate),
     index("tasks_family_done_idx").on(table.familyId, table.doneAt),
     index("tasks_family_owner_idx").on(table.familyId, table.ownerId),

@@ -1,4 +1,4 @@
-import type { Task, TaskPriority } from "@nothomealone/contracts";
+import type { Task, TaskPriority, TaskRepeat } from "@nothomealone/contracts";
 import { Avatar, Badge, Icon } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -7,6 +7,7 @@ import { useMembers } from "../../api/members.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { tasksPath } from "./paths.ts";
+import { formatDay, localDate, repeatSummary } from "./repeat-summary.ts";
 
 /**
  * When the task is due, as the language writes it: "Due 14 Dec 2026", or with its time; undefined
@@ -19,15 +20,12 @@ export function dueText(
   language: string,
 ): string | undefined {
   if (task.dueDate === null) return undefined;
-  const [year = 0, month = 1, day = 1] = task.dueDate.split("-").map(Number);
-  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
-    new Date(year, month - 1, day),
-  );
+  const date = formatDay(task.dueDate, language);
   if (task.dueTime === null) return t("task.due", { date });
   const [hours = 0, minutes = 0] = task.dueTime.split(":").map(Number);
-  const time = new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(
-    new Date(year, month - 1, day, hours, minutes),
-  );
+  const at = localDate(task.dueDate);
+  at.setHours(hours, minutes);
+  const time = new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(at);
   return t("task.dueAt", { date, time });
 }
 
@@ -67,6 +65,17 @@ export function PrivateMark() {
     <span className="inline-flex items-center gap-1 type-body-sm text-fg-2">
       <Icon name="lock" size={14} />
       {t("task.private")}
+    </span>
+  );
+}
+
+/** The repeat icon and how the task repeats: "Every 2 weeks on Mon, Thu". */
+export function RepeatMark({ repeat }: { readonly repeat: TaskRepeat }) {
+  const { t, i18n } = useTranslation("tasks");
+  return (
+    <span className="inline-flex items-center gap-1">
+      <Icon name="repeat" size={14} />
+      {repeatSummary(repeat, t, i18n.language)}
     </span>
   );
 }

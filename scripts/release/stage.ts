@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { access, chmod, copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import type { Architecture } from "./architecture.ts";
 import { checkHash } from "./download.ts";
 import { manifestVersion } from "./json.ts";
+import { KEYS_FILE, loadPinnedKeys } from "./keys.ts";
 import type { Pins } from "./pins.ts";
 
 /** The tarball's one top folder, and its name without `.tar.gz`. */
@@ -18,10 +19,17 @@ export function releaseName(version: string, architecture: Architecture): string
 export const requiredEntries = [
   "ARCH",
   "VERSION",
+  "installer/install.sh",
+  "deploy/bin/nothomealone",
   "deploy/systemd/nothomealone.service",
+  "deploy/systemd/nothomealone-update.service",
+  "deploy/systemd/nothomealone-update-apply.service",
+  "deploy/polkit/50-nothomealone-update.rules",
   "deploy/sysusers/nothomealone.conf",
+  "helper/main.js",
   "node/LICENSE",
   "node/bin/node",
+  "release-signing-keys/keys.json",
   "server/package.json",
   "server/dist/main.js",
   "server/dist/web/index.html",
@@ -29,8 +37,40 @@ export const requiredEntries = [
   "server/node_modules/better-sqlite3",
 ] as const;
 
-/** The deploy files the release carries, from the repository's `deploy/` folder. */
-export const deployFiles = ["systemd/nothomealone.service", "sysusers/nothomealone.conf"] as const;
+/**
+ * The deploy files the release carries, from the repository's `deploy/` folder, each with its mode:
+ * what the installer installs (docs/installation/install-script.md).
+ */
+export const deployFiles = [
+  { path: "bin/nothomealone", mode: 0o755 },
+  { path: "systemd/nothomealone.service", mode: 0o644 },
+  { path: "systemd/nothomealone-update.service", mode: 0o644 },
+  { path: "systemd/nothomealone-update-apply.service", mode: 0o644 },
+  { path: "polkit/50-nothomealone-update.rules", mode: 0o644 },
+  { path: "sysusers/nothomealone.conf", mode: 0o644 },
+  { path: "proxy/caddy-site.caddyfile", mode: 0o644 },
+  { path: "proxy/Caddyfile.example", mode: 0o644 },
+  { path: "proxy/nginx.conf.example", mode: 0o644 },
+  { path: "keys/caddy/caddy-stable-archive-keyring.gpg", mode: 0o644 },
+  { path: "keys/caddy/caddy-copr.asc", mode: 0o644 },
+] as const;
+
+/** The tarball installer, at the same path in `deploy/` and in the release. */
+export const installerPath = "installer/install.sh";
+
+/**
+ * The update helper's built code in the release, from `packages/update-helper/dist/`: its
+ * JavaScript alone, as root runs it from `/usr/lib/nothomealone/helper/`
+ * (docs/installation/updates-and-backups.md#the-helper-service).
+ */
+export const helperFolder = "helper";
+
+/** The repository the release comes from, `owner/name`, which updates from Settings look in. */
+export const repositoryFile = "REPOSITORY";
+
+/** Where the pinned release signing keys are, in `deploy/` and in the release. */
+export const pinnedKeysDeployFolder = "keys/release-signing";
+export const releaseKeysFolder = "release-signing-keys";
 
 /** The required entries the stage lacks; none when it is complete. */
 export async function missingEntries(stage: string): Promise<string[]> {
@@ -116,19 +156,77 @@ export async function pruneBetterSqlite3(
   }
 }
 
-/** Adds `VERSION`, `ARCH` and the deploy files the release installs from `deployFolder`. */
+/**
+ * Copies the release signing keys `deployFolder` pins to `<stage>/release-signing-keys/`, so the
+ * installed release trusts them (docs/installation/decisions/0013-release-signing.md). They are
+ * checked first; a local build may pin none.
+ */
+async function copyPinnedKeys(stage: string, deployFolder: string): Promise<void> {
+  const from = join(deployFolder, pinnedKeysDeployFolder);
+  const to = join(stage, releaseKeysFolder);
+  const keys = await loadPinnedKeys(from);
+  await mkdir(to, { recursive: true, mode: 0o755 });
+  for (const file of [KEYS_FILE, ...keys.map((key) => key.file)]) {
+    await copyFile(join(from, file), join(to, file));
+    await chmod(join(to, file), 0o644);
+  }
+}
+
+async function copyInto(from: string, to: string, mode: number): Promise<void> {
+  await mkdir(dirname(to), { recursive: true });
+  await copyFile(from, to);
+  await chmod(to, mode);
+}
+
+/** The `.js` files under a folder, by path from it. */
+async function javaScriptFiles(folder: string): Promise<string[]> {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".js"))
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)))
+    .toSorted();
+}
+
+/**
+ * Copies the helper's built JavaScript to `<stage>/helper/`, with a package.json that makes Node
+ * load it as ES modules, as no other package.json is above it once installed.
+ */
+async function copyHelper(stage: string, builtHelper: string): Promise<void> {
+  const files = await javaScriptFiles(builtHelper);
+  if (!files.includes("main.js")) {
+    throw new Error(`${builtHelper} has no main.js: build packages/update-helper first.`);
+  }
+  for (const file of files) {
+    await copyInto(join(builtHelper, file), join(stage, helperFolder, file), 0o644);
+  }
+  await writeFile(join(stage, helperFolder, "package.json"), '{ "type": "module" }\n', {
+    mode: 0o644,
+  });
+}
+
+/**
+ * Adds `VERSION`, `ARCH`, `REPOSITORY` when the repository is known, the installer, the deploy
+ * files the release installs and the pinned release signing keys, from `deployFolder`, and the
+ * helper's code from `builtHelper`.
+ */
 export async function writeReleaseFiles(
   stage: string,
   release: {
     readonly version: string;
     readonly architecture: Architecture;
+    readonly repository: string | null;
     readonly deployFolder: string;
+    readonly builtHelper: string;
   },
 ): Promise<void> {
-  for (const file of deployFiles) {
-    await mkdir(dirname(join(stage, "deploy", file)), { recursive: true });
-    await copyFile(join(release.deployFolder, file), join(stage, "deploy", file));
-    await chmod(join(stage, "deploy", file), 0o644);
+  for (const { path, mode } of deployFiles) {
+    await copyInto(join(release.deployFolder, path), join(stage, "deploy", path), mode);
+  }
+  await copyInto(join(release.deployFolder, installerPath), join(stage, installerPath), 0o755);
+  await copyPinnedKeys(stage, release.deployFolder);
+  await copyHelper(stage, release.builtHelper);
+  if (release.repository !== null) {
+    await writeFile(join(stage, repositoryFile), `${release.repository}\n`, { mode: 0o644 });
   }
   await writeFile(join(stage, "VERSION"), `${release.version}\n`, { mode: 0o644 });
   await writeFile(join(stage, "ARCH"), `${release.architecture}\n`, { mode: 0o644 });

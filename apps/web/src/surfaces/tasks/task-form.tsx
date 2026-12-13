@@ -27,6 +27,8 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeTask, useCreateTask, useTaskAssignees } from "../../api/tasks.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { noRepeat, repeatDraftOf, repeatOf, sameRepeat, type RepeatDraft } from "./repeat-draft.ts";
+import { RepeatFields } from "./repeat-fields.tsx";
 import { useMemberNameOf } from "./task-parts.tsx";
 
 /** A step as the form holds it: `id` for a step the task has, so it keeps its tick. */
@@ -50,6 +52,7 @@ interface Draft {
   readonly dueTime: string;
   readonly private: boolean;
   readonly steps: readonly StepDraft[];
+  readonly repeat: RepeatDraft;
 }
 
 function draftOf(task: Task | undefined): Draft {
@@ -67,6 +70,7 @@ function draftOf(task: Task | undefined): Draft {
       id: step.id,
       text: step.text,
     })),
+    repeat: repeatDraftOf(task?.repeat ?? null),
   };
 }
 
@@ -89,6 +93,7 @@ function newTaskOf(draft: Draft): CreateTask {
     dueDate: draft.dueDate || null,
     dueTime: draft.dueDate === "" ? null : draft.dueTime || null,
     checklist: stepsOf(draft).map((step) => ({ text: step.text })),
+    repeat: draft.dueDate === "" ? null : repeatOf(draft.repeat),
   };
 }
 
@@ -113,6 +118,7 @@ function changeOf(task: Task, draft: Draft): ChangeTask {
       : { assigneeId: next.assigneeId ?? null }),
     ...(next.dueDate === task.dueDate ? {} : { dueDate: next.dueDate ?? null }),
     ...(next.dueTime === task.dueTime ? {} : { dueTime: next.dueTime ?? null }),
+    ...(sameRepeat(next.repeat ?? null, task.repeat) ? {} : { repeat: next.repeat ?? null }),
     // The whole checklist replaces the task's; a kept step's id keeps its tick.
     ...(stepsChanged
       ? {
@@ -132,7 +138,10 @@ export interface TaskFormProps {
   readonly onCancel: () => void;
 }
 
-/** Makes a task, or edits one: its texts, category, priority, whom it is for, when and its steps. */
+/**
+ * Makes a task, or edits one: its texts, category, priority, whom it is for, when, how it repeats
+ * and its steps.
+ */
 export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
   const { t } = useTranslation("tasks");
   const checklistId = useId();
@@ -251,8 +260,8 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
           value={draft.dueDate}
           onChange={(event) => {
             const dueDate = event.target.value;
-            // No day, no time: the server refuses a time alone.
-            change(dueDate === "" ? { dueDate, dueTime: "" } : { dueDate });
+            // No day, no time and no repeat: the server refuses either without one.
+            change(dueDate === "" ? { dueDate, dueTime: "", repeat: noRepeat } : { dueDate });
           }}
         />
         <Input
@@ -266,6 +275,13 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
           }}
         />
       </div>
+      <RepeatFields
+        repeat={draft.repeat}
+        dueDate={draft.dueDate}
+        onChange={(repeat) => {
+          change({ repeat });
+        }}
+      />
       {task === undefined ? (
         <Switch
           label={t("form.private")}

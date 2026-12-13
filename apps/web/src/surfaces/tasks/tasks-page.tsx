@@ -16,7 +16,14 @@ import { useCompletedTasks, useTasks } from "../../api/tasks.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import { newTaskPath, taskPath } from "./paths.ts";
 import { mayEdit } from "./task-rules.ts";
-import { Assignee, checklistProgress, dueText, PriorityBadge, PrivateMark } from "./task-parts.tsx";
+import {
+  Assignee,
+  checklistProgress,
+  dueText,
+  PriorityBadge,
+  PrivateMark,
+  RepeatMark,
+} from "./task-parts.tsx";
 import { useTaskViewer } from "./use-task-viewer.ts";
 
 const emptyKeys = {
@@ -150,6 +157,7 @@ function TaskCard({ task }: { readonly task: Task }) {
               {due}
             </span>
           )}{" "}
+          {task.repeat === null ? null : <RepeatMark repeat={task.repeat} />}{" "}
           {progress === undefined ? null : (
             <span className="inline-flex items-center gap-1">
               <Icon name="list-checks" size={14} />

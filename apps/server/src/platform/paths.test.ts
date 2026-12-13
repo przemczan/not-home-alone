@@ -19,6 +19,8 @@ describe("data paths", () => {
       backups: "/var/lib/nothomealone/backups",
       files: "/var/lib/nothomealone/files",
       filesIncoming: "/var/lib/nothomealone/files-incoming",
+      lock: "/var/lib/nothomealone/nothomealone.lock",
+      restoreMarker: "/var/lib/nothomealone/restore-in-progress",
     });
   });
 

@@ -117,7 +117,7 @@ export function Dialog({
       </div>
       {children != null && <div className="px-5 pt-4">{children}</div>}
       {actions != null ? (
-        <div className="mt-5 flex justify-end gap-2 border-t border-solid border-border bg-surface-sunken px-5 py-4">
+        <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-solid border-border bg-surface-sunken px-5 py-4">
           {actions}
         </div>
       ) : (

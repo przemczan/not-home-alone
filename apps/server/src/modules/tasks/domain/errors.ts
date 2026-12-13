@@ -6,6 +6,14 @@ export class InvalidTaskText extends TasksError {
   override readonly name = "InvalidTaskText";
 }
 
+/**
+ * A repeat the rules refuse: one with no due date, a weekly one with no weekday, or one ending
+ * before the due date (docs/tasks/decisions/0010-recurring-as-built.md).
+ */
+export class InvalidRepeat extends TasksError {
+  override readonly name = "InvalidRepeat";
+}
+
 /** A due time without a due day, which a task can't have (docs/tasks/decisions/0006-reminders.md). */
 export class DueTimeNeedsDate extends TasksError {
   override readonly name = "DueTimeNeedsDate";

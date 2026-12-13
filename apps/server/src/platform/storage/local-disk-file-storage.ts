@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { and, eq, inArray } from "drizzle-orm";
+import { isSnapshotHeld } from "../backups/backup-lock.ts";
 import { systemClock, type Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
 import { fileDeletions, files } from "../database/schema.ts";
@@ -22,7 +23,8 @@ import {
 } from "./file-storage.ts";
 
 /** Every file and incoming id is a random UUID; checked before it is joined into a path. */
-const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const STORED_FILE_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const INCOMING_FILE_MODE = 0o600;
 const STORED_FILE_MODE = 0o444;
@@ -43,7 +45,8 @@ export interface LocalDiskFileStorageOptions {
  * The storage port on the local disk (docs/architecture/decisions/0017-write-once-storage-port.md):
  * files are written in `files-incoming/`, then fsynced, made read-only and renamed to
  * `files/<id>` before their row is committed, and unlinked only after their pending deletion is
- * committed and no snapshot holds the port.
+ * committed and no snapshot holds the port: neither a hold taken in this process nor a backup lock
+ * in phase `snapshot`, which the `backup` command, another process, takes.
  */
 export class LocalDiskFileStorage implements FileStorage {
   readonly #database: Database;
@@ -257,7 +260,7 @@ export class LocalDiskFileStorage implements FileStorage {
         .from(fileDeletions)
         .all();
       for (const { fileId } of pending) {
-        if (this.#snapshotHolds > 0) break;
+        if (this.#snapshotHolds > 0 || isSnapshotHeld(this.#database.db, this.#clock.now())) break;
         if (await this.#unlinkFile(fileId)) {
           this.#database.db.delete(fileDeletions).where(eq(fileDeletions.fileId, fileId)).run();
           unlinked += 1;
@@ -316,7 +319,7 @@ export class LocalDiskFileStorage implements FileStorage {
 }
 
 function isId(id: string): boolean {
-  return ID_PATTERN.test(id);
+  return STORED_FILE_ID_PATTERN.test(id);
 }
 
 /** Whole byte offsets, the end at or after the start, which a read stream takes as they are. */

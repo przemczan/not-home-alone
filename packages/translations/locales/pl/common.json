@@ -50,6 +50,8 @@
       "modules": "Moduły",
       "family": "Rodzina",
       "files": "Pliki",
+      "backups": "Kopie zapasowe",
+      "updates": "Aktualizacje",
       "signIn": "Logowanie",
       "auditLog": "Dziennik zdarzeń"
     },
@@ -108,6 +110,188 @@
       "forbidden": "Tylko administrator może zmieniać ustawienia plików.",
       "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia plików.",
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
+    },
+    "backups": {
+      "title": "Kopie zapasowe",
+      "intro": "Serwer co noc o 03:00 robi migawkę i kopiuje ją do folderu poza serwerem, gdy jest ustawiony. Sprawdź, czy kopie zapasowe działają, i zrób kopię teraz.",
+      "loadFailed": "Nie udało się wczytać kopii zapasowych. Spróbuj ponownie.",
+      "none": "Jeszcze żadnej",
+      "unknown": "Nieznane",
+      "momentAndSize": "{{moment}}, {{size}}",
+      "copyCommand": "Kopiuj polecenie",
+      "copied": "Skopiowano",
+      "copyFailed": "Kopiowanie nie zadziałało. Zaznacz polecenie i skopiuj je ręcznie.",
+      "failing": {
+        "title": "Codzienna kopia zapasowa z {{day}} nie powiodła się",
+        "targetMissing": "Folder poza serwerem zniknął. Sprawdź dysk albo ustaw folder ponownie poleceniem backup-target.",
+        "notMounted": "Dysk z folderem poza serwerem nie jest zamontowany. Podłącz go lub zamontuj; następna codzienna kopia znów się skopiuje.",
+        "notWritable": "Nie można zapisać w folderze poza serwerem. Sprawdź dysk i jego uprawnienia.",
+        "outOfSpace": "Folder poza serwerem jest pełny. Zwolnij na nim trochę miejsca.",
+        "snapshotFailed": "Nie udało się zrobić migawki. Przyczynę podaje dziennik serwera."
+      },
+      "outcome": {
+        "ok": "OK",
+        "failed": "Nieudana",
+        "skipped": "Pominięta"
+      },
+      "kind": {
+        "daily": "Codzienna",
+        "manual": "Ręczna",
+        "preUpdate": "Przed aktualizacją",
+        "preRestore": "Przed przywróceniem"
+      },
+      "onServer": {
+        "title": "Na serwerze",
+        "lastSnapshot": "Ostatnia migawka",
+        "nextRun": "Następne uruchomienie",
+        "notScheduled": "Nie zaplanowano",
+        "kept": "Przechowywane migawki",
+        "noneKept": "Nie ma jeszcze żadnych migawek.",
+        "restoreHint": "Przywracanie to polecenie serwera. Aby przywrócić migawkę, uruchom jej polecenie na serwerze.",
+        "restoreCommand": "Polecenie przywrócenia"
+      },
+      "backUpNow": {
+        "button": "Zrób kopię teraz",
+        "running": "Robię kopię…",
+        "done": "Migawka gotowa.",
+        "busy": "Inna kopia zapasowa jest w toku. Spróbuj ponownie, gdy się skończy.",
+        "failed": "Nie udało się zrobić migawki. Przyczynę podaje dziennik serwera."
+      },
+      "offServer": {
+        "title": "Poza serwerem",
+        "folder": "Folder",
+        "notSet": "Nie ustawiono",
+        "freeSpace": "Wolne miejsce",
+        "lastCopy": "Ostatnia kopia",
+        "setWithScript": "Gdy ustawisz folder na innym dysku, każda codzienna kopia zostanie tam skopiowana. Ustaw go na serwerze tym poleceniem:",
+        "setInContainer": "Gdy ustawisz folder na innym dysku, każda codzienna kopia zostanie tam skopiowana. Dodaj opcjonalne zamontowanie kopii zapasowych z pliku Compose, a potem ustaw folder tym poleceniem:",
+        "setCommand": "Polecenie ustawienia folderu"
+      },
+      "archiveReason": {
+        "targetMissing": "Folder zniknął.",
+        "notMounted": "Dysk nie jest zamontowany.",
+        "notWritable": "Nie można zapisać w folderze.",
+        "outOfSpace": "Folder jest pełny."
+      },
+      "dataVolume": {
+        "title": "Wolne miejsce",
+        "free": "Wolne na wolumenie danych",
+        "reserve": "Rezerwa wolnego miejsca",
+        "belowReserve": "Wolnego miejsca jest mniej niż rezerwa: przesyłanie jest wstrzymane, dopóki miejsce się nie zwolni."
+      }
+    },
+    "updates": {
+      "title": "Aktualizacje",
+      "intro": "Która wersja działa na serwerze, czy jest nowsza i jak ją zainstalować na tym serwerze.",
+      "loadFailed": "Nie udało się wczytać aktualizacji. Spróbuj ponownie.",
+      "copyCommand": "Kopiuj polecenie",
+      "copied": "Skopiowano",
+      "copyFailed": "Kopiowanie nie zadziałało. Zaznacz polecenie i skopiuj je ręcznie.",
+      "upToDate": "Masz najnowszą wersję.",
+      "noRelease": "Nie znaleziono jeszcze żadnej wersji. „Sprawdź teraz” zapyta GitHuba.",
+      "unsupported": "Tej instalacji nie da się zaktualizować z Ustawień. Zaktualizuj ją na serwerze.",
+      "checksOff": "Gdy sprawdzanie wersji jest wyłączone, aktualizacji nie da się zainstalować z Ustawień.",
+      "reload": "Odśwież",
+      "release": {
+        "title": "Wersja",
+        "running": "Działająca wersja",
+        "latest": "Najnowsza wersja",
+        "noneFound": "Jeszcze nie znaleziono",
+        "notesLink": "Informacje o wersji na GitHubie",
+        "notes": "Informacje o wersji",
+        "lastCheck": "Ostatnie sprawdzenie",
+        "never": "Nigdy",
+        "lastFailure": "Nieudane sprawdzenie",
+        "lastUpdate": "Ostatnia aktualizacja",
+        "noUpdateYet": "Jeszcze żadnej",
+        "runVersions": "{{from}} → {{to}}, {{moment}}"
+      },
+      "checkFailure": {
+        "network": "Nie udało się połączyć z GitHubem.",
+        "badAnswer": "Nie udało się odczytać odpowiedzi GitHuba.",
+        "rateLimited": "GitHub poprosił serwer, by odczekał przed kolejnym sprawdzeniem."
+      },
+      "check": {
+        "button": "Sprawdź teraz",
+        "running": "Sprawdzanie…",
+        "off": "Sprawdzanie wersji jest wyłączone: wyłącza je UPDATE_CHECK=false w ustawieniach serwera.",
+        "rateLimited": "Serwer sprawdza najwyżej raz na minutę i 10 razy na godzinę. Spróbuj ponownie po {{time}}.",
+        "rateLimitedSoon": "Serwer sprawdza najwyżej raz na minutę i 10 razy na godzinę. Spróbuj ponownie później."
+      },
+      "state": {
+        "running": "W toku",
+        "succeeded": "Udana",
+        "rolledBack": "Wycofana",
+        "failed": "Nieudana",
+        "interrupted": "Przerwana"
+      },
+      "result": {
+        "succeeded": "Wersja {{version}} jest zainstalowana. Odśwież stronę, aby z niej korzystać.",
+        "rolledBack": "Wersja {{version}} się nie uruchomiła, więc przywrócono poprzednią.",
+        "failed": "Wersja {{version}} nie została zainstalowana. Nic się nie zmieniło."
+      },
+      "reason": {
+        "switchedOff": "Aktualizowanie z Ustawień jest wyłączone na serwerze.",
+        "busy": "Trwała już inna aktualizacja albo kopia zapasowa.",
+        "interrupted": "Aktualizacja zatrzymała się w połowie, na przykład gdy serwer stracił zasilanie.",
+        "badRequest": "Usługa pomocnicza serwera odrzuciła żądanie.",
+        "downloadMissing": "Zabrakło pobranej wersji.",
+        "tooLarge": "Wersja była większa, niż to dozwolone.",
+        "noSpace": "Na serwerze zabrakło wolnego miejsca.",
+        "noPinnedKeys": "Serwer nie ma kluczy, którymi mógłby sprawdzić podpis wersji.",
+        "badSignature": "Podpis wersji nie pasuje do kluczy podpisujących.",
+        "checksumMismatch": "Suma kontrolna wersji się nie zgadza.",
+        "notNewer": "Ta wersja nie jest nowsza od działającej.",
+        "wrongArchitecture": "Ta wersja nie jest zbudowana dla procesora tego serwera.",
+        "unsafeArchive": "Archiwum wersji zawierało niebezpieczne ścieżki.",
+        "backupFailed": "Kopia zapasowa przed aktualizacją się nie udała.",
+        "installFailed": "Instalacja wersji się nie udała.",
+        "startFailed": "Nowa wersja się nie uruchomiła.",
+        "unhealthy": "Nowa wersja się uruchomiła, ale nie przeszła kontroli stanu.",
+        "rollbackFailed": "Nie udało się przywrócić poprzedniej wersji. Uruchom update-recover na serwerze."
+      },
+      "container": {
+        "title": "Zaktualizuj, pobierając obraz",
+        "body": "W kontenerze serwer aktualizuje się, pobierając obraz ponownie. Uruchom te polecenia w folderze z plikiem Compose:",
+        "newMajor": "Wersja {{version}} rozpoczyna nową wersję główną, której docker compose pull nie pobierze. Przeczytaj informacje o wersji, a potem przed pobraniem zmień tag obrazu w pliku Compose.",
+        "pull": "Polecenie pobrania obrazu",
+        "up": "Polecenie ponownego uruchomienia z nowym obrazem"
+      },
+      "switchedOff": {
+        "body": "Aktualizowanie z Ustawień jest wyłączone na serwerze. Włącz je pierwszym poleceniem albo zaktualizuj serwer jednym poleceniem skryptu instalacyjnego.",
+        "switchOn": "Polecenie włączenia aktualizowania z Ustawień",
+        "oneLiner": "Polecenie aktualizacji skryptem instalacyjnym"
+      },
+      "interrupted": {
+        "title": "Ostatnia aktualizacja została przerwana",
+        "body": "Dokończ ją na serwerze tym poleceniem. Kończy ono aktualizację albo przywraca poprzednią wersję.",
+        "command": "Polecenie naprawy"
+      },
+      "install": {
+        "newer": "Jest już wersja {{version}}. Przed instalacją serwer zrobi kopię zapasową, a jeśli nowa wersja się nie uruchomi, przywróci obecną.",
+        "button": "Zainstaluj aktualizację",
+        "starting": "Uruchamianie…",
+        "inProgress": "Aktualizacja już trwa.",
+        "notNewer": "Ta wersja nie jest nowsza od działającej.",
+        "notLatest": "W międzyczasie pojawiła się nowsza wersja. Sprawdź wersję powyżej i zainstaluj ponownie.",
+        "unavailable": "Na tym serwerze nie da się instalować aktualizacji z Ustawień.",
+        "confirmPassword": "Potwierdź hasło, aby zainstalować aktualizację."
+      },
+      "step": {
+        "downloading": "Pobieranie",
+        "checking": "Sprawdzanie podpisu",
+        "backingUp": "Kopia zapasowa",
+        "installing": "Instalacja",
+        "restarting": "Ponowne uruchamianie",
+        "rollingBack": "Przywracanie poprzedniej wersji"
+      },
+      "run": {
+        "installing": "Instalowanie wersji {{version}}",
+        "stepOf": "Krok {{index}} z {{count}}: {{step}}",
+        "restarting": "Serwer uruchamia się ponownie. Ta strona poczeka, aż wróci.",
+        "rollingBack": "Nowa wersja nie zadziałała, więc trwa przywracanie poprzedniej.",
+        "lost": "Serwer nie odpowiada od 10 minut. Sprawdź go na serwerze, a potem odśwież tę stronę."
+      }
     },
     "signIn": {
       "title": "Logowanie",

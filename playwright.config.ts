@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { ORIGIN, PORT } from "./e2e/support/instance.ts";
+import { MOCK_GITHUB_ORIGIN, MOCK_GITHUB_REPOSITORY } from "./e2e/support/mock-github-release.ts";
 import { MOCK_OIDC_ORIGIN } from "./e2e/support/mock-oidc-provider.ts";
 
 // Workers load this file again and inherit the environment, so they all name the one data folder
@@ -45,12 +46,22 @@ export default defineConfig({
         PUBLIC_ORIGIN: ORIGIN,
         DEFAULT_LANGUAGE: "pl",
         LOG_LEVEL: "warn",
+        // The release check asks the stub below rather than GitHub (e2e/updates-settings.spec.ts).
+        UPDATE_CHECK_API_ORIGIN: MOCK_GITHUB_ORIGIN,
+        UPDATE_CHECK_REPOSITORY: MOCK_GITHUB_REPOSITORY,
       },
     },
     // A generic OpenID Connect provider on loopback, which e2e/sso.spec.ts adds and signs in with.
     {
       command: "node e2e/support/mock-oidc-provider.ts",
       url: `${MOCK_OIDC_ORIGIN}/.well-known/openid-configuration`,
+      reuseExistingServer: false,
+      stdout: "pipe",
+    },
+    // GitHub's latest-release API, with one release, which the server's release check asks.
+    {
+      command: "node e2e/support/mock-github-release.ts",
+      url: `${MOCK_GITHUB_ORIGIN}/repos/${MOCK_GITHUB_REPOSITORY}/releases/latest`,
       reuseExistingServer: false,
       stdout: "pipe",
     },
@@ -66,6 +77,7 @@ export default defineConfig({
     {
       name: "phone",
       // App install is checked once, in desktop Chromium: the phone project is the same browser.
+      // Check now is limited to once a minute per instance, so Settings › Updates runs once too.
       testIgnore: [
         "accounts-journey.spec.ts",
         "shopping-list-switch.spec.ts",
@@ -73,6 +85,7 @@ export default defineConfig({
         "family-settings.spec.ts",
         "sso.spec.ts",
         "app-install.spec.ts",
+        "updates-settings.spec.ts",
       ],
       dependencies: ["journey"],
       use: phone,

@@ -1,16 +1,20 @@
 import type { Clock } from "../ports/clock.ts";
+import type { FamilyCalendar } from "../ports/family-calendar.ts";
 import type { Members } from "../ports/members.ts";
 import type { TaskChanges } from "../ports/task-changes.ts";
 import type { TaskNotifications } from "../ports/task-notifications.ts";
+import type { SeriesRepository } from "../ports/series-repository.ts";
 import type { TaskRepository } from "../ports/task-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 
 /** What a service that changes tasks is built with. */
 export interface TaskWriting {
   readonly tasks: TaskRepository;
+  readonly series: SeriesRepository;
   readonly transactions: TransactionRunner;
   readonly changes: TaskChanges;
   readonly notifications: TaskNotifications;
   readonly members: Members;
   readonly clock: Clock;
+  readonly calendar: FamilyCalendar;
 }

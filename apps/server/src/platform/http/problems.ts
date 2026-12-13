@@ -51,6 +51,13 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.pushServiceNotAllowed]: "The push service is not allowed",
   [problemTypes.notificationTypeNotFound]: "No such notification type",
   [problemTypes.assigneeNotAllowed]: "The task can't be given to this member",
+  [problemTypes.backupBusy]: "A backup is already running",
+  [problemTypes.backupFailed]: "The backup failed",
+  [problemTypes.updateInProgress]: "An update is already running",
+  [problemTypes.updateNotNewer]: "The release is not newer than the one running",
+  [problemTypes.updatesUnavailable]: "Updates can't be installed from Settings",
+  [problemTypes.releaseCheckOff]: "The release check is off",
+  [problemTypes.updateNotLatest]: "Only the latest release can be installed",
 };
 
 export interface ProblemDetails {

@@ -3,6 +3,7 @@ import {
   tasksRoutes,
   type Task as TaskBody,
   type TaskAssignee,
+  type TaskRepeat,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
@@ -19,6 +20,7 @@ import type { ShareTask } from "../../application/share-task.ts";
 import type { TickChecklistStep } from "../../application/tick-checklist-step.ts";
 import type { UndoTaskDone } from "../../application/undo-task-done.ts";
 import type { UntickChecklistStep } from "../../application/untick-checklist-step.ts";
+import type { Repeat } from "../../domain/series.ts";
 import type { Task } from "../../domain/task.ts";
 import type { Member, Members } from "../../ports/members.ts";
 import { answeringProblems } from "./problems.ts";
@@ -77,9 +79,9 @@ export function tasksRouteHandlers(
         body: taskBody(await services.changeTask.execute(actor(context), params.taskId, body)),
       })),
     ),
-    moduleRoute(tasksRoutes.deleteTask, async ({ params }, context) =>
+    moduleRoute(tasksRoutes.deleteTask, async ({ params, query }, context) =>
       answeringProblems(() => {
-        services.deleteTask.execute(actor(context), params.taskId);
+        services.deleteTask.execute(actor(context), params.taskId, query.scope);
         return { status: 204 };
       }),
     ),
@@ -90,16 +92,16 @@ export function tasksRouteHandlers(
       })),
     ),
     moduleRoute(tasksRoutes.markTaskDone, async ({ params }, context) =>
-      answeringProblems(() => ({
-        status: 200,
-        body: taskBody(services.markTaskDone.execute(actor(context), params.taskId)),
-      })),
+      answeringProblems(() => {
+        const { task } = services.markTaskDone.execute(actor(context), params.taskId);
+        return { status: 200, body: { ...taskBody(task), nextTaskId: task.nextCopyId } };
+      }),
     ),
     moduleRoute(tasksRoutes.undoTaskDone, async ({ params }, context) =>
-      answeringProblems(() => ({
-        status: 200,
-        body: taskBody(services.undoTaskDone.execute(actor(context), params.taskId)),
-      })),
+      answeringProblems(() => {
+        const { task, nextCopy } = services.undoTaskDone.execute(actor(context), params.taskId);
+        return { status: 200, body: { ...taskBody(task), nextTask: nextCopy } };
+      }),
     ),
     moduleRoute(tasksRoutes.tickChecklistStep, async ({ params }, context) =>
       answeringProblems(() => ({
@@ -152,6 +154,29 @@ function taskBody(task: Task): TaskBody {
       text: step.text,
       ticked: step.ticked,
     })),
+    repeat: task.repeat === null ? null : repeatBody(task.repeat),
+    seriesId: task.seriesId,
+  };
+}
+
+function repeatBody(repeat: Repeat): TaskRepeat {
+  switch (repeat.unit) {
+    case "day":
+    case "year":
+      return { unit: repeat.unit, interval: repeat.interval, ends: repeat.ends };
+    case "week":
+      return {
+        unit: "week",
+        interval: repeat.interval,
+        weekdays: [...repeat.weekdays],
+        ends: repeat.ends,
+      };
+  }
+  return {
+    unit: "month",
+    interval: repeat.interval,
+    dayOfMonth: repeat.dayOfMonth,
+    ends: repeat.ends,
   };
 }
 

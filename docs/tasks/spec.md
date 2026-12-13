@@ -79,6 +79,11 @@ From [0002](decisions/0002-recurring-tasks.md):
   that copy yet.
 - Deleting a copy asks: this one only, or the whole series.
 
+As built ([0010](decisions/0010-recurring-as-built.md)): "today" is read in the
+family time zone, a day of the month past the month's end falls on its last
+day, undo keeps a copy someone changed, and deleting the open copy alone makes
+the next one.
+
 ## Doing a task, approval and points
 
 - **Marking done:** the member a task is given to, or for an "anyone" task

@@ -4,8 +4,17 @@ import type { Database } from "../../../../platform/database/open.ts";
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
-import { markDone, newTask, tickStep, type NewTaskDetails, type Task } from "../../domain/task.ts";
+import { newSeries, type Series } from "../../domain/series.ts";
+import {
+  inSeries,
+  markDone,
+  newTask,
+  tickStep,
+  type NewTaskDetails,
+  type Task,
+} from "../../domain/task.ts";
 import { tasksModule } from "../../index.ts";
+import { SqliteSeriesRepository } from "./sqlite-series-repository.ts";
 import { SqliteTaskRepository } from "./sqlite-task-repository.ts";
 
 const databases: Database[] = [];
@@ -69,6 +78,33 @@ function countsOf({ sqlite }: Database, familyId: string): { tasks: number; step
   return { tasks: count("tasks"), steps: count("task_checklist_steps") };
 }
 
+function seriesCountOf({ sqlite }: Database, familyId: string): number {
+  return (
+    sqlite
+      .prepare<[string], { n: number }>("SELECT count(*) AS n FROM task_series WHERE family_id = ?")
+      .get(familyId)?.n ?? 0
+  );
+}
+
+/** A daily series owned by `ownerId`, stored, and its first copy, stored too. */
+function recurring(
+  opened: Database,
+  family: FamilyRows,
+  details: Partial<NewTaskDetails> & { readonly ownerId?: string } = {},
+): { series: Series; task: Task } {
+  const task = made(family, { dueDate: "2026-03-01", ...details });
+  const series = newSeries(
+    { id: randomUUID(), familyId: family.familyId, ownerId: task.ownerId },
+    { unit: "day", interval: 1, ends: { kind: "never" } },
+    task.dueDate,
+    madeAt,
+  );
+  new SqliteSeriesRepository(opened.db).add(series);
+  const copy = inSeries(task, series);
+  new SqliteTaskRepository(opened.db).add(copy);
+  return { series, task: copy };
+}
+
 function definitionOn(opened: Database): Promise<ModuleDefinition> {
   return temporaryFileStorage(opened).then((storage) => {
     onTestFinished(() => storage.close());
@@ -79,15 +115,16 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       files: storage.files,
       notifications: { notify: async () => undefined, withdraw: () => undefined },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+      timeZones: { family: () => "UTC" },
       members: { find: () => undefined, list: () => [], permissionFor: () => "none" },
     });
   });
 }
 
 describe("the tasks migration", () => {
-  it("makes both tables on an empty database, each index led by family_id", () => {
+  it("makes its tables on an empty database, each index led by family_id", () => {
     const { sqlite } = openDatabase();
-    for (const table of ["tasks", "task_checklist_steps"]) {
+    for (const table of ["tasks", "task_checklist_steps", "task_series"]) {
       const indexes = sqlite
         .prepare<[], { name: string; origin: string }>(`PRAGMA index_list('${table}')`)
         .all()
@@ -316,6 +353,24 @@ describe("the module's data handlers", () => {
     expect(countsOf(opened, theirs.familyId)).toEqual({ tasks: 2, steps: 2 });
   });
 
+  it("delete the family's series after its tasks, and leave another family's", async () => {
+    const opened = openDatabase();
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    for (const family of [ours, theirs]) {
+      recurring(opened, family);
+      recurring(opened, family, { private: true });
+    }
+    const definition = await definitionOn(opened);
+
+    opened.db.transaction((tx) => definition.deleteData({ tx, familyId: ours.familyId }));
+
+    expect(seriesCountOf(opened, ours.familyId)).toBe(0);
+    expect(countsOf(opened, ours.familyId)).toEqual({ tasks: 0, steps: 0 });
+    expect(seriesCountOf(opened, theirs.familyId)).toBe(2);
+    expect(countsOf(opened, theirs.familyId)).toEqual({ tasks: 2, steps: 0 });
+  });
+
   it("delete a removed member's private tasks with their steps, and keep their shared ones", async () => {
     const opened = openDatabase();
     const repository = new SqliteTaskRepository(opened.db);
@@ -342,5 +397,30 @@ describe("the module's data handlers", () => {
     expect(repository.find(family.familyId, givenToThem.id)).toEqual(givenToThem);
     expect(repository.find(family.familyId, otherPrivate.id)).toEqual(otherPrivate);
     expect(countsOf(opened, family.familyId)).toEqual({ tasks: 3, steps: 0 });
+  });
+
+  it("delete a removed member's private series, and keep their shared ones and others'", async () => {
+    const opened = openDatabase();
+    const family = familyWithMembers(opened, "series");
+    const [leaving, staying] = family.memberIds;
+    const seriesRepository = new SqliteSeriesRepository(opened.db);
+    const tasksRepository = new SqliteTaskRepository(opened.db);
+    const ownPrivate = recurring(opened, family, { ownerId: leaving, private: true });
+    const ownShared = recurring(opened, family, { ownerId: leaving });
+    const otherPrivate = recurring(opened, family, { ownerId: staying, private: true });
+    const definition = await definitionOn(opened);
+
+    opened.db.transaction((tx) =>
+      definition.memberRemoved({ tx, familyId: family.familyId, memberId: leaving }),
+    );
+
+    expect(seriesRepository.find(family.familyId, ownPrivate.series.id)).toBeUndefined();
+    expect(tasksRepository.find(family.familyId, ownPrivate.task.id)).toBeUndefined();
+    expect(seriesRepository.find(family.familyId, ownShared.series.id)).toEqual(ownShared.series);
+    expect(tasksRepository.find(family.familyId, ownShared.task.id)).toEqual(ownShared.task);
+    expect(seriesRepository.find(family.familyId, otherPrivate.series.id)).toEqual(
+      otherPrivate.series,
+    );
+    expect(seriesCountOf(opened, family.familyId)).toBe(2);
   });
 });

@@ -1,11 +1,23 @@
+import type { Task } from "../domain/task.ts";
 import { mayDelete } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
+import { makeNextCopy } from "./series-copies.ts";
+import { announceDeleted } from "./task-deletion.ts";
 import { requireAllowed, visibleTask } from "./visible-task.ts";
 import type { TaskWriting } from "./writing.ts";
 
 /**
+ * What a delete of a recurring task takes: `this` copy alone, or the whole `series`. A task that
+ * doesn't repeat is deleted alone either way.
+ */
+export type DeleteScope = "this" | "series";
+
+/**
  * Deletes a task with its checklist, and takes back its notifications. Its owner, a Parent or an
- * admin may, with edit (docs/tasks/decisions/0008-edit-and-delete.md).
+ * admin may, with edit (docs/tasks/decisions/0008-edit-and-delete.md), for either scope.
+ * Deleting a series' open copy alone makes the next copy, as if it was skipped, so the chore
+ * carries on; deleting the series deletes its open copies and leaves its done ones in Completed,
+ * no longer repeating (docs/tasks/decisions/0010-recurring-as-built.md).
  */
 export class DeleteTask {
   readonly #writing: TaskWriting;
@@ -15,15 +27,25 @@ export class DeleteTask {
   }
 
   /** Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` for one they may not delete. */
-  execute(actor: Actor, taskId: string): void {
-    const { tasks, transactions, changes, notifications } = this.#writing;
-    const task = transactions.run(() => {
+  execute(actor: Actor, taskId: string, scope: DeleteScope = "this"): void {
+    const { tasks, series, transactions, changes, clock } = this.#writing;
+    const { deleted, created } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayDelete(actor, found));
-      tasks.delete(actor.familyId, taskId);
-      return found;
+      if (scope === "series" && found.seriesId !== null) {
+        const openCopies = tasks
+          .openCopies(actor.familyId, found.seriesId)
+          .filter((copy) => copy.id !== found.id);
+        const gone: Task[] = [found, ...openCopies];
+        for (const task of gone) tasks.delete(actor.familyId, task.id);
+        series.delete(actor.familyId, found.seriesId);
+        return { deleted: gone, created: null };
+      }
+      tasks.delete(actor.familyId, found.id);
+      const next = found.status === "open" ? makeNextCopy(this.#writing, found, clock.now()) : null;
+      return { deleted: [found], created: next };
     });
-    changes.taskDeleted(task);
-    notifications.taskDeleted(task.id);
+    for (const task of deleted) announceDeleted(this.#writing, task);
+    if (created !== null) changes.taskCreated(created);
   }
 }

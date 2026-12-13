@@ -50,6 +50,8 @@
       "modules": "Modules",
       "family": "Family",
       "files": "Files",
+      "backups": "Backups",
+      "updates": "Updates",
       "signIn": "Sign-in",
       "auditLog": "Audit log"
     },
@@ -108,6 +110,188 @@
       "forbidden": "Only an admin can change the file settings.",
       "confirmNeeded": "Confirm your password to change the file settings.",
       "invalid": "The server refused these values. Check them and try again."
+    },
+    "backups": {
+      "title": "Backups",
+      "intro": "The server takes a snapshot every night at 03:00 and copies it to a folder off the server, once one is set. See whether backups work, and take one now.",
+      "loadFailed": "Couldn't load the backups. Try again.",
+      "none": "None yet",
+      "unknown": "Unknown",
+      "momentAndSize": "{{moment}}, {{size}}",
+      "copyCommand": "Copy command",
+      "copied": "Copied",
+      "copyFailed": "Copying didn't work. Select the command and copy it by hand.",
+      "failing": {
+        "title": "The daily backup of {{day}} failed",
+        "targetMissing": "The folder off the server is gone. Check the disk, or set the folder again with the backup-target command.",
+        "notMounted": "The disk with the folder off the server isn't mounted. Connect or mount it; the next daily backup copies again.",
+        "notWritable": "The folder off the server can't be written. Check the disk and its permissions.",
+        "outOfSpace": "The folder off the server is full. Free some space on it.",
+        "snapshotFailed": "The snapshot couldn't be taken. The server's log says why."
+      },
+      "outcome": {
+        "ok": "OK",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "kind": {
+        "daily": "Daily",
+        "manual": "By hand",
+        "preUpdate": "Before an update",
+        "preRestore": "Before a restore"
+      },
+      "onServer": {
+        "title": "On the server",
+        "lastSnapshot": "Last snapshot",
+        "nextRun": "Next run",
+        "notScheduled": "Not scheduled",
+        "kept": "Kept snapshots",
+        "noneKept": "No snapshots are kept yet.",
+        "restoreHint": "Restore is a server command. To put a snapshot back, run its command on the server.",
+        "restoreCommand": "Restore command"
+      },
+      "backUpNow": {
+        "button": "Back up now",
+        "running": "Backing up…",
+        "done": "Snapshot taken.",
+        "busy": "A backup is already running. Try again once it is done.",
+        "failed": "The snapshot failed. The server's log says why."
+      },
+      "offServer": {
+        "title": "Off the server",
+        "folder": "Folder",
+        "notSet": "Not set",
+        "freeSpace": "Free space",
+        "lastCopy": "Last copy",
+        "setWithScript": "Once a folder on another disk is set, every daily backup is copied there. Set it on the server with this command:",
+        "setInContainer": "Once a folder on another disk is set, every daily backup is copied there. Add the optional backup mount from the Compose file, then set the folder with this command:",
+        "setCommand": "Command to set the folder"
+      },
+      "archiveReason": {
+        "targetMissing": "The folder is gone.",
+        "notMounted": "The disk isn't mounted.",
+        "notWritable": "The folder can't be written.",
+        "outOfSpace": "The folder is full."
+      },
+      "dataVolume": {
+        "title": "Free space",
+        "free": "Free on the data volume",
+        "reserve": "Free-space reserve",
+        "belowReserve": "Free space is below the reserve: uploads are refused until more space is free."
+      }
+    },
+    "updates": {
+      "title": "Updates",
+      "intro": "Which release runs on the server, whether a newer one is out, and how to install it on this server.",
+      "loadFailed": "Couldn't load the updates. Try again.",
+      "copyCommand": "Copy command",
+      "copied": "Copied",
+      "copyFailed": "Copying didn't work. Select the command and copy it by hand.",
+      "upToDate": "You're on the latest release.",
+      "noRelease": "No release has been found yet. Check now asks GitHub.",
+      "unsupported": "This install can't update from Settings. Update it on the server.",
+      "checksOff": "Updates can't be installed from Settings while release checks are off.",
+      "reload": "Reload",
+      "release": {
+        "title": "Release",
+        "running": "Version running",
+        "latest": "Latest release",
+        "noneFound": "None found yet",
+        "notesLink": "Release notes on GitHub",
+        "notes": "Release notes",
+        "lastCheck": "Last check",
+        "never": "Never",
+        "lastFailure": "Last check failed",
+        "lastUpdate": "Last update",
+        "noUpdateYet": "None yet",
+        "runVersions": "{{from}} → {{to}}, {{moment}}"
+      },
+      "checkFailure": {
+        "network": "GitHub couldn't be reached.",
+        "badAnswer": "GitHub's answer couldn't be read.",
+        "rateLimited": "GitHub asked the server to wait before checking again."
+      },
+      "check": {
+        "button": "Check now",
+        "running": "Checking…",
+        "off": "Release checks are off: UPDATE_CHECK=false in the server's settings turns them off.",
+        "rateLimited": "The server checks at most once a minute and 10 times an hour. Try again after {{time}}.",
+        "rateLimitedSoon": "The server checks at most once a minute and 10 times an hour. Try again later."
+      },
+      "state": {
+        "running": "In progress",
+        "succeeded": "Succeeded",
+        "rolledBack": "Rolled back",
+        "failed": "Failed",
+        "interrupted": "Interrupted"
+      },
+      "result": {
+        "succeeded": "Version {{version}} is installed. Reload the page to use it.",
+        "rolledBack": "Version {{version}} didn't start, so the version before is back.",
+        "failed": "Version {{version}} wasn't installed. Nothing changed."
+      },
+      "reason": {
+        "switchedOff": "Updating from Settings is switched off on the server.",
+        "busy": "Another update or a backup was running.",
+        "interrupted": "The update stopped half-way, such as when the server lost power.",
+        "badRequest": "The server's helper refused the request.",
+        "downloadMissing": "The downloaded release was missing.",
+        "tooLarge": "The release was larger than allowed.",
+        "noSpace": "There wasn't enough free space on the server.",
+        "noPinnedKeys": "The server has no release signing keys to check the release with.",
+        "badSignature": "The release's signature didn't match the signing keys.",
+        "checksumMismatch": "The release's checksum didn't match.",
+        "notNewer": "The release isn't newer than the one running.",
+        "wrongArchitecture": "The release isn't built for this server's processor.",
+        "unsafeArchive": "The release's archive held unsafe paths.",
+        "backupFailed": "The backup before the update failed.",
+        "installFailed": "Installing the release failed.",
+        "startFailed": "The new version didn't start.",
+        "unhealthy": "The new version started but didn't pass its health check.",
+        "rollbackFailed": "Putting the version before back failed. Run update-recover on the server."
+      },
+      "container": {
+        "title": "Update by pulling the image",
+        "body": "In a container the server is updated by pulling the image again. Run these in the folder with the Compose file:",
+        "newMajor": "Version {{version}} starts a new major version, which docker compose pull doesn't follow. Read the release notes, then change the image tag in the Compose file before pulling.",
+        "pull": "Command to pull the image",
+        "up": "Command to restart on the new image"
+      },
+      "switchedOff": {
+        "body": "Updating from Settings is switched off on the server. Switch it on with the first command, or update on the server with the install script's one-liner.",
+        "switchOn": "Command to switch updating from Settings on",
+        "oneLiner": "Command to update with the install script"
+      },
+      "interrupted": {
+        "title": "The last update was interrupted",
+        "body": "Finish it on the server with this command. It completes the update or puts the version before back.",
+        "command": "Recovery command"
+      },
+      "install": {
+        "newer": "Version {{version}} is out. Installing it backs up the server first, and puts this version back if the new one doesn't start.",
+        "button": "Install update",
+        "starting": "Starting…",
+        "inProgress": "An update is already running.",
+        "notNewer": "That release isn't newer than the one running.",
+        "notLatest": "A newer release has been found since. Check the release above and install again.",
+        "unavailable": "Updates can't be installed from Settings on this server.",
+        "confirmPassword": "Confirm your password to install the update."
+      },
+      "step": {
+        "downloading": "Downloading",
+        "checking": "Checking the signature",
+        "backingUp": "Backing up",
+        "installing": "Installing",
+        "restarting": "Restarting",
+        "rollingBack": "Rolling back"
+      },
+      "run": {
+        "installing": "Installing version {{version}}",
+        "stepOf": "Step {{index}} of {{count}}: {{step}}",
+        "restarting": "The server is restarting. This page waits for it to come back.",
+        "rollingBack": "The new version didn't work, so the version before is being put back.",
+        "lost": "The server hasn't answered for 10 minutes. Check it on the server, then reload this page."
+      }
     },
     "signIn": {
       "title": "Sign-in",

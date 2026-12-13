@@ -45,7 +45,15 @@
     "close": "Close",
     "notFound": "This task no longer exists.",
     "loadFailed": "The task couldn't be loaded. Try again.",
-    "actionFailed": "That didn't work. Try again."
+    "actionFailed": "That didn't work. Try again.",
+    "repeatLabel": "Repeats",
+    "deleteSeriesTitle": "Delete this repeating task?",
+    "deleteSeriesBody": "“{{title}}” repeats. Delete this one only, or every open one and the repeat? Tasks already done stay in Completed.",
+    "deleteThis": "This task only",
+    "deleteSeries": "The whole series",
+    "nextCopyMade": "The next one is on the list",
+    "nextCopyKept": "The next one was kept",
+    "nextCopyKeptBody": "Someone changed it, so it stays on the list."
   },
   "form": {
     "newTitle": "New task",
@@ -68,7 +76,53 @@
     "save": "Save",
     "cancel": "Cancel",
     "assigneeNotAllowed": "The task can't be given to this member.",
-    "saveFailed": "The task couldn't be saved. Try again."
+    "saveFailed": "The task couldn't be saved. Try again.",
+    "repeat": "Repeat",
+    "repeatNeedsDate": "Choose a due date first.",
+    "doesntRepeat": "Doesn't repeat",
+    "repeatUnits": {
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months",
+      "year": "Years"
+    },
+    "interval": "Every",
+    "intervalUnits": {
+      "day_one": "day",
+      "day_other": "days",
+      "week_one": "week",
+      "week_other": "weeks",
+      "month_one": "month",
+      "month_other": "months",
+      "year_one": "year",
+      "year_other": "years"
+    },
+    "weekdays": "On",
+    "dayOfMonth": "Day of the month",
+    "dayOfMonthHint": "In a shorter month, its last day.",
+    "ends": "Ends",
+    "endKinds": {
+      "never": "Never",
+      "on": "On a date",
+      "after": "After a number of times"
+    },
+    "endDate": "Last day",
+    "endTimes": "How many times"
+  },
+  "repeat": {
+    "every": {
+      "day_one": "Every day",
+      "day_other": "Every {{count}} days",
+      "week_one": "Every week on {{weekdays}}",
+      "week_other": "Every {{count}} weeks on {{weekdays}}",
+      "month_one": "Every month on day {{day}}",
+      "month_other": "Every {{count}} months on day {{day}}",
+      "year_one": "Every year",
+      "year_other": "Every {{count}} years"
+    },
+    "until": "{{rule}} until {{date}}",
+    "times_one": "{{rule}}, once",
+    "times_other": "{{rule}}, {{count}} times"
   },
   "categories": {
     "homework": "Homework",

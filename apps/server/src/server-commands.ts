@@ -9,6 +9,12 @@ import {
   type PasswordHasher,
 } from "./modules/accounts/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
+import { BackupService, type BackupTarget, type Snapshot } from "./platform/backups/index.ts";
+import {
+  restoreBackup,
+  type RestoreDependencies,
+  type RestoreResult,
+} from "./platform/backups/restore.ts";
 import type { Clock } from "./platform/clock.ts";
 import type { Database } from "./platform/database/open.ts";
 import { FamilySettings } from "./platform/family-settings.ts";
@@ -16,6 +22,7 @@ import { SessionEndedHook } from "./platform/http/caller.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
 import { ModuleRegistry } from "./platform/modules/index.ts";
+import type { DataPaths } from "./platform/paths.ts";
 import {
   createNotificationChannels,
   createNotificationsPlatform,
@@ -23,7 +30,10 @@ import {
   type PushSender,
 } from "./platform/notifications/index.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
+import { FileSettings } from "./platform/storage/file-settings.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
+import { StatfsFreeSpace, type FreeSpace } from "./platform/storage/free-space.ts";
+import { FreeSpaceWatch } from "./platform/storage/free-space-watch.ts";
 
 /**
  * The commands manage no member's permissions; those belong to the running server, which keeps them
@@ -62,8 +72,15 @@ export interface ServerCommandsDependencies {
   readonly clock: Clock;
   /** Where members reach the instance, which set-up links point to. */
   readonly origin: string;
-  /** The command stores no file; the port is there for the module's avatars. */
+  /** The commands store no file; the port is there for the module's avatars and for backups. */
   readonly files: FileStorage;
+  /** `DATA_DIR`, which a backup target must be outside of. */
+  readonly dataFolder: string;
+  readonly paths: Pick<DataPaths, "backups" | "files">;
+  /** The server's release, written in an archive's `backup.json`. */
+  readonly release: string;
+  /** The data volume's free space, checked after a backup; the data folder's by default. */
+  readonly freeSpace?: FreeSpace;
   readonly passwordHasher?: PasswordHasher;
   /** The instance's secret key, loaded as the running server loads it. */
   readonly secretKey: Uint8Array;
@@ -87,7 +104,33 @@ export interface ServerCommands {
    * enabled admin's alert is sent, its pushes included.
    */
   resetAdmin(username: string): Promise<IssuedSetupLink>;
+  /**
+   * Takes a snapshot (docs/installation/updates-and-backups.md#backups): `manual` by default,
+   * `pre-update` for the installer before it swaps releases. Throws `BackupBusyError` while
+   * another backup runs, `SnapshotFailedError` when it fails.
+   */
+  backup(kind: CommandSnapshotKind): Promise<Snapshot>;
+  /** Sets the folder off the server; throws `BackupTargetRefusedError` for one it can't use. */
+  setBackupTarget(folder: string): Promise<BackupTarget>;
+  clearBackupTarget(): void;
+  currentBackupTarget(): BackupTarget | undefined;
+  /**
+   * Restores a snapshot or an archive over the data, keeping the current data as a `pre-restore`
+   * snapshot (docs/installation/updates-and-backups.md#restore). The caller holds the data
+   * volume's lock. Throws `RestoreRefusedError`, having changed nothing, or
+   * `RestoreInterruptedError`.
+   */
+  restore(request: RestoreRequest): Promise<RestoreResult>;
 }
+
+/** The snapshots a server command takes; the daily one is the server's own. */
+export type CommandSnapshotKind = "manual" | "pre-update";
+
+/** What a restore needs beyond the commands' own dependencies. */
+export type RestoreRequest = Pick<
+  RestoreDependencies,
+  "source" | "workingFolder" | "paths" | "migrationsFolder" | "keySource" | "releaseData"
+>;
 
 export function createServerCommands(dependencies: ServerCommandsDependencies): ServerCommands {
   const { database, familyId, clock, logger } = dependencies;
@@ -144,6 +187,28 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       ? {}
       : { passwordHasher: dependencies.passwordHasher }),
   });
+  const freeSpace = dependencies.freeSpace ?? new StatfsFreeSpace(dependencies.dataFolder);
+  const backups = new BackupService({
+    database,
+    files: dependencies.files,
+    paths: dependencies.paths,
+    dataFolder: dependencies.dataFolder,
+    secretKey: dependencies.secretKey,
+    release: dependencies.release,
+    freeSpaceWatch: new FreeSpaceWatch({
+      db: database.db,
+      familyId,
+      freeSpace,
+      fileSettings: new FileSettings({ db: database.db, familyId, clock }),
+      delivery: notifications.delivery,
+      clock,
+      logger,
+    }),
+    delivery: notifications.delivery,
+    clock,
+    logger,
+    holder: "command",
+  });
   return {
     setupLink: () => accounts.issueFirstAdminSetupLink.execute(familyId, SERVER_COMMAND_ORIGIN),
     resetAdmin: async (username) => {
@@ -152,5 +217,33 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       await webPush.idle();
       return link;
     },
+    backup: async (kind) => {
+      try {
+        return await backups.takeSnapshot(kind);
+      } finally {
+        // The free space check after it, failed or not, may alert; its pushes are queued.
+        await webPush.idle();
+      }
+    },
+    setBackupTarget: (folder) => backups.setTarget(folder),
+    clearBackupTarget: () => {
+      backups.clearTarget();
+    },
+    currentBackupTarget: () => backups.currentTarget(),
+    restore: (request) =>
+      restoreBackup({
+        ...request,
+        dataFolder: dependencies.dataFolder,
+        database,
+        backups,
+        freeSpace,
+        clock,
+        logger,
+        releaseData: async () => {
+          // The pre-restore snapshot's free space check may have queued alert pushes.
+          await webPush.idle();
+          await request.releaseData();
+        },
+      }),
   };
 }

@@ -1,5 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { edit, give, type Task, type TaskEdit } from "../domain/task.ts";
+import { InvalidRepeat } from "../domain/errors.ts";
+import { newSeries, reruled, sameRepeat, type Repeat } from "../domain/series.ts";
+import {
+  edit,
+  give,
+  inSeries,
+  outOfSeries,
+  type Task,
+  type TaskChange,
+  type TaskEdit,
+} from "../domain/task.ts";
 import { mayEdit, mayGive } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { checkAssignee } from "./assignees.ts";
@@ -10,12 +20,17 @@ import type { TaskWriting } from "./writing.ts";
 export interface TaskChangeRequest extends TaskEdit {
   /** A member's id, or null for "anyone"; left out, the task stays given as it is. */
   readonly assigneeId?: string | null | undefined;
+  /**
+   * How the task repeats from its next copy on, counted from this copy's due date; null ends its
+   * series. Left out, it repeats as it did.
+   */
+  readonly repeat?: Repeat | null | undefined;
 }
 
 /**
- * Changes a task's fields and checklist, and gives it when the assignee changes: the member it is
- * given to is told, and the one it was given to loses that notification. A change of nothing tells
- * no one.
+ * Changes a task's fields, checklist and repeat, and gives it when the assignee changes: the
+ * member it is given to is told, and the one it was given to loses that notification. A change of
+ * nothing tells no one.
  */
 export class ChangeTask {
   readonly #writing: TaskWriting;
@@ -27,12 +42,12 @@ export class ChangeTask {
   /**
    * Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` without edit,
    * `AssigneeNotAllowed` for an assignee who may not be given it or any other on a private task,
-   * `ChecklistStepNotFound` for a step the task lacks, and `DueTimeNeedsDate` and
-   * `InvalidTaskText` for fields the rules refuse.
+   * `ChecklistStepNotFound` for a step the task lacks, and `DueTimeNeedsDate`, `InvalidTaskText`
+   * and `InvalidRepeat` for fields the rules refuse.
    */
   async execute(actor: Actor, taskId: string, request: TaskChangeRequest): Promise<Task> {
     const { tasks, transactions, changes, notifications, members, clock } = this.#writing;
-    const { assigneeId, ...fields } = request;
+    const { assigneeId, repeat, ...fields } = request;
     const { before, task, changed } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayEdit(actor, found));
@@ -44,9 +59,11 @@ export class ChangeTask {
         given = give(edited.task, assigneeId, at);
         if (given.changed && assigneeId !== null) checkAssignee(members, assigneeId);
       }
-      const change = { task: given.task, changed: edited.changed || given.changed };
-      if (change.changed) tasks.update(change.task);
-      return { before: found, ...change };
+      const repeated = this.#repeated(given.task, repeat, at);
+      const anyChange = edited.changed || given.changed || repeated.changed;
+      const result = anyChange ? { ...repeated.task, updatedAt: at } : found;
+      if (anyChange) tasks.update(result);
+      return { before: found, task: result, changed: anyChange };
     });
     if (!changed) return task;
     changes.taskChanged(task);
@@ -59,5 +76,41 @@ export class ChangeTask {
       }
     }
     return task;
+  }
+
+  /**
+   * The task repeating as asked, inside the change's transaction: a new series, its series'
+   * rule changed from this copy on, or its series ended. A task kept in a series keeps a due date.
+   */
+  #repeated(task: Task, repeat: Repeat | null | undefined, at: Date): TaskChange {
+    const { series } = this.#writing;
+    if (repeat === undefined || (repeat === null && task.seriesId === null)) {
+      if (task.seriesId !== null && task.dueDate === null) {
+        throw new InvalidRepeat("A repeating task needs a due date.");
+      }
+      return { task, changed: false };
+    }
+    if (repeat === null) {
+      if (task.seriesId !== null) series.delete(task.familyId, task.seriesId);
+      return { task: outOfSeries(task), changed: true };
+    }
+    const current = task.seriesId === null ? undefined : series.find(task.familyId, task.seriesId);
+    if (current === undefined) {
+      const made = newSeries(
+        { id: randomUUID(), familyId: task.familyId, ownerId: task.ownerId },
+        repeat,
+        task.dueDate,
+        at,
+      );
+      series.add(made);
+      return { task: inSeries(task, made), changed: true };
+    }
+    if (sameRepeat(current.repeat, repeat)) {
+      if (task.dueDate === null) throw new InvalidRepeat("A repeating task needs a due date.");
+      return { task, changed: false };
+    }
+    const changedSeries = reruled(current, repeat, task.dueDate, at);
+    series.update(changedSeries);
+    return { task: inSeries(task, changedSeries), changed: true };
   }
 }

@@ -9,6 +9,7 @@ import {
   type Member,
   type Permission,
   type Task,
+  type TaskRepeat,
 } from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -85,6 +86,8 @@ const task = (overrides: Partial<Task> = {}): Task => ({
   doneAt: null,
   createdAt: AT,
   checklist: [],
+  repeat: null,
+  seriesId: null,
   ...overrides,
 });
 
@@ -267,7 +270,7 @@ describe("the task screen", () => {
       },
       [`PUT /api/v1/tasks/${TASK_ID}/done`]: () => {
         shown = { ...shown, status: "done", doneBy: BEN, doneAt: AT };
-        return shown;
+        return { ...shown, nextTaskId: null };
       },
     });
     const { user } = renderApp(`/tasks/${TASK_ID}`, surfaces);
@@ -329,7 +332,7 @@ describe("the task screen", () => {
       [`GET /api/v1/tasks/${TASK_ID}`]: () => shown,
       [`DELETE /api/v1/tasks/${TASK_ID}/done`]: () => {
         shown = task();
-        return shown;
+        return { ...shown, nextTask: "none" };
       },
     });
     const { user } = renderApp(`/tasks/${TASK_ID}`, surfaces);
@@ -431,6 +434,7 @@ describe("the task form", () => {
       dueDate: "2026-12-20",
       dueTime: "16:00",
       checklist: [{ text: "Buy flour" }, { text: "Bake" }],
+      repeat: null,
     });
   });
 
@@ -460,6 +464,7 @@ describe("the task form", () => {
       dueDate: null,
       dueTime: null,
       checklist: [],
+      repeat: null,
     });
   });
 
@@ -515,6 +520,226 @@ describe("the task form", () => {
       title: "Feed the cats",
       checklist: [{ id: STEP_TWO, text: "Fill both bowls" }, { text: "Clean up" }],
     });
+  });
+});
+
+describe("recurring tasks", () => {
+  const SERIES_ID = "a503e7b8-c6d7-4f56-8798-a3b4c5d6e7f8";
+  const NEXT_TASK_ID = "b614f8c9-d7e8-4a67-98a9-b4c5d6e7f809";
+  const weekly: TaskRepeat = {
+    unit: "week",
+    interval: 2,
+    weekdays: [1, 4],
+    ends: { kind: "on", date: "2026-12-31" },
+  };
+  const daily: TaskRepeat = { unit: "day", interval: 1, ends: { kind: "after", times: 5 } };
+  /** A copy of a weekly series, due on a Thursday. */
+  const copy = (overrides: Partial<Task> = {}) =>
+    task({ dueDate: "2026-12-17", repeat: weekly, seriesId: SERIES_ID, ...overrides });
+
+  it("keeps Repeat and Ends off until a due date is set, and clears the repeat with it", async () => {
+    stubApi(platform("edit"));
+    const { user } = renderApp("/tasks/new", surfaces);
+
+    const repeat = await screen.findByRole("combobox", { name: "Repeat" });
+    expect(repeat).toBeDisabled();
+    expect(repeat).toHaveAccessibleDescription("Choose a due date first.");
+    expect(screen.getByRole("combobox", { name: "Ends" })).toBeDisabled();
+
+    const dueDate = screen.getByLabelText("Due date");
+    await user.type(dueDate, "2026-12-17");
+    expect(repeat).toBeEnabled();
+    expect(screen.getByRole("combobox", { name: "Ends" })).toBeDisabled();
+    await user.selectOptions(repeat, "Days");
+    expect(screen.getByRole("spinbutton", { name: "Every" })).toHaveValue(1);
+    expect(screen.getByRole("combobox", { name: "Ends" })).toBeEnabled();
+
+    await user.clear(dueDate);
+    expect(repeat).toBeDisabled();
+    expect(repeat).toHaveValue("");
+    expect(screen.queryByRole("spinbutton", { name: "Every" })).toBeNull();
+  });
+
+  it("starts a weekly repeat on the due date's weekday, and sends the rule", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      "POST /api/v1/tasks": () => Response.json(copy(), { status: 201 }),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () => copy(),
+    });
+    const { user } = renderApp("/tasks/new", surfaces);
+
+    await user.type(await screen.findByRole("textbox", { name: "Title" }), "Water the plants");
+    await user.type(screen.getByLabelText("Due date"), "2026-12-17");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Repeat" }), "Weeks");
+    const days = within(screen.getByRole("group", { name: "On" }));
+    expect(days.getAllByRole("button")).toHaveLength(7);
+    expect(days.getByRole("button", { name: "Thu" })).toHaveAttribute("aria-pressed", "true");
+    // The last weekday chosen stays chosen.
+    await user.click(days.getByRole("button", { name: "Thu" }));
+    expect(days.getByRole("button", { name: "Thu" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(days.getByRole("button", { name: "Mon" }));
+    await user.click(days.getByRole("button", { name: "Tue" }));
+    await user.click(days.getByRole("button", { name: "Tue" }));
+    expect(days.getByRole("button", { name: "Mon" })).toHaveAttribute("aria-pressed", "true");
+    expect(days.getByRole("button", { name: "Tue" })).toHaveAttribute("aria-pressed", "false");
+    const every = screen.getByRole("spinbutton", { name: "Every" });
+    await user.clear(every);
+    await user.type(every, "2");
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Ends" }),
+      "After a number of times",
+    );
+    const times = screen.getByRole("spinbutton", { name: "How many times" });
+    await user.clear(times);
+    await user.type(times, "5");
+    await user.click(screen.getByRole("button", { name: "Make the task" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      dueDate: "2026-12-17",
+      repeat: { unit: "week", interval: 2, weekdays: [1, 4], ends: { kind: "after", times: 5 } },
+    });
+  });
+
+  it("starts a monthly repeat on the due date's day", async () => {
+    stubApi(platform("edit"));
+    const { user } = renderApp("/tasks/new", surfaces);
+
+    await user.type(await screen.findByLabelText("Due date"), "2026-12-17");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Repeat" }), "Months");
+    expect(screen.getByRole("spinbutton", { name: "Day of the month" })).toHaveValue(17);
+  });
+
+  it("shows how a task repeats on its card and its page", async () => {
+    stubApi({
+      ...platform(),
+      "GET /api/v1/tasks": () => ({
+        tasks: [copy(), task({ id: OTHER_TASK_ID, title: "Walk the dog", repeat: daily })],
+        nextCursor: null,
+      }),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () => copy(),
+    });
+    const { user } = renderApp("/tasks", surfaces);
+
+    const [plants, dog] = within(await screen.findByRole("list", { name: "My tasks" }))
+      .getAllByRole("listitem")
+      .map((card) => within(card));
+    expect(plants!.getByText("Every 2 weeks on Mon, Thu until Dec 31, 2026")).toBeVisible();
+    expect(dog!.getByText("Every day, 5 times")).toBeVisible();
+
+    await user.click(plants!.getByRole("link"));
+    expect(await screen.findByText("Repeats")).toBeVisible();
+    expect(screen.getByText("Every 2 weeks on Mon, Thu until Dec 31, 2026")).toBeVisible();
+  });
+
+  it("shows a recurring task's rule when editing it, and stops it with Doesn't repeat", async () => {
+    let shown = copy();
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () => shown,
+      [`PATCH /api/v1/tasks/${TASK_ID}`]: () => {
+        shown = task({ dueDate: "2026-12-17" });
+        return shown;
+      },
+    });
+    const { user } = renderApp(`/tasks/${TASK_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const repeat = screen.getByRole("combobox", { name: "Repeat" });
+    expect(repeat).toHaveValue("week");
+    expect(screen.getByRole("spinbutton", { name: "Every" })).toHaveValue(2);
+    const days = within(screen.getByRole("group", { name: "On" }));
+    expect(days.getByRole("button", { name: "Mon" })).toHaveAttribute("aria-pressed", "true");
+    expect(days.getByRole("button", { name: "Thu" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Ends" })).toHaveValue("on");
+    expect(screen.getByLabelText(/^Last day/)).toHaveValue("2026-12-31");
+
+    await user.selectOptions(repeat, "Doesn't repeat");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("button", { name: "Edit" })).toBeVisible();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ repeat: null });
+  });
+
+  it("leaves the repeat out of an edit that keeps it", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () => copy(),
+      [`PATCH /api/v1/tasks/${TASK_ID}`]: () => copy({ title: "Feed the cats" }),
+    });
+    const { user } = renderApp(`/tasks/${TASK_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "s");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Feed the cats" })).toBeVisible();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      title: "Feed the cats",
+    });
+  });
+
+  it.each([
+    ["This task only", "this"],
+    ["The whole series", "series"],
+  ] as const)("deletes %s once asked, sending scope %s", async (choice, scope) => {
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () => copy(),
+      [`DELETE /api/v1/tasks/${TASK_ID}`]: () => new Response(null, { status: 204 }),
+      "GET /api/v1/tasks": () => ({ tasks: [], nextCursor: null }),
+    });
+    const { user, router } = renderApp(`/tasks/${TASK_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete this repeating task?" });
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(within(dialog).queryByRole("button", { name: "Delete the task" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: choice }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/tasks");
+    });
+    const deletes = calls.filter((call) => call.method === "DELETE");
+    expect(deletes.map((call) => call.query.get("scope"))).toEqual([scope]);
+  });
+
+  it("says when the next copy is due once the task is done", async () => {
+    let shown = copy({ assigneeId: ANNA, dueDate: "2026-12-12", repeat: daily });
+    stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () => shown,
+      [`PUT /api/v1/tasks/${TASK_ID}/done`]: () => {
+        shown = { ...shown, status: "done", doneBy: ANNA, doneAt: AT };
+        return { ...shown, nextTaskId: NEXT_TASK_ID };
+      },
+      [`GET /api/v1/tasks/${NEXT_TASK_ID}`]: () =>
+        copy({ id: NEXT_TASK_ID, assigneeId: ANNA, dueDate: "2026-12-13", repeat: daily }),
+    });
+    const { user } = renderApp(`/tasks/${TASK_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+    expect(await screen.findByText("The next one is on the list")).toBeVisible();
+    expect(screen.getByText("Due Dec 13, 2026")).toBeVisible();
+  });
+
+  it("says when an undo kept the next copy, as someone changed it", async () => {
+    let shown = copy({ status: "done", doneBy: ANNA, doneAt: AT });
+    stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () => shown,
+      [`DELETE /api/v1/tasks/${TASK_ID}/done`]: () => {
+        shown = copy();
+        return { ...shown, nextTask: "kept" };
+      },
+    });
+    const { user } = renderApp(`/tasks/${TASK_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("The next one was kept")).toBeVisible();
+    expect(screen.getByText("Someone changed it, so it stays on the list.")).toBeVisible();
   });
 });
 

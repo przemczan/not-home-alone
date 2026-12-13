@@ -68,7 +68,12 @@ describe("migrate", () => {
         "0018_free_space_alerts",
         "0019_push_subscriptions",
         "0020_notification_settings",
-        "0021_tasks",
+        "0021_backups",
+        "0022_backup_failure",
+        "0023_update_runs",
+        "0024_release_checks",
+        "0025_tasks",
+        "0026_recurring_tasks",
       ],
       snapshot: undefined,
     });
@@ -96,8 +101,11 @@ describe("migrate", () => {
         "push_subscriptions",
         "notification_type_settings",
         "notification_quiet_hours",
+        "update_runs",
+        "release_checks",
         "tasks",
         "task_checklist_steps",
+        "task_series",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -123,7 +131,12 @@ describe("migrate", () => {
       "0018_free_space_alerts",
       "0019_push_subscriptions",
       "0020_notification_settings",
-      "0021_tasks",
+      "0021_backups",
+      "0022_backup_failure",
+      "0023_update_runs",
+      "0024_release_checks",
+      "0025_tasks",
+      "0026_recurring_tasks",
     ]);
     database.sqlite.close();
   });

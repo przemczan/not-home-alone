@@ -1,4 +1,4 @@
-import { problemTypes, type Task } from "@nothomealone/contracts";
+import { problemTypes, type DeleteScope, type Task } from "@nothomealone/contracts";
 import {
   Alert,
   Button,
@@ -8,16 +8,20 @@ import {
   Dialog,
   Icon,
   PageHeader,
+  useToast,
 } from "@nothomealone/design-system";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  taskQuery,
   useDeleteTask,
   useMarkTaskDone,
   useShareTask,
   useTask,
   useTickChecklistStep,
+  type DoneOutcome,
 } from "../../api/tasks.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { tasksPath } from "./paths.ts";
@@ -30,6 +34,7 @@ import {
   dueText,
   PriorityBadge,
   PrivateMark,
+  RepeatMark,
   useMemberNameOf,
 } from "./task-parts.tsx";
 import {
@@ -96,7 +101,10 @@ export function TaskPage({ taskId }: { readonly taskId: string }) {
   );
 }
 
-/** The title with Edit and Delete beside it, and Delete's confirmation. */
+/**
+ * The title with Edit and Delete beside it, and Delete's confirmation, which asks of a recurring
+ * task whether to delete this copy alone or the whole series.
+ */
 function TaskHeading({
   task,
   viewer,
@@ -114,6 +122,17 @@ function TaskHeading({
   const [confirming, setConfirming] = useState(false);
   const canEdit = mayEdit(viewer);
   const canDelete = mayDelete(viewer, task);
+  const recurring = task.seriesId !== null;
+  const close = () => {
+    setConfirming(false);
+  };
+  const remove = (scope: DeleteScope) => {
+    deleteTask.mutate(scope, {
+      onSuccess: () => {
+        void navigate({ to: tasksPath });
+      },
+    });
+  };
 
   return (
     <>
@@ -161,35 +180,49 @@ function TaskHeading({
       <Dialog
         open={confirming}
         tone="danger"
-        title={t("task.deleteTitle")}
-        description={t("task.deleteBody", { title: task.title })}
+        title={t(recurring ? "task.deleteSeriesTitle" : "task.deleteTitle")}
+        description={t(recurring ? "task.deleteSeriesBody" : "task.deleteBody", {
+          title: task.title,
+        })}
         closeLabel={t("task.close")}
-        onClose={() => {
-          setConfirming(false);
-        }}
+        onClose={close}
         actions={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setConfirming(false);
-              }}
-            >
+            <Button variant="secondary" onClick={close}>
               {t("task.cancel")}
             </Button>
-            <Button
-              variant="danger"
-              loading={deleteTask.isPending}
-              onClick={() => {
-                deleteTask.mutate(undefined, {
-                  onSuccess: () => {
-                    void navigate({ to: tasksPath });
-                  },
-                });
-              }}
-            >
-              {t("task.deleteConfirm")}
-            </Button>
+            {recurring ? (
+              <>
+                <Button
+                  variant="danger-ghost"
+                  loading={deleteTask.isPending && deleteTask.variables === "this"}
+                  onClick={() => {
+                    remove("this");
+                  }}
+                >
+                  {t("task.deleteThis")}
+                </Button>
+                <Button
+                  variant="danger"
+                  loading={deleteTask.isPending && deleteTask.variables === "series"}
+                  onClick={() => {
+                    remove("series");
+                  }}
+                >
+                  {t("task.deleteSeries")}
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="danger"
+                loading={deleteTask.isPending}
+                onClick={() => {
+                  remove("this");
+                }}
+              >
+                {t("task.deleteConfirm")}
+              </Button>
+            )}
           </>
         }
       >
@@ -206,6 +239,7 @@ function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: T
   const { t } = useTranslation("tasks");
   const nameOf = useMemberNameOf();
   const markDone = useMarkTaskDone(task.id);
+  const announceNextCopy = useAnnounceNextCopy();
   const share = useShareTask(task.id);
   const canMarkDone = mayMarkDone(viewer, task);
   const canUndo = mayUndoDone(viewer, task);
@@ -229,7 +263,7 @@ function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: T
               iconLeft={<Icon name="check" size={14} />}
               loading={markDone.isPending}
               onClick={() => {
-                markDone.mutate(true);
+                markDone.mutate(true, { onSuccess: announceNextCopy });
               }}
             >
               {t("task.markDone")}
@@ -241,7 +275,7 @@ function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: T
               iconLeft={<Icon name="undo-2" size={14} />}
               loading={markDone.isPending}
               onClick={() => {
-                markDone.mutate(false);
+                markDone.mutate(false, { onSuccess: announceNextCopy });
               }}
             >
               {t("task.undoDone")}
@@ -266,7 +300,41 @@ function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: T
   );
 }
 
-/** Whom it is for, its category, priority and due date, who made it, and its description. */
+/**
+ * Tells what became of a recurring task's next copy: when marking done made one, its due date;
+ * when an undo kept one, as someone had changed it, that it is still on the list.
+ */
+function useAnnounceNextCopy(): (outcome: DoneOutcome) => void {
+  const { t, i18n } = useTranslation("tasks");
+  const toast = useToast();
+  const queryClient = useQueryClient();
+
+  async function announceMade(nextTaskId: string) {
+    // The copy is made all the same; without it loaded, the toast goes without its due date.
+    const next = await queryClient.fetchQuery(taskQuery(nextTaskId)).catch(() => undefined);
+    toast.show({
+      tone: "success",
+      title: t("task.nextCopyMade"),
+      description: next === undefined ? undefined : dueText(next, t, i18n.language),
+    });
+  }
+
+  return (outcome) => {
+    if (outcome.done) {
+      if (outcome.nextTaskId !== null) void announceMade(outcome.nextTaskId);
+    } else if (outcome.nextTask === "kept") {
+      toast.show({
+        tone: "info",
+        title: t("task.nextCopyKept"),
+        description: t("task.nextCopyKeptBody"),
+      });
+    }
+  };
+}
+
+/**
+ * Whom it is for, its category, priority, due date and repeat, who made it, and its description.
+ */
 function TaskFacts({ task }: { readonly task: Task }) {
   const { t, i18n } = useTranslation("tasks");
   const nameOf = useMemberNameOf();
@@ -286,6 +354,9 @@ function TaskFacts({ task }: { readonly task: Task }) {
             { label: t("task.category"), value: t(`categories.${task.category}`) },
             { label: t("task.priority"), value: <PriorityBadge priority={task.priority} /> },
             { label: t("task.dueLabel"), value: dueText(task, t, i18n.language) },
+            ...(task.repeat === null
+              ? []
+              : [{ label: t("task.repeatLabel"), value: <RepeatMark repeat={task.repeat} /> }]),
           ]}
         />
         {madeBy === undefined ? null : (

@@ -4,6 +4,7 @@ import {
   DueTimeNeedsDate,
   InvalidTaskText,
 } from "./errors.ts";
+import type { Repeat, Series } from "./series.ts";
 import {
   checkStepCount,
   normalizeDescription,
@@ -43,7 +44,7 @@ export interface Completion {
   readonly at: Date;
 }
 
-/** A task of the family (docs/tasks/spec.md, A task); recurring, approval and comments come later. */
+/** A task of the family (docs/tasks/spec.md, A task); approval and comments come later. */
 export interface Task {
   readonly id: string;
   readonly familyId: string;
@@ -72,6 +73,12 @@ export interface Task {
   readonly createdAt: Date;
   /** When anything of the task last changed, its checklist's ticks included. */
   readonly updatedAt: Date;
+  /** The series a recurring task is a copy of, or null for a task that doesn't repeat. */
+  readonly seriesId: string | null;
+  /** How its series repeats, read with the task; null with no series. */
+  readonly repeat: Repeat | null;
+  /** The next copy marking this copy done made, which undoing done may take back; null for none. */
+  readonly nextCopyId: string | null;
 }
 
 /** A task after a change, and whether that changed it, so an unchanged one sends no event. */
@@ -156,7 +163,69 @@ export function newTask(
     })),
     createdAt: at,
     updatedAt: at,
+    seriesId: null,
+    repeat: null,
+    nextCopyId: null,
   };
+}
+
+/** The task as a copy of the series, repeating by its rule. */
+export function inSeries(task: Task, series: Series): Task {
+  return { ...task, seriesId: series.id, repeat: series.repeat };
+}
+
+/** The task out of any series, so it doesn't repeat. */
+export function outOfSeries(task: Task): Task {
+  return { ...task, seriesId: null, repeat: null };
+}
+
+/**
+ * Whether nobody has written to the copy since it was made: no edit, giving, sharing, tick or
+ * marking done, each of which moves `updatedAt` (docs/tasks/decisions/0010-recurring-as-built.md).
+ */
+export function isUnchangedCopy(task: Task): boolean {
+  return task.status === "open" && task.updatedAt.getTime() === task.createdAt.getTime();
+}
+
+/**
+ * The next copy of a recurring task, due on `dueDate`: the same title, description, category,
+ * priority, assignee, due time, points, privacy, owner and series, with its checklist's steps
+ * unticked. A shared task's assignee who may no longer be given tasks leaves it to "anyone"; a
+ * private task stays given to its owner.
+ */
+export function nextCopyOf(
+  task: Task,
+  copy: {
+    readonly id: string;
+    readonly dueDate: string;
+    /** Makes each checklist step's id. */
+    readonly stepId: () => string;
+    /** Whether the task's assignee may still be given tasks. */
+    readonly assigneeAllowed: boolean;
+  },
+  at: Date,
+): Task {
+  return {
+    ...task,
+    id: copy.id,
+    assigneeId: task.private || copy.assigneeAllowed ? task.assigneeId : null,
+    dueDate: copy.dueDate,
+    status: "open",
+    done: null,
+    checklist: task.checklist.map((step) => ({
+      id: copy.stepId(),
+      text: step.text,
+      ticked: false,
+    })),
+    createdAt: at,
+    updatedAt: at,
+    nextCopyId: null,
+  };
+}
+
+/** The copy pointing at the next copy marking it done made, or at none. */
+export function withNextCopy(task: Task, nextCopyId: string | null): Task {
+  return { ...task, nextCopyId };
 }
 
 /**
@@ -223,10 +292,16 @@ export function markDone(task: Task, memberId: string, at: Date): TaskChange {
   };
 }
 
-/** Opens a done task again, clearing who marked it done; an open task stays as it is. */
+/**
+ * Opens a done task again, clearing who marked it done and the next copy it made, which the
+ * application takes back or keeps; an open task stays as it is.
+ */
 export function undoDone(task: Task, at: Date): TaskChange {
   if (task.status === "open") return { task, changed: false };
-  return { task: { ...task, status: "open", done: null, updatedAt: at }, changed: true };
+  return {
+    task: { ...task, status: "open", done: null, nextCopyId: null, updatedAt: at },
+    changed: true,
+  };
 }
 
 /** Ticks a step of the checklist; a ticked step stays as it is. */

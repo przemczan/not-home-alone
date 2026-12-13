@@ -18,6 +18,7 @@ export {
   type ModuleRoute,
   type ModuleSearch,
   type ModuleSettings,
+  type ModuleTimeZones,
   type ModuleTodayCard,
   type Permission,
   type RoleDefaults,

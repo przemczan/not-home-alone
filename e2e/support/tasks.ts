@@ -1,3 +1,4 @@
+import { sessionSchema } from "@nothomealone/contracts";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { apiHeaders } from "./instance.ts";
 import { openLive } from "./shopping-list.ts";
@@ -35,6 +36,10 @@ export interface NewTask {
   /** The display name of the member it is given to; anyone when left out. */
   readonly givenTo?: string;
   readonly private?: boolean;
+  /** `YYYY-MM-DD`; none when left out. */
+  readonly dueDate?: string;
+  /** The Repeat choice, which needs `dueDate`; doesn't repeat when left out. */
+  readonly repeat?: "Days" | "Weeks" | "Months" | "Years";
 }
 
 /** Makes a task through the form, and waits for the new task's own page. */
@@ -43,6 +48,8 @@ export async function makeTask(page: Page, task: NewTask): Promise<void> {
   await page.getByLabel("Title").fill(task.title);
   if (task.givenTo !== undefined) await page.getByLabel("Given to").selectOption(task.givenTo);
   if (task.private === true) await page.getByRole("switch", { name: "Private" }).click();
+  if (task.dueDate !== undefined) await page.getByLabel("Due date").fill(task.dueDate);
+  if (task.repeat !== undefined) await page.getByLabel("Repeat").selectOption(task.repeat);
   const steps = task.steps ?? [];
   for (const [index, step] of steps.entries()) {
     await page.getByRole("button", { name: "Add a step" }).click();
@@ -57,4 +64,26 @@ export async function makeTask(page: Page, task: NewTask): Promise<void> {
 export async function openTask(page: Page, title: string): Promise<void> {
   await taskCard(page, title).click();
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+}
+
+/** Today on the family's wall clock, which due dates and repeats are read in: `YYYY-MM-DD`. */
+export async function familyToday(page: Page): Promise<string> {
+  const response = await page.request.get("/api/v1/session");
+  expect(response.status(), "reading the session").toBe(200);
+  const session = sessionSchema.parse(await response.json());
+  if (!session.signedIn) throw new Error("The session has no signed-in member");
+  // en-CA writes a date as `YYYY-MM-DD`.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: session.family.timeZone }).format(new Date());
+}
+
+/** The day after a `YYYY-MM-DD` day. */
+export function dayAfter(day: string): string {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+}
+
+/** How a task card and page say a day is due, in English: "Due Dec 14, 2026". */
+export function dueOn(day: string): string {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  return `Due ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(year, month - 1, date))}`;
 }

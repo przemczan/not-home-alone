@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, notExists, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import {
   taskCategories,
@@ -8,8 +8,10 @@ import {
   type TaskCategory,
   type TaskPriority,
 } from "../../domain/task.ts";
+import type { Repeat } from "../../domain/series.ts";
 import type { CompletedPosition, TaskRepository } from "../../ports/task-repository.ts";
-import { taskChecklistSteps, tasks } from "./schema.ts";
+import { taskChecklistSteps, tasks, taskSeries } from "./schema.ts";
+import { repeatOf } from "./sqlite-series-repository.ts";
 
 type TaskRow = typeof tasks.$inferSelect;
 type StepRow = typeof taskChecklistSteps.$inferSelect;
@@ -66,6 +68,19 @@ export class SqliteTaskRepository implements TaskRepository {
       .where(and(eq(tasks.familyId, familyId), eq(tasks.id, taskId)))
       .get();
     return row === undefined ? undefined : this.#withSteps(familyId, [row])[0];
+  }
+
+  openCopies(familyId: string, seriesId: string): Task[] {
+    return this.#withSteps(
+      familyId,
+      this.#db
+        .select()
+        .from(tasks)
+        .where(
+          and(eq(tasks.familyId, familyId), eq(tasks.seriesId, seriesId), eq(tasks.status, "open")),
+        )
+        .all(),
+    );
   }
 
   add(task: Task): void {
@@ -132,9 +147,10 @@ export class SqliteTaskRepository implements TaskRepository {
       .run();
   }
 
-  /** The rows as tasks, in the same order, each with its checklist in order. */
+  /** The rows as tasks, in the same order, each with its checklist in order and its series' repeat. */
   #withSteps(familyId: string, rows: readonly TaskRow[]): Task[] {
     if (rows.length === 0) return [];
+    const repeats = this.#repeatsOf(familyId, rows);
     const steps = this.#db
       .select()
       .from(taskChecklistSteps)
@@ -150,17 +166,37 @@ export class SqliteTaskRepository implements TaskRepository {
       .orderBy(asc(taskChecklistSteps.taskId), asc(taskChecklistSteps.position))
       .all();
     const byTask = Map.groupBy(steps, (step) => step.taskId);
-    return rows.map((row) => toTask(row, byTask.get(row.id) ?? []));
+    return rows.map((row) =>
+      toTask(
+        row,
+        byTask.get(row.id) ?? [],
+        row.seriesId === null ? null : (repeats.get(row.seriesId) ?? null),
+      ),
+    );
+  }
+
+  #repeatsOf(familyId: string, rows: readonly TaskRow[]): Map<string, Repeat> {
+    const seriesIds = [
+      ...new Set(rows.flatMap((row) => (row.seriesId === null ? [] : [row.seriesId]))),
+    ];
+    if (seriesIds.length === 0) return new Map();
+    const seriesRows = this.#db
+      .select()
+      .from(taskSeries)
+      .where(and(eq(taskSeries.familyId, familyId), inArray(taskSeries.id, seriesIds)))
+      .all();
+    return new Map(seriesRows.map((row) => [row.id, repeatOf(row)]));
   }
 }
 
 /**
- * Deletes every task and step of the family through `db`, the platform's open transaction: steps
- * first, as they point at their tasks.
+ * Deletes every task, step and series of the family through `db`, the platform's open
+ * transaction: steps first, as they point at their tasks, and series last, as tasks point at them.
  */
 export function deleteTasksData(db: Db, familyId: string): void {
   db.delete(taskChecklistSteps).where(eq(taskChecklistSteps.familyId, familyId)).run();
   db.delete(tasks).where(eq(tasks.familyId, familyId)).run();
+  db.delete(taskSeries).where(eq(taskSeries.familyId, familyId)).run();
 }
 
 /**
@@ -171,6 +207,28 @@ export function deleteTasksData(db: Db, familyId: string): void {
 export function deleteMemberPrivateTasks(db: Db, familyId: string, memberId: string): void {
   db.delete(tasks)
     .where(and(eq(tasks.familyId, familyId), eq(tasks.ownerId, memberId), eq(tasks.private, true)))
+    .run();
+  deleteMemberPrivateSeries(db, familyId, memberId);
+}
+
+/**
+ * Deletes the member's series no task is a copy of any more: once their private copies are gone,
+ * those are their private series. A series with a shared copy left stays, as the copy does.
+ */
+function deleteMemberPrivateSeries(db: Db, familyId: string, memberId: string): void {
+  db.delete(taskSeries)
+    .where(
+      and(
+        eq(taskSeries.familyId, familyId),
+        eq(taskSeries.ownerId, memberId),
+        notExists(
+          db
+            .select({ id: tasks.id })
+            .from(tasks)
+            .where(and(eq(tasks.familyId, familyId), eq(tasks.seriesId, taskSeries.id))),
+        ),
+      ),
+    )
     .run();
 }
 
@@ -190,7 +248,7 @@ function doneBefore(position: CompletedPosition): SQL {
   return before;
 }
 
-function toTask(row: TaskRow, steps: readonly StepRow[]): Task {
+function toTask(row: TaskRow, steps: readonly StepRow[], repeat: Repeat | null): Task {
   const { doneBy, doneAt, category, priority, ...rest } = row;
   // The table's CHECK keeps the two both null or both set.
   return {
@@ -199,6 +257,7 @@ function toTask(row: TaskRow, steps: readonly StepRow[]): Task {
     priority: known(taskPriorities, priority, "priority"),
     done: doneBy === null || doneAt === null ? null : { by: doneBy, at: doneAt },
     checklist: steps.map(toStep),
+    repeat: row.seriesId === null ? null : repeat,
   };
 }
 
@@ -207,7 +266,7 @@ function toStep(row: StepRow): ChecklistStep {
 }
 
 function toTaskRow(task: Task): TaskRow {
-  const { done, checklist: _checklist, ...rest } = task;
+  const { done, checklist: _checklist, repeat: _repeat, ...rest } = task;
   return { ...rest, doneBy: done?.by ?? null, doneAt: done?.at ?? null };
 }
 

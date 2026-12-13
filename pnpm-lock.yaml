@@ -175,6 +175,9 @@ importers:
 
   .:
     devDependencies:
+      '@nothomealone/contracts':
+        specifier: workspace:*
+        version: link:packages/contracts
       '@nothomealone/design-system':
         specifier: workspace:*
         version: link:packages/design-system
@@ -196,6 +199,9 @@ importers:
       typescript:
         specifier: 7.0.2
         version: 7.0.2
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest:
         specifier: 5.1.1
         version: 5.1.1(@types/node@24.19.2)(jsdom@31.0.1)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -220,6 +226,9 @@ importers:
       '@nothomealone/translations':
         specifier: workspace:*
         version: link:../../packages/translations
+      '@nothomealone/update-helper':
+        specifier: workspace:*
+        version: link:../../packages/update-helper
       '@simplewebauthn/server':
         specifier: 14.2.0
         version: 14.2.0
@@ -421,6 +430,12 @@ importers:
         version: 4.3.5
 
   packages/translations: {}
+
+  packages/update-helper:
+    devDependencies:
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   tools/lint-rules:
     devDependencies:

@@ -9,6 +9,9 @@ export const TASK_TITLE_MAX_LENGTH = 120;
 export const TASK_DESCRIPTION_MAX_LENGTH = 2000;
 export const CHECKLIST_STEP_MAX_LENGTH = 200;
 export const CHECKLIST_MAX_STEPS = 50;
+/** docs/tasks/decisions/0010-recurring-as-built.md: the limits of a repeat rule and its end. */
+export const REPEAT_INTERVAL_MAX = 99;
+export const REPEAT_TIMES_MAX = 999;
 /** How many done tasks a page of the Completed view holds. */
 export const COMPLETED_PAGE_SIZE = 30;
 
@@ -82,6 +85,78 @@ export const dueTimeSchema = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
   .describe("The time the task is due, `HH:MM`, on the family's wall clock; needs a due date.");
 
+export const repeatUnits = ["day", "week", "month", "year"] as const;
+export type RepeatUnit = (typeof repeatUnits)[number];
+
+const repeatIntervalSchema = z
+  .int()
+  .min(1)
+  .max(REPEAT_INTERVAL_MAX)
+  .describe("Every how many days, weeks, months or years, 1–99.");
+
+/** ISO weekday numbers: 1 is Monday, 7 is Sunday; weeks start on Monday. */
+export const weekdaySchema = z.int().min(1).max(7).describe("A weekday, 1 Monday to 7 Sunday.");
+
+export const repeatEndSchema = z
+  .discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("never").describe("The series never ends.") }),
+    z.strictObject({
+      kind: z.literal("on").describe("No copy is due after `date`."),
+      date: dueDateSchema.describe("The last day a copy may be due; not before the due date."),
+    }),
+    z.strictObject({
+      kind: z.literal("after").describe("The series ends once `times` copies were made."),
+      times: z
+        .int()
+        .min(1)
+        .max(REPEAT_TIMES_MAX)
+        .describe("How many copies, the first included, 1–999."),
+    }),
+  ])
+  .describe("How the series ends.");
+export type RepeatEnd = z.infer<typeof repeatEndSchema>;
+
+export const taskRepeatSchema = z
+  .discriminatedUnion("unit", [
+    z.strictObject({
+      unit: z.literal("day").describe("Repeats every `interval` days."),
+      interval: repeatIntervalSchema,
+      ends: repeatEndSchema,
+    }),
+    z.strictObject({
+      unit: z.literal("week").describe("Repeats every `interval` weeks on `weekdays`."),
+      interval: repeatIntervalSchema,
+      weekdays: z
+        .array(weekdaySchema)
+        .min(1)
+        .max(7)
+        .refine((days) => new Set(days).size === days.length, {
+          message: "A weekday is named twice.",
+        })
+        .describe("The weekdays a copy falls on, at least one."),
+      ends: repeatEndSchema,
+    }),
+    z.strictObject({
+      unit: z.literal("month").describe("Repeats every `interval` months on `dayOfMonth`."),
+      interval: repeatIntervalSchema,
+      dayOfMonth: z
+        .int()
+        .min(1)
+        .max(31)
+        .describe("The day of the month; past the month's end, its last day."),
+      ends: repeatEndSchema,
+    }),
+    z.strictObject({
+      unit: z.literal("year").describe("Repeats every `interval` years on the first copy's day."),
+      interval: repeatIntervalSchema,
+      ends: repeatEndSchema,
+    }),
+  ])
+  .describe(
+    "How a task repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first copy's day; it needs a due date.",
+  );
+export type TaskRepeat = z.infer<typeof taskRepeatSchema>;
+
 const assigneeIdSchema = memberIdSchema
   .nullable()
   .describe("The member the task is given to, or null for anyone.");
@@ -117,6 +192,13 @@ export const taskSchema = z
     doneAt: z.iso.datetime().nullable().describe("When it was marked done, or null."),
     createdAt: z.iso.datetime().describe("When the task was made."),
     checklist: z.array(checklistStepSchema).describe("The task's checklist steps, in order."),
+    repeat: taskRepeatSchema
+      .nullable()
+      .describe("How the task's series repeats, or null for a task that doesn't repeat."),
+    seriesId: z
+      .uuid()
+      .nullable()
+      .describe("The series the task is a copy of, or null for a task that doesn't repeat."),
   })
   .describe("A task.");
 export type Task = z.infer<typeof taskSchema>;
@@ -185,6 +267,10 @@ export const createTaskSchema = z
       .max(CHECKLIST_MAX_STEPS)
       .optional()
       .describe("The checklist's steps, in order, at most 50."),
+    repeat: taskRepeatSchema
+      .nullable()
+      .optional()
+      .describe("How the task repeats, or null for not at all, the default; needs a due date."),
   })
   .describe("The new task.");
 export type CreateTask = z.infer<typeof createTaskSchema>;
@@ -211,9 +297,45 @@ export const changeTaskSchema = z
       .max(CHECKLIST_MAX_STEPS)
       .optional()
       .describe("Replaces the checklist's steps, in order, at most 50; kept ids keep their tick."),
+    repeat: taskRepeatSchema
+      .nullable()
+      .optional()
+      .describe(
+        "How the task repeats from its next copy on, counted from this copy's due date; null stops the repeat.",
+      ),
   })
   .describe("What changes; a field left out stays as it is.");
 export type ChangeTask = z.infer<typeof changeTaskSchema>;
+
+export const deleteScopes = ["this", "series"] as const;
+export const deleteScopeSchema = z
+  .enum(deleteScopes)
+  .describe(
+    "For a recurring task: `this`, the default, deletes this copy only; `series` deletes every open copy and the repeat, keeping the done copies.",
+  );
+export type DeleteScope = z.infer<typeof deleteScopeSchema>;
+
+export const nextTaskOutcomes = ["removed", "kept", "none"] as const;
+export const nextTaskOutcomeSchema = z
+  .enum(nextTaskOutcomes)
+  .describe(
+    "What became of the next copy marking the task done made: `removed`, as nobody had changed it; `kept`, as someone had; `none` when there was none.",
+  );
+export type NextTaskOutcome = z.infer<typeof nextTaskOutcomeSchema>;
+
+export const markTaskDoneResultSchema = taskSchema
+  .extend({
+    nextTaskId: taskIdSchema
+      .nullable()
+      .describe("The next copy of a recurring task this made, or null for none."),
+  })
+  .describe("The task as it is now, and the next copy it made.");
+export type MarkTaskDoneResult = z.infer<typeof markTaskDoneResultSchema>;
+
+export const undoTaskDoneResultSchema = taskSchema
+  .extend({ nextTask: nextTaskOutcomeSchema })
+  .describe("The task as it is now, and what became of the next copy it made.");
+export type UndoTaskDoneResult = z.infer<typeof undoTaskDoneResultSchema>;
 
 const cursorSchema = z.string().max(200).describe("Where the page starts, from `nextCursor`.");
 const taskParams = z.strictObject({ taskId: taskIdSchema });
@@ -289,10 +411,14 @@ export const tasksRoutes = {
     method: "delete",
     path: "/api/v1/tasks/:taskId",
     operationId: "deleteTask",
-    description: "Deletes a task; only its owner, a Parent or an admin may.",
+    description:
+      "Deletes a task; only its owner, a Parent or an admin may. Deleting the open copy of a recurring task alone makes its next copy, as if it was skipped.",
     module: TASKS_MODULE_KEY,
     access: "edit",
-    request: { params: taskParams },
+    request: {
+      params: taskParams,
+      query: z.strictObject({ scope: deleteScopeSchema.optional() }).describe("What to delete."),
+    },
     responses: { 204: noContent("The task is deleted.") },
   }),
   shareTask: defineRoute({
@@ -311,22 +437,22 @@ export const tasksRoutes = {
     path: "/api/v1/tasks/:taskId/done",
     operationId: "markTaskDone",
     description:
-      "Marks a task done, whatever its steps. A task given to the caller or to anyone needs view; one given to another member needs edit. A done task stays as it is.",
+      "Marks a task done, whatever its steps. A task given to the caller or to anyone needs view; one given to another member needs edit. A done task stays as it is. A recurring task's next copy is made with it, unless another copy is open or the series is over.",
     module: TASKS_MODULE_KEY,
     access: "view",
     request: { params: taskParams },
-    responses: { 200: taskNow },
+    responses: { 200: markTaskDoneResultSchema },
   }),
   undoTaskDone: defineRoute({
     method: "delete",
     path: "/api/v1/tasks/:taskId/done",
     operationId: "undoTaskDone",
     description:
-      "Opens a done task again; only the member who marked it done, or a Parent, may. An open task stays as it is.",
+      "Opens a done task again; only the member who marked it done, or a Parent, may. An open task stays as it is. The next copy marking it done made is removed, unless someone changed it.",
     module: TASKS_MODULE_KEY,
     access: "view",
     request: { params: taskParams },
-    responses: { 200: taskNow },
+    responses: { 200: undoTaskDoneResultSchema },
   }),
   tickChecklistStep: defineRoute({
     method: "put",

@@ -403,6 +403,10 @@
       },
       "passkey": {
         "renamed": "Passkey renamed"
+      },
+      "update": {
+        "requested": "Update requested",
+        "finished": "Update finished"
       }
     },
     "areas": {
@@ -419,7 +423,8 @@
       "second-factor": "All authenticator app and passkey changes",
       "recovery-codes": "All new recovery codes",
       "recovery-code": "All recovery codes used",
-      "passkey": "All passkey renames"
+      "passkey": "All passkey renames",
+      "update": "All updates"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -538,6 +543,35 @@
         "sessionsEnded_other": "{{count}} sessions ended.",
         "filesRemoved_one": "{{count}} private file deleted.",
         "filesRemoved_other": "{{count}} private files deleted."
+      },
+      "update": {
+        "versions": "From {{from}} to {{to}}.",
+        "results": {
+          "succeeded": "Installed.",
+          "rolled-back": "Rolled back to {{from}}.",
+          "failed": "Not installed.",
+          "interrupted": "Interrupted before it finished."
+        },
+        "reasons": {
+          "switched-off": "Updates from Settings are switched off on the server.",
+          "busy": "Another update was running.",
+          "interrupted": "It was interrupted.",
+          "bad-request": "The request to the helper service wasn't valid.",
+          "download-missing": "The release couldn't be downloaded.",
+          "too-large": "A release file was larger than allowed.",
+          "no-space": "The server ran out of space.",
+          "no-pinned-keys": "The running release pins no signing keys.",
+          "bad-signature": "The release's signature wasn't valid.",
+          "checksum-mismatch": "The release didn't match its checksums.",
+          "not-newer": "The release wasn't newer than the one running.",
+          "wrong-architecture": "The release was built for another processor.",
+          "unsafe-archive": "The release's archive held unsafe files.",
+          "backup-failed": "The backup before the update failed.",
+          "install-failed": "Installing the release failed.",
+          "start-failed": "A service didn't start.",
+          "unhealthy": "The new release didn't pass its health check.",
+          "rollback-failed": "Rolling back failed; the server is stopped."
+        }
       }
     },
     "today": "Today",

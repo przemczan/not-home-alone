@@ -9,8 +9,10 @@ import {
   edit,
   give,
   inOpenOrder,
+  isUnchangedCopy,
   markDone,
   newTask,
+  nextCopyOf,
   share,
   tickStep,
   undoDone,
@@ -67,6 +69,9 @@ describe("a new task", () => {
       ],
       createdAt: madeAt,
       updatedAt: madeAt,
+      seriesId: null,
+      repeat: null,
+      nextCopyId: null,
     });
   });
 
@@ -349,5 +354,130 @@ describe("the open order", () => {
       "b-tie",
       "undated-low",
     ]);
+  });
+});
+
+describe("the next copy of a recurring task", () => {
+  const repeat = { unit: "day", interval: 1, ends: { kind: "never" } } as const;
+  const copyAt = later(60);
+
+  function recurring(details: Partial<NewTaskDetails> = {}): Task {
+    const done = markDone(
+      tickStep(
+        task(
+          {
+            description: "Before dinner",
+            category: "cleaning",
+            priority: "high",
+            assigneeId: "child",
+            dueDate: "2026-03-01",
+            dueTime: "18:00",
+            checklist: [{ text: "Toys" }, { text: "Books" }],
+            ...details,
+          },
+          { seriesId: "series", repeat, points: 5 },
+        ),
+        "step-1",
+        later(5),
+      ).task,
+      "child",
+      later(10),
+    ).task;
+    return { ...done, nextCopyId: "older-copy" };
+  }
+
+  it("copies the task's fields, open and due on the next date, its steps unticked with new ids", () => {
+    let next = 0;
+    const copy = nextCopyOf(
+      recurring(),
+      {
+        id: "copy",
+        dueDate: "2026-03-02",
+        stepId: () => {
+          next += 1;
+          return `new-step-${String(next)}`;
+        },
+        assigneeAllowed: true,
+      },
+      copyAt,
+    );
+    expect(copy).toEqual({
+      id: "copy",
+      familyId: "family",
+      ownerId: "owner",
+      title: "Tidy up",
+      description: "Before dinner",
+      category: "cleaning",
+      priority: "high",
+      assigneeId: "child",
+      private: false,
+      dueDate: "2026-03-02",
+      dueTime: "18:00",
+      points: 5,
+      status: "open",
+      done: null,
+      checklist: [
+        { id: "new-step-1", text: "Toys", ticked: false },
+        { id: "new-step-2", text: "Books", ticked: false },
+      ],
+      createdAt: copyAt,
+      updatedAt: copyAt,
+      seriesId: "series",
+      repeat,
+      nextCopyId: null,
+    });
+  });
+
+  it("keeps a task for anyone for anyone", () => {
+    const copy = nextCopyOf(
+      recurring({ assigneeId: null }),
+      { id: "copy", dueDate: "2026-03-02", stepId: stepIds(), assigneeAllowed: true },
+      copyAt,
+    );
+    expect(copy.assigneeId).toBeNull();
+  });
+
+  it("leaves it to anyone when the assignee may no longer be given tasks", () => {
+    const copy = nextCopyOf(
+      recurring(),
+      { id: "copy", dueDate: "2026-03-02", stepId: stepIds(), assigneeAllowed: false },
+      copyAt,
+    );
+    expect(copy.assigneeId).toBeNull();
+  });
+
+  it("keeps a private copy private and given to its owner", () => {
+    const copy = nextCopyOf(
+      recurring({ private: true, assigneeId: undefined }),
+      { id: "copy", dueDate: "2026-03-02", stepId: stepIds(), assigneeAllowed: false },
+      copyAt,
+    );
+    expect(copy).toMatchObject({ private: true, assigneeId: "owner", ownerId: "owner" });
+  });
+
+  it("is unchanged until something writes to it", () => {
+    const copy = nextCopyOf(
+      recurring(),
+      { id: "copy", dueDate: "2026-03-02", stepId: stepIds(), assigneeAllowed: true },
+      copyAt,
+    );
+    const stepId = copy.checklist[0]?.id ?? "";
+    expect(isUnchangedCopy(copy)).toBe(true);
+    expect(isUnchangedCopy(edit(copy, { title: "Changed" }, stepIds(), later(61)).task)).toBe(
+      false,
+    );
+    expect(isUnchangedCopy(tickStep(copy, stepId, later(61)).task)).toBe(false);
+    expect(isUnchangedCopy(give(copy, null, later(61)).task)).toBe(false);
+    // An edit that changes nothing leaves it unchanged.
+    expect(isUnchangedCopy(edit(copy, { title: "Tidy up" }, stepIds(), later(61)).task)).toBe(true);
+  });
+
+  it("is changed once marked done, even at the moment it was made", () => {
+    const copy = nextCopyOf(
+      recurring(),
+      { id: "copy", dueDate: "2026-03-02", stepId: stepIds(), assigneeAllowed: true },
+      copyAt,
+    );
+    expect(isUnchangedCopy(markDone(copy, "child", copyAt).task)).toBe(false);
   });
 });

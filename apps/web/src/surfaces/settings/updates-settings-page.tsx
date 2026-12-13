@@ -1,0 +1,556 @@
+import {
+  problemTypes,
+  type ReleaseCheckFailure,
+  type UpdateRun,
+  type UpdateRunReason,
+  type UpdateRunState,
+  type UpdateRunStep,
+  type UpdatesOverview,
+} from "@nothomealone/contracts";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CopyField,
+  DescriptionList,
+  Disclosure,
+  PageHeader,
+  ProgressBar,
+  type CopyFieldMessages,
+} from "@nothomealone/design-system";
+import { useTranslation } from "react-i18next";
+import { ApiProblem } from "../../api/client.ts";
+import {
+  UpdateRunLost,
+  useCheckForUpdates,
+  useInstallUpdate,
+  useUpdateRun,
+  useUpdates,
+} from "../../api/updates.ts";
+import { AdminGate } from "../../shell/admin-gate.tsx";
+import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { useFormatMoment } from "../../shell/format-moment.ts";
+import {
+  composePull,
+  composeUp,
+  oneLiner,
+  recover,
+  stepIndex,
+  UPDATE_STEP_COUNT,
+  updateFromUiOn,
+} from "./update-commands.ts";
+import { SettingsSections } from "./settings-sections.tsx";
+
+/**
+ * Settings › Updates (docs/installation/decisions/0014-updates-screen.md): the release running, the
+ * latest release and the last run, and the one action that updates this install: Install update
+ * through the helper service, or the commands to copy where Settings can't install.
+ */
+export function UpdatesSettingsPage() {
+  return (
+    <AdminGate>
+      <UpdatesSettings />
+    </AdminGate>
+  );
+}
+
+function UpdatesSettings() {
+  const { t } = useTranslation();
+  const updates = useUpdates();
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title={t("settings.updates.title")} description={t("settings.updates.intro")}>
+        <SettingsSections current="updates" />
+      </PageHeader>
+      {updates.isError ? <Alert tone="danger">{t("settings.updates.loadFailed")}</Alert> : null}
+      {updates.isSuccess ? <Updates overview={updates.data} /> : null}
+    </div>
+  );
+}
+
+function Updates({ overview }: { readonly overview: UpdatesOverview }) {
+  const { t } = useTranslation();
+  const install = useInstallUpdate();
+  // Followed from Install update on, or from the page's load when a run is already going.
+  const followed = useUpdateRun({
+    polling: install.isSuccess || overview.run?.state === "running",
+  });
+  const run = followed.data?.updates?.run ?? overview.run;
+  const restarting = followed.data?.unreachableSince != null;
+  const finishedHere = followed.data !== undefined && !restarting && run?.state !== "running";
+  return (
+    <Card title={t("settings.updates.release.title")}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <Release overview={overview} run={run} />
+        <CheckNow overview={overview} />
+        <div className="flex min-w-0 flex-col gap-3 border-t border-solid border-border pt-4">
+          {followed.error === null ? null : (
+            <Alert tone="danger">
+              {followed.error instanceof UpdateRunLost
+                ? t("settings.updates.run.lost")
+                : t(commonErrorKey(followed.error))}
+            </Alert>
+          )}
+          {run !== null && (run.state === "running" || restarting) ? (
+            <RunProgress run={run} restarting={restarting} />
+          ) : finishedHere && run !== null ? (
+            <RunResult run={run} />
+          ) : (
+            <Action overview={overview} install={install} />
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** The translation key of each check failure, under `settings.updates.checkFailure`. */
+const checkFailureKeys = {
+  network: "network",
+  "bad-answer": "badAnswer",
+  "rate-limited": "rateLimited",
+} as const satisfies Record<ReleaseCheckFailure, string>;
+
+function Release({
+  overview,
+  run,
+}: {
+  readonly overview: UpdatesOverview;
+  readonly run: UpdateRun | null;
+}) {
+  const { t } = useTranslation();
+  const formatMoment = useFormatMoment();
+  const { check, latest } = overview;
+  return (
+    <>
+      <DescriptionList
+        items={[
+          { label: t("settings.updates.release.running"), value: overview.running.version },
+          {
+            label: t("settings.updates.release.latest"),
+            value:
+              latest === null ? (
+                t("settings.updates.release.noneFound")
+              ) : (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>{latest.version}</span>
+                  <a
+                    href={latest.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="type-body-sm text-accent underline hover:text-fg-1 focus-visible:shadow-focus"
+                  >
+                    {t("settings.updates.release.notesLink")}
+                  </a>
+                </span>
+              ),
+          },
+          {
+            label: t("settings.updates.release.lastCheck"),
+            value:
+              check.lastCheckedAt === null
+                ? t("settings.updates.release.never")
+                : formatMoment(check.lastCheckedAt),
+          },
+          ...(check.lastFailedAt === null
+            ? []
+            : [
+                {
+                  label: t("settings.updates.release.lastFailure"),
+                  value: (
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span>{formatMoment(check.lastFailedAt)}</span>
+                      {check.failure === null ? null : (
+                        <span className="type-body-sm break-words text-fg-2">
+                          {t(`settings.updates.checkFailure.${checkFailureKeys[check.failure]}`)}
+                        </span>
+                      )}
+                    </span>
+                  ),
+                },
+              ]),
+          {
+            label: t("settings.updates.release.lastUpdate"),
+            value:
+              run === null ? t("settings.updates.release.noUpdateYet") : <RunSummary run={run} />,
+          },
+        ]}
+      />
+      {/* Below the list, where the notes have the card's whole width on a phone. */}
+      {latest === null || latest.notes.trim() === "" ? null : (
+        <Disclosure title={t("settings.updates.release.notes")}>
+          {/* Plain text from GitHub, never rendered as HTML. */}
+          <p className="m-0 break-words whitespace-pre-wrap">{latest.notes}</p>
+        </Disclosure>
+      )}
+    </>
+  );
+}
+
+const stateTones = {
+  running: "info",
+  succeeded: "success",
+  "rolled-back": "warning",
+  failed: "danger",
+  interrupted: "danger",
+} as const satisfies Record<UpdateRunState, string>;
+
+const stateKeys = {
+  running: "running",
+  succeeded: "succeeded",
+  "rolled-back": "rolledBack",
+  failed: "failed",
+  interrupted: "interrupted",
+} as const satisfies Record<UpdateRunState, string>;
+
+function StateBadge({ state }: { readonly state: UpdateRunState }) {
+  const { t } = useTranslation();
+  return <Badge tone={stateTones[state]}>{t(`settings.updates.state.${stateKeys[state]}`)}</Badge>;
+}
+
+/** The translation key of each run reason, under `settings.updates.reason`. */
+const reasonKeys = {
+  "switched-off": "switchedOff",
+  busy: "busy",
+  interrupted: "interrupted",
+  "bad-request": "badRequest",
+  "download-missing": "downloadMissing",
+  "too-large": "tooLarge",
+  "no-space": "noSpace",
+  "no-pinned-keys": "noPinnedKeys",
+  "bad-signature": "badSignature",
+  "checksum-mismatch": "checksumMismatch",
+  "not-newer": "notNewer",
+  "wrong-architecture": "wrongArchitecture",
+  "unsafe-archive": "unsafeArchive",
+  "backup-failed": "backupFailed",
+  "install-failed": "installFailed",
+  "start-failed": "startFailed",
+  unhealthy: "unhealthy",
+  "rollback-failed": "rollbackFailed",
+} as const satisfies Record<UpdateRunReason, string>;
+
+/** The run's versions, its Badge and why it ended as it did. */
+function RunSummary({ run }: { readonly run: UpdateRun }) {
+  const { t } = useTranslation();
+  const formatMoment = useFormatMoment();
+  return (
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex flex-wrap items-center gap-2">
+        <span>
+          {t("settings.updates.release.runVersions", {
+            from: run.fromVersion,
+            to: run.toVersion,
+            moment: formatMoment(run.finishedAt ?? run.startedAt),
+          })}
+        </span>
+        <StateBadge state={run.state} />
+      </span>
+      {run.reason === null ? null : (
+        <span className="type-body-sm break-words text-fg-2">
+          {t(`settings.updates.reason.${reasonKeys[run.reason]}`)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function CheckNow({ overview }: { readonly overview: UpdatesOverview }) {
+  const { t } = useTranslation();
+  const check = useCheckForUpdates();
+  if (!overview.check.enabled) {
+    return <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.check.off")}</p>;
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {check.error === null ? null : <CheckError error={check.error} />}
+      <div>
+        <Button
+          variant="secondary"
+          disabled={check.isPending}
+          onClick={() => {
+            check.mutate();
+          }}
+        >
+          {check.isPending
+            ? t("settings.updates.check.running")
+            : t("settings.updates.check.button")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CheckError({ error }: { readonly error: Error }) {
+  const { t, i18n } = useTranslation();
+  switch (problemTypeOf(error)) {
+    case problemTypes.rateLimited: {
+      const retryAt = error instanceof ApiProblem ? error.retryAt : undefined;
+      if (retryAt === undefined) {
+        return <Alert tone="warning">{t("settings.updates.check.rateLimitedSoon")}</Alert>;
+      }
+      // Rounded up to the next minute, so the time shown is never too early.
+      const time = new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(
+        new Date(Math.ceil(retryAt / 60_000) * 60_000),
+      );
+      return <Alert tone="warning">{t("settings.updates.check.rateLimited", { time })}</Alert>;
+    }
+    case problemTypes.releaseCheckOff:
+      return <Alert tone="info">{t("settings.updates.check.off")}</Alert>;
+    default:
+      return <Alert tone="danger">{t(commonErrorKey(error))}</Alert>;
+  }
+}
+
+/** The words of the CopyFields holding commands, in the page's language. */
+function useCommandMessages(): CopyFieldMessages {
+  const { t } = useTranslation();
+  return {
+    copy: () => t("settings.updates.copyCommand"),
+    copied: t("settings.updates.copied"),
+    failed: () => t("settings.updates.copyFailed"),
+  };
+}
+
+/** What this install can do about the latest release, by its install method and availability. */
+function Action({
+  overview,
+  install,
+}: {
+  readonly overview: UpdatesOverview;
+  readonly install: ReturnType<typeof useInstallUpdate>;
+}) {
+  const { t } = useTranslation();
+  const { latest, newer } = overview;
+  const upToDate =
+    latest !== null && !newer ? (
+      <p className="m-0 type-body">{t("settings.updates.upToDate")}</p>
+    ) : null;
+  if (overview.installMethod === "container") {
+    return (
+      <>
+        {upToDate}
+        <ContainerUpdate overview={overview} />
+      </>
+    );
+  }
+  if (overview.run?.state === "interrupted") return <Interrupted />;
+  if (overview.availability === "switched-off") {
+    return (
+      <>
+        {upToDate}
+        <SwitchedOff overview={overview} />
+      </>
+    );
+  }
+  if (overview.availability !== "available") {
+    return (
+      <>
+        {upToDate}
+        <p className="m-0 type-body-sm text-fg-2">
+          {overview.availability === "checks-off"
+            ? t("settings.updates.checksOff")
+            : t("settings.updates.unsupported")}
+        </p>
+      </>
+    );
+  }
+  if (latest !== null && newer) return <InstallUpdate version={latest.version} install={install} />;
+  return (
+    upToDate ?? <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.noRelease")}</p>
+  );
+}
+
+function ContainerUpdate({ overview }: { readonly overview: UpdatesOverview }) {
+  const { t } = useTranslation();
+  const messages = useCommandMessages();
+  return (
+    <Alert tone="info" title={t("settings.updates.container.title")}>
+      <span className="flex min-w-0 flex-col gap-3">
+        <span>{t("settings.updates.container.body")}</span>
+        {overview.newer && !overview.sameTrack ? (
+          <span>
+            {t("settings.updates.container.newMajor", { version: overview.latest?.version })}
+          </span>
+        ) : null}
+        <CopyField
+          label={t("settings.updates.container.pull")}
+          value={composePull}
+          messages={messages}
+        />
+        <CopyField
+          label={t("settings.updates.container.up")}
+          value={composeUp}
+          messages={messages}
+        />
+      </span>
+    </Alert>
+  );
+}
+
+function SwitchedOff({ overview }: { readonly overview: UpdatesOverview }) {
+  const { t } = useTranslation();
+  const messages = useCommandMessages();
+  const { repository } = overview;
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.switchedOff.body")}</p>
+      <CopyField
+        label={t("settings.updates.switchedOff.switchOn")}
+        value={updateFromUiOn}
+        messages={messages}
+      />
+      {repository === null ? null : (
+        <CopyField
+          label={t("settings.updates.switchedOff.oneLiner")}
+          value={oneLiner(repository)}
+          messages={messages}
+        />
+      )}
+    </div>
+  );
+}
+
+function Interrupted() {
+  const { t } = useTranslation();
+  const messages = useCommandMessages();
+  return (
+    <Alert tone="danger" title={t("settings.updates.interrupted.title")}>
+      <span className="flex min-w-0 flex-col gap-3">
+        <span>{t("settings.updates.interrupted.body")}</span>
+        <CopyField
+          label={t("settings.updates.interrupted.command")}
+          value={recover}
+          messages={messages}
+        />
+      </span>
+    </Alert>
+  );
+}
+
+/** The translation key of each install problem, under `settings.updates.install`. */
+const installErrorKeys: Readonly<Record<string, string>> = {
+  [problemTypes.updateInProgress]: "inProgress",
+  [problemTypes.updateNotNewer]: "notNewer",
+  [problemTypes.updateNotLatest]: "notLatest",
+  [problemTypes.updatesUnavailable]: "unavailable",
+  [problemTypes.recentSignInRequired]: "confirmPassword",
+};
+
+function InstallUpdate({
+  version,
+  install,
+}: {
+  readonly version: string;
+  readonly install: ReturnType<typeof useInstallUpdate>;
+}) {
+  const { t } = useTranslation();
+  const error = install.error;
+  const errorKey = installErrorKeys[problemTypeOf(error) ?? ""];
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <p className="m-0 type-body">{t("settings.updates.install.newer", { version })}</p>
+      {error === null ? null : (
+        <Alert tone="danger">
+          {errorKey === undefined
+            ? t(commonErrorKey(error))
+            : t(`settings.updates.install.${errorKey}`)}
+        </Alert>
+      )}
+      <div>
+        <Button
+          disabled={install.isPending}
+          onClick={() => {
+            install.mutate(version);
+          }}
+        >
+          {install.isPending
+            ? t("settings.updates.install.starting")
+            : t("settings.updates.install.button")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The translation key of each step, under `settings.updates.step`. */
+const stepKeys = {
+  downloading: "downloading",
+  checking: "checking",
+  "backing-up": "backingUp",
+  installing: "installing",
+  restarting: "restarting",
+  "rolling-back": "rollingBack",
+} as const satisfies Record<UpdateRunStep, string>;
+
+function RunProgress({
+  run,
+  restarting,
+}: {
+  readonly run: UpdateRun;
+  readonly restarting: boolean;
+}) {
+  const { t } = useTranslation();
+  // While the server is away it restarts: into the new release, or back into the one before.
+  const step: UpdateRunStep = restarting && run.step !== "rolling-back" ? "restarting" : run.step;
+  const index = stepIndex(step);
+  const label =
+    index === null
+      ? t("settings.updates.step.rollingBack")
+      : t("settings.updates.run.stepOf", {
+          index,
+          count: UPDATE_STEP_COUNT,
+          step: t(`settings.updates.step.${stepKeys[step]}`),
+        });
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="m-0 type-label text-fg-1">
+        {t("settings.updates.run.installing", { version: run.toVersion })}
+      </p>
+      <ProgressBar
+        label={label}
+        value={index ?? undefined}
+        max={UPDATE_STEP_COUNT}
+        tone={index === null ? "warning" : "accent"}
+      />
+      <p className="m-0 type-body-sm text-fg-2" aria-live="polite">
+        {label}
+      </p>
+      {index === null ? (
+        <p className="m-0 type-body-sm text-warning">{t("settings.updates.run.rollingBack")}</p>
+      ) : null}
+      {step === "restarting" ? (
+        <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.run.restarting")}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function RunResult({ run }: { readonly run: UpdateRun }) {
+  const { t } = useTranslation();
+  if (run.state === "interrupted") return <Interrupted />;
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <span className="flex flex-wrap items-center gap-2 type-body">
+        <StateBadge state={run.state} />
+        {t(`settings.updates.result.${stateKeys[run.state]}`, { version: run.toVersion })}
+      </span>
+      {run.reason === null ? null : (
+        <p className="m-0 type-body-sm break-words text-fg-2">
+          {t(`settings.updates.reason.${reasonKeys[run.reason]}`)}
+        </p>
+      )}
+      <div>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          {t("settings.updates.reload")}
+        </Button>
+      </div>
+    </div>
+  );
+}

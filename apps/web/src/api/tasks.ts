@@ -3,10 +3,13 @@ import {
   taskViews,
   type ChangeTask,
   type CreateTask,
+  type DeleteScope,
+  type NextTaskOutcome,
   type Task,
   type TaskView,
 } from "@nothomealone/contracts";
 import {
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -57,11 +60,15 @@ export function useCompletedTasks() {
 }
 
 /** A task; another member's private task, or a deleted one, is `not-found`. */
-export function useTask(taskId: string) {
-  return useQuery({
+export function taskQuery(taskId: string) {
+  return queryOptions({
     queryKey: taskQueryKey(taskId),
     queryFn: () => callRoute(tasksRoutes.getTask, { params: { taskId } }),
   });
+}
+
+export function useTask(taskId: string) {
+  return useQuery(taskQuery(taskId));
 }
 
 /** The members a task may be given to, by display name. */
@@ -91,11 +98,15 @@ export function useChangeTask(taskId: string) {
   });
 }
 
-/** Deletes a task: it leaves the views, and its own query is dropped rather than refetched. */
+/**
+ * Deletes a task, or with `series` its whole series: it leaves the views, and its own query is
+ * dropped rather than refetched.
+ */
 export function useDeleteTask(taskId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => callRoute(tasksRoutes.deleteTask, { params: { taskId } }),
+    mutationFn: (scope: DeleteScope) =>
+      callRoute(tasksRoutes.deleteTask, { params: { taskId }, query: { scope } }),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: taskQueryKey(taskId), exact: true });
       return invalidateLists(queryClient);
@@ -112,15 +123,28 @@ export function useShareTask(taskId: string) {
   });
 }
 
+/** What marking a task done, or undoing it, did to the next copy of a recurring task. */
+export type DoneOutcome =
+  | { readonly done: true; readonly task: Task; readonly nextTaskId: string | null }
+  | { readonly done: false; readonly task: Task; readonly nextTask: NextTaskOutcome };
+
 /** Marks a task done, or opens it again with `done` false; it moves between the views. */
 export function useMarkTaskDone(taskId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (done: boolean) =>
-      callRoute(done ? tasksRoutes.markTaskDone : tasksRoutes.undoTaskDone, {
+    mutationFn: async (done: boolean): Promise<DoneOutcome> => {
+      if (done) {
+        const { nextTaskId, ...task } = await callRoute(tasksRoutes.markTaskDone, {
+          params: { taskId },
+        });
+        return { done, task, nextTaskId };
+      }
+      const { nextTask, ...task } = await callRoute(tasksRoutes.undoTaskDone, {
         params: { taskId },
-      }),
-    onSuccess: (task) => rememberTask(queryClient, task),
+      });
+      return { done, task, nextTask };
+    },
+    onSuccess: ({ task }) => rememberTask(queryClient, task),
   });
 }
 

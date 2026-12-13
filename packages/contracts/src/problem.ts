@@ -109,6 +109,23 @@ export const problemTypes = {
    * the task is private, so stays given to its owner. Answered with 422.
    */
   assigneeNotAllowed: "/problems/assignee-not-allowed",
+  /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
+  backupBusy: "/problems/backup-busy",
+  /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */
+  backupFailed: "/problems/backup-failed",
+  /** An update run is active; one runs at a time. */
+  updateInProgress: "/problems/update-in-progress",
+  /** The release asked for isn't newer than the one running; only a newer one is installed. */
+  updateNotNewer: "/problems/update-not-newer",
+  /**
+   * Updates can't be installed from Settings: switched off on the server, `UPDATE_CHECK=false`, or
+   * an install that doesn't support it, such as the container image.
+   */
+  updatesUnavailable: "/problems/updates-unavailable",
+  /** The release check is off by `UPDATE_CHECK=false`; nothing asks GitHub. */
+  releaseCheckOff: "/problems/release-check-off",
+  /** Only the latest release the check found can be installed from Settings. */
+  updateNotLatest: "/problems/update-not-latest",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

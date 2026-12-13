@@ -15,6 +15,7 @@ import {
   deleteTasksData,
   SqliteTaskRepository,
 } from "./adapters/sqlite/sqlite-task-repository.ts";
+import { SqliteSeriesRepository } from "./adapters/sqlite/sqlite-series-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { ListAssignees } from "./application/assignees.ts";
 import { ChangeTask } from "./application/change-task.ts";
@@ -27,11 +28,13 @@ import { ShareTask } from "./application/share-task.ts";
 import { TickChecklistStep } from "./application/tick-checklist-step.ts";
 import { UndoTaskDone } from "./application/undo-task-done.ts";
 import { UntickChecklistStep } from "./application/untick-checklist-step.ts";
+import { todayIn } from "./domain/today.ts";
+import type { FamilyCalendar } from "./ports/family-calendar.ts";
 import type { Members } from "./ports/members.ts";
 
 /**
- * The composition root of tasks: shared and private tasks, giving them and their checklists
- * (docs/tasks/spec.md).
+ * The composition root of tasks: shared and private tasks, giving them, their checklists and
+ * recurring tasks (docs/tasks/spec.md).
  */
 export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
   const tasks = new SqliteTaskRepository(platform.database.db);
@@ -40,13 +43,19 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     list: () => platform.members.list(),
     permissionOf: (member) => platform.members.permissionFor(member, TASKS_MODULE_KEY),
   };
+  // Read on the connection the repositories share, so inside a change's transaction.
+  const calendar: FamilyCalendar = {
+    today: () => todayIn(platform.timeZones.family(platform.database.db), platform.clock.now()),
+  };
   const writing = {
     tasks,
+    series: new SqliteSeriesRepository(platform.database.db),
     transactions: new SqliteTransactionRunner(platform.database.sqlite),
     changes: new LiveTaskChanges(platform.liveEvents),
     notifications: new PlatformTaskNotifications(platform.notifications, platform.members),
     members,
     clock: platform.clock,
+    calendar,
   };
 
   return {
@@ -83,7 +92,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
         itemVisibleTo: (taskId, member) => tasks.visibleTo(taskId, member.memberId),
       },
     ],
-    // A removed member's private tasks go with their steps; their shared tasks stay, still given
+    // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).
     // Those rows keep pointing at the member, so removal keeps the member's row, marked removed.
     memberRemoved: ({ tx, familyId, memberId }) => {
