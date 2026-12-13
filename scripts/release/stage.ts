@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import type { Architecture } from "./architecture.ts";
 import { checkHash } from "./download.ts";
 import { manifestVersion } from "./json.ts";
+import { KEYS_FILE, loadPinnedKeys } from "./keys.ts";
 import type { Pins } from "./pins.ts";
 
 /** The tarball's one top folder, and its name without `.tar.gz`. */
@@ -22,6 +23,7 @@ export const requiredEntries = [
   "deploy/sysusers/nothomealone.conf",
   "node/LICENSE",
   "node/bin/node",
+  "release-signing-keys/keys.json",
   "server/package.json",
   "server/dist/main.js",
   "server/dist/web/index.html",
@@ -31,6 +33,10 @@ export const requiredEntries = [
 
 /** The deploy files the release carries, from the repository's `deploy/` folder. */
 export const deployFiles = ["systemd/nothomealone.service", "sysusers/nothomealone.conf"] as const;
+
+/** Where the pinned release signing keys are, in `deploy/` and in the release. */
+export const pinnedKeysDeployFolder = "keys/release-signing";
+export const releaseKeysFolder = "release-signing-keys";
 
 /** The required entries the stage lacks; none when it is complete. */
 export async function missingEntries(stage: string): Promise<string[]> {
@@ -116,7 +122,26 @@ export async function pruneBetterSqlite3(
   }
 }
 
-/** Adds `VERSION`, `ARCH` and the deploy files the release installs from `deployFolder`. */
+/**
+ * Copies the release signing keys `deployFolder` pins to `<stage>/release-signing-keys/`, so the
+ * installed release trusts them (docs/installation/decisions/0013-release-signing.md). They are
+ * checked first; a local build may pin none.
+ */
+async function copyPinnedKeys(stage: string, deployFolder: string): Promise<void> {
+  const from = join(deployFolder, pinnedKeysDeployFolder);
+  const to = join(stage, releaseKeysFolder);
+  const keys = await loadPinnedKeys(from);
+  await mkdir(to, { recursive: true, mode: 0o755 });
+  for (const file of [KEYS_FILE, ...keys.map((key) => key.file)]) {
+    await copyFile(join(from, file), join(to, file));
+    await chmod(join(to, file), 0o644);
+  }
+}
+
+/**
+ * Adds `VERSION`, `ARCH`, the deploy files the release installs and the pinned release signing
+ * keys, from `deployFolder`.
+ */
 export async function writeReleaseFiles(
   stage: string,
   release: {
@@ -130,6 +155,7 @@ export async function writeReleaseFiles(
     await copyFile(join(release.deployFolder, file), join(stage, "deploy", file));
     await chmod(join(stage, "deploy", file), 0o644);
   }
+  await copyPinnedKeys(stage, release.deployFolder);
   await writeFile(join(stage, "VERSION"), `${release.version}\n`, { mode: 0o644 });
   await writeFile(join(stage, "ARCH"), `${release.architecture}\n`, { mode: 0o644 });
 }

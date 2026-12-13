@@ -20,9 +20,14 @@
     "setup-link": "node apps/server/dist/cli.js setup-link",
     "reset-admin": "node apps/server/dist/cli.js reset-admin",
     "release:build": "node scripts/release/build-tarball.ts --arch x64 --arch arm64",
+    "release:assemble": "node --conditions=@nothomealone/source scripts/release/assemble.ts",
+    "release:sign": "node scripts/release/sign.ts",
+    "release:verify": "node scripts/release/verify.ts",
+    "release:keygen": "node scripts/release/keygen.ts",
     "release:smoke": "node scripts/release/smoke.ts"
   },
   "devDependencies": {
+    "@nothomealone/contracts": "workspace:*",
     "@nothomealone/design-system": "workspace:*",
     "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
@@ -30,6 +35,7 @@
     "oxlint-tsgolint": "7.0.2007",
     "prettier": "3.10.1",
     "typescript": "7.0.2",
+    "vite": "8.4.2",
     "vitest": "5.1.1"
   }
 }

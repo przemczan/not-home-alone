@@ -41,7 +41,8 @@ Two methods, with one data layout, one backup format and one command set
 - **No updates from Settings in the container:** Settings shows "update by
   pulling the image" instead ([0002](decisions/0002-install-methods.md)).
 - **Signed releases:** ed25519 over `SHA256SUMS`, fail closed
-  ([0013](decisions/0013-release-signing.md)). The image's digest is in
+  ([0013](decisions/0013-release-signing.md)); the maintainer's keys and
+  GitHub set-up are in [release-signing.md](release-signing.md). The image's digest is in
   `image-digest.txt`, listed in `SHA256SUMS`. An admin who verifies may pin
   `image: …@sha256:…` and then updates by editing the digest. A GitHub
   build-provenance attestation comes too

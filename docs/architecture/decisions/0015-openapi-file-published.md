@@ -24,6 +24,8 @@ another repository. Releases are signed through `SHA256SUMS`
   sign-in).
 - **One source:** both are the committed file from `packages/contracts`,
   never generated again at release or at runtime.
+- **Which versions:** every version that isn't retired, deprecated ones
+  too, as the server still serves them.
 
 > /api/v1/openapi.json is public too. It holds no secrets and a developer
 > needs it before signing in. (the answerer)

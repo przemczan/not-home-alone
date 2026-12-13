@@ -1,9 +1,10 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sha256 } from "./download.ts";
+import { loadPinnedKeys } from "./keys.ts";
 import type { Pins } from "./pins.ts";
 import {
   missingEntries,
@@ -12,6 +13,7 @@ import {
   requiredEntries,
   writeReleaseFiles,
 } from "./stage.ts";
+import { newTestKey, writePinnedKeys } from "./test-keys.ts";
 
 const deployFolder = fileURLToPath(new URL("../../deploy/", import.meta.url));
 const ARM64_PREBUILD = "the arm64 prebuild";
@@ -61,6 +63,32 @@ describe("the release folder", () => {
     expect(await readFile(join(stage, "deploy/systemd/nothomealone.service"), "utf8")).toContain(
       "ExecStart=/opt/nothomealone/current/node/bin/node",
     );
+  });
+
+  it("carries the pinned release signing keys", async () => {
+    const deploy = await mkdtemp(join(tmpdir(), "nothomealone-deploy-"));
+    try {
+      await cp(deployFolder, deploy, { recursive: true });
+      const keys = [newTestKey("active"), newTestKey("backup")];
+      await writePinnedKeys(join(deploy, "keys", "release-signing"), keys);
+
+      await writeReleaseFiles(stage, {
+        version: "1.2.3",
+        architecture: "x64",
+        deployFolder: deploy,
+      });
+
+      const copied = join(stage, "release-signing-keys");
+      expect((await readdir(copied)).toSorted()).toEqual(
+        [...keys.map((key) => key.file), "keys.json"].toSorted(),
+      );
+      expect((await stat(join(copied, "keys.json"))).mode & 0o777).toBe(0o644);
+      expect((await loadPinnedKeys(copied)).map((key) => key.id)).toEqual(
+        keys.map((key) => key.id),
+      );
+    } finally {
+      await rm(deploy, { recursive: true, force: true });
+    }
   });
 
   it("names what it lacks", async () => {
