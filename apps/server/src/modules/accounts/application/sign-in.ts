@@ -66,13 +66,15 @@ export class SignIn {
     }
     if (!(await this.#hasher.verify(member.passwordHash, password))) throw this.#failed(attempt);
     await this.#rehashIfOutdated(member, member.passwordHash, password);
-    this.#attempts.succeeded(attempt);
+    // Only a whole sign-in clears the account's failures: if the password alone did, wrong
+    // second-factor codes would start from nothing with each new challenge and never lock it.
     if (this.#challenges.isRequiredFor(member)) {
       return {
         kind: "second-factor-required",
         ...this.#challenges.start(member, start.sharedDevice),
       };
     }
+    this.#attempts.succeeded(attempt);
     const signedIn = this.#starter.start(member, start);
     this.#audit.record({
       type: "sign-in.succeeded",

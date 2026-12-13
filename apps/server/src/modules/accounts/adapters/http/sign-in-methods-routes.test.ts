@@ -231,6 +231,23 @@ describe("signing in with a second factor", () => {
     expect(JSON.stringify(failures)).not.toContain(wrong);
   });
 
+  it("locks the account after 20 wrong codes, though each challenge began with the right password", async () => {
+    const { admin, factor } = await makeAdmin();
+    for (let round = 1; round <= 4; round += 1) {
+      const { cookie } = await challenge("ola");
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        await answer(cookie, "totp", wrongCodeFor(factor));
+      }
+    }
+
+    expectProblem(
+      await send("POST", "/api/v1/session", { username: "ola", password: MEMBER_PASSWORD }),
+      429,
+      problemTypes.rateLimited,
+    );
+    expect(lastAuditEntry(family, "sign-in.account-locked").targetMemberId).toBe(admin.member.id);
+  });
+
   it("ends the challenge 5 minutes after the password", async () => {
     const { factor } = await makeAdmin();
     const { cookie } = await challenge("ola");
