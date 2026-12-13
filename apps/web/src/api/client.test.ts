@@ -117,6 +117,9 @@ describe("callRoute when a route needs a recent sign-in", () => {
       role: "child",
       isAdmin: false,
       state: "setup-pending",
+      colour: "green",
+      avatarUrl: null,
+      birthday: null,
     },
     setupLink: { url: "https://home.example/setup#token", expiresAt: "2026-12-19T10:00:00.000Z" },
   };

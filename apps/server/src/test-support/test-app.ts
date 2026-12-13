@@ -83,6 +83,7 @@ export async function buildTestApp(
     | "extraRoutes"
     | "clock"
     | "passwordHasher"
+    | "avatarProcessor"
     | "sessionEnded"
     | "liveUpdatesTiming"
     | "freeSpace"
@@ -133,6 +134,7 @@ export async function buildTestApp(
     ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
     ...(options.freeSpace === undefined ? {} : { freeSpace: options.freeSpace }),
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
+    ...(options.avatarProcessor === undefined ? {} : { avatarProcessor: options.avatarProcessor }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
   });
   return {
@@ -151,6 +153,7 @@ export async function buildTestApp(
         sessionEnded: new SessionEndedHook(),
         audit: new AuditLog({ db: database.db, familyId, clock }),
         securitySettings: new SecuritySettings({ db: database.db, familyId, clock }),
+        files,
         ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
       }).issueFirstAdminSetupLink.execute(familyId);
     },

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languageSchema } from "./platform.ts";
 import { defineRoute } from "./route.ts";
 
 /** docs/accounts-and-access/decisions/0001-sign-in-methods.md: 3–32 of `a-z 0-9 . _ -`, any case in. */
@@ -46,6 +47,77 @@ export const setupTokenSchema = z
   .max(128)
   .describe("The token of the set-up link.");
 
+/**
+ * docs/design-system/decisions/0007-member-colours.md: eight colours, in the order a new member
+ * gets the first one no member of the family uses.
+ */
+export const memberColours = [
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "teal",
+  "blue",
+  "violet",
+  "pink",
+] as const;
+export const memberColourSchema = z
+  .enum(memberColours)
+  .describe("The member's colour, on their avatar and, later, their calendar events.");
+export type MemberColour = z.infer<typeof memberColourSchema>;
+
+export const BIRTHDAY_YEAR_MIN = 1900;
+
+/** Whether `year` is a leap year in the Gregorian calendar. */
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/**
+ * The days `month` has; February has 29 when the year is unknown, since 29 February is a birthday
+ * (docs/accounts-and-access/decisions/0020-profile-birthday.md).
+ */
+export function daysInMonth(month: number, year?: number): number {
+  if (month === 2) return year === undefined || isLeapYear(year) ? 29 : 28;
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+/** Whether the day exists in the month, and in the year when it is given. */
+export function isCalendarDate(birthday: {
+  readonly day: number;
+  readonly month: number;
+  readonly year?: number | undefined;
+}): boolean {
+  return birthday.day <= daysInMonth(birthday.month, birthday.year);
+}
+
+export const birthdaySchema = z
+  .strictObject({
+    day: z.number().int().min(1).max(31).describe("The day of the month, 1–31."),
+    month: z.number().int().min(1).max(12).describe("The month, 1 for January to 12."),
+    year: z
+      .number()
+      .int()
+      .min(BIRTHDAY_YEAR_MIN)
+      .optional()
+      .describe(
+        "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+      ),
+  })
+  .refine(isCalendarDate, { message: "The day doesn't exist in that month." })
+  .describe(
+    "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year.",
+  );
+export type Birthday = z.infer<typeof birthdaySchema>;
+
+export const avatarUrlSchema = z
+  .string()
+  .regex(/^\/api\/v1\/files\/[0-9a-f-]{36}$/)
+  .nullable()
+  .describe(
+    "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour.",
+  );
+
 export const signedInMemberSchema = z
   .strictObject({
     id: memberIdSchema,
@@ -53,6 +125,11 @@ export const signedInMemberSchema = z
     displayName: z.string().describe("The name the family sees."),
     role: roleSchema,
     isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
+    language: languageSchema
+      .nullable()
+      .describe("The member's language; null means the instance's default language."),
+    colour: memberColourSchema,
+    avatarUrl: avatarUrlSchema,
     passwordChangeRequired: z
       .boolean()
       .describe(
@@ -108,6 +185,11 @@ export const memberSchema = z
     role: roleSchema,
     isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
     state: memberStateSchema,
+    colour: memberColourSchema,
+    avatarUrl: avatarUrlSchema,
+    birthday: birthdaySchema
+      .nullable()
+      .describe("The member's birthday, which every member sees; null when not given."),
   })
   .describe("A member of the family, as every member sees them.");
 

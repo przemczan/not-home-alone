@@ -14,6 +14,9 @@ const anna: Member = {
   role: "parent",
   isAdmin: true,
   state: "active",
+  colour: "red",
+  avatarUrl: null,
+  birthday: null,
 };
 const piotr: Member = {
   id: "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f",
@@ -22,6 +25,9 @@ const piotr: Member = {
   role: "parent",
   isAdmin: false,
   state: "active",
+  colour: "yellow",
+  avatarUrl: null,
+  birthday: null,
 };
 const ola: Member = {
   id: "2d8b6f3a-4e5c-4d7e-8f1a-2b3c4d5e6f7a",
@@ -30,6 +36,9 @@ const ola: Member = {
   role: "child",
   isAdmin: false,
   state: "setup-pending",
+  colour: "blue",
+  avatarUrl: null,
+  birthday: null,
 };
 const kuba: Member = {
   id: "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081",
@@ -38,6 +47,9 @@ const kuba: Member = {
   role: "child",
   isAdmin: false,
   state: "disabled",
+  colour: "teal",
+  avatarUrl: null,
+  birthday: null,
 };
 
 const asAnna = () => signedInAs({ id: anna.id, displayName: "Anna", isAdmin: true });
@@ -54,11 +66,20 @@ const childInvitation: Invitation = {
   expiresAt: "2026-12-19T10:00:00.000Z",
 };
 
+/** Each member's profile, as whoever manages them reads it. */
+const profileRoutes: ApiRoutes = Object.fromEntries(
+  [anna, piotr, ola, kuba].map((member) => [
+    `GET /api/v1/members/${member.id}/profile`,
+    () => ({ ...member, email: null, language: null }),
+  ]),
+);
+
 function familyApi(routes: ApiRoutes = {}) {
   return stubApi({
     "GET /api/v1/session": asAnna,
     "GET /api/v1/members": () => ({ members: [anna, piotr, ola, kuba] }),
     "GET /api/v1/invitations": () => ({ invitations: [] }),
+    ...profileRoutes,
     ...routes,
   });
 }

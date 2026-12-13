@@ -1,7 +1,10 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
+import { ImageProcessingBusy } from "../../ports/avatar-processor.ts";
 import {
   AccountsError,
+  AvatarUnusable,
+  EmailTaken,
   InvalidMemberDetails,
   InvitationInvalid,
   InvitationNotFound,
@@ -20,7 +23,7 @@ import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
 
 /** The problem answered for an accounts error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
-  if (error instanceof PasswordHashingBusy) {
+  if (error instanceof PasswordHashingBusy || error instanceof ImageProcessingBusy) {
     return new HttpProblem(503, problemTypes.busy, {
       detail: error.message,
       headers: { "retry-after": String(error.retryAfterSeconds) },
@@ -53,6 +56,10 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(404, problemTypes.notFound);
   }
   if (error instanceof UsernameTaken) return new HttpProblem(409, problemTypes.usernameTaken);
+  if (error instanceof EmailTaken) return new HttpProblem(409, problemTypes.emailTaken);
+  if (error instanceof AvatarUnusable) {
+    return new HttpProblem(422, problemTypes.avatarUnusable, { reasons: error.reasons });
+  }
   if (error instanceof PasswordRejected) {
     return new HttpProblem(422, problemTypes.passwordRejected, { reasons: error.reasons });
   }

@@ -13,6 +13,7 @@ import { RootLayout } from "./shell/root-layout.tsx";
 import type { WebSurface } from "./shell/surfaces.ts";
 import { surfaces as registeredSurfaces } from "./surfaces.ts";
 import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
+import { ProfilePage } from "./surfaces/account/profile-page.tsx";
 import { SessionsPage } from "./surfaces/account/sessions-page.tsx";
 import { SignInHistoryPage } from "./surfaces/account/sign-in-history-page.tsx";
 import { HomePage } from "./surfaces/home/home-page.tsx";
@@ -93,6 +94,11 @@ function createRouteTree(
     path: "/settings/audit-log",
     component: () => <AuditLogSettingsPage surfaces={surfaces} />,
   });
+  const profileRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account/profile",
+    component: ProfilePage,
+  });
   const signInHistoryRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/account/sign-ins",
@@ -129,6 +135,7 @@ function createRouteTree(
     filesSettingsRoute,
     signInSettingsRoute,
     auditLogSettingsRoute,
+    profileRoute,
     signInHistoryRoute,
     sessionsRoute,
     newPasswordRoute,

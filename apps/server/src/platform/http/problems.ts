@@ -23,6 +23,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.recentSignInRequired]: "Confirm your password first",
   [problemTypes.setupLinkInvalid]: "The set-up link is not valid",
   [problemTypes.usernameTaken]: "The username is taken",
+  [problemTypes.emailTaken]: "The email is taken",
+  [problemTypes.avatarUnusable]: "The photo can't be an avatar",
   [problemTypes.invitationInvalid]: "The invitation is not valid",
   [problemTypes.lastAdmin]: "The family needs at least one admin",
   [problemTypes.passwordChangeRequired]: "Set a new password first",

@@ -36,6 +36,12 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "member.disabled": { sessionsEnded: 2 },
   "member.enabled": {},
   "member.sessions-ended": { count: 1 },
+  "member.profile-changed": {
+    fields: ["username", "colour"],
+    username: { before: "ola", after: "ola.k" },
+  },
+  "member.email-changed": { change: "added" },
+  "member.avatar-changed": { change: "set" },
   "password.one-time-set": { sessionsEnded: 0 },
   "password.changed": { reason: "one-time-password-replaced" },
   "module.switched": { module: "shopping-list", on: true },
@@ -129,16 +135,19 @@ describe("auditEventSchemas", () => {
     expect(schema.safeParse({ setting: "unknown", before: {}, after: {} }).success).toBe(false);
   });
 
-  it("has no field for a secret, a link or a username", () => {
+  it("has no field for a secret, a link, an email or a typed username", () => {
     // The walk really finds the keys, including those nested in a union.
     expect(keysOf(z.toJSONSchema(auditEventSchemas["sign-in.rate-limited"]))).toEqual([
       "limit",
       "retryAfterSeconds",
     ]);
     expect(keysOf(z.toJSONSchema(auditEventSchemas["settings.changed"]))).toContain("days");
+    // A renamed member's usernames are ones a member really had, never one someone typed.
+    const allowed = new Set(["member.profile-changed.username"]);
     for (const type of auditEventTypes) {
       for (const key of keysOf(z.toJSONSchema(auditEventSchemas[type]))) {
-        expect(key, `${type}.${key}`).not.toMatch(/password|token|secret|url|link|username/i);
+        if (allowed.has(`${type}.${key}`)) continue;
+        expect(key, `${type}.${key}`).not.toMatch(/password|token|secret|url|link|username|email/i);
       }
     }
   });

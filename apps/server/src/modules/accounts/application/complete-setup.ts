@@ -7,6 +7,7 @@ import {
   type Member,
 } from "../domain/member.ts";
 import { passwordRejections } from "../domain/password-rules.ts";
+import { nextColour } from "../domain/profile.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
@@ -119,6 +120,7 @@ export class CompleteSetup {
       isAdmin: true,
       passwordHash,
       createdAt: now,
+      colour: nextColour(this.#members.colours(familyId)),
     });
     this.#members.add(admin);
     return admin;

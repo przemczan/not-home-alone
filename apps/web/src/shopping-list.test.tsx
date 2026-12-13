@@ -37,8 +37,21 @@ const members: readonly Member[] = [
     role: "parent",
     isAdmin: true,
     state: "active",
+    colour: "orange",
+    avatarUrl: null,
+    birthday: null,
   },
-  { id: BEN, username: "ben", displayName: "Ben", role: "child", isAdmin: false, state: "active" },
+  {
+    id: BEN,
+    username: "ben",
+    displayName: "Ben",
+    role: "child",
+    isAdmin: false,
+    state: "active",
+    colour: "green",
+    avatarUrl: null,
+    birthday: null,
+  },
 ];
 
 const list = (overrides: Partial<ShoppingList> = {}): ShoppingList => ({

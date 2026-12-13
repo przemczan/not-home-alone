@@ -107,7 +107,8 @@ async function readJson(response: Response): Promise<unknown> {
   return text === "" ? undefined : (JSON.parse(text) as unknown);
 }
 
-async function toProblem(response: Response): Promise<ApiProblem> {
+/** The problem an error answer holds, or one made from its status when its body isn't one. */
+export async function toProblem(response: Response): Promise<ApiProblem> {
   const mediaType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (mediaType === problemMediaType) {
     const parsed = problemSchema.safeParse(await readJson(response).catch(() => undefined));

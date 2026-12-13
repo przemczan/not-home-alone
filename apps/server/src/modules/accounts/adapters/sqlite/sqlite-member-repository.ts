@@ -1,8 +1,9 @@
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
-import { UsernameTaken } from "../../domain/errors.ts";
+import { EmailTaken, UsernameTaken } from "../../domain/errors.ts";
 import type { Member } from "../../domain/member.ts";
-import type { MemberRepository } from "../../ports/member-repository.ts";
+import type { Birthday, MemberColour } from "../../domain/profile.ts";
+import type { MemberRepository, ProfileUpdate } from "../../ports/member-repository.ts";
 import { members } from "./schema.ts";
 
 type MemberRow = typeof members.$inferSelect;
@@ -64,8 +65,12 @@ export class SqliteMemberRepository implements MemberRepository {
   }
 
   add(member: Member): void {
+    const { birthday, ...rest } = member;
     try {
-      this.#db.insert(members).values(member).run();
+      this.#db
+        .insert(members)
+        .values({ ...rest, ...birthdayColumns(birthday) })
+        .run();
     } catch (error) {
       if (isUniqueViolationOf(error, "members.username")) throw new UsernameTaken();
       throw error;
@@ -88,6 +93,50 @@ export class SqliteMemberRepository implements MemberRepository {
     this.#update(familyId, memberId, { disabledAt });
   }
 
+  colours(familyId: string): MemberColour[] {
+    return this.#db
+      .select({ colour: members.colour })
+      .from(members)
+      .where(eq(members.familyId, familyId))
+      .all()
+      .map((row) => row.colour);
+  }
+
+  isAvatar(familyId: string, fileId: string): boolean {
+    const row = this.#db
+      .select({ id: members.id })
+      .from(members)
+      .where(and(eq(members.familyId, familyId), eq(members.avatarFileId, fileId)))
+      .limit(1)
+      .get();
+    return row !== undefined;
+  }
+
+  updateProfile(familyId: string, memberId: string, update: ProfileUpdate): void {
+    const { birthday, ...rest } = update;
+    const values = birthday === undefined ? rest : { ...rest, ...birthdayColumns(birthday) };
+    if (Object.keys(values).length === 0) return;
+    try {
+      this.#update(familyId, memberId, values);
+    } catch (error) {
+      if (isUniqueViolationOf(error, "members.username")) throw new UsernameTaken();
+      throw error;
+    }
+  }
+
+  setEmail(familyId: string, memberId: string, email: string | null): void {
+    try {
+      this.#update(familyId, memberId, { email });
+    } catch (error) {
+      if (isUniqueViolationOf(error, "members.email")) throw new EmailTaken();
+      throw error;
+    }
+  }
+
+  setAvatarFileId(familyId: string, memberId: string, fileId: string | null): void {
+    this.#update(familyId, memberId, { avatarFileId: fileId });
+  }
+
   #update(familyId: string, memberId: string, values: Partial<typeof members.$inferInsert>): void {
     this.#db
       .update(members)
@@ -98,7 +147,28 @@ export class SqliteMemberRepository implements MemberRepository {
 }
 
 function toMember(row: MemberRow): Member {
-  return { ...row };
+  const { birthdayDay, birthdayMonth, birthdayYear, ...rest } = row;
+  return { ...rest, birthday: toBirthday(birthdayDay, birthdayMonth, birthdayYear) };
+}
+
+/** The birthday the columns hold; the table's CHECKs keep a day and month together. */
+function toBirthday(
+  day: number | null,
+  month: number | null,
+  year: number | null,
+): Birthday | null {
+  if (day === null || month === null) return null;
+  return year === null ? { day, month } : { day, month, year };
+}
+
+function birthdayColumns(
+  birthday: Birthday | null,
+): Pick<typeof members.$inferInsert, "birthdayDay" | "birthdayMonth" | "birthdayYear"> {
+  return {
+    birthdayDay: birthday?.day ?? null,
+    birthdayMonth: birthday?.month ?? null,
+    birthdayYear: birthday?.year ?? null,
+  };
 }
 
 /** better-sqlite3's error for a UNIQUE constraint, whose message names the column. */

@@ -84,3 +84,25 @@ export class RecentSignInRequired extends AccountsError {
 export class SessionNotFound extends AccountsError {
   override readonly name = "SessionNotFound";
 }
+
+/** Another member of the instance uses the email already. */
+export class EmailTaken extends AccountsError {
+  override readonly name = "EmailTaken";
+}
+
+/**
+ * Why a photo can't become an avatar
+ * (docs/accounts-and-access/decisions/0013-profile-and-avatar.md), as the contracts'
+ * `avatarRefusals` name them.
+ */
+export type AvatarRefusal = "not-own-upload" | "unsupported-type" | "too-many-pixels";
+
+export class AvatarUnusable extends AccountsError {
+  override readonly name = "AvatarUnusable";
+  readonly reasons: readonly AvatarRefusal[];
+
+  constructor(reasons: readonly AvatarRefusal[]) {
+    super(`The photo can't become an avatar: ${reasons.join(", ")}`);
+    this.reasons = reasons;
+  }
+}

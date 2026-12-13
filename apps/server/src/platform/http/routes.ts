@@ -265,11 +265,15 @@ function methodsOf(route: RouteDefinition): string[] {
   return method === "GET" && answersBytes ? ["GET", "HEAD"] : [method];
 }
 
+/**
+ * Whether the handler answered by itself. A Fastify reply is thenable, so an async handler that
+ * returns it resolves to `undefined` rather than to the reply: `reply.sent` tells that case too.
+ */
 function isSentReply(
-  answer: RouteAnswer | FastifyReply,
+  answer: RouteAnswer | FastifyReply | undefined,
   reply: FastifyReply,
-): answer is FastifyReply {
-  return answer === reply;
+): answer is FastifyReply | undefined {
+  return answer === reply || (answer === undefined && reply.sent);
 }
 
 export interface RegisterRoutesOptions {

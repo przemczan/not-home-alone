@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 import { blob, check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { families } from "../../../../platform/database/schema.ts";
+import type { Language } from "@nothomealone/translations";
+import { families, files } from "../../../../platform/database/schema.ts";
+import { memberColours } from "../../domain/profile.ts";
 
 // Times are milliseconds since the epoch, read as a `Date`. Every index starts with `family_id`
-// (docs/architecture/decisions/0010-family-key.md), except the UNIQUE ones: a username and a
-// token are unique across the instance, and found before anything else is known.
+// (docs/architecture/decisions/0010-family-key.md), except the UNIQUE ones: a username, an email
+// and a token are unique across the instance, and found before anything else is known.
 
 export const members = sqliteTable(
   "members",
@@ -27,12 +29,36 @@ export const members = sqliteTable(
     /** When a Parent or an admin disabled the member; null while active. */
     disabledAt: integer("disabled_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** Trimmed and lowercase; only the member sets it (0013). */
+    email: text("email").unique(),
+    /** One of the UI languages; null follows the instance's default language. */
+    language: text("language").$type<Language>(),
+    /** docs/design-system/decisions/0007-member-colours.md: given on joining, changeable. */
+    colour: text("colour", { enum: memberColours }).notNull(),
+    /** docs/accounts-and-access/decisions/0020-profile-birthday.md: a day and month, maybe a year. */
+    birthdayDay: integer("birthday_day"),
+    birthdayMonth: integer("birthday_month"),
+    birthdayYear: integer("birthday_year"),
+    /** The avatar photo; a file deleted from under it leaves the member with their initials. */
+    avatarFileId: text("avatar_file_id").references(() => files.id, { onDelete: "set null" }),
   },
   (table) => [
     index("members_family_idx").on(table.familyId, table.createdAt),
     check("members_role_check", sql`${table.role} IN ('parent', 'child')`),
     // Only a Parent may be an admin (docs/accounts-and-access/decisions/0010-several-admins.md).
     check("members_admin_is_parent_check", sql`${table.isAdmin} = 0 OR ${table.role} = 'parent'`),
+    check(
+      "members_colour_check",
+      sql`${table.colour} IN (${sql.raw(memberColours.map((colour) => `'${colour}'`).join(", "))})`,
+    ),
+    // A day and month together, a year only with them, each in its range.
+    check(
+      "members_birthday_check",
+      sql`(${table.birthdayDay} IS NULL) = (${table.birthdayMonth} IS NULL) AND (${table.birthdayYear} IS NULL OR ${table.birthdayDay} IS NOT NULL)`,
+    ),
+    check("members_birthday_day_check", sql`${table.birthdayDay} BETWEEN 1 AND 31`),
+    check("members_birthday_month_check", sql`${table.birthdayMonth} BETWEEN 1 AND 12`),
+    check("members_birthday_year_check", sql`${table.birthdayYear} >= 1900`),
   ],
 );
 

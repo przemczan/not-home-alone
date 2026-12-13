@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
+import { PasswordHashingBusy } from "../ports/password-hasher.ts";
 import {
   Argon2PasswordHasher,
   HASHING_CONCURRENCY,
   HASHING_QUEUE_TIMEOUT_MS,
-} from "./argon2-password-hasher.ts";
+} from "./crypto/argon2-password-hasher.ts";
 import { ConcurrencyLimit } from "./concurrency-limit.ts";
 
 /** A task that runs until the test finishes it. */

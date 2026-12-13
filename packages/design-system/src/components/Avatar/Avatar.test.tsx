@@ -46,6 +46,27 @@ describe("Avatar", () => {
     expect(avatar.classList).toContain("size-14");
   });
 
+  it("shows the initials in the member colour's text tone on its tint, with a ring", () => {
+    render(<Avatar name="Jan Nowak" color="teal" />);
+    const avatar = screen.getByRole("img", { name: "Jan Nowak" });
+    expect(avatar.classList).toContain("bg-member-teal-subtle");
+    expect(avatar.classList).toContain("text-member-teal-fg");
+    expect(avatar.classList).toContain("ring-member-teal");
+    expect(avatar.className).not.toMatch(/bg-(info|success|warning|accent|danger)-subtle/);
+  });
+
+  it("rings a photo in the member colour's strong tone", () => {
+    render(<Avatar name="Jan Nowak" src="/api/v1/files/jan" color="violet" />);
+    const avatar = screen.getByRole("img", { name: "Jan Nowak" });
+    expect(avatar.classList).toContain("ring-member-violet");
+    expect(avatar.classList).not.toContain("bg-member-violet-subtle");
+  });
+
+  it("has no ring without a member colour", () => {
+    render(<Avatar name="Jan Nowak" />);
+    expect(screen.getByRole("img").className).not.toMatch(/ring-/);
+  });
+
   it("is decorative without a name", () => {
     const { container } = render(<Avatar size="xs" />);
     const avatar = container.firstElementChild;

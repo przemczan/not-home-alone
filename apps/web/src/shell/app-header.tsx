@@ -70,6 +70,13 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
       },
     })),
     {
+      label: t("accountMenu.profile"),
+      icon: <Icon name="user" size={14} />,
+      onSelect: () => {
+        void navigate({ to: "/account/profile" });
+      },
+    },
+    {
       label: t("accountMenu.signIns"),
       icon: <Icon name="shield" size={14} />,
       onSelect: () => {
@@ -114,7 +121,14 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
       trigger={
         <IconButton
           label={t("accountMenu.label", { name: member.displayName })}
-          icon={<Avatar name={member.displayName} size="sm" />}
+          icon={
+            <Avatar
+              name={member.displayName}
+              color={member.colour}
+              {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
+              size="sm"
+            />
+          }
         />
       }
       items={items}

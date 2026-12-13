@@ -26,7 +26,8 @@ import {
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
-import { mayManage, mayMarkAdmin } from "./permissions.ts";
+import { mayManage, mayManageProfile, mayMarkAdmin } from "./permissions.ts";
+import { ProfileSection } from "./profile-section.tsx";
 import { SetupLinkCard } from "./setup-link-card.tsx";
 
 /** What a section of the member's page is given: who looks, and at whom. */
@@ -37,7 +38,7 @@ export interface MemberSectionProps {
 
 /**
  * One section of the member's page. The page shows, in this order, every section whose `shows`
- * holds for the viewer and the member; a later part (the profile, permissions) adds its own here.
+ * holds for the viewer and the member; a later part (permissions) adds its own here.
  */
 export interface MemberSection {
   /** Unique among the sections. */
@@ -48,6 +49,12 @@ export interface MemberSection {
 }
 
 export const memberSections: readonly MemberSection[] = [
+  // The member's own profile, with their email and language, is on Account › Profile.
+  {
+    key: "profile",
+    shows: (viewer, member) => viewer.id !== member.id && mayManageProfile(viewer, member),
+    Component: ProfileSection,
+  },
   { key: "sign-in", shows: mayManage, Component: SignInSection },
   { key: "access", shows: mayManage, Component: AccessSection },
   { key: "admin", shows: mayMarkAdmin, Component: AdminSection },

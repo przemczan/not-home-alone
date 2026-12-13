@@ -8,6 +8,7 @@ import { invitationsRoutes } from "./invitations.ts";
 import { memberManagementRoutes } from "./member-management.ts";
 import { modulesRoutes } from "./modules.ts";
 import { platformRoutes } from "./platform.ts";
+import { profileRoutes } from "./profile.ts";
 import type { RouteDefinition } from "./route.ts";
 import { shoppingListRoutes } from "./shopping-list/routes.ts";
 import { uploadsRoutes } from "./uploads.ts";
@@ -19,6 +20,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(sessionsRoutes),
   ...Object.values(invitationsRoutes),
   ...Object.values(memberManagementRoutes),
+  ...Object.values(profileRoutes),
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),
   ...Object.values(securitySettingsRoutes),

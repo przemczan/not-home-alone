@@ -3,19 +3,24 @@ import type { Database } from "../../platform/database/open.ts";
 import type { CallerResolver } from "../../platform/http/caller.ts";
 import type { RouteHandlers } from "../../platform/http/routes.ts";
 import type { SecuritySettings } from "../../platform/security/security-settings.ts";
+import type { FileStorage } from "../../platform/storage/file-storage.ts";
 import { Argon2PasswordHasher } from "./adapters/crypto/argon2-password-hasher.ts";
 import { RandomTokenGenerator } from "./adapters/crypto/random-token-generator.ts";
 import {
   createAccountsHandlers,
   sessionCallerResolver,
 } from "./adapters/http/accounts-handlers.ts";
+import { SharpAvatarProcessor } from "./adapters/images/sharp-avatar-processor.ts";
 import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-repository.ts";
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { StorageAvatarFiles } from "./adapters/storage/storage-avatar-files.ts";
 import { AcceptInvitation } from "./application/accept-invitation.ts";
 import { AddMember } from "./application/add-member.ts";
+import { RemoveAvatar, SetAvatar } from "./application/avatars.ts";
+import { ChangeEmail } from "./application/change-email.ts";
 import { CompleteSetup } from "./application/complete-setup.ts";
 import { ConfirmSignIn } from "./application/confirm-sign-in.ts";
 import { CreateInvitation } from "./application/create-invitation.ts";
@@ -29,6 +34,7 @@ import { IssueMemberSetupLink } from "./application/issue-member-setup-link.ts";
 import { ListInvitations } from "./application/list-invitations.ts";
 import { ListMembers } from "./application/list-members.ts";
 import { ListSessions } from "./application/list-sessions.ts";
+import { ReadProfile } from "./application/read-profile.ts";
 import { MemberSetupLinks } from "./application/member-setup-links.ts";
 import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
 import { ReplaceOneTimePassword } from "./application/replace-one-time-password.ts";
@@ -43,8 +49,10 @@ import { SignIn } from "./application/sign-in.ts";
 import { SignInAttempts } from "./application/sign-in-attempts.ts";
 import { SignInThrottle } from "./application/sign-in-throttle.ts";
 import { SignOut } from "./application/sign-out.ts";
+import { UpdateProfile } from "./application/update-profile.ts";
 import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
+import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
 
@@ -63,6 +71,10 @@ export interface AccountsModuleDependencies {
   readonly securitySettings: Pick<SecuritySettings, "current" | "sessionLifetimes">;
   /** argon2id by default; tests may pass a faster one. */
   readonly passwordHasher?: PasswordHasher;
+  /** The platform's storage port, which avatars are read from and stored in. */
+  readonly files: FileStorage;
+  /** sharp by default; tests may pass one that pretends a photo is larger. */
+  readonly avatarProcessor?: AvatarProcessor;
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -91,6 +103,9 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const hasher = dependencies.passwordHasher ?? new Argon2PasswordHasher();
   const tokens = new RandomTokenGenerator();
   const notifier = dependencies.sessionEnded;
+  // Its deletions run on the connection accounts' transactions run on, so they are part of them.
+  const avatarFiles = new StorageAvatarFiles(dependencies.files, database.db);
+  const avatarProcessor = dependencies.avatarProcessor ?? new SharpAvatarProcessor();
 
   const starter = new SessionStarter({ sessions, tokens, clock, lifetimes });
   const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
@@ -190,6 +205,17 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
     }),
+    readProfile: new ReadProfile(members),
+    updateProfile: new UpdateProfile({ members, transactions, clock, audit }),
+    changeEmail: new ChangeEmail({ members, transactions, clock, audit }),
+    setAvatar: new SetAvatar({
+      members,
+      files: avatarFiles,
+      processor: avatarProcessor,
+      transactions,
+      audit,
+    }),
+    removeAvatar: new RemoveAvatar({ members, files: avatarFiles, transactions, audit }),
     endMemberSessions: new EndMemberSessions({
       members,
       sessions,

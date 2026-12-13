@@ -92,6 +92,7 @@ describe("memberState", () => {
       isAdmin: false,
       passwordHash: null,
       createdAt: new Date(0),
+      colour: "red",
     }),
   };
 

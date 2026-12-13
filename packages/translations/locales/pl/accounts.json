@@ -119,7 +119,7 @@
     "backToMembers": "Osoby",
     "notFound": "Nie ma takiej osoby. Mogła zostać usunięta.",
     "username": "Nazwa użytkownika: {{username}}",
-    "nothingForSelf": "Swoje hasło i sesje znajdziesz na stronach swojego konta.",
+    "nothingForSelf": "Swój profil, hasło i sesje znajdziesz na stronach swojego konta.",
     "nothingToManage": "Nie możesz niczego zmienić dla tej osoby.",
     "signIn": {
       "title": "Logowanie"
@@ -210,7 +210,11 @@
       "confirmBody": "Pozostaniesz Rodzicem, ale nie będziesz już zarządzać innymi Rodzicami ani ustawieniami rodziny. Przywrócić je może tylko inny administrator.",
       "confirm": "Zrezygnuj",
       "done": "Nie jesteś już administratorem."
-    }
+    },
+    "profile": {
+      "title": "Profil"
+    },
+    "birthdayTurning": "{{date}} · {{turns}}"
   },
   "join": {
     "title": "Dołącz do rodziny",
@@ -254,6 +258,26 @@
       },
       "session": {
         "ended": "Zakończenie sesji"
+      },
+      "invitation": {
+        "created": "Utworzono zaproszenie",
+        "revoked": "Cofnięto zaproszenie",
+        "accepted": "Przyjęto zaproszenie"
+      },
+      "member": {
+        "added": "Dodano członka",
+        "admin-marked": "Nadano uprawnienia administratora",
+        "admin-unmarked": "Odebrano uprawnienia administratora",
+        "disabled": "Wyłączono konto",
+        "enabled": "Włączono konto",
+        "sessions-ended": "Zakończono wszystkie sesje",
+        "profile-changed": "Zmieniono profil",
+        "email-changed": "Zmieniono e-mail",
+        "avatar-changed": "Zmieniono zdjęcie"
+      },
+      "password": {
+        "one-time-set": "Ustawiono hasło jednorazowe",
+        "changed": "Zmieniono hasło"
       }
     },
     "areas": {
@@ -262,7 +286,10 @@
       "setup-link": "Wszystkie zdarzenia linków konfiguracyjnych",
       "module": "Wszystkie przełączenia modułów",
       "settings": "Wszystkie zmiany ustawień",
-      "session": "Wszystkie zakończenia sesji"
+      "session": "Wszystkie zakończenia sesji",
+      "invitation": "Wszystkie zdarzenia zaproszeń",
+      "member": "Wszystkie zmiany członków",
+      "password": "Wszystkie zmiany haseł"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -307,6 +334,24 @@
         "ended-all_few": "Zakończono wszystkie sesje: {{count}} sesje.",
         "ended-all_many": "Zakończono wszystkie sesje: {{count}} sesji.",
         "ended-all_other": "Zakończono wszystkie sesje: {{count}} sesji."
+      },
+      "profileChanged": "Zmieniono: {{fields}}.",
+      "usernameChanged": "Nazwa użytkownika {{before}} → {{after}}.",
+      "profileFields": {
+        "displayName": "nazwa wyświetlana",
+        "username": "nazwa użytkownika",
+        "language": "język",
+        "colour": "kolor",
+        "birthday": "urodziny"
+      },
+      "emailChange": {
+        "added": "Dodano e-mail.",
+        "changed": "Zmieniono e-mail.",
+        "removed": "Usunięto e-mail."
+      },
+      "avatarChange": {
+        "set": "Ustawiono zdjęcie.",
+        "removed": "Usunięto zdjęcie."
       }
     },
     "today": "Dziś",
@@ -348,6 +393,68 @@
       "confirm": "Zakończ wszystkie sesje",
       "cancel": "Anuluj",
       "close": "Zamknij"
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "intro": "Jak widzi cię rodzina i w jakim języku widzisz aplikację.",
+    "loadFailed": "Nie udało się wczytać profilu. Spróbuj ponownie.",
+    "details": {
+      "title": "Dane"
+    },
+    "usernameHint": "Od 3 do 32 liter, cyfr, kropek, podkreśleń lub łączników. Nowej nazwy używa się do logowania od razu.",
+    "save": "Zapisz zmiany",
+    "saved": "Profil zapisany",
+    "language": {
+      "label": "Język",
+      "familyDefault": "Język rodziny",
+      "familyDefaultNamed": "Język rodziny ({{language}})"
+    },
+    "birthday": {
+      "label": "Urodziny",
+      "day": "Dzień",
+      "month": "Miesiąc",
+      "year": "Rok (opcjonalnie)",
+      "notSet": "—",
+      "hint": "Dzień i miesiąc widzi każdy członek rodziny. Z rokiem widzi też wiek w następne urodziny.",
+      "turns_one": "Kończy {{count}} rok",
+      "turns_few": "Kończy {{count}} lata",
+      "turns_many": "Kończy {{count}} lat",
+      "turns_other": "Kończy {{count}} roku",
+      "noSuchDay": "Ten miesiąc nie ma takiego dnia.",
+      "dayMissing": "Wybierz dzień albo usuń też miesiąc.",
+      "monthMissing": "Wybierz miesiąc albo usuń też dzień.",
+      "yearInvalid": "Wpisz rok od {{min}} do {{max}} albo zostaw puste."
+    },
+    "avatar": {
+      "title": "Zdjęcie",
+      "upload": "Prześlij zdjęcie",
+      "remove": "Usuń zdjęcie",
+      "file": "Plik zdjęcia",
+      "hint": "Zdjęcie JPEG, PNG lub WebP, przycięte do kwadratu ze środka. Bez zdjęcia widać inicjały w wybranym kolorze.",
+      "unusable": {
+        "not-own-upload": "Przesyłanie się nie skończyło. Prześlij zdjęcie ponownie.",
+        "unsupported-type": "Wybierz zdjęcie JPEG, PNG lub WebP.",
+        "too-many-pixels": "Zdjęcie jest za duże. Wybierz takie, które ma najwyżej 40 megapikseli.",
+        "generic": "Tego zdjęcia nie da się użyć. Wybierz inne."
+      },
+      "tooLarge": "Zdjęcie jest większe niż największy dozwolony plik. Wybierz mniejsze.",
+      "storageFull": "Na serwerze prawie skończyło się miejsce. Poproś administratora o zwolnienie miejsca."
+    },
+    "email": {
+      "title": "E-mail",
+      "label": "Adres e-mail",
+      "hint": "Opcjonalny. Zmiana wymaga podania hasła.",
+      "save": "Zapisz e-mail",
+      "saved": "E-mail zapisany",
+      "removed": "E-mail usunięty",
+      "invalid": "Wpisz adres e-mail, na przykład imie@example.com.",
+      "taken": "Ten e-mail ma już inny członek. Wpisz inny.",
+      "confirmNeeded": "Potwierdź hasło, aby zmienić e-mail."
+    },
+    "errors": {
+      "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie.",
+      "forbidden": "Nie możesz zmienić profilu tego członka."
     }
   }
 }

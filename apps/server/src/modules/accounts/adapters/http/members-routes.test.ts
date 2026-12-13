@@ -500,6 +500,9 @@ describe("PUT /api/v1/members/:memberId/admin", () => {
       role: "parent",
       isAdmin: true,
       state: "active",
+      colour: "orange",
+      avatarUrl: null,
+      birthday: null,
     });
     expect((await get("/api/v1/session", dad.cookie)).json()).toMatchObject({
       member: { isAdmin: true },

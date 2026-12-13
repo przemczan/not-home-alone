@@ -67,7 +67,7 @@ Voice is **a senior engineer talking to a peer**, but in an app most copy is lab
 - **Transparency & blur:** sticky topbar (surface @88% + blur) and dialog/drawer overlay (gray-950 @45%). Nowhere else.
 - **Layout:** fixed 240px sidebar (56px collapsed) + 56px sticky topbar; content max 1440px. Page = PageHeader (title, description, actions, tabs) → filters/toolbar → content cards. Detail pages: 2:1 with a details column on the right. Settings: label-left/controls-right rows.
 - **Dark mode:** `data-theme="dark"` on `<html>` remaps every alias. Primary button inverts to light; Ember stays the same hue.
-- **Imagery:** none in chrome. Avatars fall back to tinted initials.
+- **Imagery:** none in chrome. An `Avatar` given a member's `color` shows their photo or their initials in the colour's text tone on its tint, with a ring in its strong tone around either; without a `color` the initials take a tint from the name's hash.
 
 ## ICONOGRAPHY
 

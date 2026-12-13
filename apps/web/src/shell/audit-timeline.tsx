@@ -52,6 +52,11 @@ function iconOf(entry: AuditEntry): IconName {
       return "settings";
     case "session.ended":
       return "monitor";
+    case "member.profile-changed":
+    case "member.avatar-changed":
+      return "user";
+    case "member.email-changed":
+      return "mail";
     default:
       return "log-in";
   }
@@ -256,6 +261,20 @@ function detailsOf(
               ? "audit.details.sessionEnded.sharedDevice"
               : "audit.details.sessionEnded.ownDevice",
           );
+    case "member.profile-changed": {
+      const fields = entry.details.fields
+        .map((field) => t(`audit.details.profileFields.${field}`))
+        .join(", ");
+      const { username } = entry.details;
+      const changed = t("audit.details.profileChanged", { fields });
+      return username === undefined
+        ? changed
+        : `${changed} ${t("audit.details.usernameChanged", username)}`;
+    }
+    case "member.email-changed":
+      return t(`audit.details.emailChange.${entry.details.change}`);
+    case "member.avatar-changed":
+      return t(`audit.details.avatarChange.${entry.details.change}`);
     case "sign-in.succeeded":
       return entry.details.sharedDevice ? t("audit.details.signedInOnSharedDevice") : undefined;
     default:

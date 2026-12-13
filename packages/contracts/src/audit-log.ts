@@ -29,6 +29,9 @@ export const auditEventTypes = [
   "member.disabled",
   "member.enabled",
   "member.sessions-ended",
+  "member.profile-changed",
+  "member.email-changed",
+  "member.avatar-changed",
   "password.one-time-set",
   "password.changed",
   "module.switched",
@@ -114,6 +117,10 @@ const sessionLifetimesValuesSchema = z
     sharedMaxMinutes: z.number().int().describe("On a shared device, minutes at most."),
   })
   .describe("How long sessions last.");
+
+/** The profile fields a `member.profile-changed` entry names; the email has its own event. */
+export const profileFields = ["displayName", "username", "language", "colour", "birthday"] as const;
+export type ProfileField = (typeof profileFields)[number];
 
 const sessionIdSchema = z.string().describe("The session's id.");
 
@@ -225,6 +232,33 @@ export const auditEventSchemas = {
       count: z.number().int().nonnegative().describe("How many sessions ended."),
     })
     .describe("Every session of the member, ended by a Parent or an admin."),
+  "member.profile-changed": z
+    .strictObject({
+      fields: z
+        .array(z.enum(profileFields))
+        .min(1)
+        .describe("The profile fields that changed; never their values, but for the username."),
+      username: z
+        .strictObject({
+          before: z.string().describe("The username before the change."),
+          after: z.string().describe("The username after the change."),
+        })
+        .optional()
+        .describe("The username before and after, when it changed."),
+    })
+    .describe("The member's profile changed."),
+  "member.email-changed": z
+    .strictObject({
+      change: z
+        .enum(["added", "changed", "removed"])
+        .describe("Whether the member added, changed or removed their email; never the address."),
+    })
+    .describe("The member's email changed."),
+  "member.avatar-changed": z
+    .strictObject({
+      change: z.enum(["set", "removed"]).describe("Whether a photo was set or removed."),
+    })
+    .describe("The member's avatar photo changed."),
   "password.one-time-set": z
     .strictObject({ sessionsEnded: sessionsEndedSchema })
     .describe("A one-time password set for the member, never the password."),

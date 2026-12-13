@@ -1,4 +1,6 @@
+import type { Language } from "@nothomealone/translations";
 import { InvalidMemberDetails } from "./errors.ts";
+import type { Birthday, MemberColour } from "./profile.ts";
 
 /** docs/accounts-and-access/decisions/0009-roles.md: two fixed roles. */
 export const roles = ["parent", "child"] as const;
@@ -23,6 +25,14 @@ export interface Member {
   /** When a Parent or an admin disabled the member; null while they may sign in. */
   readonly disabledAt: Date | null;
   readonly createdAt: Date;
+  /** Trimmed and lowercase, unique across the instance; only the member sets it. */
+  readonly email: string | null;
+  /** The member's language; null follows the instance's default language. */
+  readonly language: Language | null;
+  readonly colour: MemberColour;
+  readonly birthday: Birthday | null;
+  /** The stored file of the member's avatar photo; null shows their initials in their colour. */
+  readonly avatarFileId: string | null;
 }
 
 /** Whether the member can sign in, as the family sees it. */
@@ -58,7 +68,17 @@ export function normalizeDisplayName(input: string): string {
 
 /** A new member, checked against the rules every member keeps. */
 export function newMember(
-  details: Omit<Member, "username" | "displayName" | "passwordChangeRequired" | "disabledAt"> & {
+  details: Omit<
+    Member,
+    | "username"
+    | "displayName"
+    | "passwordChangeRequired"
+    | "disabledAt"
+    | "email"
+    | "language"
+    | "birthday"
+    | "avatarFileId"
+  > & {
     readonly username: string;
     readonly displayName: string;
   },
@@ -72,6 +92,10 @@ export function newMember(
     displayName: normalizeDisplayName(details.displayName),
     passwordChangeRequired: false,
     disabledAt: null,
+    email: null,
+    language: null,
+    birthday: null,
+    avatarFileId: null,
   };
 }
 

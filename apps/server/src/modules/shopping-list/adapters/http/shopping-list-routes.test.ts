@@ -377,7 +377,7 @@ describe("another family's rows", () => {
     sqlite.prepare("INSERT INTO families (id, created_at) VALUES (?, ?)").run(otherFamily, at);
     sqlite
       .prepare(
-        "INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at) VALUES (?, ?, 'stranger', 'Stranger', 'parent', 1, ?)",
+        "INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour) VALUES (?, ?, 'stranger', 'Stranger', 'parent', 1, ?, 'red')",
       )
       .run(otherMember, otherFamily, at);
     sqlite

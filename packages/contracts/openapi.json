@@ -358,6 +358,41 @@
                               "type": "boolean",
                               "description": "Whether the member is an admin; only a Parent may be one."
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["pl", "en"],
+                                  "description": "A UI language, as an ISO 639-1 code."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The member's language; null means the instance's default language."
+                            },
+                            "colour": {
+                              "type": "string",
+                              "enum": [
+                                "red",
+                                "orange",
+                                "yellow",
+                                "green",
+                                "teal",
+                                "blue",
+                                "violet",
+                                "pink"
+                              ],
+                              "description": "The member's colour, on their avatar and, later, their calendar events."
+                            },
+                            "avatarUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                            },
                             "passwordChangeRequired": {
                               "type": "boolean",
                               "description": "The member signed in with a one-time password and must set a new one before anything else."
@@ -369,6 +404,9 @@
                             "displayName",
                             "role",
                             "isAdmin",
+                            "language",
+                            "colour",
+                            "avatarUrl",
                             "passwordChangeRequired"
                           ],
                           "additionalProperties": false,
@@ -527,6 +565,41 @@
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
                         },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's language; null means the instance's default language."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
@@ -538,6 +611,9 @@
                         "displayName",
                         "role",
                         "isAdmin",
+                        "language",
+                        "colour",
+                        "avatarUrl",
                         "passwordChangeRequired"
                       ],
                       "additionalProperties": false,
@@ -737,6 +813,41 @@
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
                         },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's language; null means the instance's default language."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
@@ -748,6 +859,9 @@
                         "displayName",
                         "role",
                         "isAdmin",
+                        "language",
+                        "colour",
+                        "avatarUrl",
                         "passwordChangeRequired"
                       ],
                       "additionalProperties": false,
@@ -1015,6 +1129,41 @@
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
                         },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's language; null means the instance's default language."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
@@ -1026,6 +1175,9 @@
                         "displayName",
                         "role",
                         "isAdmin",
+                        "language",
+                        "colour",
+                        "avatarUrl",
                         "passwordChangeRequired"
                       ],
                       "additionalProperties": false,
@@ -1135,9 +1287,75 @@
                             "type": "string",
                             "enum": ["active", "setup-pending", "disabled"],
                             "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                          },
+                          "colour": {
+                            "type": "string",
+                            "enum": [
+                              "red",
+                              "orange",
+                              "yellow",
+                              "green",
+                              "teal",
+                              "blue",
+                              "violet",
+                              "pink"
+                            ],
+                            "description": "The member's colour, on their avatar and, later, their calendar events."
+                          },
+                          "avatarUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                          },
+                          "birthday": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "day": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 31,
+                                    "description": "The day of the month, 1–31."
+                                  },
+                                  "month": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 12,
+                                    "description": "The month, 1 for January to 12."
+                                  },
+                                  "year": {
+                                    "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                                    "type": "integer",
+                                    "minimum": 1900,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["day", "month"],
+                                "additionalProperties": false,
+                                "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The member's birthday, which every member sees; null when not given."
                           }
                         },
-                        "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
+                        "required": [
+                          "id",
+                          "username",
+                          "displayName",
+                          "role",
+                          "isAdmin",
+                          "state",
+                          "colour",
+                          "avatarUrl",
+                          "birthday"
+                        ],
                         "additionalProperties": false,
                         "description": "A member of the family, as every member sees them."
                       },
@@ -1268,9 +1486,75 @@
                           "type": "string",
                           "enum": ["active", "setup-pending", "disabled"],
                           "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
+                        "birthday": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "day": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31,
+                                  "description": "The day of the month, 1–31."
+                                },
+                                "month": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12,
+                                  "description": "The month, 1 for January to 12."
+                                },
+                                "year": {
+                                  "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                                  "type": "integer",
+                                  "minimum": 1900,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["day", "month"],
+                              "additionalProperties": false,
+                              "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's birthday, which every member sees; null when not given."
                         }
                       },
-                      "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "state",
+                        "colour",
+                        "avatarUrl",
+                        "birthday"
+                      ],
                       "additionalProperties": false,
                       "description": "A member of the family, as every member sees them."
                     },
@@ -2055,6 +2339,41 @@
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
                         },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's language; null means the instance's default language."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
@@ -2066,6 +2385,9 @@
                         "displayName",
                         "role",
                         "isAdmin",
+                        "language",
+                        "colour",
+                        "avatarUrl",
                         "passwordChangeRequired"
                       ],
                       "additionalProperties": false,
@@ -2375,9 +2697,72 @@
                       "type": "string",
                       "enum": ["active", "setup-pending", "disabled"],
                       "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
                     }
                   },
-                  "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday"
+                  ],
                   "additionalProperties": false,
                   "description": "A member of the family, as every member sees them."
                 }
@@ -2497,9 +2882,72 @@
                       "type": "string",
                       "enum": ["active", "setup-pending", "disabled"],
                       "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
                     }
                   },
-                  "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday"
+                  ],
                   "additionalProperties": false,
                   "description": "A member of the family, as every member sees them."
                 }
@@ -2696,6 +3144,41 @@
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
                         },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's language; null means the instance's default language."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
@@ -2707,6 +3190,9 @@
                         "displayName",
                         "role",
                         "isAdmin",
+                        "language",
+                        "colour",
+                        "avatarUrl",
                         "passwordChangeRequired"
                       ],
                       "additionalProperties": false,
@@ -2726,6 +3212,1853 @@
                   "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/profile": {
+      "get": {
+        "operationId": "getOwnProfile",
+        "description": "Answers the caller's own profile.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateOwnProfile",
+        "description": "Changes the caller's display name, username, language, colour or birthday. A username in use is `username-taken`.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "The profile fields to change; a field left out stays as it is.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The name the family sees, 1–60 characters."
+                  },
+                  "username": {
+                    "description": "A new username, unique on the instance in any case; `username-taken` otherwise.",
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$"
+                  },
+                  "colour": {
+                    "type": "string",
+                    "enum": ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"],
+                    "description": "The member's colour, on their avatar and, later, their calendar events."
+                  },
+                  "birthday": {
+                    "description": "The birthday; null removes it. A year in the future is `validation-failed`.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 31,
+                            "description": "The day of the month, 1–31."
+                          },
+                          "month": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12,
+                            "description": "The month, 1 for January to 12."
+                          },
+                          "year": {
+                            "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                            "type": "integer",
+                            "minimum": 1900,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["day", "month"],
+                        "additionalProperties": false,
+                        "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "language": {
+                    "description": "The member's language; null follows the instance's default language.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["pl", "en"],
+                        "description": "A UI language, as an ISO 639-1 code."
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "The profile fields to change; a field left out stays as it is."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/email": {
+      "put": {
+        "operationId": "changeOwnEmail",
+        "description": "Adds, changes or removes the caller's email. An email another member uses is `email-taken`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The member's new email.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 254,
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                        "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The new email; null removes it."
+                  }
+                },
+                "required": ["email"],
+                "additionalProperties": false,
+                "description": "The member's new email."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/avatar": {
+      "put": {
+        "operationId": "setOwnAvatar",
+        "description": "Makes the caller's avatar from a photo they uploaded. The photo is turned upright, cropped to its centre square, resized to 512 px WebP and stripped of every metadata, such as its location; the upload and any older avatar are deleted. A file that isn't the caller's own upload, isn't a JPEG, PNG or WebP, or is larger than 40 megapixels is `avatar-unusable`.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "The uploaded photo to make the avatar from.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The finished upload's file, as its `Upload-File-Id` answers: a JPEG, PNG or WebP of at most 40 megapixels, uploaded by the caller."
+                  }
+                },
+                "required": ["fileId"],
+                "additionalProperties": false,
+                "description": "The uploaded photo to make the avatar from."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeOwnAvatar",
+        "description": "Removes the caller's avatar photo, so their initials show in their colour.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/profile": {
+      "get": {
+        "operationId": "getMemberProfile",
+        "description": "Answers the profile of a member the caller manages.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMemberProfile",
+        "description": "Changes the display name, username, colour or birthday of a member the caller manages. A username in use is `username-taken`.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The member's profile fields to change; a field left out stays as it is. Their email and language are theirs alone to change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The name the family sees, 1–60 characters."
+                  },
+                  "username": {
+                    "description": "A new username, unique on the instance in any case; `username-taken` otherwise.",
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$"
+                  },
+                  "colour": {
+                    "type": "string",
+                    "enum": ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"],
+                    "description": "The member's colour, on their avatar and, later, their calendar events."
+                  },
+                  "birthday": {
+                    "description": "The birthday; null removes it. A year in the future is `validation-failed`.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 31,
+                            "description": "The day of the month, 1–31."
+                          },
+                          "month": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12,
+                            "description": "The month, 1 for January to 12."
+                          },
+                          "year": {
+                            "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                            "type": "integer",
+                            "minimum": 1900,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["day", "month"],
+                        "additionalProperties": false,
+                        "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "The member's profile fields to change; a field left out stays as it is. Their email and language are theirs alone to change."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/avatar": {
+      "put": {
+        "operationId": "setMemberAvatar",
+        "description": "Makes the avatar of a member the caller manages from a photo the caller uploaded. The photo is turned upright, cropped to its centre square, resized to 512 px WebP and stripped of every metadata, such as its location; the upload and any older avatar are deleted. A file that isn't the caller's own upload, isn't a JPEG, PNG or WebP, or is larger than 40 megapixels is `avatar-unusable`.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The uploaded photo to make the avatar from.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The finished upload's file, as its `Upload-File-Id` answers: a JPEG, PNG or WebP of at most 40 megapixels, uploaded by the caller."
+                  }
+                },
+                "required": ["fileId"],
+                "additionalProperties": false,
+                "description": "The uploaded photo to make the avatar from."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeMemberAvatar",
+        "description": "Removes the avatar photo of a member the caller manages.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's email, which only they change; null when they have none."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "language"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
                 }
               }
             }
@@ -3614,6 +5947,9 @@
                 "member.disabled",
                 "member.enabled",
                 "member.sessions-ended",
+                "member.profile-changed",
+                "member.email-changed",
+                "member.avatar-changed",
                 "password.one-time-set",
                 "password.changed",
                 "module.switched",
@@ -5124,6 +7460,263 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.sessions-ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.profile-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fields": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "displayName",
+                                        "username",
+                                        "language",
+                                        "colour",
+                                        "birthday"
+                                      ]
+                                    },
+                                    "description": "The profile fields that changed; never their values, but for the username."
+                                  },
+                                  "username": {
+                                    "description": "The username before and after, when it changed.",
+                                    "type": "object",
+                                    "properties": {
+                                      "before": {
+                                        "type": "string",
+                                        "description": "The username before the change."
+                                      },
+                                      "after": {
+                                        "type": "string",
+                                        "description": "The username after the change."
+                                      }
+                                    },
+                                    "required": ["before", "after"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": ["fields"],
+                                "additionalProperties": false,
+                                "description": "The member's profile changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.profile-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.email-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "change": {
+                                    "type": "string",
+                                    "enum": ["added", "changed", "removed"],
+                                    "description": "Whether the member added, changed or removed their email; never the address."
+                                  }
+                                },
+                                "required": ["change"],
+                                "additionalProperties": false,
+                                "description": "The member's email changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.email-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.avatar-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "change": {
+                                    "type": "string",
+                                    "enum": ["set", "removed"],
+                                    "description": "Whether a photo was set or removed."
+                                  }
+                                },
+                                "required": ["change"],
+                                "additionalProperties": false,
+                                "description": "The member's avatar photo changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.avatar-changed entry."
                           },
                           {
                             "type": "object",
@@ -7163,6 +9756,263 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.sessions-ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.profile-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fields": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "displayName",
+                                        "username",
+                                        "language",
+                                        "colour",
+                                        "birthday"
+                                      ]
+                                    },
+                                    "description": "The profile fields that changed; never their values, but for the username."
+                                  },
+                                  "username": {
+                                    "description": "The username before and after, when it changed.",
+                                    "type": "object",
+                                    "properties": {
+                                      "before": {
+                                        "type": "string",
+                                        "description": "The username before the change."
+                                      },
+                                      "after": {
+                                        "type": "string",
+                                        "description": "The username after the change."
+                                      }
+                                    },
+                                    "required": ["before", "after"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": ["fields"],
+                                "additionalProperties": false,
+                                "description": "The member's profile changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.profile-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.email-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "change": {
+                                    "type": "string",
+                                    "enum": ["added", "changed", "removed"],
+                                    "description": "Whether the member added, changed or removed their email; never the address."
+                                  }
+                                },
+                                "required": ["change"],
+                                "additionalProperties": false,
+                                "description": "The member's email changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.email-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.avatar-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "change": {
+                                    "type": "string",
+                                    "enum": ["set", "removed"],
+                                    "description": "Whether a photo was set or removed."
+                                  }
+                                },
+                                "required": ["change"],
+                                "additionalProperties": false,
+                                "description": "The member's avatar photo changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.avatar-changed entry."
                           },
                           {
                             "type": "object",

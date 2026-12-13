@@ -1,6 +1,7 @@
 import type {
   Invitation as InvitationBody,
   Member as MemberBody,
+  Profile,
   SignedInSession,
 } from "@nothomealone/contracts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
@@ -26,6 +27,9 @@ export function signedInSession(
       displayName: member.displayName,
       role: member.role,
       isAdmin: member.isAdmin,
+      language: member.language,
+      colour: member.colour,
+      avatarUrl: avatarUrlOf(member),
       passwordChangeRequired: member.passwordChangeRequired,
     },
     sharedDevice: session.sharedDevice,
@@ -41,7 +45,20 @@ export function memberBody(member: Member): MemberBody {
     role: member.role,
     isAdmin: member.isAdmin,
     state: memberState(member),
+    colour: member.colour,
+    avatarUrl: avatarUrlOf(member),
+    birthday: member.birthday === null ? null : { ...member.birthday },
   };
+}
+
+/** The whole profile, which only the member and whoever manages them see. */
+export function profileBody(member: Member): Profile {
+  return { ...memberBody(member), email: member.email, language: member.language };
+}
+
+/** Where the avatar photo downloads: the files route, which any member of the family may read. */
+function avatarUrlOf(member: Member): string | null {
+  return member.avatarFileId === null ? null : `/api/v1/files/${member.avatarFileId}`;
 }
 
 export function invitationBody(invitation: Invitation): InvitationBody {

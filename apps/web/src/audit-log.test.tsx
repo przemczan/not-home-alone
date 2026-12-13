@@ -16,6 +16,9 @@ const members = {
       role: "parent",
       isAdmin: true,
       state: "active",
+      colour: "violet",
+      avatarUrl: null,
+      birthday: null,
     },
     {
       id: benId,
@@ -24,6 +27,9 @@ const members = {
       role: "child",
       isAdmin: false,
       state: "active",
+      colour: "pink",
+      avatarUrl: null,
+      birthday: null,
     },
   ],
 };

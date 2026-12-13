@@ -1,10 +1,18 @@
-import type { Member, SignedInMember } from "@nothomealone/contracts";
-import { Alert, Avatar, Icon, PageHeader } from "@nothomealone/design-system";
+import type { Birthday, Member, SignedInMember } from "@nothomealone/contracts";
+import {
+  Alert,
+  Avatar,
+  Card,
+  DescriptionList,
+  Icon,
+  PageHeader,
+} from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
+import { formatBirthday, turningAge } from "../../shell/profile/birthday.ts";
 import { sectionsFor } from "./member-sections.tsx";
 import { MemberBadges } from "./member-badges.tsx";
 
@@ -61,7 +69,11 @@ function MemberDetails({
           <span className="flex min-w-0 items-center gap-3">
             {/* The name beside it says who it is; the avatar is decoration here. */}
             <span aria-hidden="true" className="grid flex-none">
-              <Avatar name={member.displayName} />
+              <Avatar
+                name={member.displayName}
+                color={member.colour}
+                {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
+              />
             </span>
             <span className="min-w-0 break-words">{member.displayName}</span>
           </span>
@@ -70,6 +82,7 @@ function MemberDetails({
       >
         <MemberBadges member={member} />
       </PageHeader>
+      {member.birthday === null ? null : <BirthdayDetails birthday={member.birthday} />}
       {sections.map(({ key, Component }) => (
         <Component key={key} viewer={viewer} member={member} />
       ))}
@@ -79,6 +92,32 @@ function MemberDetails({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** The member's birthday, which every member sees, with the age they turn when the year is known. */
+function BirthdayDetails({ birthday }: { readonly birthday: Birthday }) {
+  const { t, i18n } = useTranslation("accounts");
+  const [today] = useState(() => new Date());
+  const age = turningAge(birthday, today);
+  const date = formatBirthday(birthday, i18n.language);
+  return (
+    <Card>
+      <DescriptionList
+        items={[
+          {
+            label: t("profile.birthday.label"),
+            value:
+              age === undefined
+                ? date
+                : t("member.birthdayTurning", {
+                    date,
+                    turns: t("profile.birthday.turns", { count: age }),
+                  }),
+          },
+        ]}
+      />
+    </Card>
   );
 }
 

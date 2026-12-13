@@ -25,7 +25,7 @@ void i18n.use(initReactI18next).init({
 });
 
 /**
- * Shows the app in a language; the instance's default until the member has their own. A layout
+ * Shows the app in a language: the member's own, else the instance's default. A layout
  * effect, so the switch happens before the browser paints and no text flashes in the fallback.
  */
 export function useLanguage(language: Language | undefined): void {

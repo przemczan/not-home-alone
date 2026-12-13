@@ -142,6 +142,9 @@ describe("GET /api/v1/session", () => {
         displayName: "Mum",
         role: "parent",
         isAdmin: true,
+        language: null,
+        colour: "red",
+        avatarUrl: null,
         passwordChangeRequired: false,
       },
       sharedDevice: false,
@@ -214,7 +217,7 @@ describe("the first admin's set-up", () => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
     family.database.sqlite
       .prepare(
-        "INSERT INTO members (id, family_id, username, display_name, role, is_admin, password_hash, created_at) VALUES (?, ?, 'other', 'Other', 'parent', 1, NULL, 0)",
+        "INSERT INTO members (id, family_id, username, display_name, role, is_admin, password_hash, created_at, colour) VALUES (?, ?, 'other', 'Other', 'parent', 1, NULL, 0, 'red')",
       )
       .run("00000000-0000-4000-8000-000000000001", family.familyId);
 
@@ -573,7 +576,7 @@ describe("members", () => {
     expectProblem(await get("/api/v1/members"), 401, problemTypes.signInRequired);
   });
 
-  it("lists every member's id, username, display name, role, admin mark and state to any member", async () => {
+  it("lists every member's id, username, display name, role, admin mark, state, colour, avatar and birthday to any member", async () => {
     const admin = await family.makeSignedInMember({
       role: "parent",
       isAdmin: true,
@@ -604,6 +607,9 @@ describe("members", () => {
           role: "parent",
           isAdmin: true,
           state: "active",
+          colour: "red",
+          avatarUrl: null,
+          birthday: null,
         },
         {
           id: parent.member.id,
@@ -612,6 +618,9 @@ describe("members", () => {
           role: "parent",
           isAdmin: false,
           state: "active",
+          colour: "orange",
+          avatarUrl: null,
+          birthday: null,
         },
         {
           id: child.member.id,
@@ -620,6 +629,9 @@ describe("members", () => {
           role: "child",
           isAdmin: false,
           state: "active",
+          colour: "yellow",
+          avatarUrl: null,
+          birthday: null,
         },
       ]),
     );
@@ -953,9 +965,11 @@ describe("the accounts tables", () => {
         firstColumns[index.name] = `${index.unique === 1 ? "unique " : ""}${first?.name ?? ""}`;
       }
     }
-    // A username and a token are unique across the instance, and found before the family is known.
+    // A username, an email and a token are unique across the instance, and found before the
+    // family is known.
     expect(firstColumns).toEqual({
       members_username_unique: "unique username",
+      members_email_unique: "unique email",
       members_family_idx: "family_id",
       sessions_token_hash_unique: "unique token_hash",
       sessions_family_member_idx: "family_id",

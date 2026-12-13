@@ -1,4 +1,10 @@
 import type { Member } from "../domain/member.ts";
+import type { MemberColour } from "../domain/profile.ts";
+
+/** The profile fields a use case changes at once; each one left out stays. */
+export type ProfileUpdate = Partial<
+  Pick<Member, "displayName" | "username" | "language" | "colour" | "birthday">
+>;
 
 /** The family's members; every call names the family it reads or changes. */
 export interface MemberRepository {
@@ -17,4 +23,14 @@ export interface MemberRepository {
   setAdmin(familyId: string, memberId: string, isAdmin: boolean): void;
   /** Disables the member as of `disabledAt`, or enables them with null. */
   setDisabled(familyId: string, memberId: string, disabledAt: Date | null): void;
+  /** The colours the family's members have, so a new member gets the first free one. */
+  colours(familyId: string): MemberColour[];
+  /** Whether the stored file is a member's avatar photo. */
+  isAvatar(familyId: string, fileId: string): boolean;
+  /** Throws `UsernameTaken` when a new username is in use anywhere on the instance. */
+  updateProfile(familyId: string, memberId: string, update: ProfileUpdate): void;
+  /** Throws `EmailTaken` when another member of the instance uses the email. */
+  setEmail(familyId: string, memberId: string, email: string | null): void;
+  /** The stored file of the member's avatar photo, or null for their initials. */
+  setAvatarFileId(familyId: string, memberId: string, fileId: string | null): void;
 }

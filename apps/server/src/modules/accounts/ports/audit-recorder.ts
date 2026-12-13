@@ -10,6 +10,9 @@ type SetupLinkPurpose = "first-admin" | "member";
 
 type Role = "parent" | "child";
 
+/** The profile fields a `member.profile-changed` entry names; never the email, which has its own. */
+export type ProfileField = "displayName" | "username" | "language" | "colour" | "birthday";
+
 /**
  * The events accounts records, each with its details, as the contracts' `auditEventSchemas`
  * declare them; never a secret.
@@ -68,6 +71,21 @@ export type AccountsAuditEvent =
   | { readonly type: "member.disabled"; readonly details: { readonly sessionsEnded: number } }
   | { readonly type: "member.enabled"; readonly details: NoDetails }
   | { readonly type: "member.sessions-ended"; readonly details: { readonly count: number } }
+  | {
+      readonly type: "member.profile-changed";
+      readonly details: {
+        readonly fields: ProfileField[];
+        readonly username?: { readonly before: string; readonly after: string };
+      };
+    }
+  | {
+      readonly type: "member.email-changed";
+      readonly details: { readonly change: "added" | "changed" | "removed" };
+    }
+  | {
+      readonly type: "member.avatar-changed";
+      readonly details: { readonly change: "set" | "removed" };
+    }
   | { readonly type: "password.one-time-set"; readonly details: { readonly sessionsEnded: number } }
   | {
       readonly type: "password.changed";

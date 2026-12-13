@@ -14,6 +14,14 @@ export function mayManage(viewer: SignedInMember, member: Member): boolean {
   return member.role === "child" || viewer.isAdmin;
 }
 
+/**
+ * The member changes their own profile; a Parent a Child's, an admin anyone's, as `mayManage`
+ * says. Their email and language stay the member's own to change.
+ */
+export function mayManageProfile(viewer: SignedInMember, member: Member): boolean {
+  return viewer.id === member.id || mayManage(viewer, member);
+}
+
 /** An admin marks or unmarks a Parent as admin, themselves too. */
 export function mayMarkAdmin(viewer: SignedInMember, member: Member): boolean {
   return viewer.role === "parent" && viewer.isAdmin && member.role === "parent";

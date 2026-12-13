@@ -51,7 +51,11 @@ export function MembersPage() {
                 >
                   {/* The name beside it says who it is; the avatar is decoration here. */}
                   <span aria-hidden="true" className="grid flex-none">
-                    <Avatar name={member.displayName} />
+                    <Avatar
+                      name={member.displayName}
+                      color={member.colour}
+                      {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
+                    />
                   </span>
                   <span className="min-w-0 flex-1 type-body font-semibold break-words">
                     {member.displayName}

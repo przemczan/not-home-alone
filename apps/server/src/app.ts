@@ -9,7 +9,11 @@ import {
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
-import { createAccountsModule, type PasswordHasher } from "./modules/accounts/index.ts";
+import {
+  createAccountsModule,
+  type AvatarProcessor,
+  type PasswordHasher,
+} from "./modules/accounts/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
 import { AuditRetention } from "./platform/audit/audit-retention.ts";
@@ -95,6 +99,8 @@ export interface AppDependencies {
   readonly apiRateLimit?: RateLimitRule;
   /** argon2id by default; tests may pass a faster one. */
   readonly passwordHasher?: PasswordHasher;
+  /** sharp by default; tests may pass one that pretends a photo is larger. */
+  readonly avatarProcessor?: AvatarProcessor;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -139,7 +145,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     sessionEnded,
     audit: auditLog,
     securitySettings,
+    files: deps.files,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
+    ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
   });
   const hourlyChores = new HourlyChores({
     chores: [

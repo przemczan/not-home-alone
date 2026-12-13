@@ -117,7 +117,7 @@
     "backToMembers": "Members",
     "notFound": "There is no such member. They may have been removed.",
     "username": "Username: {{username}}",
-    "nothingForSelf": "Your own password and sessions are on your account pages.",
+    "nothingForSelf": "Your own profile, password and sessions are on your account pages.",
     "nothingToManage": "There's nothing you can change for this member.",
     "signIn": {
       "title": "Sign-in"
@@ -206,7 +206,11 @@
       "confirmBody": "You stay a Parent, but no longer manage other Parents or the family's settings. Only another admin can make you one again.",
       "confirm": "Stop being admin",
       "done": "You're no longer an admin."
-    }
+    },
+    "profile": {
+      "title": "Profile"
+    },
+    "birthdayTurning": "{{date}} · {{turns}}"
   },
   "join": {
     "title": "Join the family",
@@ -250,6 +254,26 @@
       },
       "session": {
         "ended": "Session ended"
+      },
+      "invitation": {
+        "created": "Invitation created",
+        "revoked": "Invitation revoked",
+        "accepted": "Invitation accepted"
+      },
+      "member": {
+        "added": "Member added",
+        "admin-marked": "Made admin",
+        "admin-unmarked": "No longer admin",
+        "disabled": "Member disabled",
+        "enabled": "Member enabled",
+        "sessions-ended": "All sessions ended",
+        "profile-changed": "Profile changed",
+        "email-changed": "Email changed",
+        "avatar-changed": "Photo changed"
+      },
+      "password": {
+        "one-time-set": "One-time password set",
+        "changed": "Password changed"
       }
     },
     "areas": {
@@ -258,7 +282,10 @@
       "setup-link": "All set-up link events",
       "module": "All module switches",
       "settings": "All settings changes",
-      "session": "All ended sessions"
+      "session": "All ended sessions",
+      "invitation": "All invitation events",
+      "member": "All member changes",
+      "password": "All password changes"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -301,6 +328,24 @@
         "sharedDevice": "One session ended, on a shared device.",
         "ended-all_one": "Every session ended: {{count}} session.",
         "ended-all_other": "Every session ended: {{count}} sessions."
+      },
+      "profileChanged": "Changed: {{fields}}.",
+      "usernameChanged": "Username {{before}} → {{after}}.",
+      "profileFields": {
+        "displayName": "display name",
+        "username": "username",
+        "language": "language",
+        "colour": "colour",
+        "birthday": "birthday"
+      },
+      "emailChange": {
+        "added": "Email added.",
+        "changed": "Email changed.",
+        "removed": "Email removed."
+      },
+      "avatarChange": {
+        "set": "Photo set.",
+        "removed": "Photo removed."
       }
     },
     "today": "Today",
@@ -340,6 +385,66 @@
       "confirm": "End all sessions",
       "cancel": "Cancel",
       "close": "Close"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "intro": "How the family sees you, and the language the app is in for you.",
+    "loadFailed": "Couldn't load the profile. Try again.",
+    "details": {
+      "title": "Details"
+    },
+    "usernameHint": "3 to 32 letters, digits, dots, underscores or hyphens. Signing in uses the new one at once.",
+    "save": "Save changes",
+    "saved": "Profile saved",
+    "language": {
+      "label": "Language",
+      "familyDefault": "The family's language",
+      "familyDefaultNamed": "The family's language ({{language}})"
+    },
+    "birthday": {
+      "label": "Birthday",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year (optional)",
+      "notSet": "—",
+      "hint": "Every member sees the day and month. With a year, they see the age at the next birthday too.",
+      "turns_one": "Turns {{count}}",
+      "turns_other": "Turns {{count}}",
+      "noSuchDay": "That month has no such day.",
+      "dayMissing": "Pick a day, or leave the month out too.",
+      "monthMissing": "Pick a month, or leave the day out too.",
+      "yearInvalid": "Enter a year from {{min}} to {{max}}, or leave it empty."
+    },
+    "avatar": {
+      "title": "Photo",
+      "upload": "Upload photo",
+      "remove": "Remove photo",
+      "file": "Photo file",
+      "hint": "A JPEG, PNG or WebP photo, cropped to its centre square. Without one, the initials show in the colour.",
+      "unusable": {
+        "not-own-upload": "The upload didn't finish. Upload the photo again.",
+        "unsupported-type": "Choose a JPEG, PNG or WebP photo.",
+        "too-many-pixels": "The photo is too large. Choose one of at most 40 megapixels.",
+        "generic": "This photo can't be used. Choose another."
+      },
+      "tooLarge": "The photo is larger than the largest file allowed. Choose a smaller one.",
+      "storageFull": "The server is almost out of space. Ask an admin to free some."
+    },
+    "email": {
+      "title": "Email",
+      "label": "Email address",
+      "hint": "Optional. Changing it asks for your password.",
+      "save": "Save email",
+      "saved": "Email saved",
+      "removed": "Email removed",
+      "invalid": "Enter an email address, such as name@example.com.",
+      "taken": "Another member uses that email. Enter another.",
+      "confirmNeeded": "Confirm your password to change your email."
+    },
+    "errors": {
+      "invalid": "The server refused these values. Check them and try again.",
+      "forbidden": "You can't change this member's profile."
     }
   }
 }

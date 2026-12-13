@@ -24,6 +24,10 @@ export const problemTypes = {
   /** The set-up link is unknown, used or expired. */
   setupLinkInvalid: "/problems/setup-link-invalid",
   usernameTaken: "/problems/username-taken",
+  /** Another member of the instance already uses the email. */
+  emailTaken: "/problems/email-taken",
+  /** The photo can't become an avatar; `reasons` holds why, from `avatarRefusals`. */
+  avatarUnusable: "/problems/avatar-unusable",
   /** The invitation is unknown, used, expired or revoked. */
   invitationInvalid: "/problems/invitation-invalid",
   /** The change would leave the family without an admin; there is always at least one. */
@@ -69,6 +73,13 @@ export const problemTypes = {
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */
 export const passwordRejections = ["too-short", "too-long", "breached", "unchanged"] as const;
 export type PasswordRejection = (typeof passwordRejections)[number];
+
+/**
+ * Why a photo can't become an avatar, as an `avatar-unusable` problem's `reasons`: it isn't a
+ * finished upload of the caller's, isn't a JPEG, PNG or WebP image, or has more than 40 megapixels.
+ */
+export const avatarRefusals = ["not-own-upload", "unsupported-type", "too-many-pixels"] as const;
+export type AvatarRefusal = (typeof avatarRefusals)[number];
 
 export type ProblemType = (typeof problemTypes)[keyof typeof problemTypes];
 

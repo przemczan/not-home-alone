@@ -1,0 +1,421 @@
+import {
+  memberProfileChangeSchema,
+  ownProfileChangeSchema,
+  problemTypes,
+  profileRoutes,
+  type Member,
+  type OwnProfileChange,
+  type Profile,
+} from "@nothomealone/contracts";
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+
+beforeEach(() => {
+  // Only the clock: "Turns N" counts from today, and the user events still run on real timers.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 13, 10, 0) });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const anna: Member = {
+  id: "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e",
+  username: "anna",
+  displayName: "Anna",
+  role: "parent",
+  isAdmin: true,
+  state: "active",
+  colour: "teal",
+  avatarUrl: null,
+  birthday: { day: 20, month: 3, year: 1990 },
+};
+const piotr: Member = {
+  id: "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f",
+  username: "piotr",
+  displayName: "Piotr",
+  role: "parent",
+  isAdmin: false,
+  state: "active",
+  colour: "blue",
+  avatarUrl: null,
+  birthday: null,
+};
+const ola: Member = {
+  id: "2d8b6f3a-4e5c-4d7e-8f1a-2b3c4d5e6f7a",
+  username: "ola",
+  displayName: "Ola",
+  role: "child",
+  isAdmin: false,
+  state: "active",
+  colour: "pink",
+  avatarUrl: null,
+  birthday: { day: 2, month: 7 },
+};
+
+const profileOf = (member: Member, extra: Partial<Profile> = {}): Profile => ({
+  ...member,
+  email: null,
+  language: null,
+  ...extra,
+});
+
+const asAnna = () => signedInAs({ id: anna.id, colour: anna.colour });
+const asPiotr = () =>
+  signedInAs({ id: piotr.id, username: "piotr", displayName: "Piotr", isAdmin: false });
+const asOla = () =>
+  signedInAs({ id: ola.id, username: "ola", displayName: "Ola", role: "child", isAdmin: false });
+
+/** The profile with the change the fake server was sent; a field left out stays. */
+function changed(profile: Profile, change: OwnProfileChange): Profile {
+  return {
+    ...profile,
+    displayName: change.displayName ?? profile.displayName,
+    username: change.username ?? profile.username,
+    colour: change.colour ?? profile.colour,
+    birthday: change.birthday === undefined ? profile.birthday : change.birthday,
+    language: change.language === undefined ? profile.language : change.language,
+  };
+}
+
+/** Anna's own profile, kept as the fake server changes it. */
+function ownProfileApi(routes: ApiRoutes = {}, start: Profile = profileOf(anna)) {
+  let profile = start;
+  const calls = stubApi({
+    "GET /api/v1/session": () =>
+      signedInAs({
+        id: profile.id,
+        username: profile.username,
+        displayName: profile.displayName,
+        language: profile.language,
+        colour: profile.colour,
+        avatarUrl: profile.avatarUrl,
+      }),
+    "GET /api/v1/members": () => ({ members: [anna, piotr, ola] }),
+    "GET /api/v1/account/profile": () => profile,
+    "PATCH /api/v1/account/profile": (call) => {
+      profile = changed(profile, ownProfileChangeSchema.parse(call.body));
+      return profile;
+    },
+    ...routes,
+  });
+  return {
+    calls,
+    setProfile: (next: Profile) => {
+      profile = next;
+    },
+  };
+}
+
+async function openOwnProfile(routes: ApiRoutes = {}, start?: Profile) {
+  const api = ownProfileApi(routes, start);
+  const app = renderApp("/account/profile");
+  expect(await screen.findByRole("heading", { name: "Profile", level: 1 })).toBeVisible();
+  await screen.findByLabelText("Display name");
+  return { ...api, ...app };
+}
+
+describe("the own profile page", () => {
+  it("opens from the account menu", async () => {
+    ownProfileApi();
+    const { user, router } = renderApp("/");
+
+    await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
+
+    expect(await screen.findByRole("heading", { name: "Profile", level: 1 })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/account/profile");
+  });
+
+  it("saves the changed name, username, colour and birthday", async () => {
+    const { calls, user } = await openOwnProfile();
+
+    const colours = screen.getByRole("radiogroup", { name: "Colour" });
+    expect(
+      within(colours)
+        .getAllByRole("radio")
+        .map((radio) => radio.getAttribute("value")),
+    ).toEqual(["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"]);
+    for (const name of ["Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Violet", "Pink"]) {
+      expect(within(colours).getByRole("radio", { name })).toBeVisible();
+    }
+    expect(within(colours).getByRole("radio", { name: "Teal" })).toBeChecked();
+
+    const displayName = screen.getByLabelText("Display name");
+    await user.clear(displayName);
+    await user.type(displayName, "Anna K");
+    const username = screen.getByLabelText("Username");
+    await user.clear(username);
+    await user.type(username, "anka");
+    await user.click(within(colours).getByRole("radio", { name: "Violet" }));
+
+    // Anna's birthday is 20 March 1990: at the next one, in 2027, she turns 37.
+    expect(screen.getByText("Turns 37")).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Day"), "13");
+    await user.selectOptions(screen.getByLabelText("Month"), "December");
+    const year = screen.getByLabelText("Year (optional)");
+    await user.clear(year);
+    await user.type(year, "2016");
+    // A birthday today is the next one.
+    expect(screen.getByText("Turns 10")).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Day"), "12");
+    expect(screen.getByText("Turns 11")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Profile saved")).toBeVisible();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      displayName: "Anna K",
+      username: "anka",
+      colour: "violet",
+      birthday: { day: 12, month: 12, year: 2016 },
+    });
+    // The session is asked again, so the header shows the new name.
+    expect(await screen.findByRole("button", { name: "Account: Anna K" })).toBeVisible();
+  });
+
+  it("removes the birthday, and never offers a day the month hasn't", async () => {
+    const { calls, user } = await openOwnProfile();
+
+    await user.selectOptions(screen.getByLabelText("Month"), "April");
+    const days = within(screen.getByLabelText("Day")).getAllByRole("option");
+    expect(days.map((option) => option.textContent)).not.toContain("31");
+    expect(days.at(-1)).toHaveTextContent("30");
+
+    // 31 chosen first, then April: the day stays, said not to exist, and nothing is saved.
+    await user.selectOptions(screen.getByLabelText("Month"), "March");
+    await user.selectOptions(screen.getByLabelText("Day"), "31");
+    await user.selectOptions(screen.getByLabelText("Month"), "April");
+    expect(screen.getByText("That month has no such day.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+
+    await user.selectOptions(screen.getByLabelText("Day"), "—");
+    await user.selectOptions(screen.getByLabelText("Month"), "—");
+    await user.clear(screen.getByLabelText("Year (optional)"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ birthday: null });
+    });
+  });
+
+  it("shows a taken username at its field", async () => {
+    const { user } = await openOwnProfile({
+      "PATCH /api/v1/account/profile": () => problem(problemTypes.usernameTaken, 409),
+    });
+
+    const username = screen.getByLabelText("Username");
+    await user.clear(username);
+    await user.type(username, "piotr");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("That username is taken. Choose another.")).toBeVisible();
+    expect(screen.getByLabelText("Username")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("switches the app's language when the member picks theirs", async () => {
+    const { calls, user } = await openOwnProfile();
+
+    const language = screen.getByLabelText("Language");
+    expect(language).toHaveDisplayValue("The family's language (English)");
+    await user.selectOptions(language, "Polski");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("heading", { name: "Profil", level: 1 })).toBeVisible();
+    expect(document.documentElement.lang).toBe("pl");
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ language: "pl" });
+  });
+
+  it("asks for the password before saving the email", async () => {
+    let confirmed = false;
+    const { calls, user } = await openOwnProfile({
+      "POST /api/v1/session/confirm": () => {
+        confirmed = true;
+        return asAnna();
+      },
+      "PUT /api/v1/account/email": (call) =>
+        confirmed
+          ? profileOf(anna, profileRoutes.changeOwnEmail.request.body.parse(call.body))
+          : problem(problemTypes.recentSignInRequired, 403),
+    });
+
+    await user.type(screen.getByLabelText("Email address"), "Anna@Example.com");
+    await user.click(screen.getByRole("button", { name: "Save email" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    await user.type(within(dialog).getByLabelText("Password"), "my long password");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Email saved")).toBeVisible();
+    const puts = calls.filter((call) => call.method === "PUT");
+    expect(puts).toHaveLength(2);
+    expect(puts.at(-1)?.body).toEqual({ email: "anna@example.com" });
+  });
+
+  it("says when another member uses the email", async () => {
+    const { user } = await openOwnProfile({
+      "PUT /api/v1/account/email": () => problem(problemTypes.emailTaken, 409),
+    });
+
+    await user.type(screen.getByLabelText("Email address"), "piotr@example.com");
+    await user.click(screen.getByRole("button", { name: "Save email" }));
+
+    expect(await screen.findByText("Another member uses that email. Enter another.")).toBeVisible();
+  });
+
+  it("uploads a photo over tus, then makes it the avatar", async () => {
+    const fileId = "7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
+    const { calls, user } = await openOwnProfile({
+      "POST /api/v1/uploads": () =>
+        new Response(null, { status: 201, headers: { Location: "/api/v1/uploads/up-1" } }),
+      "PATCH /api/v1/uploads/up-1": () =>
+        new Response(null, {
+          status: 204,
+          headers: { "Upload-Offset": "4", "Upload-File-Id": fileId },
+        }),
+      "PUT /api/v1/account/avatar": () => profileOf(anna, { avatarUrl: `/api/v1/files/${fileId}` }),
+    });
+    expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
+
+    const photo = new File(["abcd"], "me.png", { type: "image/png" });
+    await user.upload(screen.getByLabelText("Photo file"), photo);
+
+    expect(await screen.findByRole("button", { name: "Remove photo" })).toBeVisible();
+    const create = calls.find((call) => call.path === "/api/v1/uploads");
+    expect(create?.method).toBe("POST");
+    expect(create?.headers.get("Tus-Resumable")).toBe("1.0.0");
+    expect(create?.headers.get("Upload-Length")).toBe("4");
+    expect(create?.headers.get("Upload-Metadata")).toBe(
+      `filename ${btoa("me.png")},filetype ${btoa("image/png")}`,
+    );
+    const append = calls.find((call) => call.path === "/api/v1/uploads/up-1");
+    expect(append?.method).toBe("PATCH");
+    expect(append?.headers.get("Upload-Offset")).toBe("0");
+    expect(append?.headers.get("Content-Type")).toBe("application/offset+octet-stream");
+    expect(calls.find((call) => call.path === "/api/v1/account/avatar")?.body).toEqual({
+      fileId,
+    });
+  });
+
+  it("says why a photo can't become the avatar", async () => {
+    const { user } = await openOwnProfile({
+      "POST /api/v1/uploads": () =>
+        new Response(null, { status: 201, headers: { Location: "/api/v1/uploads/up-2" } }),
+      "PATCH /api/v1/uploads/up-2": () =>
+        new Response(null, {
+          status: 204,
+          headers: { "Upload-File-Id": "8d2f3e4a-5b6c-4d7e-9f8a-0b1c2d3e4f5a" },
+        }),
+      "PUT /api/v1/account/avatar": () =>
+        problem(problemTypes.avatarUnusable, 422, { reasons: ["too-many-pixels"] }),
+    });
+
+    await user.upload(
+      screen.getByLabelText("Photo file"),
+      new File(["abcd"], "huge.jpg", { type: "image/jpeg" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The photo is too large. Choose one of at most 40 megapixels.",
+    );
+  });
+
+  it("removes the photo", async () => {
+    const withPhoto = profileOf(anna, {
+      avatarUrl: "/api/v1/files/7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    });
+    const { calls, user } = await openOwnProfile(
+      { "DELETE /api/v1/account/avatar": () => profileOf(anna) },
+      withPhoto,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Remove photo" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
+    });
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+});
+
+function familyApi(routes: ApiRoutes = {}) {
+  return stubApi({
+    "GET /api/v1/members": () => ({ members: [anna, piotr, ola] }),
+    "GET /api/v1/invitations": () => ({ invitations: [] }),
+    [`GET /api/v1/members/${ola.id}/profile`]: () => profileOf(ola),
+    [`GET /api/v1/members/${piotr.id}/profile`]: () => profileOf(piotr),
+    ...routes,
+  });
+}
+
+describe("the Profile section of a member's page", () => {
+  it("lets a Parent change a Child's profile, without their email and language", async () => {
+    const calls = familyApi({
+      "GET /api/v1/session": asPiotr,
+      [`PATCH /api/v1/members/${ola.id}/profile`]: (call) =>
+        changed(profileOf(ola), memberProfileChangeSchema.parse(call.body)),
+    });
+    const { user } = renderApp(`/members/${ola.id}`);
+
+    expect(await screen.findByRole("heading", { name: "Profile", level: 2 })).toBeVisible();
+    const colours = await screen.findByRole("radiogroup", { name: "Colour" });
+    expect(within(colours).getByRole("radio", { name: "Pink" })).toBeChecked();
+    expect(screen.queryByLabelText("Email address")).toBeNull();
+    expect(screen.queryByLabelText("Language")).toBeNull();
+
+    await user.click(within(colours).getByRole("radio", { name: "Green" }));
+    await user.type(screen.getByLabelText("Year (optional)"), "2015");
+    expect(screen.getByText("Turns 12")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+        colour: "green",
+        birthday: { day: 2, month: 7, year: 2015 },
+      });
+    });
+  });
+
+  it("isn't there for a Parent on another Parent", async () => {
+    const calls = familyApi({ "GET /api/v1/session": asPiotr });
+    renderApp(`/members/${anna.id}`);
+
+    expect(await screen.findByRole("heading", { name: "Anna", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Profile" })).toBeNull();
+    expect(calls.some((call) => call.path.endsWith("/profile"))).toBe(false);
+  });
+
+  it("isn't there for a Child, on anyone", async () => {
+    familyApi({ "GET /api/v1/session": asOla });
+    const { router } = renderApp(`/members/${piotr.id}`);
+
+    expect(await screen.findByRole("heading", { name: "Piotr", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Profile" })).toBeNull();
+
+    await router.navigate({ to: "/members/$memberId", params: { memberId: ola.id } });
+    expect(await screen.findByRole("heading", { name: "Ola", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Profile" })).toBeNull();
+  });
+
+  it("shows the birthday to every member, with the age when the year is known", async () => {
+    familyApi({ "GET /api/v1/session": asOla });
+    const { router } = renderApp(`/members/${anna.id}`);
+
+    expect(await screen.findByRole("heading", { name: "Anna", level: 1 })).toBeVisible();
+    expect(screen.getByText("Birthday")).toBeVisible();
+    expect(screen.getByText("March 20 · Turns 37")).toBeVisible();
+
+    await router.navigate({ to: "/members/$memberId", params: { memberId: ola.id } });
+    expect(await screen.findByRole("heading", { name: "Ola", level: 1 })).toBeVisible();
+    expect(screen.getByText("July 2")).toBeVisible();
+
+    await router.navigate({ to: "/members/$memberId", params: { memberId: piotr.id } });
+    expect(await screen.findByRole("heading", { name: "Piotr", level: 1 })).toBeVisible();
+    expect(screen.queryByText("Birthday")).toBeNull();
+  });
+});

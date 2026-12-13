@@ -24,8 +24,9 @@ const avatarVariants = cva(
 const initialsCount = { xs: 1, sm: 1, md: 2, lg: 2, xl: 2 } as const;
 
 /**
- * The initials' colours, picked by the name's hash: the source's blue, green, amber, ember, gray
- * and red ramps (100 fill, 700 text), as the semantic subtle/fg pairs closest to them.
+ * The initials' colours when no member colour is given, picked by the name's hash: the source's
+ * blue, green, amber, ember, gray and red ramps (100 fill, 700 text), as the semantic subtle/fg
+ * pairs closest to them.
  */
 const palette = [
   "bg-info-subtle text-info-fg",
@@ -35,6 +36,34 @@ const palette = [
   "bg-neutral-subtle text-neutral-fg",
   "bg-danger-subtle text-danger-fg",
 ] as const;
+
+/** docs/design-system/spec.md#member-colours: the eight member colours. */
+export const memberColours = [
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "teal",
+  "blue",
+  "violet",
+  "pink",
+] as const;
+export type MemberColour = (typeof memberColours)[number];
+
+/**
+ * Each member colour's initials (text tone on the tint) and ring (strong tone), spelled out so
+ * Tailwind finds every class.
+ */
+const memberColourClasses = {
+  red: { initials: "bg-member-red-subtle text-member-red-fg", ring: "ring-member-red" },
+  orange: { initials: "bg-member-orange-subtle text-member-orange-fg", ring: "ring-member-orange" },
+  yellow: { initials: "bg-member-yellow-subtle text-member-yellow-fg", ring: "ring-member-yellow" },
+  green: { initials: "bg-member-green-subtle text-member-green-fg", ring: "ring-member-green" },
+  teal: { initials: "bg-member-teal-subtle text-member-teal-fg", ring: "ring-member-teal" },
+  blue: { initials: "bg-member-blue-subtle text-member-blue-fg", ring: "ring-member-blue" },
+  violet: { initials: "bg-member-violet-subtle text-member-violet-fg", ring: "ring-member-violet" },
+  pink: { initials: "bg-member-pink-subtle text-member-pink-fg", ring: "ring-member-pink" },
+} as const satisfies Record<MemberColour, { initials: string; ring: string }>;
 
 /** Up to `count` initials, from the first words of the name. */
 export function initialsOf(name: string, count = 2): string {
@@ -60,6 +89,11 @@ export interface AvatarProps {
   /** Image URL; without it the avatar shows the initials. */
   src?: string;
   /**
+   * The member's colour: initials in its text tone on its tint, and a ring in its strong tone,
+   * around a photo too. Without it the initials take a colour from the name's hash, and no ring.
+   */
+  color?: MemberColour;
+  /**
    * Diameter: `xs` 20px, `sm` 24px, `md` 32px, `lg` 40px, `xl` 56px. `xs` and `sm` show one
    * initial, the larger sizes two.
    * @defaultValue "md"
@@ -68,14 +102,21 @@ export interface AvatarProps {
   className?: string;
 }
 
+/** The fill behind the photo or initials, and the ring when the member has a colour. */
+function colourClasses(name: string, src: string | undefined, color: MemberColour | undefined) {
+  if (color === undefined) return src ? "bg-neutral-subtle" : palette[paletteIndexOf(name)];
+  const { initials, ring } = memberColourClasses[color];
+  return cn("ring-2 ring-offset-1 ring-offset-surface", ring, src ? "bg-neutral-subtle" : initials);
+}
+
 /**
- * A circular user avatar, with a deterministic initials fallback; for user tables, the audit log
- * and the topbar.
+ * A circular member avatar: their photo, or their initials in their member colour; for user
+ * tables, the audit log and the topbar.
  *
  * @example
- * <Avatar name="Marta Kowalska" size="sm" />
+ * <Avatar name="Marta Kowalska" color="teal" size="sm" />
  */
-export function Avatar({ name = "", src, size = "md", className }: AvatarProps) {
+export function Avatar({ name = "", src, color, size = "md", className }: AvatarProps) {
   const labelled = name.trim() !== "";
   return (
     <span
@@ -83,11 +124,7 @@ export function Avatar({ name = "", src, size = "md", className }: AvatarProps) 
       aria-label={labelled ? name : undefined}
       aria-hidden={labelled ? undefined : true}
       title={labelled ? name : undefined}
-      className={cn(
-        avatarVariants({ size }),
-        src ? "bg-neutral-subtle" : palette[paletteIndexOf(name)],
-        className,
-      )}
+      className={cn(avatarVariants({ size }), colourClasses(name, src, color), className)}
     >
       {src ? (
         <img src={src} alt="" className="size-full object-cover" />

@@ -19,6 +19,9 @@ const members = {
       role: "parent",
       isAdmin: true,
       state: "active",
+      colour: "teal",
+      avatarUrl: null,
+      birthday: null,
     },
     {
       id: "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f",
@@ -27,6 +30,9 @@ const members = {
       role: "child",
       isAdmin: false,
       state: "active",
+      colour: "orange",
+      avatarUrl: null,
+      birthday: null,
     },
   ],
 };
@@ -39,6 +45,9 @@ const added: AddedMember = {
     role: "child",
     isAdmin: false,
     state: "setup-pending",
+    colour: "green",
+    avatarUrl: null,
+    birthday: null,
   },
   setupLink: { url: "http://localhost/setup#kuba-token", expiresAt: "2026-12-19T10:00:00.000Z" },
 };

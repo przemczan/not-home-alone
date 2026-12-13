@@ -42,8 +42,10 @@ export interface RootLayoutProps {
 export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProps) {
   const { t } = useTranslation();
   const instance = useInstance();
-  useLanguage(instance.data?.defaultLanguage);
   const session = useSession();
+  // The member's own language, or the family's default while they follow it or are signed out.
+  const ownLanguage = session.data?.signedIn === true ? session.data.member.language : null;
+  useLanguage(ownLanguage ?? instance.data?.defaultLanguage);
   const location = useLocation();
   // Here, not in the avatar menu, so Auto follows the system while signed out too.
   const theme = useTheme();

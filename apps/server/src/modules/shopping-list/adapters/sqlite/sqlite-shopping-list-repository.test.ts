@@ -30,7 +30,7 @@ function familyWithRows({ sqlite }: Database, username: string): FamilyRows {
   sqlite.prepare("INSERT INTO families (id, created_at) VALUES (?, ?)").run(rows.familyId, at);
   sqlite
     .prepare(
-      "INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at) VALUES (?, ?, ?, 'Someone', 'parent', 0, ?)",
+      "INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour) VALUES (?, ?, ?, 'Someone', 'parent', 0, ?, 'red')",
     )
     .run(rows.memberId, rows.familyId, username, at);
   sqlite

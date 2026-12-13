@@ -56,6 +56,7 @@ describe("migrate", () => {
         "0006_audit_log",
         "0007_session_lifetimes",
         "0008_members_and_invitations",
+        "0009_member_profiles",
       ],
       snapshot: undefined,
     });
@@ -82,6 +83,7 @@ describe("migrate", () => {
       "0006_audit_log",
       "0007_session_lifetimes",
       "0008_members_and_invitations",
+      "0009_member_profiles",
     ]);
     database.sqlite.close();
   });
@@ -234,6 +236,90 @@ describe("migrate", () => {
           shared_max_minutes: 720,
         },
       ]);
+      database.sqlite.close();
+    });
+
+    it("gives the members there are already colours in the order they joined, per family", async () => {
+      const before = "0009_member_profiles";
+      const previousRelease = join(root, "before-member-profiles");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(
+        "INSERT INTO families (id, created_at) VALUES ('big', 0), ('small', 0);",
+      );
+      const insert = database.sqlite.prepare<[string, string, string, string, number]>(
+        `INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at)
+          VALUES (?, ?, ?, ?, 'child', 0, ?)`,
+      );
+      const addMember = (id: string, familyId: string, joined: number): void => {
+        insert.run(id, familyId, id, id, joined);
+      };
+      // Inserted out of order: the colours follow when each joined, not the row order.
+      for (const joined of [9, 3, 1, 10, 5, 2, 7, 4, 8, 6]) {
+        addMember(`big-${String(joined).padStart(2, "0")}`, "big", joined);
+      }
+      addMember("small-2", "small", 2);
+      addMember("small-1", "small", 1);
+      database.sqlite
+        .prepare(
+          "INSERT INTO sessions (id, family_id, member_id, token_hash, created_at, last_used_at, recent_sign_in_at) VALUES ('session', 'big', 'big-01', x'00', 0, 0, 0)",
+        )
+        .run();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT id, colour, email, language, birthday_day, avatar_file_id FROM members ORDER BY id",
+          )
+          .all(),
+      ).toEqual(
+        [
+          ["big-01", "red"],
+          ["big-02", "orange"],
+          ["big-03", "yellow"],
+          ["big-04", "green"],
+          ["big-05", "teal"],
+          ["big-06", "blue"],
+          ["big-07", "violet"],
+          ["big-08", "pink"],
+          ["big-09", "red"],
+          ["big-10", "orange"],
+          ["small-1", "red"],
+          ["small-2", "orange"],
+        ].map(([id, colour]) => ({
+          id,
+          colour,
+          email: null,
+          language: null,
+          birthday_day: null,
+          avatar_file_id: null,
+        })),
+      );
+      // The rebuilt table kept the sessions pointing at it.
+      expect(database.sqlite.prepare("SELECT member_id FROM sessions").all()).toEqual([
+        { member_id: "big-01" },
+      ]);
+      expect(() =>
+        database.sqlite.prepare("UPDATE members SET colour = 'black' WHERE id = 'big-01'").run(),
+      ).toThrow(/CHECK constraint failed: members_colour_check/);
+      expect(() =>
+        database.sqlite
+          .prepare("UPDATE members SET birthday_year = 2000 WHERE id = 'big-01'")
+          .run(),
+      ).toThrow(/CHECK constraint failed: members_birthday_check/);
       database.sqlite.close();
     });
 

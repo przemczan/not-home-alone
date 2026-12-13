@@ -26,6 +26,7 @@ import { recentSignInUntil } from "../../domain/session.ts";
 import { memberBody, signedInCaller, signedInSession } from "./bodies.ts";
 import { createMembersHandlers, type MembersServices } from "./members-handlers.ts";
 import { answeringProblems } from "./problems.ts";
+import { createProfileHandlers, type ProfileServices } from "./profile-handlers.ts";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -35,7 +36,7 @@ const MINUTE_MS = 60 * 1000;
  */
 const setupLinkRules = [{ limit: 20, windowMs: MINUTE_MS }];
 
-export interface AccountsServices extends MembersServices {
+export interface AccountsServices extends MembersServices, ProfileServices {
   readonly signIn: SignIn;
   readonly signOut: SignOut;
   readonly confirmSignIn: ConfirmSignIn;
@@ -73,6 +74,7 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
 
   return {
     ...createMembersHandlers(services, { usingSetupLink, startSession }),
+    ...createProfileHandlers(services),
 
     ...handle(accountsRoutes.getSession, (_input, context) => {
       const member =

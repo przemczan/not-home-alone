@@ -20,6 +20,7 @@
   "signOut": "Sign out",
   "accountMenu": {
     "label": "Account: {{name}}",
+    "profile": "Profile",
     "signIns": "Sign-in history",
     "sessions": "Sessions"
   },
@@ -191,5 +192,20 @@
   "passwordReveal": {
     "show": "Show password",
     "hide": "Hide password"
+  },
+  "languages": {
+    "pl": "Polski",
+    "en": "English"
+  },
+  "colours": {
+    "label": "Colour",
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "violet": "Violet",
+    "pink": "Pink"
   }
 }

@@ -1,18 +1,27 @@
-import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
+import { PasswordHashingBusy } from "../ports/password-hasher.ts";
+
+/** The error a task fails with once it waited too long, told when to try again. */
+export type BusyError = (retryAfterSeconds: number) => Error;
 
 /**
  * Runs at most `concurrency` tasks at once; the others wait in order, each at most `queueTimeoutMs`,
- * then fail with {@link PasswordHashingBusy}.
+ * then fail with `busy`'s error, {@link PasswordHashingBusy} by default.
  */
 export class ConcurrencyLimit {
   readonly #concurrency: number;
   readonly #queueTimeoutMs: number;
+  readonly #busy: BusyError;
   readonly #waiting: (() => void)[] = [];
   #running = 0;
 
-  constructor(concurrency: number, queueTimeoutMs: number) {
+  constructor(
+    concurrency: number,
+    queueTimeoutMs: number,
+    busy: BusyError = (retryAfterSeconds) => new PasswordHashingBusy(retryAfterSeconds),
+  ) {
     this.#concurrency = concurrency;
     this.#queueTimeoutMs = queueTimeoutMs;
+    this.#busy = busy;
   }
 
   async run<Result>(task: () => Promise<Result>): Promise<Result> {
@@ -36,7 +45,7 @@ export class ConcurrencyLimit {
       };
       const timer = setTimeout(() => {
         this.#waiting.splice(this.#waiting.indexOf(start), 1);
-        reject(new PasswordHashingBusy(Math.ceil(this.#queueTimeoutMs / 1000)));
+        reject(this.#busy(Math.ceil(this.#queueTimeoutMs / 1000)));
       }, this.#queueTimeoutMs);
       this.#waiting.push(start);
     });

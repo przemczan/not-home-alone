@@ -14,7 +14,7 @@ function setup() {
   const addMember = (id: string): void => {
     database.sqlite
       .prepare(
-        "INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at) VALUES (?, ?, ?, ?, 'parent', 0, 0)",
+        "INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour) VALUES (?, ?, ?, ?, 'parent', 0, 0, 'red')",
       )
       .run(id, familyId, id, id);
   };
