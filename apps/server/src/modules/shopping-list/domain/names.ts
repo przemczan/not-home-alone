@@ -35,21 +35,24 @@ export function historyKey(name: string): string {
 }
 
 /**
- * The names a quick add adds, in the order given: each trimmed, the empty ones dropped, and a name
- * given again (trimmed, whatever the case) dropped after its first. Each kept name is checked
- * against the name rules; no name left is refused too.
+ * The entries a quick add adds, in the order given, each with its name trimmed: the empty ones
+ * dropped, and a name given again (trimmed, whatever the case) dropped after its first, whatever
+ * else its entry holds. Each kept name is checked against the name rules; no name left is refused
+ * too.
  */
-export function quickAddNames(inputs: readonly string[]): string[] {
+export function quickAddNames<Entry extends { readonly name: string }>(
+  inputs: readonly Entry[],
+): Entry[] {
   const seen = new Set<string>();
-  const names: string[] = [];
+  const entries: Entry[] = [];
   for (const input of inputs) {
-    const name = input.trim();
+    const name = input.name.trim();
     if (name === "") continue;
     const key = historyKey(name);
     if (seen.has(key)) continue;
     seen.add(key);
-    names.push(normalizeItemName(name));
+    entries.push({ ...input, name: normalizeItemName(name) });
   }
-  if (names.length === 0) throw new InvalidName("Give at least one name that isn't empty.");
-  return names;
+  if (entries.length === 0) throw new InvalidName("Give at least one name that isn't empty.");
+  return entries;
 }

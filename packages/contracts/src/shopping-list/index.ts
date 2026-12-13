@@ -16,12 +16,14 @@ export {
   type ShoppingListLiveEvent,
 } from "./events.ts";
 export {
+  APPLIED_CHANGE_RETENTION_DAYS,
   CATEGORY_KEYS,
   categoryKeySchema,
   DEFAULT_CATEGORY,
   DEFAULT_QUANTITY,
   favouriteIdSchema,
   historyEntryIdSchema,
+  idempotencyKeyHeaderSchema,
   ITEM_NAME_MAX_LENGTH,
   ITEM_NOTE_MAX_LENGTH,
   itemIdSchema,
@@ -29,6 +31,7 @@ export {
   LIST_NAME_MAX_LENGTH,
   listIdSchema,
   listNameSchema,
+  newItemIdSchema,
   noteSchema,
   QUANTITY_DECIMAL_PLACES,
   QUANTITY_MAX,

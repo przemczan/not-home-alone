@@ -5,10 +5,11 @@
  * so the page checks on load, and again whenever the tab is shown, since an installed app may stay
  * open for days.
  *
- * The seam for part 6 (docs/live-updates/decisions/0007-shopping-list-offline-queue.md): the
- * shopping list's offline copy and outbox live in this page's IndexedDB, and API calls pass
- * through the worker. Part 6 may wait on serviceWorkerRegistration(), for instance to register an
- * optional Background Sync where the browser has it.
+ * The worker only makes the app open without a signal. The shopping list's offline copy and
+ * outbox (docs/live-updates/decisions/0007-shopping-list-offline-queue.md) live in this page's
+ * IndexedDB (src/api/offline/), which the page restores before its first render and sends from
+ * itself; API calls pass through the worker. An optional Background Sync, where the browser has
+ * it, could wait on serviceWorkerRegistration() to register.
  */
 
 export const SERVICE_WORKER_URL = "/service-worker.js";

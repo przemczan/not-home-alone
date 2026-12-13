@@ -19,9 +19,11 @@ import {
   useUnstarFavourite,
 } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { changesOf, draftOf, ItemFields, readDraft } from "./item-form.tsx";
 import { amountOf, formatQuantity } from "./item-text.ts";
 import { listErrorText } from "./list-errors.ts";
+import { NeedsConnection } from "./needs-connection.tsx";
 import { favouriteNamed } from "./suggestions.ts";
 import { useMayDelete } from "./use-may-delete.ts";
 import type { MemberLookup } from "./use-member-lookup.ts";
@@ -36,13 +38,15 @@ export interface ItemDetailsProps {
 
 /**
  * An item's details in a dialog: who added and bought it, and its fields, which a member who may
- * edit changes there and, when they may, deletes after a confirmation.
+ * edit changes there and, when they may, deletes after a confirmation. Deleting and starring need a
+ * connection; editing goes in the outbox offline too.
  */
 export function ItemDetails(props: ItemDetailsProps) {
   const { t } = useTranslation("shopping-list");
   const { listId, item, onClose } = props;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteItem = useDeleteShoppingItem(listId);
+  const online = useOnline();
 
   if (confirmingDelete) {
     return (
@@ -62,15 +66,18 @@ export function ItemDetails(props: ItemDetailsProps) {
             >
               {t("item.deleteCancel")}
             </Button>
-            <Button
-              variant="danger"
-              loading={deleteItem.isPending}
-              onClick={() => {
-                deleteItem.mutate(item.id, { onSuccess: onClose });
-              }}
-            >
-              {t("item.deleteConfirm")}
-            </Button>
+            <NeedsConnection offline={!online}>
+              <Button
+                variant="danger"
+                loading={deleteItem.isPending}
+                disabled={!online}
+                onClick={() => {
+                  deleteItem.mutate(item.id, { onSuccess: onClose });
+                }}
+              >
+                {t("item.deleteConfirm")}
+              </Button>
+            </NeedsConnection>
           </>
         }
       >
@@ -136,6 +143,7 @@ function EditDetails({
   const formId = useId();
   const editItem = useEditShoppingItem(listId);
   const mayDelete = useMayDelete(item.addedBy);
+  const online = useOnline();
   // The item as the form opened on it: another member's change meanwhile updates `item`, and the
   // fields this member left alone must not send that change back as their own.
   const [opened] = useState(item);
@@ -155,7 +163,7 @@ function EditDetails({
       onClose();
       return;
     }
-    editItem.mutate({ itemId: item.id, changes }, { onSuccess: onClose });
+    editItem.mutate({ itemId: item.id, itemName: item.name, changes }, { onSuccess: onClose });
   }
 
   return (
@@ -166,9 +174,13 @@ function EditDetails({
       actions={
         <>
           {mayDelete ? (
-            <Button variant="danger-ghost" onClick={onDelete} className="mr-auto">
-              {t("item.delete")}
-            </Button>
+            <div className="mr-auto flex">
+              <NeedsConnection offline={!online}>
+                <Button variant="danger-ghost" disabled={!online} onClick={onDelete}>
+                  {t("item.delete")}
+                </Button>
+              </NeedsConnection>
+            </div>
           ) : null}
           {/* Kept together: on a phone, Delete wraps above them rather than off the dialog. */}
           <div className="ml-auto flex gap-2">
@@ -215,26 +227,29 @@ function FavouriteToggle({ name }: { readonly name: string }) {
   const suggestions = useShoppingSuggestions();
   const star = useStarFavourite();
   const unstar = useUnstarFavourite();
+  const online = useOnline();
   const favouriteId =
     favouriteNamed(suggestions.data?.suggestions ?? [], name)?.favouriteId ?? null;
   const failed = star.error ?? unstar.error;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex">
-        <Button
-          variant="secondary"
-          loading={star.isPending || unstar.isPending}
-          disabled={!suggestions.isSuccess}
-          iconLeft={<Icon name={favouriteId === null ? "star" : "star-off"} size={14} />}
-          onClick={() => {
-            star.reset();
-            unstar.reset();
-            if (favouriteId === null) star.mutate(name);
-            else unstar.mutate(favouriteId);
-          }}
-        >
-          {t(favouriteId === null ? "favourites.star" : "favourites.unstar")}
-        </Button>
+        <NeedsConnection offline={!online}>
+          <Button
+            variant="secondary"
+            loading={star.isPending || unstar.isPending}
+            disabled={!online || !suggestions.isSuccess}
+            iconLeft={<Icon name={favouriteId === null ? "star" : "star-off"} size={14} />}
+            onClick={() => {
+              star.reset();
+              unstar.reset();
+              if (favouriteId === null) star.mutate(name);
+              else unstar.mutate(favouriteId);
+            }}
+          >
+            {t(favouriteId === null ? "favourites.star" : "favourites.unstar")}
+          </Button>
+        </NeedsConnection>
       </div>
       {failed === null ? null : (
         <Alert tone="danger">{t(commonErrorKey(failed), { ns: "common" })}</Alert>

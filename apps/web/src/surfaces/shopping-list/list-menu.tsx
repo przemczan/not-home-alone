@@ -9,7 +9,7 @@ import {
   useToast,
   type MenuItem,
 } from "@nothomealone/design-system";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../../api/session.ts";
 import {
@@ -18,14 +18,17 @@ import {
   usePinShoppingList,
   useShareShoppingList,
 } from "../../api/shopping-list.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { listErrorText } from "./list-errors.ts";
+import { NeedsConnection } from "./needs-connection.tsx";
 import { useMayDelete } from "./use-may-delete.ts";
 
 /**
  * A list's actions, each shown only to a member who may use it (docs/shopping-list/spec.md › Who
  * may do what): pinning it for themselves needs only view; sharing a private list is its owner's;
  * archiving and restoring need edit; deleting needs edit and to be its owner, a Parent or an
- * admin. Sharing and deleting can't be undone, so each asks first.
+ * admin. Sharing and deleting can't be undone, so each asks first. Every one needs a connection:
+ * offline each is disabled, saying so under its name.
  */
 export function ListMenu({
   list,
@@ -45,6 +48,17 @@ export function ListMenu({
   const [confirming, setConfirming] = useState<"share" | "delete" | undefined>(undefined);
   const isOwner = session.data?.signedIn === true && session.data.member.id === list.ownerId;
   const archived = list.archivedAt !== null;
+  const online = useOnline();
+  // A menu item has no description of its own, so the hint goes in its name.
+  const label = (text: string): ReactNode =>
+    online ? (
+      text
+    ) : (
+      <span className="flex flex-col">
+        <span>{text}</span>{" "}
+        <span className="type-caption text-fg-3">{t("offline.needsConnection")}</span>
+      </span>
+    );
 
   // Pinning and archiving take no confirmation, so a failure shows as a toast.
   function showError(error: unknown) {
@@ -57,9 +71,9 @@ export function ListMenu({
 
   const items: MenuItem[] = [
     {
-      label: t(list.pinned ? "listMenu.unpin" : "listMenu.pin"),
+      label: label(t(list.pinned ? "listMenu.unpin" : "listMenu.pin")),
       icon: <Icon name={list.pinned ? "pin-off" : "pin"} size={14} />,
-      disabled: pin.isPending,
+      disabled: !online || pin.isPending,
       onSelect: () => {
         pin.mutate(!list.pinned, { onError: showError });
       },
@@ -67,8 +81,9 @@ export function ListMenu({
     ...(canEdit && list.private && isOwner
       ? [
           {
-            label: t("listMenu.share"),
+            label: label(t("listMenu.share")),
             icon: <Icon name="share-2" size={14} />,
+            disabled: !online,
             onSelect: () => {
               share.reset();
               setConfirming("share");
@@ -79,9 +94,9 @@ export function ListMenu({
     ...(canEdit
       ? [
           {
-            label: t(archived ? "listMenu.restore" : "listMenu.archive"),
+            label: label(t(archived ? "listMenu.restore" : "listMenu.archive")),
             icon: <Icon name={archived ? "archive-restore" : "archive"} size={14} />,
-            disabled: archive.isPending,
+            disabled: !online || archive.isPending,
             onSelect: () => {
               archive.mutate(!archived, { onError: showError });
             },
@@ -92,9 +107,10 @@ export function ListMenu({
       ? [
           { divider: true },
           {
-            label: t("listMenu.delete"),
+            label: label(t("listMenu.delete")),
             icon: <Icon name="trash-2" size={14} />,
             danger: true,
+            disabled: !online,
             onSelect: () => {
               remove.reset();
               setConfirming("delete");
@@ -129,14 +145,17 @@ export function ListMenu({
             <Button variant="secondary" onClick={close}>
               {t("shareList.cancel")}
             </Button>
-            <Button
-              loading={share.isPending}
-              onClick={() => {
-                share.mutate(undefined, { onSuccess: close });
-              }}
-            >
-              {t("shareList.confirm")}
-            </Button>
+            <NeedsConnection offline={!online}>
+              <Button
+                loading={share.isPending}
+                disabled={!online}
+                onClick={() => {
+                  share.mutate(undefined, { onSuccess: close });
+                }}
+              >
+                {t("shareList.confirm")}
+              </Button>
+            </NeedsConnection>
           </>
         }
       >
@@ -155,15 +174,18 @@ export function ListMenu({
             <Button variant="secondary" onClick={close}>
               {t("deleteList.cancel")}
             </Button>
-            <Button
-              variant="danger"
-              loading={remove.isPending}
-              onClick={() => {
-                remove.mutate();
-              }}
-            >
-              {t("deleteList.confirm")}
-            </Button>
+            <NeedsConnection offline={!online}>
+              <Button
+                variant="danger"
+                loading={remove.isPending}
+                disabled={!online}
+                onClick={() => {
+                  remove.mutate();
+                }}
+              >
+                {t("deleteList.confirm")}
+              </Button>
+            </NeedsConnection>
           </>
         }
       >

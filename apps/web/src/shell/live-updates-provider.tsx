@@ -11,6 +11,7 @@ import {
   type LiveUpdatesClientFactory,
 } from "../api/live-updates-client.ts";
 import { modulesQueryKey } from "../api/modules.ts";
+import { wakeOutboxSender } from "../api/offline/outbox-sender.ts";
 import { sessionQueryKey, useSession } from "../api/session.ts";
 import type { WebSurface } from "./surfaces.ts";
 
@@ -89,6 +90,8 @@ export function LiveUpdatesProvider({
       onSessionEnded: () => {
         void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
       },
+      // Back in touch with the server: the shopping list's offline changes go now.
+      onConnected: wakeOutboxSender,
     }),
   );
 

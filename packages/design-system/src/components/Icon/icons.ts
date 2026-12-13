@@ -18,6 +18,7 @@ import {
   CircleDot,
   CircleHelp,
   CircleOff,
+  Clock,
   Copy,
   Download,
   Ellipsis,
@@ -83,6 +84,7 @@ import {
   UserPlus,
   UserX,
   Users,
+  WifiOff,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -111,6 +113,7 @@ export const icons = {
   "circle-dot": CircleDot,
   "circle-help": CircleHelp,
   "circle-off": CircleOff,
+  clock: Clock,
   copy: Copy,
   download: Download,
   "external-link": ExternalLink,
@@ -176,6 +179,7 @@ export const icons = {
   "user-plus": UserPlus,
   "user-x": UserX,
   users: Users,
+  "wifi-off": WifiOff,
   x: X,
 } as const satisfies Record<string, LucideIcon>;
 

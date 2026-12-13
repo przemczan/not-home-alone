@@ -81,6 +81,11 @@ works offline ([product 0011](../product/decisions/0011-across-modules.md)).
   Deleting, clearing bought items and list changes need a connection.
 - **On reconnect:** the outbox is sent in order through the normal API
   routes, which ignore an id already applied; then the lists are refetched.
+- **Repeats:** an add carries the item's `id`, made on the device; a tick,
+  untick or edit carries an `Idempotency-Key` header. The server keeps the
+  keys it applied in `shopping_applied_changes` for 30 days, so a repeat
+  answers the item as it is now with no second effect, and the device never
+  sends an outbox entry older than 30 days.
 - **Merge:**
   - fields (name, quantity, unit, category, note): the change the server
     receives last wins;

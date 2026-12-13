@@ -19,18 +19,23 @@ import {
   useUnstarFavourite,
 } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { BackLink } from "./back-link.tsx";
+import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
+import { NeedsConnection } from "./needs-connection.tsx";
+import { OfflineBanner } from "./offline-banner.tsx";
 import { useCanEdit } from "./use-can-edit.ts";
 
 /**
  * The family's favourites, then its history: what was bought on shared lists, how often and when
  * last. A member who may edit stars and unstars names, and removes history entries after a
- * confirmation. Not live: it shows what the server had when the screen opened.
+ * confirmation, while online. Not live: it shows what the server had when the screen opened.
  */
 export function HistoryPage() {
   const { t, i18n } = useTranslation("shopping-list");
   const suggestions = useShoppingSuggestions();
   const canEdit = useCanEdit();
+  const online = useOnline();
   const star = useStarFavourite();
   const unstar = useUnstarFavourite();
   const [removing, setRemoving] = useState<ShoppingSuggestion | undefined>(undefined);
@@ -56,6 +61,7 @@ export function HistoryPage() {
         label={t(starred ? "favourites.unstarNamed" : "favourites.starNamed", {
           name: suggestion.name,
         })}
+        offline={!online}
         disabled={busy}
         onClick={() => {
           toggleFavourite(suggestion);
@@ -71,11 +77,15 @@ export function HistoryPage() {
         title={t("history.title")}
         description={t("history.description")}
       />
-      {suggestions.isError ? <Alert tone="danger">{t("history.loadFailed")}</Alert> : null}
+      <OfflineBanner />
+      <DroppedChangesNotice />
+      {suggestions.isError && suggestions.data === undefined ? (
+        <Alert tone="danger">{t("history.loadFailed")}</Alert>
+      ) : null}
       {failed === null ? null : (
         <Alert tone="danger">{t(commonErrorKey(failed), { ns: "common" })}</Alert>
       )}
-      {suggestions.isSuccess ? (
+      {suggestions.data === undefined ? null : (
         <>
           <Section
             title={t("favourites.title")}
@@ -114,6 +124,7 @@ export function HistoryPage() {
                       <RowButton
                         icon="trash-2"
                         label={t("history.removeNamed", { name: suggestion.name })}
+                        offline={!online}
                         disabled={busy}
                         onClick={() => {
                           setRemoving(suggestion);
@@ -126,7 +137,7 @@ export function HistoryPage() {
             ))}
           </Section>
         </>
-      ) : null}
+      )}
       {removing === undefined ? null : (
         <RemoveEntry
           entry={removing}
@@ -191,24 +202,29 @@ function Row({
   );
 }
 
+/** A row's action; each needs a connection, so offline it is disabled and says so. */
 function RowButton({
   icon,
   label,
+  offline,
   disabled,
   onClick,
 }: {
   readonly icon: IconName;
   readonly label: string;
+  readonly offline: boolean;
   readonly disabled: boolean;
   readonly onClick: () => void;
 }) {
   return (
-    <IconButton
-      label={label}
-      icon={<Icon name={icon} size={16} />}
-      disabled={disabled}
-      onClick={onClick}
-    />
+    <NeedsConnection offline={offline}>
+      <IconButton
+        label={label}
+        icon={<Icon name={icon} size={16} />}
+        disabled={offline || disabled}
+        onClick={onClick}
+      />
+    </NeedsConnection>
   );
 }
 
@@ -222,6 +238,7 @@ function RemoveEntry({
 }) {
   const { t } = useTranslation("shopping-list");
   const remove = useRemoveHistoryEntry();
+  const online = useOnline();
   const { historyId } = entry;
   return (
     <Dialog
@@ -235,15 +252,18 @@ function RemoveEntry({
           <Button variant="secondary" onClick={onClose}>
             {t("history.removeCancel")}
           </Button>
-          <Button
-            variant="danger"
-            loading={remove.isPending}
-            onClick={() => {
-              if (historyId !== null) remove.mutate(historyId, { onSuccess: onClose });
-            }}
-          >
-            {t("history.removeConfirm")}
-          </Button>
+          <NeedsConnection offline={!online}>
+            <Button
+              variant="danger"
+              loading={remove.isPending}
+              disabled={!online}
+              onClick={() => {
+                if (historyId !== null) remove.mutate(historyId, { onSuccess: onClose });
+              }}
+            >
+              {t("history.removeConfirm")}
+            </Button>
+          </NeedsConnection>
         </>
       }
     >

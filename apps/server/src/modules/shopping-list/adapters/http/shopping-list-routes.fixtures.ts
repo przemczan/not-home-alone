@@ -73,6 +73,12 @@ export interface Call {
   readonly method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   readonly url: string;
   readonly payload?: object;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+/** The `Idempotency-Key` header of a change sent with one, as an offline device sends it. */
+function changeHeaders(changeId: string | undefined): Pick<Call, "headers"> {
+  return changeId === undefined ? {} : { headers: { "idempotency-key": changeId } };
 }
 
 export const calls = {
@@ -96,15 +102,19 @@ export const calls = {
     url: `/api/v1/shopping-list/lists/${listId}/items`,
     payload: { name, ...fields },
   }),
-  addItems: (listId: string, names: readonly string[]): Call => ({
+  addItems: (
+    listId: string,
+    names: readonly (string | { readonly id: string; readonly name: string })[],
+  ): Call => ({
     method: "POST",
     url: `/api/v1/shopping-list/lists/${listId}/items/batch`,
     payload: { names },
   }),
-  editItem: (itemId: string, changes: object): Call => ({
+  editItem: (itemId: string, changes: object, changeId?: string): Call => ({
     method: "PATCH",
     url: `/api/v1/shopping-list/items/${itemId}`,
     payload: changes,
+    ...changeHeaders(changeId),
   }),
   deleteItem: (itemId: string): Call => ({
     method: "DELETE",
@@ -120,13 +130,15 @@ export const calls = {
     url: "/api/v1/shopping-list/category-order",
     payload: { categories },
   }),
-  tick: (itemId: string): Call => ({
+  tick: (itemId: string, changeId?: string): Call => ({
     method: "PUT",
     url: `/api/v1/shopping-list/items/${itemId}/bought`,
+    ...changeHeaders(changeId),
   }),
-  untick: (itemId: string): Call => ({
+  untick: (itemId: string, changeId?: string): Call => ({
     method: "DELETE",
     url: `/api/v1/shopping-list/items/${itemId}/bought`,
+    ...changeHeaders(changeId),
   }),
   share: (listId: string): Call => ({
     method: "PUT",
@@ -176,7 +188,7 @@ export async function call(
   return family.app.inject({
     method: request.method,
     url: request.url,
-    headers: { ...apiHeaders, cookie: member.cookie },
+    headers: { ...apiHeaders, ...request.headers, cookie: member.cookie },
     ...(request.payload === undefined ? {} : { payload: request.payload }),
   });
 }

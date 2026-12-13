@@ -148,6 +148,7 @@
     "tooMany_few": "To {{count}} pozycje; dodaj najwyżej {{max}} naraz.",
     "tooMany_many": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
     "tooMany_other": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
+    "tooLong": "Nazwa „{{name}}” jest za długa; może mieć najwyżej {{max}} znaków.",
     "addAll": "Dodaj wszystkie"
   },
   "clearBought": {
@@ -214,5 +215,21 @@
   "errors": {
     "listArchived": "Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.",
     "forbidden": "Nie możesz tego zrobić na tej liście."
+  },
+  "offline": {
+    "banner": "Jesteś offline.",
+    "bannerWithChanges_one": "Jesteś offline. {{count}} zmiana zostanie wysłana po odzyskaniu połączenia.",
+    "bannerWithChanges_few": "Jesteś offline. {{count}} zmiany zostaną wysłane po odzyskaniu połączenia.",
+    "bannerWithChanges_many": "Jesteś offline. {{count}} zmian zostanie wysłanych po odzyskaniu połączenia.",
+    "bannerWithChanges_other": "Jesteś offline. {{count}} zmian zostanie wysłanych po odzyskaniu połączenia.",
+    "needsConnection": "Wymaga połączenia z internetem",
+    "waiting": "Czeka na wysłanie"
+  },
+  "dropped": {
+    "message_one": "Nie udało się zapisać {{count}} zmiany wprowadzonej offline: {{names}}",
+    "message_few": "Nie udało się zapisać {{count}} zmian wprowadzonych offline: {{names}}",
+    "message_many": "Nie udało się zapisać {{count}} zmian wprowadzonych offline: {{names}}",
+    "message_other": "Nie udało się zapisać {{count}} zmian wprowadzonych offline: {{names}}",
+    "dismiss": "Zamknij"
   }
 }

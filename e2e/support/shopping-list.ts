@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type WebSocket } from "@playwright/test";
 import { apiHeaders } from "./instance.ts";
 
 /**
@@ -32,16 +32,31 @@ export async function displayNameOf(page: Page): Promise<string> {
 /**
  * Opens a path, and waits until the page's live-updates socket is subscribed: an event published
  * before that would reach the page neither live nor in the data it fetched first.
+ *
+ * The document being left may still open a socket of its own as the navigation starts, and that
+ * one closes without ever being subscribed, so it waits for any socket of the page subscribed and
+ * still open once the path has loaded.
  */
 export async function openLive(page: Page, path: string): Promise<void> {
-  const subscribed = page.waitForEvent("websocket").then((socket) =>
-    socket.waitForEvent("framereceived", {
-      predicate: (frame) =>
-        typeof frame.payload === "string" && frame.payload.includes('"type":"subscribed"'),
-    }),
-  );
-  await page.goto(path);
-  await subscribed;
+  const subscribed = new Set<WebSocket>();
+  const watch = (socket: WebSocket): void => {
+    socket.on("framereceived", (frame) => {
+      if (typeof frame.payload === "string" && frame.payload.includes('"type":"subscribed"')) {
+        subscribed.add(socket);
+      }
+    });
+  };
+  page.on("websocket", watch);
+  try {
+    await page.goto(path);
+    await expect
+      .poll(() => [...subscribed].some((socket) => !socket.isClosed()), {
+        message: "the page's live-updates socket is subscribed",
+      })
+      .toBe(true);
+  } finally {
+    page.off("websocket", watch);
+  }
 }
 
 /** Makes a list through the API, as the page's member; answers its id. */

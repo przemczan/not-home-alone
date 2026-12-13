@@ -1,6 +1,8 @@
 import type { SignedInMember } from "@nothomealone/contracts";
 import {
   Avatar,
+  Button,
+  Dialog,
   Icon,
   IconButton,
   Logo,
@@ -11,7 +13,9 @@ import {
   type UseThemeResult,
 } from "@nothomealone/design-system";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useOutboxCount } from "../api/offline/outbox.ts";
 import { useSignOut } from "../api/session.ts";
 import { membersDestination, settingsDestination } from "./navigation.ts";
 import { useLeaveSignedOut } from "./use-leave-signed-out.ts";
@@ -61,7 +65,19 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
   const navigate = useNavigate();
   const signOut = useSignOut();
   const leave = useLeaveSignedOut();
+  const unsentChanges = useOutboxCount();
+  // Signing out clears the shopping list's outbox, so changes still waiting are lost.
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const { member, settingsInAccountMenu, theme } = account;
+
+  function signOutNow() {
+    signOut.mutate(undefined, {
+      onSuccess: (signedOut) => {
+        setConfirmingSignOut(false);
+        void leave(signedOut);
+      },
+    });
+  }
 
   const pages = [membersDestination, ...(settingsInAccountMenu ? [settingsDestination] : [])];
   const items: MenuItem[] = [
@@ -115,33 +131,57 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
       icon: <Icon name="log-out" size={14} />,
       disabled: signOut.isPending,
       onSelect: () => {
-        signOut.mutate(undefined, {
-          onSuccess: (signedOut) => {
-            void leave(signedOut);
-          },
-        });
+        if (unsentChanges > 0) setConfirmingSignOut(true);
+        else signOutNow();
       },
     },
   ];
 
   return (
-    <Menu
-      align="end"
-      width={220}
-      trigger={
-        <IconButton
-          label={t("accountMenu.label", { name: member.displayName })}
-          icon={
-            <Avatar
-              name={member.displayName}
-              color={member.colour}
-              {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
-              size="sm"
-            />
-          }
-        />
-      }
-      items={items}
-    />
+    <>
+      <Menu
+        align="end"
+        width={220}
+        trigger={
+          <IconButton
+            label={t("accountMenu.label", { name: member.displayName })}
+            icon={
+              <Avatar
+                name={member.displayName}
+                color={member.colour}
+                {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
+                size="sm"
+              />
+            }
+          />
+        }
+        items={items}
+      />
+      <Dialog
+        open={confirmingSignOut}
+        tone="danger"
+        title={t("signOutConfirm.title")}
+        description={t("signOutConfirm.unsentChangesWillBeLost", { count: unsentChanges })}
+        closeLabel={t("signOutConfirm.close")}
+        onClose={() => {
+          setConfirmingSignOut(false);
+        }}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setConfirmingSignOut(false);
+              }}
+            >
+              {t("signOutConfirm.cancel")}
+            </Button>
+            <Button variant="danger" loading={signOut.isPending} onClick={signOutNow}>
+              {t("signOut")}
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }

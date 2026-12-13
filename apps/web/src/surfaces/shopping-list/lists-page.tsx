@@ -16,6 +16,10 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateShoppingList, useShoppingLists } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { useOnline } from "../../shell/use-online.ts";
+import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
+import { NeedsConnection } from "./needs-connection.tsx";
+import { OfflineBanner } from "./offline-banner.tsx";
 import { categoryOrderPath, historyPath, listPath } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
 
@@ -51,8 +55,12 @@ export function ListsPage() {
           </>
         }
       />
-      {lists.isError ? <Alert tone="danger">{t("lists.loadFailed")}</Alert> : null}
-      {lists.isSuccess && all.length === 0 ? (
+      <OfflineBanner />
+      <DroppedChangesNotice />
+      {lists.isError && lists.data === undefined ? (
+        <Alert tone="danger">{t("lists.loadFailed")}</Alert>
+      ) : null}
+      {lists.data !== undefined && all.length === 0 ? (
         <Card padding="none">
           <EmptyState icon="list-checks" title={t("lists.empty")} compact />
         </Card>
@@ -142,13 +150,14 @@ function NewListForm() {
   const { t } = useTranslation("shopping-list");
   const headingId = useId();
   const createList = useCreateShoppingList();
+  const online = useOnline();
   const [name, setName] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = name.trim();
-    if (trimmed === "") return;
+    if (trimmed === "" || !online) return;
     createList.mutate(
       { name: trimmed, private: isPrivate },
       {
@@ -179,9 +188,16 @@ function NewListForm() {
               }}
             />
           </div>
-          <Button type="submit" loading={createList.isPending} className="flex-none">
-            {t("newList.create")}
-          </Button>
+          <NeedsConnection offline={!online}>
+            <Button
+              type="submit"
+              loading={createList.isPending}
+              disabled={!online}
+              className="flex-none"
+            >
+              {t("newList.create")}
+            </Button>
+          </NeedsConnection>
         </div>
         <Checkbox
           label={t("newList.private")}

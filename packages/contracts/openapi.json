@@ -20148,7 +20148,7 @@
     "/api/v1/shopping-list/lists/{listId}/items": {
       "post": {
         "operationId": "addShoppingItem",
-        "description": "Adds an item to a list, as added by the caller; the fields left out take their defaults. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
+        "description": "Adds an item to a list, as added by the caller; the fields left out take their defaults. Items are never merged by name. With an `id` the family already has, it adds nothing and answers that item. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
         "parameters": [
@@ -20173,6 +20173,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The item's id, made by the caller so a repeat is safe: an add with an id the family already has adds nothing and answers that item, or `not-found` once the item it added is gone. Made by the server when left out."
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -20438,10 +20444,29 @@
                     "maxItems": 50,
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "description": "A name; an empty one is dropped."
+                      "anyOf": [
+                        { "type": "string", "description": "A name; an empty one is dropped." },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The item's id, made by the caller so a repeat is safe: an add with an id the family already has adds nothing and answers that item, or `not-found` once the item it added is gone. Made by the server when left out."
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "A name; an empty one is dropped."
+                            }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false,
+                          "description": "A name with the item's id, made by the caller; an empty name is dropped."
+                        }
+                      ]
                     },
-                    "description": "The names to add, 1–50."
+                    "description": "The names to add, 1–50, each alone or with the item's id made by the caller. A name whose id the family already has adds nothing and answers that item."
                   }
                 },
                 "required": ["names"],
@@ -20626,7 +20651,7 @@
     "/api/v1/shopping-list/items/{itemId}": {
       "patch": {
         "operationId": "editShoppingItem",
-        "description": "Changes an item's fields, each on its own; a change that alters nothing sends no live event. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
+        "description": "Changes an item's fields, each on its own: the change received last wins per field. A change that alters nothing sends no live event. With an `Idempotency-Key` the caller already sent, nothing changes again: it answers the item as it is now. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
         "parameters": [
@@ -20640,6 +20665,18 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "description": "The item's id."
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "A uuid the caller makes for the change. A change with a key the caller sent in the last 30 days is not applied again: it answers the item as it is now, with no live event, or `not-found` once the item is gone.",
+            "required": false,
+            "schema": {
+              "description": "A uuid the caller makes for the change. A change with a key the caller sent in the last 30 days is not applied again: it answers the item as it is now, with no live event, or `not-found` once the item is gone.",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],
@@ -21232,7 +21269,7 @@
     "/api/v1/shopping-list/items/{itemId}/bought": {
       "put": {
         "operationId": "tickShoppingItem",
-        "description": "Ticks an item as bought by the caller. An item already ticked keeps its first buyer and time. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
+        "description": "Ticks an item as bought by the caller, at the server's time. An item already ticked keeps its first buyer and time. With an `Idempotency-Key` the caller already sent, nothing changes again: it answers the item as it is now. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
         "parameters": [
@@ -21246,6 +21283,18 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "description": "The item's id."
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "A uuid the caller makes for the change. A change with a key the caller sent in the last 30 days is not applied again: it answers the item as it is now, with no live event, or `not-found` once the item is gone.",
+            "required": false,
+            "schema": {
+              "description": "A uuid the caller makes for the change. A change with a key the caller sent in the last 30 days is not applied again: it answers the item as it is now, with no live event, or `not-found` once the item is gone.",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],
@@ -21410,7 +21459,7 @@
       },
       "delete": {
         "operationId": "untickShoppingItem",
-        "description": "Unticks an item, clearing who bought it and when; an unticked item stays as it is. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
+        "description": "Unticks an item, clearing who bought it and when, whoever ticked it; an unticked item stays as it is. With an `Idempotency-Key` the caller already sent, nothing changes again: it answers the item as it is now. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
         "parameters": [
@@ -21424,6 +21473,18 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "description": "The item's id."
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "A uuid the caller makes for the change. A change with a key the caller sent in the last 30 days is not applied again: it answers the item as it is now, with no live event, or `not-found` once the item is gone.",
+            "required": false,
+            "schema": {
+              "description": "A uuid the caller makes for the change. A change with a key the caller sent in the last 30 days is not applied again: it answers the item as it is now, with no live event, or `not-found` once the item is gone.",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],

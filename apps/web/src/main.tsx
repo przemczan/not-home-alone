@@ -6,6 +6,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
+import { restoreOfflineCopy, startOfflineCopy } from "./api/offline/offline-copy.ts";
 import { router } from "./router.tsx";
 import { i18n } from "./shell/i18n.ts";
 import { queryClient } from "./shell/query-client.ts";
@@ -18,6 +19,10 @@ if (root === null) throw new Error("index.html has no #root element.");
 
 // Before the first render, so the page never flashes the other theme.
 applyInitialTheme();
+// The shopping list's offline copy goes in first, so a page opened without a signal shows it; the
+// first render waits for it at most 300 ms.
+await restoreOfflineCopy(queryClient, { timeoutMs: 300 });
+startOfflineCopy(queryClient);
 createRoot(root).render(
   <StrictMode>
     <I18nextProvider i18n={i18n}>

@@ -1134,3 +1134,309 @@ describe("a removed member's private lists", () => {
     );
   });
 });
+
+/** A tick, an untick and an edit of the item, each with its own change id, as an outbox sends them. */
+function offlineChangesTo(itemId: string): Call[] {
+  return [
+    calls.tick(itemId, randomUUID()),
+    calls.untick(itemId, randomUUID()),
+    calls.editItem(itemId, { quantity: 2 }, randomUUID()),
+  ];
+}
+
+describe("offline changes sent again", () => {
+  const toModule = { audience: { kind: "module" } };
+
+  it("applies a tick, an untick or an edit once per change id, telling open screens once", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "milk")));
+    family.published.length = 0;
+    const [tickId, untickId, editId, secondTickId] = [
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+    ];
+
+    const ticked = await created<ShoppingItem>(
+      call(family, parent, calls.tick(milk.id, tickId)),
+      200,
+    );
+    const unticked = await created<ShoppingItem>(
+      call(family, parent, calls.untick(milk.id, untickId)),
+      200,
+    );
+    expect(unticked).toEqual(milk);
+    // The tick again answers the item as it is now, unticked, and ticks nothing.
+    family.clock.advance({ minutes: 1 });
+    expect(await created(call(family, parent, calls.tick(milk.id, tickId)), 200)).toEqual(milk);
+
+    const second = await created<ShoppingItem>(
+      call(family, parent, calls.tick(milk.id, secondTickId)),
+      200,
+    );
+    expect(second.boughtAt).not.toBe(ticked.boughtAt);
+    expect(await created(call(family, parent, calls.untick(milk.id, untickId)), 200)).toEqual(
+      second,
+    );
+
+    const edited = await created<ShoppingItem>(
+      call(family, parent, calls.editItem(milk.id, { quantity: 2 }, editId)),
+      200,
+    );
+    expect(edited).toEqual({ ...second, quantity: 2 });
+    await created(
+      call(family, parent, calls.editItem(milk.id, { quantity: 3 }, randomUUID())),
+      200,
+    );
+    expect(
+      await created(call(family, parent, calls.editItem(milk.id, { quantity: 2 }, editId)), 200),
+    ).toEqual({ ...second, quantity: 3 });
+
+    const event = (type: string) => ({
+      event: { type, listId: list.id, itemId: milk.id },
+      options: toModule,
+    });
+    expect(family.published).toEqual([
+      event(itemTickedEvent.type),
+      event(itemUntickedEvent.type),
+      event(itemTickedEvent.type),
+      event(itemChangedEvent.type),
+      event(itemChangedEvent.type),
+    ]);
+  });
+
+  it("keeps change ids per member, and remembers one that changed nothing", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "milk")));
+    const changeId = randomUUID();
+
+    // An untick of an unticked item changed nothing, yet it was applied.
+    await created(call(family, parent, calls.untick(milk.id, changeId)), 200);
+    await created(call(family, parent, calls.tick(milk.id)), 200);
+    const ticked = await created<ShoppingItem>(
+      call(family, parent, calls.untick(milk.id, changeId)),
+      200,
+    );
+    expect(ticked.boughtBy).toBe(parent.member.id);
+    // The same id from another member is their own change.
+    expect(await created(call(family, child, calls.untick(milk.id, changeId)), 200)).toEqual(milk);
+  });
+
+  it("keeps the first buyer on a tick on a ticked item, and lets an untick win over another's tick", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "milk")));
+
+    const first = await created<ShoppingItem>(call(family, parent, calls.tick(milk.id)), 200);
+    family.clock.advance({ minutes: 5 });
+    expect(await created(call(family, child, calls.tick(milk.id, randomUUID())), 200)).toEqual(
+      first,
+    );
+
+    // The child's untick, queued before the parent's tick, is received last and wins.
+    expect(await created(call(family, child, calls.untick(milk.id, randomUUID())), 200)).toEqual(
+      milk,
+    );
+  });
+
+  it("merges field edits field by field, the edit received last winning", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "milk")));
+
+    await created(
+      call(family, parent, calls.editItem(milk.id, { quantity: 2, note: "1.5%" })),
+      200,
+    );
+    await created(
+      call(family, child, calls.editItem(milk.id, { quantity: 3, unit: "l" }, randomUUID())),
+      200,
+    );
+    const merged = await created<ShoppingItem>(
+      call(family, parent, calls.editItem(milk.id, { category: "dairy" }, randomUUID())),
+      200,
+    );
+    expect(merged).toEqual({ ...milk, quantity: 3, unit: "l", note: "1.5%", category: "dairy" });
+  });
+
+  it("adds an item with a device-made id once, answering it as it is now when sent again", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    family.published.length = 0;
+    const id = randomUUID();
+
+    const milk = await created<ShoppingItem>(
+      call(family, parent, calls.addItem(list.id, "milk", { id, quantity: 2 })),
+    );
+    expect(milk).toMatchObject({ id, name: "milk", quantity: 2 });
+    await created(call(family, parent, calls.tick(milk.id)), 200);
+    const again = await created<ShoppingItem>(
+      call(family, parent, calls.addItem(list.id, "milk", { id, quantity: 2 })),
+    );
+    expect(again).toEqual({
+      ...milk,
+      boughtBy: parent.member.id,
+      boughtAt: family.clock.now().toISOString(),
+    });
+    // The same name without an id is a second item: items are never merged by name.
+    const other = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "milk")));
+    expect(other.id).not.toBe(id);
+
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items.map((item) => item.id).toSorted()).toEqual([id, other.id].toSorted());
+    expect(family.published.map(({ event }) => event)).toEqual([
+      { type: itemAddedEvent.type, listId: list.id, itemId: id },
+      { type: itemTickedEvent.type, listId: list.id, itemId: id },
+      { type: itemAddedEvent.type, listId: list.id, itemId: other.id },
+    ]);
+  });
+
+  it("quick adds names with device-made ids once each, keeping the repeats dropped", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const [milkId, breadId, eggsId] = [randomUUID(), randomUUID(), randomUUID()];
+    family.published.length = 0;
+
+    const first = await created<{ items: ShoppingItem[] }>(
+      call(
+        family,
+        parent,
+        calls.addItems(list.id, [
+          { id: milkId, name: "milk" },
+          { id: breadId, name: "bread" },
+          { id: randomUUID(), name: "Milk " },
+        ]),
+      ),
+      200,
+    );
+    expect(first.items.map((item) => [item.id, item.name])).toEqual([
+      [milkId, "milk"],
+      [breadId, "bread"],
+    ]);
+
+    const second = await created<{ items: ShoppingItem[] }>(
+      call(
+        family,
+        parent,
+        calls.addItems(list.id, [
+          { id: milkId, name: "milk" },
+          { id: eggsId, name: "eggs" },
+          "jam",
+        ]),
+      ),
+      200,
+    );
+    expect(second.items[0]).toEqual(first.items[0]);
+    expect(second.items.map((item) => item.name)).toEqual(["milk", "eggs", "jam"]);
+    const jamId = second.items[2]?.id;
+
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items).toHaveLength(4);
+    expect(family.published.map(({ event }) => event)).toEqual(
+      [milkId, breadId, eggsId, jamId].map((itemId) => ({
+        type: itemAddedEvent.type,
+        listId: list.id,
+        itemId,
+      })),
+    );
+  });
+
+  it("answers an add sent again after its item was deleted not-found, making it no again", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const id = randomUUID();
+    const batchId = randomUUID();
+    await created(call(family, parent, calls.addItem(list.id, "milk", { id })));
+    await created(
+      call(family, parent, calls.addItems(list.id, [{ id: batchId, name: "jam" }])),
+      200,
+    );
+    await call(family, parent, calls.deleteItem(id));
+    await call(family, parent, calls.deleteItem(batchId));
+    family.published.length = 0;
+
+    expectProblem(
+      await call(family, parent, calls.addItem(list.id, "milk", { id })),
+      404,
+      problemTypes.notFound,
+    );
+    expectProblem(
+      await call(family, parent, calls.addItems(list.id, [{ id: batchId, name: "jam" }])),
+      404,
+      problemTypes.notFound,
+    );
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items).toEqual([]);
+    expect(family.published).toEqual([]);
+  });
+
+  it("drops a change to an item deleted or cleared, on an archived or another's private list, or without edit, and lets it be sent again", async () => {
+    const family = await shoppingFamily({ parent: "edit", child: "view" });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const other = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const add = async (name: string) =>
+      created<ShoppingItem>(call(family, parent, calls.addItem(list.id, name)));
+    const deleted = await add("milk");
+    const cleared = await add("bread");
+    const archivedItem = await add("jam");
+    await call(family, parent, calls.deleteItem(deleted.id));
+    await created(call(family, parent, calls.tick(cleared.id)), 200);
+    await created(call(family, parent, calls.clearBought(list.id)), 200);
+    const gifts = await created<ShoppingList>(
+      call(family, other, calls.createList("Gifts", { private: true })),
+    );
+    const book = await created<ShoppingItem>(call(family, other, calls.addItem(gifts.id, "book")));
+    family.published.length = 0;
+
+    for (const dropped of [...offlineChangesTo(deleted.id), ...offlineChangesTo(cleared.id)]) {
+      expectProblem(await call(family, parent, dropped), 404, problemTypes.notFound);
+    }
+    for (const dropped of offlineChangesTo(book.id)) {
+      expectProblem(await call(family, parent, dropped), 404, problemTypes.notFound);
+    }
+    for (const dropped of offlineChangesTo(archivedItem.id)) {
+      expectProblem(await call(family, child, dropped), 403, problemTypes.modulePermissionTooLow);
+    }
+    await created(call(family, parent, calls.archive(list.id)), 200);
+    family.published.length = 0;
+    const archivedChanges = offlineChangesTo(archivedItem.id);
+    for (const dropped of archivedChanges) {
+      expectProblem(await call(family, parent, dropped), 409, problemTypes.listArchived);
+    }
+    expect(family.published).toEqual([]);
+
+    // A dropped change isn't remembered: once the list is restored, sent again, it applies.
+    await created(call(family, parent, calls.restore(list.id)), 200);
+    const [tick, untick, edit] = archivedChanges;
+    if (tick === undefined || untick === undefined || edit === undefined) throw new Error();
+    expect(await created(call(family, parent, tick), 200)).toMatchObject({
+      boughtBy: parent.member.id,
+    });
+    expect(await created(call(family, parent, untick), 200)).toMatchObject({ boughtBy: null });
+    expect(await created(call(family, parent, edit), 200)).toMatchObject({ quantity: 2 });
+  });
+});

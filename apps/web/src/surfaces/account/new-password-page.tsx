@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useReplaceOneTimePassword } from "../../api/member-management.ts";
+import { clearOfflineData } from "../../api/offline/clear-offline-data.ts";
 import { forgetMember, useSession, useSignOut } from "../../api/session.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
@@ -85,6 +86,7 @@ function NewPasswordForm() {
               // new password; signed out, it leads to sign-in.
               onSuccess: (signedOut) => {
                 forgetMember(queryClient, signedOut);
+                void clearOfflineData();
               },
             });
           }}

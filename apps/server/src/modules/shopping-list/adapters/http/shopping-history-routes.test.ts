@@ -90,6 +90,22 @@ describe("the history", () => {
     });
   });
 
+  it("grows not from a tick sent again with its change id", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "Milk")));
+    const changeId = randomUUID();
+    await created(call(family, parent, calls.tick(milk.id, changeId)), 200);
+    const before = await suggestions(family, parent);
+
+    await created(call(family, parent, calls.untick(milk.id)), 200);
+    family.clock.advance({ minutes: 5 });
+    await created(call(family, parent, calls.tick(milk.id, changeId)), 200);
+    expect(await suggestions(family, parent)).toEqual(before);
+    expect(before[0]).toMatchObject({ timesBought: 1 });
+  });
+
   it("keeps one entry for names matching trimmed and whatever the case, Polish letters too", async () => {
     const family = await shoppingFamily();
     const parent = await family.makeSignedInMember({ role: "parent" });

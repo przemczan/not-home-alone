@@ -53,16 +53,16 @@ export function orderedCategories(order: readonly CategoryKey[] | undefined): Ca
   return [...ordered, ...CATEGORY_KEYS.filter((key) => !ordered.includes(key))];
 }
 
-export interface CategoryGroup {
+export interface CategoryGroup<Item extends ShoppingItem = ShoppingItem> {
   readonly category: CategoryKey;
-  readonly items: readonly ShoppingItem[];
+  readonly items: readonly Item[];
 }
 
 /** The items under their categories, in the family's order; empty categories are left out. */
-export function groupByCategory(
-  items: readonly ShoppingItem[],
+export function groupByCategory<Item extends ShoppingItem>(
+  items: readonly Item[],
   order: readonly CategoryKey[] | undefined,
-): CategoryGroup[] {
+): CategoryGroup<Item>[] {
   // Every known category is in the order, those it lacks at the end; the contract's schema turns
   // away any other key, so no item is left out.
   return orderedCategories(order)

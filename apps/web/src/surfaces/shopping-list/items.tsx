@@ -1,7 +1,7 @@
-import type { ShoppingItem } from "@nothomealone/contracts";
 import { Alert, Card, EmptyState } from "@nothomealone/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { ShownItem } from "../../api/offline/overlay.ts";
 import { useShoppingCategoryOrder, useTickShoppingItem } from "../../api/shopping-list.ts";
 import { ClearBought } from "./clear-bought.tsx";
 import { ItemDetails } from "./item-details.tsx";
@@ -12,12 +12,13 @@ import { useMemberLookup } from "./use-member-lookup.ts";
 
 export interface ItemsProps {
   readonly listId: string;
-  readonly items: readonly ShoppingItem[];
+  /** The items as shown, with the member's changes still in the outbox. */
+  readonly items: readonly ShownItem[];
   readonly canEdit: boolean;
   /** Whether the bought items show, as this device remembers it. */
   readonly showBought: boolean;
   /** Whether an item stands out as new in shopping mode. */
-  readonly isNew: (item: ShoppingItem) => boolean;
+  readonly isNew: (item: ShownItem) => boolean;
   /** The member ticked or opened the item: it no longer stands out. */
   readonly onSeen: (itemId: string) => void;
 }
@@ -38,7 +39,7 @@ export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: Ite
   // An item deleted meanwhile, here or by another member, closes its details.
   const openItem = items.find((item) => item.id === openItemId);
 
-  function row(item: ShoppingItem) {
+  function row(item: ShownItem) {
     return (
       <ItemRow
         key={item.id}
@@ -48,7 +49,7 @@ export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: Ite
         highlighted={isNew(item)}
         onTick={(checked) => {
           onSeen(item.id);
-          tick.mutate({ itemId: item.id, bought: checked });
+          tick.mutate({ itemId: item.id, itemName: item.name, bought: checked });
         }}
         onOpen={() => {
           onSeen(item.id);

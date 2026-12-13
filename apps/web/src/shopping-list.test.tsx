@@ -22,14 +22,26 @@ import {
   type ShoppingList,
   type ShoppingSuggestion,
 } from "@nothomealone/contracts";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { dropFromOutbox } from "./api/offline/dropped.ts";
+import { addToOutbox, outboxEntries } from "./api/offline/outbox.ts";
+import { tickEntry } from "./api/offline/testing.ts";
 import { shoppingListQueryKey, shoppingListsQueryKey } from "./api/shopping-list.ts";
 import { i18n } from "./shell/i18n.ts";
 import { surfaces } from "./surfaces.ts";
 import { amountOf } from "./surfaces/shopping-list/item-text.ts";
 import { shoppingListSurface } from "./surfaces/shopping-list/shopping-list-surface.tsx";
-import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+import {
+  problem,
+  renderApp,
+  signedInAs,
+  stubApi,
+  type ApiCall,
+  type ApiRoutes,
+} from "./test-app.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -109,6 +121,11 @@ const bread: ShoppingItem = {
   boughtBy: ANNA,
   boughtAt: AT,
 };
+
+/** The id the app made for an item it adds, which the server keeps as the item's. */
+function addedId(call: ApiCall): string {
+  return z.object({ id: z.uuid() }).parse(call.body).id;
+}
 
 /** The server's answers every screen needs, with the member's permission on the module. */
 function platform(permission: Permission = "edit"): ApiRoutes {
@@ -269,7 +286,12 @@ describe("the list screen", () => {
     await waitFor(() => {
       expect(screen.getByRole("checkbox", { name: "Milk" })).toBeChecked();
     });
-    expect(calls.some((call) => call.method === "PUT")).toBe(true);
+    // Ticked at once; the outbox sends it with the change's own key, so a repeat is safe.
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PUT")?.headers.get("Idempotency-Key")).toMatch(
+        /^[\da-f-]{36}$/,
+      );
+    });
     expect(screen.queryByRole("list", { name: "Dairy" })).toBeNull();
     expect(
       within(screen.getByRole("list", { name: "Bought" })).getAllByRole("checkbox"),
@@ -340,8 +362,8 @@ describe("the list screen", () => {
         name = "Weekend";
         return list({ name });
       },
-      [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: () => {
-        items = [milk({ addedBy: ANNA })];
+      [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: (call) => {
+        items = [milk({ id: addedId(call), addedBy: ANNA, category: "other" })];
         return Response.json(items[0], { status: 201 });
       },
     });
@@ -361,8 +383,14 @@ describe("the list screen", () => {
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
     expect(await screen.findByRole("img", { name: "Added by Anna" })).toBeVisible();
     expect(itemField).toHaveValue("");
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
     expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ name: "Weekend" });
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Milk" });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      id: expect.any(String),
+      name: "Milk",
+    });
   });
 
   it("says when there is no such list", async () => {
@@ -663,8 +691,8 @@ describe("adding items", () => {
     let items: ShoppingItem[] = [];
     const calls = stubApi(
       listScreen(() => items, {
-        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: () => {
-          items = [milk({ addedBy: ANNA, quantity: 2, unit: "l" })];
+        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: (call) => {
+          items = [milk({ id: addedId(call), addedBy: ANNA, quantity: 2, unit: "l" })];
           return Response.json(items[0], { status: 201 });
         },
       }),
@@ -680,8 +708,13 @@ describe("adding items", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Category" }), "Dairy");
     await user.click(screen.getByRole("button", { name: "Add an item" }));
 
+    // The item shows at once, from the outbox, before the server has it.
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      id: expect.any(String),
       name: "Milk",
       quantity: 2,
       unit: "l",
@@ -690,16 +723,15 @@ describe("adding items", () => {
     expect(quantity).toHaveValue("1");
   });
 
-  it("adds several at once, one per line", async () => {
+  it("adds several at once, one per line, each on its own and a name given again once", async () => {
     let items: ShoppingItem[] = [];
     const calls = stubApi(
       listScreen(() => items, {
-        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items/batch`]: () => {
-          items = [
-            milk({ id: EGGS_ID, name: "Eggs", addedBy: ANNA, category: "other" }),
-            milk({ name: "Butter", addedBy: ANNA, category: "other" }),
-          ];
-          return { items };
+        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: (call) => {
+          const { name } = z.object({ name: z.string() }).parse(call.body);
+          const added = milk({ id: addedId(call), name, addedBy: ANNA, category: "other" });
+          items = [...items, added];
+          return Response.json(added, { status: 201 });
         },
       }),
     );
@@ -707,14 +739,19 @@ describe("adding items", () => {
 
     await user.click(await screen.findByRole("button", { name: "Add several" }));
     const names = screen.getByRole("textbox", { name: "Items, one per line" });
-    await user.type(names, " Eggs {Enter}{Enter}Butter{Enter}");
+    await user.type(names, " Eggs {Enter}{Enter}Butter{Enter}eggs{Enter}");
     await user.click(screen.getByRole("button", { name: "Add them all" }));
 
     expect(await screen.findByRole("checkbox", { name: "Butter" })).toBeVisible();
-    expect(calls.find((call) => call.path.endsWith("/batch"))?.body).toEqual({
-      names: ["Eggs", "Butter"],
-    });
+    expect(screen.getByRole("checkbox", { name: "Eggs" })).toBeVisible();
     expect(names).toHaveValue("");
+    await waitFor(() => {
+      expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+        { id: expect.any(String), name: "Eggs" },
+        { id: expect.any(String), name: "Butter" },
+      ]);
+    });
+    expect(calls.some((call) => call.path.endsWith("/batch"))).toBe(false);
   });
 
   it("says when there are more than 50 lines", async () => {
@@ -729,6 +766,23 @@ describe("adding items", () => {
     expect(names).toHaveAccessibleDescription("That's 51 items; add at most 50 at once.");
     expect(screen.getByRole("button", { name: "Add them all" })).toBeDisabled();
     expect(calls.some((call) => call.path.endsWith("/batch"))).toBe(false);
+  });
+
+  it("says when a name is too long, rather than send it", async () => {
+    const calls = stubApi(listScreen(() => []));
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+    const tooLong = "b".repeat(121);
+
+    await user.click(await screen.findByRole("button", { name: "Add several" }));
+    const names = screen.getByRole("textbox", { name: "Items, one per line" });
+    await user.click(names);
+    await user.paste(`Eggs\n${tooLong}`);
+
+    expect(names).toHaveAccessibleDescription(
+      `The name “${tooLong}” is too long; it can have at most 120 characters.`,
+    );
+    expect(screen.getByRole("button", { name: "Add them all" })).toBeDisabled();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 });
 
@@ -1043,9 +1097,8 @@ describe("an archived list", () => {
 
     await user.click(await screen.findByRole("checkbox", { name: "Milk" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This list is archived. Restore it to change it.",
-    );
+    // The tick went through the outbox, which drops a change the server can no longer apply.
+    expect(await screen.findByText("1 offline change couldn't be applied: Milk")).toBeVisible();
   });
 });
 
@@ -1183,8 +1236,8 @@ describe("suggestions in the add field", () => {
     const calls = stubApi(
       listScreen(() => items, {
         "GET /api/v1/shopping-list/suggestions": () => ({ suggestions: familySuggestions }),
-        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: () => {
-          items = [milk({ addedBy: ANNA, quantity: 2, unit: "l" })];
+        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: (call) => {
+          items = [milk({ id: addedId(call), addedBy: ANNA, quantity: 2, unit: "l" })];
           return Response.json(items[0], { status: 201 });
         },
       }),
@@ -1221,8 +1274,13 @@ describe("suggestions in the add field", () => {
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("dairy");
     await user.click(screen.getByRole("button", { name: "Add an item" }));
 
+    // The item shows at once, from the outbox, before the server has it.
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      id: expect.any(String),
       name: "Milk",
       quantity: 2,
       unit: "l",
@@ -1380,5 +1438,232 @@ describe("an item's favourite star", () => {
     const details = screen.getByRole("dialog", { name: "Milk" });
     expect(await within(details).findByText("Added by Ben")).toBeVisible();
     expect(within(details).queryByRole("button", { name: /favourite/ })).toBeNull();
+  });
+});
+
+/** Takes the device offline, as both the browser and TanStack's online manager say. */
+function goOffline(): void {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  act(() => {
+    onlineManager.setOnline(false);
+  });
+}
+
+/** Brings it back online; the browser's `online` event wakes the outbox sender. */
+function goOnline(): void {
+  vi.restoreAllMocks();
+  act(() => {
+    onlineManager.setOnline(true);
+    window.dispatchEvent(new Event("online"));
+  });
+}
+
+/** A request that changed something, as "<method> <path>". */
+const changes = (calls: readonly ApiCall[]) =>
+  calls.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path}`);
+
+describe("offline", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("adds, ticks and edits at once, and sends them in order once back online", async () => {
+    let items: ShoppingItem[] = [milk()];
+    const calls = stubApi(
+      listScreen(() => items, {
+        [`PUT /api/v1/shopping-list/items/${MILK_ID}/bought`]: () => {
+          items = items.map((item) =>
+            item.id === MILK_ID ? { ...item, boughtBy: ANNA, boughtAt: AT } : item,
+          );
+          return items[0];
+        },
+        [`PATCH /api/v1/shopping-list/items/${MILK_ID}`]: () => {
+          items = items.map((item) => (item.id === MILK_ID ? { ...item, name: "Oat milk" } : item));
+          return items[0];
+        },
+        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: (call) => {
+          const added = milk({ id: addedId(call), name: "Eggs", addedBy: ANNA, category: "other" });
+          items = [...items, added];
+          return Response.json(added, { status: 201 });
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+    await screen.findByRole("checkbox", { name: "Milk" });
+
+    goOffline();
+    expect(await screen.findByText("You're offline.")).toBeVisible();
+
+    await user.click(screen.getByRole("checkbox", { name: "Milk" }));
+    await waitFor(() => {
+      expect(screen.getByRole("checkbox", { name: "Milk" })).toBeChecked();
+    });
+    await user.click(screen.getByRole("button", { name: "Details of Milk" }));
+    const details = screen.getByRole("dialog", { name: "Milk" });
+    const name = within(details).getByRole("textbox", { name: "Item name" });
+    await user.clear(name);
+    await user.type(name, "Oat milk");
+    await user.click(within(details).getByRole("button", { name: "Save the item" }));
+    await user.type(screen.getByRole("combobox", { name: "Item name" }), "Eggs{Enter}");
+
+    expect(await screen.findByRole("checkbox", { name: "Eggs" })).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: "Oat milk" })).toBeChecked();
+    expect(screen.getAllByRole("img", { name: "Waiting to be sent" })).toHaveLength(2);
+    expect(
+      screen.getByText("You're offline. 3 changes will be sent when you're back online."),
+    ).toBeVisible();
+    const waiting = await outboxEntries(ANNA);
+    expect(waiting.map((entry) => entry.kind)).toEqual(["tick", "edit", "add"]);
+    expect(changes(calls)).toEqual([]);
+
+    goOnline();
+
+    await waitFor(() => {
+      expect(screen.queryByRole("img", { name: "Waiting to be sent" })).toBeNull();
+    });
+    expect(screen.queryByText(/^You're offline/)).toBeNull();
+    expect(changes(calls)).toEqual([
+      `PUT /api/v1/shopping-list/items/${MILK_ID}/bought`,
+      `PATCH /api/v1/shopping-list/items/${MILK_ID}`,
+      `POST /api/v1/shopping-list/lists/${LIST_ID}/items`,
+    ]);
+    const sent = calls.filter((call) => call.method !== "GET");
+    expect(sent[0]?.headers.get("Idempotency-Key")).toBe(waiting[0]?.changeId);
+    expect(sent[1]?.headers.get("Idempotency-Key")).toBe(waiting[1]?.changeId);
+    expect(sent[1]?.body).toEqual({ name: "Oat milk" });
+    expect(sent[2]?.body).toEqual({ id: waiting[2]?.itemId, name: "Eggs" });
+    expect(await outboxEntries(ANNA)).toEqual([]);
+  });
+
+  it("disables on a list what needs a connection, and says why", async () => {
+    stubApi(
+      listScreen(() => [milk(), bread], {
+        "GET /api/v1/shopping-list/suggestions": () => ({ suggestions: [] }),
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+    await screen.findByRole("checkbox", { name: "Milk" });
+
+    goOffline();
+
+    for (const action of ["Rename the list", "Clear bought items"]) {
+      const button = await screen.findByRole("button", { name: action });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription("Needs a connection");
+    }
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    for (const item of ["Pin", "Archive", "Delete the list"]) {
+      const menuItem = screen.getByRole("menuitem", { name: `${item} Needs a connection` });
+      expect(menuItem).toBeDisabled();
+    }
+    await user.keyboard("{Escape}");
+    // Adding, ticking and editing go in the outbox instead.
+    expect(screen.getByRole("checkbox", { name: "Milk" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add an item" })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Details of Milk" }));
+    const details = screen.getByRole("dialog", { name: "Milk" });
+    for (const action of ["Delete the item", "Star as a favourite"]) {
+      const button = within(details).getByRole("button", { name: action });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription("Needs a connection");
+    }
+    expect(within(details).getByRole("button", { name: "Save the item" })).toBeEnabled();
+  });
+
+  it("disables making a list, the category order and the history's actions", async () => {
+    stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({ lists: [list()] }),
+      "GET /api/v1/shopping-list/suggestions": () => ({ suggestions: familySuggestions }),
+    });
+    // Each screen opened online first, so its data is there offline.
+    const { user } = renderApp("/shopping-list/history", surfaces);
+    await screen.findByRole("button", { name: "Star Milk as a favourite" });
+    await user.click(screen.getByRole("link", { name: "All lists" }));
+    await user.click(await screen.findByRole("link", { name: "Category order" }));
+    await screen.findByRole("list", { name: "Category order" });
+
+    goOffline();
+
+    const moveDown = screen.getByRole("button", { name: "Move Produce down" });
+    expect(moveDown).toBeDisabled();
+    expect(moveDown).toHaveAccessibleDescription("Needs a connection");
+
+    await user.click(screen.getByRole("link", { name: "All lists" }));
+    const make = await screen.findByRole("button", { name: "Make the list" });
+    expect(make).toBeDisabled();
+    expect(make).toHaveAccessibleDescription("Needs a connection");
+
+    await user.click(screen.getByRole("link", { name: "History and favourites" }));
+    for (const action of [
+      "Star Milk as a favourite",
+      "Remove Mineral water from favourites",
+      "Remove Milk from the history",
+    ]) {
+      const button = (await screen.findAllByRole("button", { name: action }))[0];
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription("Needs a connection");
+    }
+  });
+
+  it("says how many offline changes couldn't be applied, with their items, until dismissed", async () => {
+    for (const itemName of ["Ser", "Milk", "Ser"]) {
+      await addToOutbox(tickEntry(crypto.randomUUID(), "tick", { itemName }));
+    }
+    for (const entry of await outboxEntries(ANNA)) {
+      await dropFromOutbox(entry, "/problems/not-found", new Date());
+    }
+    stubApi({ ...platform(), "GET /api/v1/shopping-list/lists": () => ({ lists: [list()] }) });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    expect(
+      await screen.findByText("3 offline changes couldn't be applied: Ser and Milk"),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/couldn't be applied/)).toBeNull();
+    });
+  });
+
+  it("deletes an item only once the changes before it are sent", async () => {
+    let items: ShoppingItem[] = [milk()];
+    // The tick's answer waits until the test lets it go.
+    const tickAnswer = Promise.withResolvers<void>();
+    const calls = stubApi(
+      listScreen(() => items, {
+        [`PUT /api/v1/shopping-list/items/${MILK_ID}/bought`]: async () => {
+          await tickAnswer.promise;
+          return milk({ boughtBy: ANNA, boughtAt: AT });
+        },
+        [`DELETE /api/v1/shopping-list/items/${MILK_ID}`]: () => {
+          items = [];
+          return new Response(null, { status: 204 });
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("checkbox", { name: "Milk" }));
+    await user.click(screen.getByRole("button", { name: "Details of Milk" }));
+    await user.click(screen.getByRole("button", { name: "Delete the item" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Delete Milk?" })).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    await waitFor(() => {
+      expect(changes(calls)).toEqual([`PUT /api/v1/shopping-list/items/${MILK_ID}/bought`]);
+    });
+
+    tickAnswer.resolve();
+
+    await waitFor(() => {
+      expect(changes(calls)).toEqual([
+        `PUT /api/v1/shopping-list/items/${MILK_ID}/bought`,
+        `DELETE /api/v1/shopping-list/items/${MILK_ID}`,
+      ]);
+    });
   });
 });

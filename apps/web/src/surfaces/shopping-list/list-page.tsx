@@ -1,24 +1,24 @@
-import {
-  LIST_NAME_MAX_LENGTH,
-  problemTypes,
-  type ShoppingList,
-  type ShoppingListDetails,
-} from "@nothomealone/contracts";
+import { LIST_NAME_MAX_LENGTH, problemTypes, type ShoppingList } from "@nothomealone/contracts";
 import { Alert, Button, Icon, Input, PageHeader, Switch } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { ShownList } from "../../api/offline/overlay.ts";
 import {
   shoppingListQueryKey,
   useRenameShoppingList,
   useShoppingList,
 } from "../../api/shopping-list.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { BackLink } from "./back-link.tsx";
+import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
 import { Items } from "./items.tsx";
 import { listErrorText } from "./list-errors.ts";
 import { ListMenu } from "./list-menu.tsx";
+import { NeedsConnection } from "./needs-connection.tsx";
+import { OfflineBanner } from "./offline-banner.tsx";
 import { listsPath } from "./paths.ts";
 import { QuickAdd } from "./quick-add.tsx";
 import { useCanEdit } from "./use-can-edit.ts";
@@ -50,15 +50,18 @@ export function ListPage({ listId }: { readonly listId: string }) {
   }, [gone, listId, navigate, queryClient]);
 
   if (gone) return backLink;
-  if (details.isError) {
+  // A list kept in the offline copy shows even when reading it again failed.
+  if (details.data === undefined) {
     return (
       <div className="flex min-w-0 flex-col gap-4">
         {backLink}
-        <Alert tone="danger">{t(notFound ? "list.notFound" : "list.loadFailed")}</Alert>
+        <OfflineBanner />
+        {details.isError ? (
+          <Alert tone="danger">{t(notFound ? "list.notFound" : "list.loadFailed")}</Alert>
+        ) : null}
       </div>
     );
   }
-  if (!details.isSuccess) return backLink;
   const { list, items } = details.data;
   const archived = list.archivedAt !== null;
   // Its items and name change only while it isn't archived; archiving and restoring are its menu's.
@@ -72,6 +75,8 @@ export function ListPage({ listId }: { readonly listId: string }) {
         backLink={backLink}
         menu={<ListMenu list={list} canEdit={canEdit} />}
       />
+      <OfflineBanner />
+      <DroppedChangesNotice />
       {archived ? <Alert tone="info">{t("list.archivedNotice")}</Alert> : null}
       {canChange ? <QuickAdd listId={list.id} /> : null}
       <ListView listId={list.id} items={items} canEdit={canChange} />
@@ -86,7 +91,7 @@ function ListView({
   canEdit,
 }: {
   readonly listId: string;
-  readonly items: ShoppingListDetails["items"];
+  readonly items: ShownList["items"];
   readonly canEdit: boolean;
 }) {
   const { t } = useTranslation("shopping-list");
@@ -131,6 +136,7 @@ function ListHeading({
   const { t } = useTranslation("shopping-list");
   const members = useMemberLookup();
   const rename = useRenameShoppingList(list.id);
+  const online = useOnline();
   const [draft, setDraft] = useState<string | undefined>(undefined);
   const title = <span className="wrap-anywhere">{list.name}</span>;
   // Named once the members load: an owner not found before then isn't one who left.
@@ -139,7 +145,7 @@ function ListHeading({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = draft?.trim() ?? "";
-    if (trimmed === "") return;
+    if (trimmed === "" || !online) return;
     rename.mutate(trimmed, {
       onSuccess: () => {
         setDraft(undefined);
@@ -156,16 +162,19 @@ function ListHeading({
         actions={
           <>
             {canEdit ? (
-              <Button
-                variant="secondary"
-                iconLeft={<Icon name="pencil" size={14} />}
-                onClick={() => {
-                  rename.reset();
-                  setDraft(list.name);
-                }}
-              >
-                {t("list.rename")}
-              </Button>
+              <NeedsConnection offline={!online}>
+                <Button
+                  variant="secondary"
+                  iconLeft={<Icon name="pencil" size={14} />}
+                  disabled={!online}
+                  onClick={() => {
+                    rename.reset();
+                    setDraft(list.name);
+                  }}
+                >
+                  {t("list.rename")}
+                </Button>
+              </NeedsConnection>
             ) : null}
             {menu}
           </>
@@ -193,9 +202,11 @@ function ListHeading({
         />
         {rename.isError ? <Alert tone="danger">{listErrorText(rename.error, t)}</Alert> : null}
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" loading={rename.isPending}>
-            {t("list.save")}
-          </Button>
+          <NeedsConnection offline={!online}>
+            <Button type="submit" loading={rename.isPending} disabled={!online}>
+              {t("list.save")}
+            </Button>
+          </NeedsConnection>
           <Button
             variant="secondary"
             onClick={() => {

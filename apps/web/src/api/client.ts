@@ -19,8 +19,16 @@ type PartOf<Route extends RouteDefinition, Part extends RequestPart> = Route["re
   ? { readonly [P in Part]: z.input<Schema> }
   : { readonly [P in Part]?: never };
 
+/** Request headers are always optional: a route reads them only when they are sent. */
+type HeadersOf<Route extends RouteDefinition> = Route["request"] extends {
+  readonly headers: infer Schema extends z.ZodType;
+}
+  ? { readonly headers?: z.input<Schema> }
+  : { readonly headers?: never };
+
 export type RouteInput<Route extends RouteDefinition> = PartOf<Route, "params"> &
   PartOf<Route, "query"> &
+  HeadersOf<Route> &
   PartOf<Route, "body">;
 
 /** The input may be left out when the route needs no params, query or body. */
@@ -67,6 +75,7 @@ export class ServerUnreachable extends Error {
 interface UntypedInput {
   readonly params?: unknown;
   readonly query?: unknown;
+  readonly headers?: unknown;
   readonly body?: unknown;
 }
 
@@ -79,7 +88,7 @@ function recordOf(value: unknown): Readonly<Record<string, unknown>> {
 function scalar(value: unknown): string {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
-  throw new TypeError("A path or query value must be a string, number or boolean.");
+  throw new TypeError("A path, query or header value must be a string, number or boolean.");
 }
 
 function buildUrl(path: string, input: UntypedInput): string {
@@ -164,6 +173,9 @@ function needsRecentSignIn(error: unknown): error is ApiProblem {
 
 async function send(route: RouteDefinition, request: UntypedInput): Promise<unknown> {
   const headers = new Headers({ Accept: "application/json" });
+  for (const [name, value] of Object.entries(recordOf(request.headers))) {
+    if (value !== undefined && value !== null) headers.set(name, scalar(value));
+  }
   headers.set(requestHeader.name, requestHeader.value);
   const init: RequestInit = { method: route.method.toUpperCase(), headers };
   if (request.body !== undefined) {

@@ -66,6 +66,7 @@ describe("migrate", () => {
         "0016_shopping_item_fields",
         "0017_shopping_list_private_lists",
         "0018_shopping_history",
+        "0019_shopping_applied_changes",
       ],
       snapshot: undefined,
     });
@@ -91,6 +92,7 @@ describe("migrate", () => {
         "shopping_list_pins",
         "shopping_history",
         "shopping_favourites",
+        "shopping_applied_changes",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -114,6 +116,7 @@ describe("migrate", () => {
       "0016_shopping_item_fields",
       "0017_shopping_list_private_lists",
       "0018_shopping_history",
+      "0019_shopping_applied_changes",
     ]);
     database.sqlite.close();
   });

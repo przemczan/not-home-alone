@@ -134,6 +134,13 @@
       "when": 1797174721156,
       "tag": "0018_shopping_history",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797175838372,
+      "tag": "0019_shopping_applied_changes",
+      "breakpoints": true
     }
   ]
 }

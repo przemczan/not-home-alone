@@ -28,18 +28,28 @@ describe("item names", () => {
   });
 });
 
+/** Quick add entries of these names alone. */
+const named = (...names: string[]) => names.map((name) => ({ name }));
+
 describe("quick add names", () => {
   it("are trimmed, with empty ones and repeats (whatever the case) dropped, in the order given", () => {
-    expect(quickAddNames([" milk", "", "Bread ", "MILK", "  ", "bread", "eggs", "Milk "])).toEqual([
-      "milk",
-      "Bread",
-      "eggs",
-    ]);
+    expect(
+      quickAddNames(named(" milk", "", "Bread ", "MILK", "  ", "bread", "eggs", "Milk ")),
+    ).toEqual(named("milk", "Bread", "eggs"));
+  });
+
+  it("keep the rest of each entry, a repeated name's dropped with it", () => {
+    expect(
+      quickAddNames([
+        { name: " milk ", id: "first" },
+        { name: "Milk", id: "second" },
+      ]),
+    ).toEqual([{ name: "milk", id: "first" }]);
   });
 
   it("refuse a batch with no name left, or a name too long", () => {
-    expect(() => quickAddNames(["", "  "])).toThrow(InvalidName);
-    expect(() => quickAddNames(["milk", "b".repeat(121)])).toThrow(InvalidName);
+    expect(() => quickAddNames(named("", "  "))).toThrow(InvalidName);
+    expect(() => quickAddNames(named("milk", "b".repeat(121)))).toThrow(InvalidName);
   });
 });
 

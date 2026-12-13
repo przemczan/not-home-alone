@@ -160,8 +160,32 @@ export const shoppingCategoryOrderSchema = z
 
 export type ShoppingCategoryOrder = z.infer<typeof shoppingCategoryOrderSchema>;
 
+/** docs/live-updates/spec.md › Offline shopping list: how long the server remembers a change it applied. */
+export const APPLIED_CHANGE_RETENTION_DAYS = 30;
+
+/** The id a device makes for an item it adds, so a repeated add makes no second item. */
+export const newItemIdSchema = z
+  .uuid()
+  .describe(
+    "The item's id, made by the caller so a repeat is safe: an add with an id the family already has adds nothing and answers that item, or `not-found` once the item it added is gone. Made by the server when left out.",
+  );
+
+/**
+ * The header a tick, untick or edit carries so a repeat is safe: a change whose key was applied
+ * in the last 30 days is not applied again.
+ */
+export const idempotencyKeyHeaderSchema = z.object({
+  "idempotency-key": z
+    .uuid()
+    .optional()
+    .describe(
+      "A uuid the caller makes for the change. A change with a key the caller sent in the last 30 days is not applied again: it answers the item as it is now, with no live event, or `not-found` once the item is gone.",
+    ),
+});
+
 const newItemSchema = z
   .strictObject({
+    id: newItemIdSchema.optional(),
     name: itemNameSchema,
     quantity: quantitySchema.optional().describe("How much to buy; 1 when left out."),
     unit: unitKeySchema.nullable().optional().describe("The quantity's unit; none when left out."),
@@ -237,6 +261,10 @@ const itemParams = z.strictObject({ itemId: itemIdSchema });
 const PRIVATE_LIST_NOT_FOUND =
   "A private list, and its items, are `not-found` to anyone but its owner.";
 
+/** Said on every route that takes an `Idempotency-Key`. */
+const REPEATED_CHANGE =
+  "With an `Idempotency-Key` the caller already sent, nothing changes again: it answers the item as it is now.";
+
 /** Said on every route that changes a list's items or name. */
 const ARCHIVED_LIST_REFUSES = "On an archived list it is `list-archived`.";
 
@@ -308,7 +336,7 @@ export const shoppingListRoutes = {
     method: "post",
     path: "/api/v1/shopping-list/lists/:listId/items",
     operationId: "addShoppingItem",
-    description: `Adds an item to a list, as added by the caller; the fields left out take their defaults. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
+    description: `Adds an item to a list, as added by the caller; the fields left out take their defaults. Items are never merged by name. With an \`id\` the family already has, it adds nothing and answers that item. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: { params: listParams, body: newItemSchema },
@@ -326,10 +354,24 @@ export const shoppingListRoutes = {
       body: z
         .strictObject({
           names: z
-            .array(z.string().describe("A name; an empty one is dropped."))
+            .array(
+              z.union([
+                z.string().describe("A name; an empty one is dropped."),
+                z
+                  .strictObject({
+                    id: newItemIdSchema,
+                    name: z.string().describe("A name; an empty one is dropped."),
+                  })
+                  .describe(
+                    "A name with the item's id, made by the caller; an empty name is dropped.",
+                  ),
+              ]),
+            )
             .min(1)
             .max(QUICK_ADD_MAX_NAMES)
-            .describe("The names to add, 1–50."),
+            .describe(
+              "The names to add, 1–50, each alone or with the item's id made by the caller. A name whose id the family already has adds nothing and answers that item.",
+            ),
         })
         .describe("The items to add."),
     },
@@ -345,10 +387,10 @@ export const shoppingListRoutes = {
     method: "patch",
     path: "/api/v1/shopping-list/items/:itemId",
     operationId: "editShoppingItem",
-    description: `Changes an item's fields, each on its own; a change that alters nothing sends no live event. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
+    description: `Changes an item's fields, each on its own: the change received last wins per field. A change that alters nothing sends no live event. ${REPEATED_CHANGE} ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { params: itemParams, body: itemChangesSchema },
+    request: { params: itemParams, headers: idempotencyKeyHeaderSchema, body: itemChangesSchema },
     responses: { 200: shoppingItemSchema.describe("The item as it is now.") },
   }),
   deleteShoppingItem: defineRoute({
@@ -402,20 +444,20 @@ export const shoppingListRoutes = {
     method: "put",
     path: "/api/v1/shopping-list/items/:itemId/bought",
     operationId: "tickShoppingItem",
-    description: `Ticks an item as bought by the caller. An item already ticked keeps its first buyer and time. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
+    description: `Ticks an item as bought by the caller, at the server's time. An item already ticked keeps its first buyer and time. ${REPEATED_CHANGE} ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { params: itemParams },
+    request: { params: itemParams, headers: idempotencyKeyHeaderSchema },
     responses: { 200: shoppingItemSchema.describe("The item as it is now.") },
   }),
   untickShoppingItem: defineRoute({
     method: "delete",
     path: "/api/v1/shopping-list/items/:itemId/bought",
     operationId: "untickShoppingItem",
-    description: `Unticks an item, clearing who bought it and when; an unticked item stays as it is. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
+    description: `Unticks an item, clearing who bought it and when, whoever ticked it; an unticked item stays as it is. ${REPEATED_CHANGE} ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { params: itemParams },
+    request: { params: itemParams, headers: idempotencyKeyHeaderSchema },
     responses: { 200: shoppingItemSchema.describe("The item as it is now.") },
   }),
   shareShoppingList: defineRoute({

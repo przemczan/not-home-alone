@@ -7,8 +7,12 @@ import {
   useShoppingCategoryOrder,
 } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { BackLink } from "./back-link.tsx";
+import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
 import { orderedCategories } from "./item-text.ts";
+import { NeedsConnection } from "./needs-connection.tsx";
+import { OfflineBanner } from "./offline-banner.tsx";
 import { useCanEdit } from "./use-can-edit.ts";
 
 /** The order with the category at `from` swapped with its neighbour `by` places away. */
@@ -21,7 +25,7 @@ function moved(order: readonly CategoryKey[], from: number, by: -1 | 1): Categor
 
 /**
  * The family's category order, which every list groups its items to buy by: a member who may edit
- * moves each category up or down, one place at a time.
+ * moves each category up or down, one place at a time, while online.
  */
 export function CategoryOrderPage() {
   const { t } = useTranslation("shopping-list");
@@ -29,6 +33,7 @@ export function CategoryOrderPage() {
   const order = useShoppingCategoryOrder();
   const change = useChangeShoppingCategoryOrder();
   const canEdit = useCanEdit();
+  const online = useOnline();
   const categories = orderedCategories(order.data?.categories);
 
   return (
@@ -38,11 +43,15 @@ export function CategoryOrderPage() {
         title={<span id={headingId}>{t("categoryOrder.title")}</span>}
         description={t("categoryOrder.description")}
       />
-      {order.isError ? <Alert tone="danger">{t("categoryOrder.loadFailed")}</Alert> : null}
-      {!canEdit && order.isSuccess ? (
+      <OfflineBanner />
+      <DroppedChangesNotice />
+      {order.isError && order.data === undefined ? (
+        <Alert tone="danger">{t("categoryOrder.loadFailed")}</Alert>
+      ) : null}
+      {!canEdit && order.data !== undefined ? (
         <p className="m-0 type-body-sm text-fg-3">{t("categoryOrder.viewOnly")}</p>
       ) : null}
-      {order.isSuccess ? (
+      {order.data === undefined ? null : (
         <Card padding="none">
           <ol aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
             {categories.map((category, index) => {
@@ -55,22 +64,26 @@ export function CategoryOrderPage() {
                   <span className="min-w-0 flex-1 type-body text-fg-1">{name}</span>
                   {canEdit ? (
                     <>
-                      <IconButton
-                        label={t("categoryOrder.moveUp", { name })}
-                        icon={<Icon name="chevron-up" size={16} />}
-                        disabled={index === 0 || change.isPending}
-                        onClick={() => {
-                          change.mutate(moved(categories, index, -1));
-                        }}
-                      />
-                      <IconButton
-                        label={t("categoryOrder.moveDown", { name })}
-                        icon={<Icon name="chevron-down" size={16} />}
-                        disabled={index === categories.length - 1 || change.isPending}
-                        onClick={() => {
-                          change.mutate(moved(categories, index, 1));
-                        }}
-                      />
+                      <NeedsConnection offline={!online}>
+                        <IconButton
+                          label={t("categoryOrder.moveUp", { name })}
+                          icon={<Icon name="chevron-up" size={16} />}
+                          disabled={!online || index === 0 || change.isPending}
+                          onClick={() => {
+                            change.mutate(moved(categories, index, -1));
+                          }}
+                        />
+                      </NeedsConnection>
+                      <NeedsConnection offline={!online}>
+                        <IconButton
+                          label={t("categoryOrder.moveDown", { name })}
+                          icon={<Icon name="chevron-down" size={16} />}
+                          disabled={!online || index === categories.length - 1 || change.isPending}
+                          onClick={() => {
+                            change.mutate(moved(categories, index, 1));
+                          }}
+                        />
+                      </NeedsConnection>
                     </>
                   ) : null}
                 </li>
@@ -78,7 +91,7 @@ export function CategoryOrderPage() {
             })}
           </ol>
         </Card>
-      ) : null}
+      )}
       {change.isError ? (
         <Alert tone="danger">{t(commonErrorKey(change.error), { ns: "common" })}</Alert>
       ) : null}

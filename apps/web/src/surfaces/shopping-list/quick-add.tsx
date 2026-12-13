@@ -1,8 +1,8 @@
-import { QUICK_ADD_MAX_NAMES } from "@nothomealone/contracts";
+import { ITEM_NAME_MAX_LENGTH, QUICK_ADD_MAX_NAMES } from "@nothomealone/contracts";
 import { Alert, Button, Disclosure, Icon, Textarea } from "@nothomealone/design-system";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useAddShoppingItem, useAddShoppingItems } from "../../api/shopping-list.ts";
+import { quickAddNames, useAddShoppingItem, useAddShoppingItems } from "../../api/shopping-list.ts";
 import {
   defaultDraft,
   draftWithSuggestion,
@@ -103,15 +103,21 @@ function AddSeveralForm({ listId }: { readonly listId: string }) {
   const { t } = useTranslation("shopping-list");
   const addItems = useAddShoppingItems(listId);
   const [text, setText] = useState("");
-  const names = text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
+  // As the list will have them: a name given again, whatever the case, comes in once.
+  const names = quickAddNames(text.split("\n"));
   const tooMany = names.length > QUICK_ADD_MAX_NAMES;
+  // Refused here rather than sent: the server would refuse it, and it would show as a change
+  // that couldn't be applied.
+  const tooLong = names.find((name) => name.length > ITEM_NAME_MAX_LENGTH);
+  const error = tooMany
+    ? t("quickAdd.tooMany", { count: names.length, max: QUICK_ADD_MAX_NAMES })
+    : tooLong === undefined
+      ? undefined
+      : t("quickAdd.tooLong", { name: tooLong, max: ITEM_NAME_MAX_LENGTH });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (names.length === 0 || tooMany) return;
+    if (names.length === 0 || error !== undefined) return;
     addItems.mutate(names, {
       onSuccess: () => {
         setText("");
@@ -124,9 +130,7 @@ function AddSeveralForm({ listId }: { readonly listId: string }) {
       <Textarea
         label={t("quickAdd.names")}
         hint={t("quickAdd.namesHint", { max: QUICK_ADD_MAX_NAMES })}
-        {...(tooMany
-          ? { error: t("quickAdd.tooMany", { count: names.length, max: QUICK_ADD_MAX_NAMES }) }
-          : {})}
+        {...(error === undefined ? {} : { error })}
         rows={5}
         required
         value={text}
@@ -138,7 +142,7 @@ function AddSeveralForm({ listId }: { readonly listId: string }) {
         <Button
           type="submit"
           loading={addItems.isPending}
-          disabled={tooMany}
+          disabled={error !== undefined}
           iconLeft={<Icon name="plus" size={14} />}
         >
           {t("quickAdd.addAll")}

@@ -99,25 +99,39 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
       })),
     ),
     moduleRoute(shoppingListRoutes.addShoppingItem, async ({ params, body }, context) =>
-      answeringProblems(() => ({
-        status: 201,
-        body: itemBody(services.addItem.execute(actorOf(context), params.listId, body)),
-      })),
+      answeringProblems(() => {
+        const { id, ...fields } = body;
+        return {
+          status: 201,
+          body: itemBody(services.addItem.execute(actorOf(context), params.listId, fields, id)),
+        };
+      }),
     ),
     moduleRoute(shoppingListRoutes.addShoppingItems, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 200,
         body: {
           items: services.addItems
-            .execute(actorOf(context), params.listId, body.names)
+            .execute(
+              actorOf(context),
+              params.listId,
+              body.names.map((entry) => (typeof entry === "string" ? { name: entry } : entry)),
+            )
             .map(itemBody),
         },
       })),
     ),
-    moduleRoute(shoppingListRoutes.editShoppingItem, async ({ params, body }, context) =>
+    moduleRoute(shoppingListRoutes.editShoppingItem, async ({ params, headers, body }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: itemBody(services.editItem.execute(actorOf(context), params.itemId, body)),
+        body: itemBody(
+          services.editItem.execute(
+            actorOf(context),
+            params.itemId,
+            body,
+            headers["idempotency-key"],
+          ),
+        ),
       })),
     ),
     moduleRoute(shoppingListRoutes.deleteShoppingItem, async ({ params }, context) =>
@@ -148,16 +162,20 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
         },
       })),
     ),
-    moduleRoute(shoppingListRoutes.tickShoppingItem, async ({ params }, context) =>
+    moduleRoute(shoppingListRoutes.tickShoppingItem, async ({ params, headers }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: itemBody(services.tickItem.execute(actorOf(context), params.itemId)),
+        body: itemBody(
+          services.tickItem.execute(actorOf(context), params.itemId, headers["idempotency-key"]),
+        ),
       })),
     ),
-    moduleRoute(shoppingListRoutes.untickShoppingItem, async ({ params }, context) =>
+    moduleRoute(shoppingListRoutes.untickShoppingItem, async ({ params, headers }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: itemBody(services.untickItem.execute(actorOf(context), params.itemId)),
+        body: itemBody(
+          services.untickItem.execute(actorOf(context), params.itemId, headers["idempotency-key"]),
+        ),
       })),
     ),
     moduleRoute(shoppingListRoutes.shareShoppingList, async ({ params }, context) =>

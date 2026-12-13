@@ -182,3 +182,27 @@ export const shoppingFavourites = sqliteTable(
     uniqueIndex("shopping_favourites_family_name_key_unique").on(table.familyId, table.nameKey),
   ],
 );
+
+/**
+ * The offline changes each member sent that the server applied: a tick's, untick's or edit's
+ * `Idempotency-Key`, or an added item's id. A change sent again with an id kept here is not applied
+ * twice; rows go 30 days after they were applied, as a device never sends a change that old
+ * (docs/live-updates/decisions/0007-shopping-list-offline-queue.md).
+ */
+export const shoppingAppliedChanges = sqliteTable(
+  "shopping_applied_changes",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    changeId: text("change_id").notNull(),
+    appliedAt: integer("applied_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.memberId, table.changeId] }),
+    index("shopping_applied_changes_family_applied_idx").on(table.familyId, table.appliedAt),
+  ],
+);

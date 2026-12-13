@@ -11,6 +11,7 @@ import {
   deleteShoppingListData,
   SqliteShoppingListRepository,
 } from "./adapters/sqlite/sqlite-shopping-list-repository.ts";
+import { SqliteAppliedChanges } from "./adapters/sqlite/sqlite-applied-changes.ts";
 import { SqliteShoppingHistoryRepository } from "./adapters/sqlite/sqlite-shopping-history-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddItem } from "./application/add-item.ts";
@@ -47,6 +48,9 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
   const changes = new LiveShoppingListChanges(platform.liveEvents);
   const history = new SqliteShoppingHistoryRepository(platform.database.db);
   const writing = { lists, transactions, changes, clock: platform.clock };
+  // Adds, ticks, unticks and item edits may come from a device's offline outbox, sent again after
+  // a dropped answer (docs/live-updates/spec.md, Offline shopping list).
+  const offline = { ...writing, applied: new SqliteAppliedChanges(platform.database.db) };
   // The history and favourites aren't live (docs/live-updates/spec.md), so their services get no
   // `changes`.
   const remembering = { history, transactions, clock: platform.clock };
@@ -61,11 +65,11 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       getList: new GetList(lists),
       createList: new CreateList(writing),
       renameList: new RenameList(writing),
-      addItem: new AddItem(writing),
-      tickItem: new TickItem({ ...writing, history }),
-      untickItem: new UntickItem(writing),
-      addItems: new AddItems(writing),
-      editItem: new EditItem(writing),
+      addItem: new AddItem(offline),
+      tickItem: new TickItem({ ...offline, history }),
+      untickItem: new UntickItem(offline),
+      addItems: new AddItems(offline),
+      editItem: new EditItem(offline),
       deleteItem: new DeleteItem(writing),
       clearBoughtItems: new ClearBoughtItems(writing),
       getCategoryOrder: new GetCategoryOrder(lists),

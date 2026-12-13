@@ -135,6 +135,7 @@
     "namesHint": "Up to {{max}} at once. Each comes in as 1, under Other.",
     "tooMany_one": "That's {{count}} item; add at most {{max}} at once.",
     "tooMany_other": "That's {{count}} items; add at most {{max}} at once.",
+    "tooLong": "The name “{{name}}” is too long; it can have at most {{max}} characters.",
     "addAll": "Add them all"
   },
   "clearBought": {
@@ -193,5 +194,17 @@
   "errors": {
     "listArchived": "This list is archived. Restore it to change it.",
     "forbidden": "You can't do that on this list."
+  },
+  "offline": {
+    "banner": "You're offline.",
+    "bannerWithChanges_one": "You're offline. {{count}} change will be sent when you're back online.",
+    "bannerWithChanges_other": "You're offline. {{count}} changes will be sent when you're back online.",
+    "needsConnection": "Needs a connection",
+    "waiting": "Waiting to be sent"
+  },
+  "dropped": {
+    "message_one": "{{count}} offline change couldn't be applied: {{names}}",
+    "message_other": "{{count}} offline changes couldn't be applied: {{names}}",
+    "dismiss": "Dismiss"
   }
 }
