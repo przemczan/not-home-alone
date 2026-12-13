@@ -16,6 +16,8 @@ import { createNotificationHandlers } from "./notification-routes.ts";
 import { NotificationStore } from "./notification-store.ts";
 import { NotificationTypeRegistry } from "./notification-types.ts";
 import { platformNotificationTypes } from "./platform-notification-types.ts";
+import { ReminderTimer } from "./reminder-timer.ts";
+import { createModuleReminders, ReminderStore, type ModuleReminders } from "./reminders.ts";
 
 /** How long a notification is kept, read or not (docs/notifications/decisions/0004-delivery-as-built.md). */
 export const NOTIFICATION_RETENTION_DAYS = 90;
@@ -46,9 +48,13 @@ export interface NotificationsPlatform {
   readonly modulePort: ModuleNotifications;
   readonly handlers: RouteHandlers;
   readonly store: NotificationStore;
-  /** Deletes a removed member's notifications, in the removal's transaction. */
+  /** The reminders port each module's composition root gets. */
+  readonly reminders: ModuleReminders;
+  /** The one reminder timer, which the server starts once it is built and stops on close. */
+  readonly reminderTimer: ReminderTimer;
+  /** Deletes a removed member's notifications and reminders, in the removal's transaction. */
   deleteMemberData(tx: Db, familyId: string, memberId: string): void;
-  /** Deletes a module's notifications, in the transaction that deletes its data. */
+  /** Deletes a module's notifications and reminders, in the transaction that deletes its data. */
   deleteForModule(tx: Db, familyId: string, moduleKey: string): void;
   /** Deletes the notifications past the retention; answers how many. */
   pruneOld(): number;
@@ -75,6 +81,16 @@ export function createNotificationsPlatform(
     channels: dependencies.channels?.(inApp) ?? [inApp],
     logger: dependencies.logger,
   });
+  const reminderStore = new ReminderStore({ db, familyId, clock });
+  const reminderTimer = new ReminderTimer({
+    db,
+    familyId,
+    store: reminderStore,
+    types,
+    delivery,
+    clock,
+    logger: dependencies.logger,
+  });
   return {
     types,
     delivery,
@@ -93,11 +109,15 @@ export function createNotificationsPlatform(
       clock,
     }),
     store,
+    reminders: createModuleReminders(reminderStore, types, reminderTimer),
+    reminderTimer,
     deleteMemberData: (tx, memberFamilyId, memberId) => {
       store.deleteForMember(tx, memberFamilyId, memberId);
+      reminderStore.deleteForMember(tx, memberFamilyId, memberId);
     },
     deleteForModule: (tx, moduleFamilyId, moduleKey) => {
       store.deleteForModule(tx, moduleFamilyId, moduleKey);
+      reminderStore.deleteForModule(tx, moduleFamilyId, moduleKey);
     },
     pruneOld: () =>
       store.pruneOlderThan(new Date(clock.now().getTime() - NOTIFICATION_RETENTION_DAYS * DAY_MS)),

@@ -174,7 +174,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   let eventStream: EventStream | undefined;
   let notifications: NotificationsPlatform | undefined;
   const startedNotifications = (): NotificationsPlatform => {
-    if (notifications === undefined) throw new Error("A notification was sent before start");
+    if (notifications === undefined) throw new Error("Notifications were used before start");
     return notifications;
   };
   const platform: ModulePlatform = {
@@ -192,6 +192,14 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       notify: (request) => startedNotifications().modulePort.notify(request),
       withdraw: (withdrawal) => {
         startedNotifications().modulePort.withdraw(withdrawal);
+      },
+    },
+    reminders: {
+      replaceForItem: (tx, replacement) => {
+        startedNotifications().reminders.replaceForItem(tx, replacement);
+      },
+      removeForItem: (tx, scope) => {
+        startedNotifications().reminders.removeForItem(tx, scope);
       },
     },
   };
@@ -297,8 +305,10 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     logger: deps.logger,
   });
   hourlyChores.start();
+  void notifications.reminderTimer.start();
   app.addHook("onClose", async () => {
     hourlyChores.stop();
+    await startedNotifications().reminderTimer.stop();
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });

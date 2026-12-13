@@ -116,6 +116,6 @@ export class NotificationDelivery {
 }
 
 /** A path of the app itself, never another site's address such as `//elsewhere.example`. */
-function isAppPath(link: string): boolean {
+export function isAppPath(link: string): boolean {
   return link.startsWith("/") && !link.startsWith("//") && !link.startsWith("/\\");
 }

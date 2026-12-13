@@ -271,3 +271,44 @@ export const notifications = sqliteTable(
     ),
   ],
 );
+
+/**
+ * Members' reminders waiting for their moment (docs/notifications/decisions/0006-reminders-as-built.md):
+ * a module replaces an item's rows in the transaction of its change, and the reminder timer deletes
+ * each row as it fires. A repeating item has only its next occurrence's rows.
+ */
+export const reminders = sqliteTable(
+  "reminders",
+  {
+    /** A random UUID. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The module whose item it is; no foreign key, as modules come and go in code. */
+    moduleKey: text("module_key").notNull(),
+    /** The module's item; no foreign key, as the platform never reads a module's tables. */
+    itemId: text("item_id").notNull(),
+    /** The member to remind; no foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The full notification type, `<moduleKey>.<name>`. */
+    type: text("type").notNull(),
+    /** When it is due: milliseconds since the epoch, UTC, read as a `Date`. */
+    moment: integer("moment", { mode: "timestamp_ms" }).notNull(),
+    /** The notification's params, as a JSON object; null for none. */
+    params: text("params"),
+    /** The app's path the notification opens, starting with `/`. */
+    link: text("link"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("reminders_family_id_moment_idx").on(table.familyId, table.moment),
+    index("reminders_family_id_module_key_item_id_member_id_idx").on(
+      table.familyId,
+      table.moduleKey,
+      table.itemId,
+      table.memberId,
+    ),
+  ],
+);

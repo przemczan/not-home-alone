@@ -29,3 +29,16 @@ export {
   type NotificationsPlatform,
   type NotificationsPlatformDependencies,
 } from "./notifications-platform.ts";
+export {
+  REMINDER_CHECK_INTERVAL_MS,
+  REMINDER_LATENESS_LIMIT_MS,
+  ReminderTimer,
+} from "./reminder-timer.ts";
+export {
+  ReminderRefusedError,
+  ReminderStore,
+  type ModuleReminders,
+  type ReminderEntry,
+  type ReminderReplacement,
+  type ReminderScope,
+} from "./reminders.ts";

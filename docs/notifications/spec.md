@@ -154,23 +154,43 @@ From [0003](decisions/0003-quiet-hours-and-settings.md):
 
 ## Reminders
 
-From [0002](decisions/0002-reminder-scheduling.md); who gets which reminder is
-each module's own ([tasks](../tasks/spec.md#reminders),
+From [0002](decisions/0002-reminder-scheduling.md), as built in
+[0006](decisions/0006-reminders-as-built.md); who gets which reminder is each
+module's own ([tasks](../tasks/spec.md#reminders),
 [calendar](../calendar/spec.md#reminders)).
 
 - The module works out each reminder's moment in UTC (the calendar from the
   event's real time and zone, a task reminder from the member's time zone) and
-  stores it in the reminders table: member, notification type, item, moment.
-- One timer in the server process wakes at the next due reminder, and checks
-  every minute.
-- A change to a task or event replaces its rows in the same transaction.
-- Repeating tasks and events, and birthdays, store only the next
-  occurrence's reminders; the next is stored when one fires.
-- When it fires, the member's view on the item is checked again; an item
+  stores it in the reminders table: member, notification type, item, moment,
+  and the notification's params and link.
+- **The port.** A module writes through `ModulePlatform.reminders`, in its own
+  transaction, so the rows roll back with its change:
+  - `replaceForItem(tx, { moduleKey, itemId, memberIds?, reminders })`
+    deletes the item's rows, or only those of `memberIds`, then stores the new
+    ones.
+  - `removeForItem(tx, { moduleKey, itemId, memberIds? })` deletes them, such
+    as in the item's delete transaction.
+  - `replaceForItem` refuses a type that is unknown, another module's, or for
+    admins.
+- One timer in the server process wakes at the next due reminder, checks
+  every minute in any case, and wakes early when an earlier reminder is
+  written.
+- **Repeats.** Repeating tasks and events, and birthdays, store only the next
+  occurrence's reminders. The type's `nextReminders` hook answers them, each
+  after a given moment, once the member's last stored reminder of the item
+  fires, is skipped or is dropped.
+- When it fires, the reminder goes through the same delivery as every
+  notification, so the member's view on the item is checked again: an item
   made private or deleted since is skipped, and so is a switched-off module's
-  reminder.
-- After a restart, reminders up to 15 minutes late are sent; older ones are
-  dropped.
+  reminder or one of a member with permission none. A skipped reminder isn't
+  caught up later; the next occurrence is still stored.
+- **At most once.** The row is deleted, and the next occurrence stored, before
+  the reminder is sent: a crash in between loses that one reminder and never
+  sends it twice.
+- **15 minutes, at all times.** A reminder up to 15 minutes late is sent; a
+  later one is dropped and counted in the log. After a restart this drops
+  what the outage left behind; while the server runs, only a stall makes one
+  that late.
 
 ## Admin alerts
 

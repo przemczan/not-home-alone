@@ -29,7 +29,7 @@ and the lists and items are as they were (`e2e/shopping-list-switch.spec.ts`).
 **The definition** (`apps/server/src/platform/modules/module-definition.ts`).
 A module's `index.ts` exports one `ModuleFactory`: its composition root. The
 platform calls it with its ports, the database, the clock, the live events
-publisher, the file storage and the notifications port (`ModulePlatform`), and it answers the `ModuleDefinition`.
+publisher, the file storage, the notifications port and the reminders port (`ModulePlatform`), and it answers the `ModuleDefinition`.
 
 | Field | Part 1 |
 |---|---|
@@ -39,7 +39,7 @@ publisher, the file storage and the notifications port (`ModulePlatform`), and i
 | `routes`: each route's contract with its handler, from `moduleRoute` | filled |
 | `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
 | `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
-| `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` | filled; none declared yet ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md)) |
+| `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; none declared yet ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
 | `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
@@ -52,6 +52,18 @@ which takes back an item's notifications. A type's full name is
 `<moduleKey>.<name>`, its texts are keys in the module's namespace, and only
 the platform may declare an `admins` type. A module never touches notification
 rows ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md)).
+
+**Reminders.** `ModulePlatform.reminders` has two calls, each taking the
+module's own transaction so the rows roll back with its change:
+`replaceForItem(tx, { moduleKey, itemId, memberIds?, reminders })`, which
+replaces an item's reminders (each a member, one of the module's own
+`members` types, a moment in UTC, and optional params and link), and
+`removeForItem(tx, { moduleKey, itemId, memberIds? })`. A repeating item
+stores only its next occurrence: the type's `nextReminders({ tx, familyId,
+itemId, memberId, after })` answers the next one's reminders when the
+member's last is used up. The platform deletes a removed member's and a
+deleted module's reminders itself
+([notifications 0006](../../notifications/decisions/0006-reminders-as-built.md)).
 
 **The registries.** There are two lists, one per side:
 

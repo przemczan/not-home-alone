@@ -11,6 +11,7 @@ import type {
   ModuleNotifications,
   NotificationRecipient,
 } from "../notifications/notification-recipients.ts";
+import type { ModuleReminders, ReminderEntry } from "../notifications/reminders.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 
 export type { Permission };
@@ -74,6 +75,20 @@ export interface ModuleNotificationType {
    * may see the item.
    */
   itemVisibleTo?(itemId: string, member: NotificationRecipient): boolean;
+  /**
+   * For a repeating item's reminders: the member's reminders for the item's next occurrence, each
+   * of a moment after `after`. Asked in the timer's transaction once the member's last stored
+   * reminder of the item is used up; a one-off or deleted item answers none.
+   */
+  nextReminders?(context: NextRemindersContext): readonly ReminderEntry[];
+}
+
+/** What a type's `nextReminders` is asked with. */
+export interface NextRemindersContext extends ModuleDataContext {
+  readonly itemId: string;
+  readonly memberId: string;
+  /** Only moments after it count: the used-up reminder's, or 15 minutes ago when that is later. */
+  readonly after: Date;
 }
 
 /** A card on the Today screen; filled by part 11, Today screen and links between modules. */
@@ -153,6 +168,8 @@ export interface ModulePlatform {
   readonly files: FileStorage;
   /** Sends the module's notifications, and withdraws them when their item goes. */
   readonly notifications: ModuleNotifications;
+  /** Stores and removes the module's reminders, in the transaction of the change they follow. */
+  readonly reminders: ModuleReminders;
 }
 
 /**

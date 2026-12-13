@@ -100,6 +100,7 @@ describe("deleting the module's data", () => {
       liveEvents: { publish: () => undefined },
       files: storage.files,
       notifications: { notify: async () => undefined, withdraw: () => undefined },
+      reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     });
 
     const removed = opened.db.transaction((tx) =>

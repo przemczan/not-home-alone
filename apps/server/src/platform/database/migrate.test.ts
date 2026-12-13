@@ -64,6 +64,7 @@ describe("migrate", () => {
         "0014_passkeys",
         "0015_members_removed_at",
         "0016_notifications",
+        "0017_reminders",
       ],
       snapshot: undefined,
     });
@@ -86,6 +87,7 @@ describe("migrate", () => {
         "sso_flows",
         "webauthn_challenges",
         "notifications",
+        "reminders",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -107,6 +109,7 @@ describe("migrate", () => {
       "0014_passkeys",
       "0015_members_removed_at",
       "0016_notifications",
+      "0017_reminders",
     ]);
     database.sqlite.close();
   });
