@@ -134,6 +134,9 @@ integration sessions. Each fact links its ADR.
   IP address. The member ends any one session, or all of them, and that
   device is signed out at its next request. Ending sessions needs no recent
   sign-in.
+- **Web push** ([notifications 0005](../notifications/decisions/0005-web-push.md)):
+  a push subscription belongs to its session and ends with it, however the
+  session ends. Push is not offered on a shared device.
 - Sign-ins, ended sessions and lifetime changes are written to the
   [audit log](#audit-log). Sessions that time out are not.
 - **Recent sign-in** ([0008](decisions/0008-session-lifetimes.md)): within the

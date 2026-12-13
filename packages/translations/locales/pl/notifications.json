@@ -36,5 +36,23 @@
   "backups-work-again": {
     "title": "Kopie zapasowe znów działają",
     "body": "Codzienna kopia i jej kopia poza serwerem udały się."
+  },
+  "settings": {
+    "title": "Powiadomienia",
+    "intro": "Jak aplikacja daje Ci znać, że coś wymaga Twojej uwagi.",
+    "push": {
+      "title": "Powiadomienia push na tym urządzeniu",
+      "label": "Powiadomienia push",
+      "on": "Dostajesz powiadomienia na tym urządzeniu, nawet gdy aplikacja jest zamknięta.",
+      "off": "Włącz, aby dostawać powiadomienia na tym urządzeniu, nawet gdy aplikacja jest zamknięta.",
+      "unsupported": "Ta przeglądarka nie obsługuje powiadomień push.",
+      "iosNeedsInstall": "Na iPhonie i iPadzie powiadomienia push działają tylko w aplikacji dodanej do ekranu początkowego. W Safari stuknij Udostępnij, a potem Do ekranu początkowego. Otwórz aplikację z ekranu początkowego i tam włącz powiadomienia.",
+      "blocked": "Powiadomienia dla tej aplikacji są zablokowane. Aby je włączyć, otwórz ustawienia strony w przeglądarce (zwykle pod ikoną obok adresu), zezwól na powiadomienia i wróć tutaj.",
+      "sharedDevice": "Na współdzielonym urządzeniu powiadomienia push są niedostępne, bo mogłyby się pojawić na ekranie, który widzą inni.",
+      "notAllowed": "Nie zezwolono na powiadomienia. Włącz przełącznik jeszcze raz i wybierz Zezwól.",
+      "serviceNotAllowed": "Aplikacja nie może wysyłać powiadomień przez usługę push tej przeglądarki. Spróbuj w innej przeglądarce.",
+      "browserFailed": "Przeglądarka nie włączyła powiadomień push. Spróbuj ponownie.",
+      "loadFailed": "Nie udało się wczytać ustawień powiadomień push. Spróbuj ponownie."
+    }
   }
 }

@@ -14,8 +14,26 @@
  * here, because Safari has no Background Sync. API calls pass through this worker (see
  * routes.ts), and the page sends the outbox when the signal returns. Where Background Sync
  * exists, part 6 may add an optional `sync` listener below, which only wakes the page to send.
+ *
+ * Web push (docs/notifications/decisions/0005-web-push.md): it shows every push, opens a tapped
+ * notification's link and marks it read, and subscribes again when the browser renews the
+ * subscription. Its decisions are in push.ts.
  */
 import { appCacheName, isStaleAppCache, type Precache } from "./app-cache.ts";
+import {
+  NOTIFICATION_ICON_FILE,
+  PUSH_SUBSCRIPTION_PATH,
+  REQUEST_HEADER,
+  WEB_PUSH_PATH,
+  base64UrlToBytes,
+  clickedNotification,
+  markReadPath,
+  notificationOptions,
+  openLinkMessage,
+  parsePushPayload,
+  precachedFile,
+  windowForClick,
+} from "./push.ts";
 import { APP_INDEX, NAVIGATION_TIMEOUT_MS, routeFor } from "./routes.ts";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -25,6 +43,7 @@ declare const NHA_PRECACHE: Precache;
 const precache = NHA_PRECACHE;
 const appCache = appCacheName(precache.version);
 const precached = new Set(precache.files);
+const notificationIcon = precachedFile(precache.files, NOTIFICATION_ICON_FILE);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(fillAppCache().then(() => self.skipWaiting()));
@@ -44,6 +63,104 @@ self.addEventListener("fetch", (event) => {
 
 // Part 6 may add an optional `sync` listener here, for browsers with Background Sync: it would only
 // tell the open pages to send their IndexedDB outbox, never send member data from the worker.
+
+self.addEventListener("push", (event) => {
+  const payload = parsePushPayload(event.data?.text(), self.navigator.language);
+  // Always shown: a browser may revoke the permission of a worker whose push shows nothing.
+  event.waitUntil(
+    self.registration.showNotification(
+      payload.title,
+      notificationOptions(payload, notificationIcon),
+    ),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const { id, link } = clickedNotification(event.notification.data);
+  event.waitUntil(Promise.all([id === null ? Promise.resolve() : markRead(id), openLink(link)]));
+});
+
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    subscribeAgain(
+      event.newSubscription,
+      event.oldSubscription?.options.applicationServerKey ?? null,
+    ),
+  );
+});
+
+/** Sends a request that changes something, as the app's API client does; best effort. */
+async function sendChange(path: string, method: "PUT" | "DELETE", body?: unknown): Promise<void> {
+  const headers = new Headers({ Accept: "application/json" });
+  headers.set(REQUEST_HEADER.name, REQUEST_HEADER.value);
+  const init: RequestInit = { method, headers, credentials: "same-origin" };
+  if (body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    init.body = JSON.stringify(body);
+  }
+  try {
+    await fetch(path, init);
+  } catch {
+    // Offline: the notification stays unread in the list, where the member can mark it read.
+  }
+}
+
+function markRead(notificationId: string): Promise<void> {
+  return sendChange(markReadPath(notificationId), "PUT");
+}
+
+/** Opens `link` in an open window of the app, through its router, or in a new window. */
+async function openLink(link: string): Promise<void> {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const chosen = windowForClick(windows);
+  if (chosen === undefined) {
+    await self.clients.openWindow(link);
+    return;
+  }
+  const focused = await chosen.focus().catch(() => chosen);
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a WindowClient's postMessage has none.
+  focused.postMessage(openLinkMessage(link));
+}
+
+/**
+ * Tells the server the subscription the browser renewed, or subscribes again with the expired
+ * one's key, or the server's when the browser didn't keep it; best effort, since the page
+ * reconciles after the next sign-in.
+ */
+async function subscribeAgain(
+  renewed: PushSubscription | null,
+  oldKey: ArrayBuffer | null,
+): Promise<void> {
+  try {
+    let subscription = renewed;
+    if (subscription === null) {
+      const applicationServerKey = oldKey ?? (await serverKey());
+      if (applicationServerKey === null) return;
+      subscription = await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey,
+      });
+    }
+    await sendChange(PUSH_SUBSCRIPTION_PATH, "PUT", subscription.toJSON());
+  } catch {
+    // Signed out, offline or refused: push stays off until the member turns it on again.
+  }
+}
+
+async function serverKey(): Promise<Uint8Array<ArrayBuffer> | null> {
+  const response = await fetch(WEB_PUSH_PATH, {
+    headers: { Accept: "application/json" },
+    credentials: "same-origin",
+  });
+  if (!response.ok) return null;
+  const body: unknown = await response.json();
+  const key =
+    typeof body === "object" && body !== null
+      ? new Map(Object.entries(body)).get("vapidPublicKey")
+      : undefined;
+  return typeof key === "string" ? base64UrlToBytes(key) : null;
+}
 
 async function fillAppCache(): Promise<void> {
   const cache = await caches.open(appCache);

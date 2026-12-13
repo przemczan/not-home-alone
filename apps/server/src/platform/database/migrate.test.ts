@@ -66,6 +66,7 @@ describe("migrate", () => {
         "0016_notifications",
         "0017_reminders",
         "0018_free_space_alerts",
+        "0019_push_subscriptions",
       ],
       snapshot: undefined,
     });
@@ -90,6 +91,7 @@ describe("migrate", () => {
         "notifications",
         "reminders",
         "free_space_alerts",
+        "push_subscriptions",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -113,6 +115,7 @@ describe("migrate", () => {
       "0016_notifications",
       "0017_reminders",
       "0018_free_space_alerts",
+      "0019_push_subscriptions",
     ]);
     database.sqlite.close();
   });

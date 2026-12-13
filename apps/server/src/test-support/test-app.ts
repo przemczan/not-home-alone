@@ -23,6 +23,7 @@ import type { FreeSpace } from "../platform/storage/free-space.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
 import { createServerCommands } from "../server-commands.ts";
 import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
+import { FakePushSender } from "./fake-push-sender.ts";
 import { FakeSsoProtocol } from "./fake-sso-protocol.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
@@ -78,6 +79,8 @@ export interface TestApp {
   issueFirstAdminSetupLink(): IssuedSetupLink;
   /** A locked-out admin's link, as the `reset-admin` server command issues it. */
   resetAdmin(username: string): Promise<IssuedSetupLink>;
+  /** Every push the server and its commands sent; no push service is reached. */
+  readonly pushSender: FakePushSender;
   close(): Promise<void>;
 }
 
@@ -103,6 +106,8 @@ export async function buildTestApp(
     readonly ssoProtocol?: SsoProtocol;
     /** A {@link FakePasskeyVerifier} of its own when left out: no test has an authenticator. */
     readonly passkeyVerifier?: PasskeyVerifier;
+    /** A {@link FakePushSender} of its own when left out: no test reaches a push service. */
+    readonly pushSender?: FakePushSender;
     /** `0.0.0-test` when left out. */
     readonly release?: string;
     readonly config?: Config;
@@ -129,6 +134,7 @@ export async function buildTestApp(
   const { files } = storage;
   // The server and its commands share the instance's secret key, as they do from its file.
   const secretKey = randomBytes(SECRET_KEY_BYTES);
+  const pushSender = options.pushSender ?? new FakePushSender();
   const app = await buildApp(config, {
     logger: silentLogger,
     db: database,
@@ -140,6 +146,7 @@ export async function buildTestApp(
     secretKey,
     ssoProtocol: options.ssoProtocol ?? new FakeSsoProtocol(),
     passkeyVerifier: options.passkeyVerifier ?? new FakePasskeyVerifier(),
+    pushSender,
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),
@@ -165,6 +172,7 @@ export async function buildTestApp(
     files,
     secretKey,
     defaultLanguage: config.defaultLanguage,
+    pushSender,
     logger: silentLogger,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
   });
@@ -176,6 +184,7 @@ export async function buildTestApp(
     origin: instanceOrigin(config),
     issueFirstAdminSetupLink: () => serverCommands.setupLink(),
     resetAdmin: (username) => serverCommands.resetAdmin(username),
+    pushSender,
     async close() {
       await app.close();
       await storage.close();

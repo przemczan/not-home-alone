@@ -59,6 +59,15 @@ export class SqliteSessionRepository implements SessionRepository {
       .run();
   }
 
+  listIds(familyId: string): readonly string[] {
+    return this.#db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(eq(sessions.familyId, familyId))
+      .all()
+      .map((row) => row.id);
+  }
+
   remove(familyId: string, sessionId: string): void {
     this.#db
       .delete(sessions)

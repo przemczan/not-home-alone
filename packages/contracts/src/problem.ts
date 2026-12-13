@@ -95,6 +95,13 @@ export const problemTypes = {
   ssoIssuerLocked: "/problems/sso-issuer-locked",
   /** Discovery at the issuer failed, or its document names another issuer. */
   ssoDiscoveryFailed: "/problems/sso-discovery-failed",
+  /**
+   * Push isn't offered on a shared device, as its text would show on the lock screen of a device
+   * other people use; push stays off there.
+   */
+  pushNotOnSharedDevice: "/problems/push-not-on-shared-device",
+  /** The subscription's address isn't https on a known push service, so the server won't send to it. */
+  pushServiceNotAllowed: "/problems/push-service-not-allowed",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

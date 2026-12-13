@@ -71,7 +71,7 @@ A channel or gate that fails is logged. It never breaks the other channels or
 the caller.
 
 - **Channels:** the platform has a list of `NotificationChannel`s. The in-app
-  list is the first; web push is added to the list later.
+  list is the first; web push comes after it (see [Web push](#web-push)).
 - **Gate:** a `NotificationGate` is asked for each recipient and channel. Until
   members have settings and quiet hours, the gate allows every channel.
 - **Disabled members** still get their in-app notifications, to read once they
@@ -83,7 +83,8 @@ From [0001](decisions/0001-notifications-domain.md):
 
 - **In the app:** a notification list per member, with unread ones marked.
 - **Web push:** VAPID, a subscription per device; the encrypted payload
-  carries the notification's short text.
+  carries the notification's short text
+  ([web push](#web-push)).
 - **Later:** the native mobile app's push, as another channel.
 - **No email** now ([chat 0006](../chat/decisions/0006-no-email.md) for chat).
 
@@ -114,6 +115,31 @@ From [0004](decisions/0004-delivery-as-built.md):
   unread. "Load more" fetches the next page. With none, the page says so.
 - The web app refetches the list and the count on `notifications-changed`,
   `module-switched` and `permissions-changed`.
+
+### Web push
+
+From [0005](decisions/0005-web-push.md):
+
+- **The key pair** is derived from `secret.key` and stored nowhere, so a
+  restore keeps it. A new `secret.key` makes devices subscribe again.
+- **One subscription per device, which is per session.** It ends with its
+  session, and with its member's removal. An hourly chore deletes any left
+  behind. Push is not offered on a shared device
+  ([accounts 0007](../accounts-and-access/decisions/0007-shared-devices.md)).
+- **Only known push services.** An endpoint must be https on Google's,
+  Mozilla's, Apple's or Windows' push host, else 422.
+- **Delivery.** The channel queues each push and returns at once, for every
+  device of every enabled recipient. The text is rendered on the server in the
+  recipient's language: title up to 120 characters, body up to 240. A push
+  lives 6 hours, is sent with high urgency and isn't retried; a push service
+  that says the subscription is gone has it deleted.
+- **One notification per item** on the device: a newer push about the same item
+  replaces the older.
+- **On the device,** the service worker shows each push. Tapping it marks the
+  notification read and opens its link, if it is an app path.
+- **Routes:** `GET /api/v1/notifications/push`, and `PUT` and `DELETE` on
+  `/api/v1/notifications/push/subscription`.
+- **The page:** Account › Notifications, section "Push on this device".
 
 ### What the list shows
 

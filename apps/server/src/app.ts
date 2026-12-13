@@ -55,7 +55,9 @@ import type { Logger } from "./platform/logger.ts";
 import {
   createNotificationChannels,
   createNotificationsPlatform,
+  createWebPushPlatform,
   type NotificationsPlatform,
+  type PushSender,
 } from "./platform/notifications/index.ts";
 import { registerApiRateLimit } from "./platform/http/api-rate-limit.ts";
 import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
@@ -130,6 +132,8 @@ export interface AppDependencies {
    * pass a fake, as they have no authenticator.
    */
   readonly passkeyVerifier?: PasskeyVerifier;
+  /** web-push's, reaching the push services, by default; tests pass a fake, which reaches none. */
+  readonly pushSender?: PushSender;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -215,6 +219,19 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     isOn: (moduleKey) => modules.switches.isOn(moduleKey),
     permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
   };
+  const webPush = createWebPushPlatform({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    clock,
+    secretKey: deps.secretKey,
+    origin,
+    defaultLanguage: config.defaultLanguage,
+    sessionEnded,
+    // Accounts is built below; the sweep runs only once the app is built.
+    activeSessionIds: { list: () => accounts.sessionIds(deps.familyId) },
+    ...(deps.pushSender === undefined ? {} : { sender: deps.pushSender }),
+    logger: deps.logger,
+  });
   notifications = createNotificationsPlatform({
     db: deps.db.db,
     familyId: deps.familyId,
@@ -235,7 +252,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       );
     },
     logger: deps.logger,
-    channels: createNotificationChannels(),
+    channels: createNotificationChannels({ webPush }),
   });
   const accounts = createAccountsModule({
     database: deps.db,
@@ -314,6 +331,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
           accounts.removeEndedSsoFlows.execute(deps.familyId);
         },
       },
+      webPush.orphansChore,
       { name: "free space", run: () => freeSpaceWatch.check() },
     ],
     logger: deps.logger,
@@ -380,6 +398,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...createFamilySettingsHandlers({ familySettings, auditLog }),
       ...createAuditLogHandlers(auditLog),
       ...notifications.handlers,
+      ...webPush.handlers,
       ...createUploadHandlers(uploads),
       ...createDownloadHandlers(deps.files),
     },

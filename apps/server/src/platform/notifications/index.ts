@@ -10,6 +10,7 @@ export {
 } from "./notification-channel.ts";
 export {
   createNotificationChannels,
+  type NotificationChannelsDependencies,
   type NotificationChannelSet,
 } from "./notification-channels.ts";
 export { NotificationDelivery } from "./notification-delivery.ts";
@@ -46,3 +47,13 @@ export {
   type ReminderReplacement,
   type ReminderScope,
 } from "./reminders.ts";
+export {
+  createWebPushPlatform,
+  type ActiveSessionIds,
+  type PushDelivery,
+  type PushPayload,
+  type PushResult,
+  type PushSender,
+  type PushTarget,
+  type WebPushPlatform,
+} from "./web-push/index.ts";

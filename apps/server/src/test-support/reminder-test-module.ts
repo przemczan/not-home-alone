@@ -158,7 +158,11 @@ export function reminderSetup(options: { readonly logger?: Logger } = {}): Remin
     },
     publishChanged: () => undefined,
     logger: options.logger ?? silentLogger,
-    channels: { gate: allowEveryChannel, channels: () => [channel] },
+    channels: {
+      gate: allowEveryChannel,
+      channels: () => [channel],
+      deleteMemberData: () => undefined,
+    },
   });
   return {
     database,

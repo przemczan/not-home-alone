@@ -6,6 +6,7 @@ import {
   useTheme,
   type UseThemeResult,
 } from "@nothomealone/design-system";
+import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +14,7 @@ import type { LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
 import { useInstance } from "../api/instance.ts";
 import { useModules } from "../api/modules.ts";
 import { useSession } from "../api/session.ts";
+import { webPushQueryKey } from "../api/web-push.ts";
 import { SecondFactorBanner, settingsPathPrefix, signInMethodsPath } from "./admin-gate.tsx";
 import { AppHeader } from "./app-header.tsx";
 import { BottomBar } from "./bottom-bar.tsx";
@@ -21,6 +23,7 @@ import { guardRedirect, joinPath, newPasswordPath, setupPath, signInPath } from 
 import { useLanguage } from "./i18n.ts";
 import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
 import { navigationFor } from "./navigation.ts";
+import { reconcile } from "./push-device.ts";
 import { ShownThemeContext } from "./shown-theme.ts";
 import { SideBar } from "./side-bar.tsx";
 import { SsoConfirmErrorToast } from "./sso-confirm-error.tsx";
@@ -70,6 +73,14 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     // Joining with a provider signed the member in: what /join kept for a failed join can go.
     if (signedIn) forgetSsoJoinDraft();
   }, [signedIn]);
+
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!signedIn) return;
+    // Once per sign-in, and per load while signed in: this device's push subscription may be one
+    // the server no longer knows, or made with a key it no longer has.
+    void reconcile().then(() => queryClient.invalidateQueries({ queryKey: webPushQueryKey }));
+  }, [signedIn, queryClient]);
 
   function page() {
     if (!instance.isSuccess || !session.isSuccess) return null;

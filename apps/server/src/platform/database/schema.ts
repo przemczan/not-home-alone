@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
 /**
  * The families of the instance, which every module table points to with its `family_id`
@@ -326,3 +334,35 @@ export const freeSpaceAlerts = sqliteTable("free_space_alerts", {
   /** When free space fell under the reserve, in milliseconds since the epoch; null while armed. */
   reserveFiredAt: integer("reserve_fired_at", { mode: "timestamp_ms" }),
 });
+
+/**
+ * Devices' web push subscriptions (docs/notifications/decisions/0005-web-push.md): one per session,
+ * so a device has at most one, and it ends with its session.
+ */
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    /** A random UUID. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The subscribed member; no foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The session it was made in; no foreign key, as sessions are accounts'. */
+    sessionId: text("session_id").notNull().unique(),
+    /** The push service's address, which identifies the browser's subscription. */
+    endpoint: text("endpoint").notNull().unique(),
+    /** The browser's P-256 public key, 65 bytes uncompressed. */
+    p256dh: blob("p256dh", { mode: "buffer" }).notNull(),
+    /** The browser's authentication secret, 16 bytes. */
+    auth: blob("auth", { mode: "buffer" }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When the push service last took a notification for it; null before the first. */
+    lastSentAt: integer("last_sent_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("push_subscriptions_family_id_member_id_idx").on(table.familyId, table.memberId),
+  ],
+);

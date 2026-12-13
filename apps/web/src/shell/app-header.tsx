@@ -96,6 +96,13 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
       },
     },
     {
+      label: t("accountMenu.notifications"),
+      icon: <Icon name="bell" size={14} />,
+      onSelect: () => {
+        void navigate({ to: "/account/notifications" });
+      },
+    },
+    {
       label: t("accountMenu.signIns"),
       icon: <Icon name="shield" size={14} />,
       onSelect: () => {

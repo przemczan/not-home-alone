@@ -46,7 +46,10 @@ export interface NotificationsPlatform {
   readonly reminders: ModuleReminders;
   /** The one reminder timer, which the server starts once it is built and stops on close. */
   readonly reminderTimer: ReminderTimer;
-  /** Deletes a removed member's notifications and reminders, in the removal's transaction. */
+  /**
+   * Deletes a removed member's notifications, reminders and what the other channels hold, such as
+   * push subscriptions, in the removal's transaction.
+   */
   deleteMemberData(tx: Db, familyId: string, memberId: string): void;
   /** Deletes a module's notifications and reminders, in the transaction that deletes its data. */
   deleteForModule(tx: Db, familyId: string, moduleKey: string): void;
@@ -108,6 +111,7 @@ export function createNotificationsPlatform(
     deleteMemberData: (tx, memberFamilyId, memberId) => {
       store.deleteForMember(tx, memberFamilyId, memberId);
       reminderStore.deleteForMember(tx, memberFamilyId, memberId);
+      dependencies.channels.deleteMemberData(tx, memberFamilyId, memberId);
     },
     deleteForModule: (tx, moduleFamilyId, moduleKey) => {
       store.deleteForModule(tx, moduleFamilyId, moduleKey);

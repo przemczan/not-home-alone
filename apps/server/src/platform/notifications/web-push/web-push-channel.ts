@@ -1,0 +1,136 @@
+import type { Clock } from "../../clock.ts";
+import type { Logger } from "../../logger.ts";
+import type { DeliveredNotification, NotificationChannel } from "../notification-channel.ts";
+import type { PushQueue } from "./push-queue.ts";
+import type { PushDelivery, PushSender } from "./push-sender.ts";
+import type { PushSubscriptionRecord, PushSubscriptions } from "./push-subscriptions.ts";
+import type { PushTextRenderer } from "./push-text.ts";
+
+/**
+ * Six hours: a reminder shown hours late misleads more than it helps, and the in-app list keeps it
+ * (docs/notifications/decisions/0005-web-push.md).
+ */
+export const PUSH_TTL_SECONDS = 6 * 60 * 60;
+
+const pushDelivery: PushDelivery = { ttlSeconds: PUSH_TTL_SECONDS, urgency: "high" };
+
+/** Where a push with no link of its own leads. */
+const NOTIFICATIONS_PATH = "/notifications";
+
+/** What the service worker gets, encrypted: version 1 (apps/web/pwa/push.ts reads it). */
+export interface PushPayload {
+  readonly v: 1;
+  /** The notification's id, the same as the in-app row's, which a tap marks read. */
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly link: string;
+  /** One shown notification per item: a newer push about it replaces the older. */
+  readonly tag: string;
+}
+
+export interface WebPushChannelDependencies {
+  readonly subscriptions: Pick<PushSubscriptions, "forMembers" | "removeById" | "markSent">;
+  readonly sender: PushSender;
+  readonly texts: PushTextRenderer;
+  readonly queue: PushQueue;
+  readonly clock: Clock;
+  readonly logger: Logger;
+}
+
+/**
+ * Web push: each notification goes to every device its recipient turned push on for. Sending is
+ * queued, so `send` answers at once and a slow push service never delays an API answer or the
+ * other channels.
+ */
+export class WebPushChannel implements NotificationChannel {
+  readonly key = "web-push";
+  readonly #dependencies: WebPushChannelDependencies;
+
+  constructor(dependencies: WebPushChannelDependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  send(batch: readonly DeliveredNotification[]): void {
+    // A disabled member can't sign in, so a push would only show on a device they no longer use.
+    const enabled = batch.filter((notification) => !notification.recipient.disabled);
+    const subscriptionsByMember = groupedByMember(
+      this.#dependencies.subscriptions.forMembers([
+        ...new Set(enabled.map((notification) => notification.recipient.memberId)),
+      ]),
+    );
+    for (const notification of enabled) {
+      for (const subscription of subscriptionsByMember.get(notification.recipient.memberId) ?? []) {
+        this.#dependencies.queue.add(() => this.#push(notification, subscription));
+      }
+    }
+  }
+
+  async #push(
+    notification: DeliveredNotification,
+    subscription: PushSubscriptionRecord,
+  ): Promise<void> {
+    const { subscriptions, sender, clock, logger } = this.#dependencies;
+    const result = await sender.send(
+      subscription,
+      JSON.stringify(this.#payloadOf(notification)),
+      pushDelivery,
+    );
+    switch (result.outcome) {
+      case "sent":
+        subscriptions.markSent(subscription.id, clock.now());
+        return;
+      case "gone":
+        subscriptions.removeById(subscription.id);
+        logger.info(
+          { subscriptionId: subscription.id, status: result.status },
+          "Removed a push subscription its push service says is gone",
+        );
+        return;
+      case "failed":
+        logger.warn(
+          {
+            subscriptionId: subscription.id,
+            notificationId: notification.id,
+            status: result.status,
+            reason: result.reason,
+          },
+          "A push service refused a push",
+        );
+        return;
+    }
+  }
+
+  #payloadOf(notification: DeliveredNotification): PushPayload {
+    const { type, itemId } = notification;
+    const text = this.#dependencies.texts.render(
+      {
+        namespace: type.namespace,
+        titleKey: type.declaration.titleKey,
+        bodyKey: type.declaration.bodyKey ?? null,
+        params: notification.params,
+      },
+      notification.recipient.language,
+    );
+    return {
+      v: 1,
+      id: notification.id,
+      title: text.title,
+      body: text.body,
+      link: notification.link ?? NOTIFICATIONS_PATH,
+      tag: itemId === null ? notification.id : `${type.namespace}:${itemId}`,
+    };
+  }
+}
+
+function groupedByMember(
+  subscriptions: readonly PushSubscriptionRecord[],
+): ReadonlyMap<string, readonly PushSubscriptionRecord[]> {
+  const grouped = new Map<string, PushSubscriptionRecord[]>();
+  for (const subscription of subscriptions) {
+    const list = grouped.get(subscription.memberId) ?? [];
+    list.push(subscription);
+    grouped.set(subscription.memberId, list);
+  }
+  return grouped;
+}

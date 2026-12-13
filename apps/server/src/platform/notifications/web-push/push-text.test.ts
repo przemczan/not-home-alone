@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { PUSH_BODY_MAX_LENGTH, PUSH_TITLE_MAX_LENGTH, PushTextRenderer } from "./push-text.ts";
+
+const adminReset = {
+  namespace: "notifications",
+  titleKey: "admin-reset.title",
+  bodyKey: "admin-reset.body",
+  params: { adminName: "Ola <Nowak> & co" },
+};
+
+describe("PushTextRenderer", () => {
+  const renderer = new PushTextRenderer("en");
+
+  it("renders the title and body in English with the params, never escaping them", () => {
+    expect(renderer.render(adminReset, "en")).toEqual({
+      title: "An admin was reset",
+      body: "Ola <Nowak> & co's password and second factor were reset from the server. If you didn't expect this, check the audit log.",
+    });
+  });
+
+  it("renders them in Polish for a Polish recipient", () => {
+    expect(renderer.render(adminReset, "pl")).toEqual({
+      title: "Zresetowano konto administratora",
+      body: "Hasło i drugi składnik konta Ola <Nowak> & co zresetowano z serwera. Jeśli to nie było zaplanowane, sprawdź dziennik zdarzeń.",
+    });
+  });
+
+  it("renders a title from another namespace, such as a module's, with its params", () => {
+    const welcome = {
+      namespace: "accounts",
+      titleKey: "setup.member.title",
+      bodyKey: null,
+      params: { displayName: "Ola" },
+    };
+    expect(renderer.render(welcome, "en").title).toBe("Welcome, Ola");
+    expect(renderer.render(welcome, "pl").title).toBe("Witaj, Ola");
+  });
+
+  it("answers an empty body for a notification with a title alone", () => {
+    expect(renderer.render({ ...adminReset, bodyKey: null }, "pl")).toEqual({
+      title: "Zresetowano konto administratora",
+      body: "",
+    });
+  });
+
+  it("cuts a long title to 120 and a long body to 240 characters, an ellipsis last", () => {
+    const longName = "x".repeat(400);
+    const text = renderer.render(
+      {
+        namespace: "accounts",
+        titleKey: "setup.member.title",
+        bodyKey: "members.link.body",
+        params: { displayName: longName, expiresAt: "1 May" },
+      },
+      "en",
+    );
+
+    expect(Array.from(text.title)).toHaveLength(PUSH_TITLE_MAX_LENGTH);
+    expect(PUSH_TITLE_MAX_LENGTH).toBe(120);
+    expect(text.title).toBe(`Welcome, ${"x".repeat(110)}…`);
+    expect(Array.from(text.body)).toHaveLength(PUSH_BODY_MAX_LENGTH);
+    expect(PUSH_BODY_MAX_LENGTH).toBe(240);
+    expect(text.body).toBe(`Hand this link to ${"x".repeat(221)}…`);
+  });
+
+  it("keeps a text exactly at the limit whole", () => {
+    // "Welcome, " is 9 characters.
+    const title = renderer.render(
+      {
+        namespace: "accounts",
+        titleKey: "setup.member.title",
+        bodyKey: null,
+        params: { displayName: "y".repeat(111) },
+      },
+      "en",
+    ).title;
+    expect(title).toBe(`Welcome, ${"y".repeat(111)}`);
+  });
+
+  it("never cuts a character made of two code units in half", () => {
+    const title = renderer.render(
+      {
+        namespace: "accounts",
+        titleKey: "setup.member.title",
+        bodyKey: null,
+        params: { displayName: "🏠".repeat(200) },
+      },
+      "en",
+    ).title;
+    expect(title).toBe(`Welcome, ${"🏠".repeat(110)}…`);
+  });
+});

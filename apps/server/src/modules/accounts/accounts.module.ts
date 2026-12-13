@@ -189,6 +189,8 @@ export interface AccountsModule {
   readonly listMembers: ListMembers;
   /** Sweeps the sessions that ended; the server runs it every hour. */
   readonly removeEndedSessions: RemoveEndedSessions;
+  /** Every session's id, which the platform's sweeps of what a session holds check against. */
+  sessionIds(familyId: string): readonly string[];
   /** Sweeps the sign-ins that waited for a second factor too long; the server runs it every hour. */
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
@@ -592,6 +594,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     }),
     listMembers,
     removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),
+    sessionIds: (familyId) => sessions.listIds(familyId),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
     passkeyCeremonies,
