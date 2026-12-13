@@ -1,13 +1,15 @@
 import {
   hasConsistentSignInLimits,
+  sessionLifetimesProblems,
   type SecuritySettings as SecuritySettingsValues,
+  type SessionLifetimes as SessionLifetimesValues,
 } from "@nothomealone/contracts";
 import { eq } from "drizzle-orm";
 import type { Clock } from "../clock.ts";
 import type { Db } from "../database/open.ts";
 import { securitySettings } from "../database/schema.ts";
 
-export type { SecuritySettingsValues };
+export type { SecuritySettingsValues, SessionLifetimesValues };
 
 /**
  * The settings of a family that never changed them: entries kept 365 days
@@ -18,6 +20,18 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettingsValues = {
   auditRetentionDays: 365,
   signInFailuresPerMinute: 30,
   signInFailuresPerHour: 100,
+};
+
+/**
+ * The session lifetimes of a family that never changed them, in minutes
+ * (docs/accounts-and-access/decisions/0008-session-lifetimes.md): 30 days unused and 180 days at
+ * most on a member's own device, 1 hour and 12 hours on a shared one. The table's defaults match.
+ */
+export const DEFAULT_SESSION_LIFETIMES_MINUTES: SessionLifetimesValues = {
+  ownIdleMinutes: 30 * 24 * 60,
+  ownMaxMinutes: 180 * 24 * 60,
+  sharedIdleMinutes: 60,
+  sharedMaxMinutes: 12 * 60,
 };
 
 /** Thrown for a per-hour limit below the per-minute one; the route checks the ranges. */
@@ -59,6 +73,53 @@ export class SecuritySettings {
       .where(eq(securitySettings.familyId, this.#familyId))
       .get();
     return row ?? DEFAULT_SECURITY_SETTINGS;
+  }
+
+  sessionLifetimes(): SessionLifetimesValues {
+    const row = this.#db
+      .select({
+        ownIdleMinutes: securitySettings.ownIdleMinutes,
+        ownMaxMinutes: securitySettings.ownMaxMinutes,
+        sharedIdleMinutes: securitySettings.sharedIdleMinutes,
+        sharedMaxMinutes: securitySettings.sharedMaxMinutes,
+      })
+      .from(securitySettings)
+      .where(eq(securitySettings.familyId, this.#familyId))
+      .get();
+    return row ?? DEFAULT_SESSION_LIFETIMES_MINUTES;
+  }
+
+  /** Saves the four lifetimes; answers them. A family with no row keeps the other defaults. */
+  changeSessionLifetimes(
+    lifetimes: SessionLifetimesValues,
+    byMemberId: string,
+  ): SessionLifetimesValues {
+    const problems = sessionLifetimesProblems(lifetimes);
+    if (problems.length > 0) {
+      throw new InvalidSecuritySettingError(problems.map((problem) => problem.message).join("; "));
+    }
+    const changedAt = this.#clock.now();
+    const values = {
+      ownIdleMinutes: lifetimes.ownIdleMinutes,
+      ownMaxMinutes: lifetimes.ownMaxMinutes,
+      sharedIdleMinutes: lifetimes.sharedIdleMinutes,
+      sharedMaxMinutes: lifetimes.sharedMaxMinutes,
+    };
+    this.#db
+      .insert(securitySettings)
+      .values({
+        familyId: this.#familyId,
+        ...this.current(),
+        ...values,
+        changedAt,
+        changedByMemberId: byMemberId,
+      })
+      .onConflictDoUpdate({
+        target: securitySettings.familyId,
+        set: { ...values, changedAt, changedByMemberId: byMemberId },
+      })
+      .run();
+    return values;
   }
 
   /** Saves the settings whole; answers them. */

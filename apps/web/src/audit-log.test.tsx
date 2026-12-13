@@ -54,7 +54,7 @@ const signedIn: AuditEntry = {
   at: "2026-12-11T20:00:00.000Z",
   type: "sign-in.succeeded",
   targetMemberId: annaId,
-  details: {},
+  details: { sessionId: "5f0c2a1e-7b3d-4e6f-8a9b-0c1d2e3f4a5b", sharedDevice: false },
 };
 
 const older: AuditEntry = {

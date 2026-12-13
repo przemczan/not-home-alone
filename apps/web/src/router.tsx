@@ -11,6 +11,7 @@ import { NotFound } from "./shell/not-found.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
 import type { WebSurface } from "./shell/surfaces.ts";
 import { surfaces as registeredSurfaces } from "./surfaces.ts";
+import { SessionsPage } from "./surfaces/account/sessions-page.tsx";
 import { SignInHistoryPage } from "./surfaces/account/sign-in-history-page.tsx";
 import { HomePage } from "./surfaces/home/home-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
@@ -77,6 +78,11 @@ function createRouteTree(
     path: "/account/sign-ins",
     component: SignInHistoryPage,
   });
+  const sessionsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account/sessions",
+    component: SessionsPage,
+  });
   // Each surface opens at /<key>, behind the gate that shows why its module can't be used.
   const surfaceRoutes = surfaces.map((surface) => {
     const gate = createRoute({
@@ -97,6 +103,7 @@ function createRouteTree(
     signInSettingsRoute,
     auditLogSettingsRoute,
     signInHistoryRoute,
+    sessionsRoute,
   ] as const;
   // The tree is typed by the platform's routes alone, so links to them stay checked at build time;
   // typed with the surfaces' routes, known only at run time, any path would pass.

@@ -17,6 +17,7 @@ export const auditEventTypes = [
   "sign-in.rate-limited",
   "sign-in.account-locked",
   "sign-out",
+  "session.ended",
   "setup-link.issued",
   "setup-link.used",
   "module.switched",
@@ -32,6 +33,7 @@ export type AuditEventArea = AreaOf<AuditEventType>;
 export const auditEventAreas = [
   "sign-in",
   "sign-out",
+  "session",
   "setup-link",
   "module",
   "settings",
@@ -80,6 +82,19 @@ const signInLimitsValuesSchema = z
   })
   .describe("The per-address limits on failed sign-ins.");
 
+const sessionLifetimesValuesSchema = z
+  .strictObject({
+    ownIdleMinutes: z.number().int().describe("On a member's own device, minutes unused."),
+    ownMaxMinutes: z.number().int().describe("On a member's own device, minutes at most."),
+    sharedIdleMinutes: z.number().int().describe("On a shared device, minutes unused."),
+    sharedMaxMinutes: z.number().int().describe("On a shared device, minutes at most."),
+  })
+  .describe("How long sessions last.");
+
+const sessionIdSchema = z.string().describe("The session's id.");
+
+const sharedDeviceSchema = z.boolean().describe("Whether the session is on a shared device.");
+
 function settingChange<const Setting extends string, Values extends z.ZodObject>(
   setting: Setting,
   values: Values,
@@ -99,12 +114,19 @@ const settingsChangedDetails = z
     settingChange("files", fileSettingsValuesSchema, "The file settings changed."),
     settingChange("audit-retention", auditRetentionValuesSchema, "The retention changed."),
     settingChange("sign-in-limits", signInLimitsValuesSchema, "The sign-in limits changed."),
+    settingChange(
+      "session-lifetimes",
+      sessionLifetimesValuesSchema,
+      "The session lifetimes changed.",
+    ),
   ])
   .describe("Which settings changed, and their values before and after.");
 
 /** Each event type's details, as a strict object: a field not listed here is refused. */
 export const auditEventSchemas = {
-  "sign-in.succeeded": noDetails,
+  "sign-in.succeeded": z
+    .strictObject({ sessionId: sessionIdSchema, sharedDevice: sharedDeviceSchema })
+    .describe("The session the sign-in started."),
   "sign-in.failed": noDetails,
   "sign-in.confirmed": noDetails,
   "sign-in.rate-limited": z
@@ -127,6 +149,23 @@ export const auditEventSchemas = {
     })
     .describe("How long the account is locked."),
   "sign-out": noDetails,
+  "session.ended": z
+    .discriminatedUnion("reason", [
+      z
+        .strictObject({
+          reason: z.literal("ended-by-member").describe("The member ended one session."),
+          sessionId: sessionIdSchema,
+          sharedDevice: sharedDeviceSchema,
+        })
+        .describe("One session the member ended."),
+      z
+        .strictObject({
+          reason: z.literal("ended-all").describe("The member ended every session of theirs."),
+          count: z.number().int().nonnegative().describe("How many sessions ended."),
+        })
+        .describe("Every session of the member, ended at once."),
+    ])
+    .describe("Which session or sessions the member ended."),
   "setup-link.issued": z
     .strictObject({
       purpose: setupLinkPurposeSchema,

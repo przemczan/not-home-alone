@@ -20,7 +20,8 @@
   "signOut": "Sign out",
   "accountMenu": {
     "label": "Account: {{name}}",
-    "signIns": "Sign-in history"
+    "signIns": "Sign-in history",
+    "sessions": "Sessions"
   },
   "theme": {
     "label": "Theme",
@@ -102,11 +103,37 @@
         "tooLarge": "Enter at most {{max}}.",
         "belowPerMinute": "Enter at least the limit a minute, {{min}}.",
         "saved": "Saved. The new limits apply at once."
+      },
+      "lifetimes": {
+        "title": "Session lifetimes",
+        "description": "How long members stay signed in. A change applies at once, to sessions already signed in too.",
+        "loadFailed": "Couldn't load the session lifetimes. Try again.",
+        "own": {
+          "title": "On a member's own device",
+          "idleHint": "From 1 hour to 365 days.",
+          "maxHint": "At least the time unused, at most 3650 days."
+        },
+        "shared": {
+          "title": "On a shared device",
+          "idleHint": "From 5 minutes to 24 hours, and no longer than on an own device.",
+          "maxHint": "At least the time unused, at most 7 days, and no longer than on an own device."
+        },
+        "idle": "Ends when unused for",
+        "max": "Ends at most after",
+        "hoursLabel": "Hours",
+        "minutesLabel": "Minutes",
+        "days": "days",
+        "hours": "h",
+        "minutes": "min",
+        "notANumberDays": "Enter a number of days, with two decimals at most.",
+        "notANumberHours": "Enter whole hours and minutes.",
+        "outOfRange": "Enter from {{min}} to {{max}}.",
+        "saved": "Saved. The new lifetimes apply to every session at once."
       }
     },
     "auditLog": {
       "title": "Audit log",
-      "intro": "Security events: sign-ins, set-up links, module switches and settings changes. Never what members do in modules.",
+      "intro": "Security events: sign-ins, ended sessions, set-up links, module switches and settings changes. Never what members do in modules.",
       "events": "Events",
       "filters": {
         "label": "Filters",

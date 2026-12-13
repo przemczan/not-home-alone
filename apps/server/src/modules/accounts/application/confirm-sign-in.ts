@@ -1,18 +1,19 @@
 import { SignInFailed } from "../domain/errors.ts";
-import { RECENT_SIGN_IN_MS } from "../domain/session.ts";
+import type { SessionLifetimes } from "../domain/session.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
-import type { SignedIn } from "./session-starter.ts";
+import { signedInWith, type SignedIn } from "./session-starter.ts";
 import type { SignInAttempt, SignInAttempts } from "./sign-in-attempts.ts";
 
 /**
  * Confirms a signed-in member's password, within the sign-in limits: their session counts as a
  * recent sign-in again, under a new token, so a token seen before the confirmation can't use it.
- * Either outcome is a `sign-in.confirmed` audit entry.
+ * The session keeps its kind and its sign-in time, so its at-most limit stays where it was. Either
+ * outcome is a `sign-in.confirmed` audit entry.
  */
 export class ConfirmSignIn {
   readonly #members: MemberRepository;
@@ -22,6 +23,7 @@ export class ConfirmSignIn {
   readonly #clock: Clock;
   readonly #attempts: SignInAttempts;
   readonly #audit: AuditRecorder;
+  readonly #lifetimes: () => SessionLifetimes;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -31,6 +33,7 @@ export class ConfirmSignIn {
     readonly clock: Clock;
     readonly attempts: SignInAttempts;
     readonly audit: AuditRecorder;
+    readonly lifetimes: () => SessionLifetimes;
   }) {
     this.#members = dependencies.members;
     this.#sessions = dependencies.sessions;
@@ -39,6 +42,7 @@ export class ConfirmSignIn {
     this.#clock = dependencies.clock;
     this.#attempts = dependencies.attempts;
     this.#audit = dependencies.audit;
+    this.#lifetimes = dependencies.lifetimes;
   }
 
   async execute(
@@ -47,7 +51,8 @@ export class ConfirmSignIn {
     origin: AuditOrigin,
   ): Promise<SignedIn> {
     const member = this.#members.findById(session.familyId, session.memberId);
-    if (member?.passwordHash == null) throw new SignInFailed();
+    const stored = this.#sessions.findById(session.familyId, session.sessionId);
+    if (member?.passwordHash == null || stored === undefined) throw new SignInFailed();
     const attempt: SignInAttempt = { account: member.username, memberId: member.id, origin };
     this.#attempts.admit(attempt);
     if (!(await this.#hasher.verify(member.passwordHash, password))) {
@@ -61,12 +66,8 @@ export class ConfirmSignIn {
     const now = this.#clock.now();
     this.#sessions.renew(session.familyId, session.sessionId, tokenHash, now);
     this.#record(member.id, "succeeded", origin);
-    return {
-      token,
-      member,
-      sessionId: session.sessionId,
-      recentSignInUntil: new Date(now.getTime() + RECENT_SIGN_IN_MS),
-    };
+    const renewed = { ...stored, tokenHash, recentSignInAt: now, lastUsedAt: now };
+    return signedInWith(renewed, member, token, this.#lifetimes(), now);
   }
 
   #record(memberId: string, outcome: "succeeded" | "failed", origin: AuditOrigin): void {

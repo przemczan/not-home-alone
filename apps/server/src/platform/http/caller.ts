@@ -9,6 +9,8 @@ export interface Caller {
   /** Only a Parent may be an admin. */
   readonly isAdmin: boolean;
   readonly sessionId: string;
+  /** Whether the session is on a shared device, with the shorter lifetimes. */
+  readonly sharedDevice: boolean;
   /**
    * Until when the member counts as recently signed in, which `recentSignIn` routes need
    * (docs/accounts-and-access/decisions/0008-session-lifetimes.md).

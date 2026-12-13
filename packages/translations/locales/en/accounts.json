@@ -27,7 +27,11 @@
   "signIn": {
     "title": "Sign in",
     "submit": "Sign in",
-    "failed": "The username or password is wrong."
+    "failed": "The username or password is wrong.",
+    "sharedDevice": {
+      "label": "This is a shared device",
+      "hint": "You're signed out after 1 hour unused and 12 hours at most. Choose this on a computer others use too."
+    }
   },
   "setup": {
     "title": "Set up your account",
@@ -89,6 +93,9 @@
       },
       "settings": {
         "changed": "Settings changed"
+      },
+      "session": {
+        "ended": "Session ended"
       }
     },
     "areas": {
@@ -96,7 +103,8 @@
       "sign-out": "All sign-outs",
       "setup-link": "All set-up link events",
       "module": "All module switches",
-      "settings": "All settings changes"
+      "settings": "All settings changes",
+      "session": "All ended sessions"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -129,7 +137,16 @@
       "settings": {
         "files": "Files: largest file {{beforeSize}} → {{afterSize}}, free-space reserve {{beforeReserve}} → {{afterReserve}}.",
         "audit-retention": "Audit log retention: {{before}} → {{after}} days.",
-        "sign-in-limits": "Failed sign-in limits: a minute {{beforeMinute}} → {{afterMinute}}, an hour {{beforeHour}} → {{afterHour}}."
+        "sign-in-limits": "Failed sign-in limits: a minute {{beforeMinute}} → {{afterMinute}}, an hour {{beforeHour}} → {{afterHour}}.",
+        "session-lifetimes": "Session lifetimes: own device {{ownBefore}} → {{ownAfter}}; shared device {{sharedBefore}} → {{sharedAfter}}."
+      },
+      "lifetime": "{{idle}} unused, {{max}} at most",
+      "signedInOnSharedDevice": "On a shared device.",
+      "sessionEnded": {
+        "ownDevice": "One session ended, on the member's own device.",
+        "sharedDevice": "One session ended, on a shared device.",
+        "ended-all_one": "Every session ended: {{count}} session.",
+        "ended-all_other": "Every session ended: {{count}} sessions."
       }
     },
     "today": "Today",
@@ -144,5 +161,31 @@
     "intro": "Your sign-ins, failed sign-ins and sign-outs. If you see one that wasn't you, tell an admin.",
     "empty": "No sign-ins yet.",
     "loadFailed": "Couldn't load your sign-in history. Try again."
+  },
+  "sessions": {
+    "title": "Sessions",
+    "intro": "Every device you're signed in on. End a session you don't recognise, or one on a device you no longer use: that device is signed out at once.",
+    "empty": "You're not signed in anywhere else.",
+    "loadFailed": "Couldn't load your sessions. Try again.",
+    "device": {
+      "browserOnSystem": "{{browser}} on {{system}}",
+      "unknown": "Unknown device"
+    },
+    "thisDevice": "This device",
+    "sharedDevice": "Shared device",
+    "signedInAt": "Signed in",
+    "lastUsedAt": "Last used",
+    "endsAt": "Ends if unused until",
+    "ip": "IP address",
+    "unknown": "Unknown",
+    "end": "End session",
+    "endAll": {
+      "action": "End all sessions",
+      "title": "End all sessions?",
+      "body": "Every device you're signed in on is signed out, this one too. You sign in again here afterwards.",
+      "confirm": "End all sessions",
+      "cancel": "Cancel",
+      "close": "Close"
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { problemTypes } from "@nothomealone/contracts";
-import { Alert, Button, Input, PasswordInput } from "@nothomealone/design-system";
+import { Alert, Button, Checkbox, Input, PasswordInput } from "@nothomealone/design-system";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,6 +27,7 @@ export function SignInPage() {
   const revealLabels = usePasswordRevealLabels();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [sharedDevice, setSharedDevice] = useState(false);
   const [checked, setChecked] = useState(false);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -34,7 +35,7 @@ export function SignInPage() {
     setChecked(true);
     if (username.trim() === "" || password === "") return;
     signIn.mutate(
-      { username: username.trim(), password },
+      { username: username.trim(), password, sharedDevice },
       {
         onSuccess: () => {
           void navigate({ href: safeNextPath(next), replace: true });
@@ -73,6 +74,12 @@ export function SignInPage() {
             setPassword(event.target.value);
           }}
           error={checked && password === "" ? t("validation.password") : undefined}
+        />
+        <Checkbox
+          label={t("signIn.sharedDevice.label")}
+          description={t("signIn.sharedDevice.hint")}
+          checked={sharedDevice}
+          onChange={setSharedDevice}
         />
         {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
         <Button type="submit" variant="accent" size="lg" fullWidth loading={signIn.isPending}>

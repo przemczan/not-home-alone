@@ -39,6 +39,7 @@ export const signedInAs = (
     isAdmin: true,
     ...member,
   },
+  sharedDevice: false,
   recentSignInUntil: "2026-12-12T10:00:00.000Z",
 });
 

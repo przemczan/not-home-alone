@@ -1,28 +1,30 @@
 import {
   accountsRoutes,
+  sessionsRoutes,
+  type AccountSession,
   type Member as MemberBody,
   type SignedInSession,
 } from "@nothomealone/contracts";
 import type { Clock } from "../../../../platform/clock.ts";
 import type { Caller, CallerResolver } from "../../../../platform/http/caller.ts";
 import { clientAddressKey, RateLimiter } from "../../../../platform/http/rate-limit.ts";
-import {
-  auditOriginOf,
-  type RequestContext,
-} from "../../../../platform/http/request-context.ts";
+import { auditOriginOf, type RequestContext } from "../../../../platform/http/request-context.ts";
 import { handle, type RouteHandlers } from "../../../../platform/http/routes.ts";
 import type { AddMember } from "../../application/add-member.ts";
 import type { CompleteSetup } from "../../application/complete-setup.ts";
 import type { ConfirmSignIn } from "../../application/confirm-sign-in.ts";
+import type { EndAllSessions } from "../../application/end-all-sessions.ts";
+import type { EndSession } from "../../application/end-session.ts";
 import type { InspectSetupLink } from "../../application/inspect-setup-link.ts";
 import type { ListMembers } from "../../application/list-members.ts";
+import type { ListSessions, MemberSession } from "../../application/list-sessions.ts";
 import type { ResolveSession } from "../../application/resolve-session.ts";
 import type { SessionStatus } from "../../application/session-status.ts";
 import type { SignedIn } from "../../application/session-starter.ts";
 import type { SignIn } from "../../application/sign-in.ts";
 import type { SignOut } from "../../application/sign-out.ts";
 import type { Member } from "../../domain/member.ts";
-import { recentSignInUntil, SESSION_MAX_LIFETIME_MS } from "../../domain/session.ts";
+import { recentSignInUntil } from "../../domain/session.ts";
 import { answeringProblems } from "./problems.ts";
 
 const MINUTE_MS = 60 * 1000;
@@ -33,12 +35,13 @@ const MINUTE_MS = 60 * 1000;
  */
 const setupLinkRules = [{ limit: 20, windowMs: MINUTE_MS }];
 
-const SESSION_COOKIE_MAX_AGE_SECONDS = SESSION_MAX_LIFETIME_MS / 1000;
-
 export interface AccountsServices {
   readonly signIn: SignIn;
   readonly signOut: SignOut;
   readonly confirmSignIn: ConfirmSignIn;
+  readonly listSessions: ListSessions;
+  readonly endSession: EndSession;
+  readonly endAllSessions: EndAllSessions;
   readonly sessionStatus: SessionStatus;
   readonly inspectSetupLink: InspectSetupLink;
   readonly completeSetup: CompleteSetup;
@@ -61,8 +64,8 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
     if (context.caller !== null && context.caller.sessionId !== signedIn.sessionId) {
       services.signOut.execute(context.caller, auditOriginOf(context));
     }
-    context.sessionCookie.set(signedIn.token, SESSION_COOKIE_MAX_AGE_SECONDS);
-    return signedInSession(signedIn.member, signedIn.recentSignInUntil);
+    context.sessionCookie.set(signedIn.token, signedIn.cookieMaxAgeSeconds);
+    return signedInSession(signedIn.member, signedIn);
   };
 
   return {
@@ -80,17 +83,15 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
           },
         };
       }
-      return { status: 200, body: signedInSession(member, context.caller.recentSignInUntil) };
+      return { status: 200, body: signedInSession(member, context.caller) };
     }),
 
     ...handle(accountsRoutes.signIn, ({ body }, context) =>
       answeringProblems(async () => {
-        const signedIn = await services.signIn.execute(
-          context.familyId,
-          body.username,
-          body.password,
-          auditOriginOf(context),
-        );
+        const signedIn = await services.signIn.execute(context.familyId, body, {
+          sharedDevice: body.sharedDevice,
+          origin: auditOriginOf(context),
+        });
         return { status: 200, body: startSession(context, signedIn) };
       }),
     ),
@@ -117,6 +118,26 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
         return { status: 200, body: startSession(context, signedIn) };
       }),
     ),
+
+    ...handle(sessionsRoutes.listOwnSessions, (_input, context) => ({
+      status: 200,
+      body: { sessions: services.listSessions.execute(signedInCaller(context)).map(sessionBody) },
+    })),
+
+    ...handle(sessionsRoutes.endOwnSession, ({ params }, context) =>
+      answeringProblems(() => {
+        const caller = signedInCaller(context);
+        services.endSession.execute(caller, params.sessionId, auditOriginOf(context));
+        if (params.sessionId === caller.sessionId) context.sessionCookie.clear();
+        return { status: 204 };
+      }),
+    ),
+
+    ...handle(sessionsRoutes.endAllOwnSessions, (_input, context) => {
+      services.endAllSessions.execute(signedInCaller(context), auditOriginOf(context));
+      context.sessionCookie.clear();
+      return { status: 204 };
+    }),
 
     ...handle(accountsRoutes.inspectSetupLink, ({ body }, context) =>
       answeringProblems(() => {
@@ -188,6 +209,7 @@ export function sessionCallerResolver(resolveSession: ResolveSession): CallerRes
         role: member.role,
         isAdmin: member.isAdmin,
         sessionId: session.id,
+        sharedDevice: session.sharedDevice,
         recentSignInUntil: recentSignInUntil(session),
       };
     },
@@ -200,7 +222,10 @@ function signedInCaller(context: RequestContext): Caller {
   return context.caller;
 }
 
-function signedInSession(member: Member, recentUntil: Date): SignedInSession {
+function signedInSession(
+  member: Member,
+  session: { readonly sharedDevice: boolean; readonly recentSignInUntil: Date },
+): SignedInSession {
   return {
     signedIn: true,
     member: {
@@ -210,7 +235,21 @@ function signedInSession(member: Member, recentUntil: Date): SignedInSession {
       role: member.role,
       isAdmin: member.isAdmin,
     },
-    recentSignInUntil: recentUntil.toISOString(),
+    sharedDevice: session.sharedDevice,
+    recentSignInUntil: session.recentSignInUntil.toISOString(),
+  };
+}
+
+function sessionBody({ session, current, endsAt }: MemberSession): AccountSession {
+  return {
+    id: session.id,
+    current,
+    sharedDevice: session.sharedDevice,
+    userAgent: session.userAgent,
+    ip: session.ip,
+    signedInAt: session.createdAt.toISOString(),
+    lastUsedAt: session.lastUsedAt.toISOString(),
+    endsAt: endsAt.toISOString(),
   };
 }
 

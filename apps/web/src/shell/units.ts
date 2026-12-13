@@ -42,3 +42,22 @@ export function formatSize(
   );
   return `${number} ${unit}`;
 }
+
+const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+
+/**
+ * A number of minutes to read, in the language's own words, such as "30 days" or
+ * "1 hour, 30 minutes": whole days, hours and minutes, leaving out the parts that are zero.
+ */
+export function formatDuration(minutes: number, language: string): string {
+  const parts = [
+    { unit: "day", amount: Math.floor(minutes / MINUTES_PER_DAY) },
+    { unit: "hour", amount: Math.floor((minutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR) },
+    { unit: "minute", amount: minutes % MINUTES_PER_HOUR },
+  ].filter((part, index, all) => part.amount > 0 || (index === all.length - 1 && minutes === 0));
+  const words = parts.map(({ unit, amount }) =>
+    new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "long" }).format(amount),
+  );
+  return new Intl.ListFormat(language, { style: "long", type: "unit" }).format(words);
+}

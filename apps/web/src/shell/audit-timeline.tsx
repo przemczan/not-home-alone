@@ -9,7 +9,7 @@ import {
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatSize } from "./units.ts";
+import { formatDuration, formatSize } from "./units.ts";
 
 interface AuditTimelineProps {
   /** The entries, newest first. */
@@ -50,6 +50,8 @@ function iconOf(entry: AuditEntry): IconName {
       return "layout-dashboard";
     case "settings.changed":
       return "settings";
+    case "session.ended":
+      return "monitor";
     default:
       return "log-in";
   }
@@ -122,6 +124,7 @@ export function AuditTimeline({
         language,
         moment: (iso) => momentFormat.format(new Date(iso)),
         moduleName,
+        duration: (minutes) => formatDuration(minutes, language),
       }),
       meta: (
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-fg-2">
@@ -154,6 +157,18 @@ interface DetailsFormat {
   /** A time written to read, such as "12 Dec 2026, 10:00". */
   readonly moment: (iso: string) => string;
   readonly moduleName: (key: string) => string;
+  /** A number of minutes written to read, such as "30 days" or "1 hour 30 minutes". */
+  readonly duration: (minutes: number) => string;
+}
+
+/** One kind of device's lifetimes, such as "30 days unused, 180 days at most". */
+function formatLifetime(
+  idleMinutes: number,
+  maxMinutes: number,
+  t: TFunction<"accounts">,
+  duration: (minutes: number) => string,
+): string {
+  return t("audit.details.lifetime", { idle: duration(idleMinutes), max: duration(maxMinutes) });
 }
 
 /** A line on what the event changed or why it was refused, for the events that say more. */
@@ -203,9 +218,46 @@ function detailsOf(
             beforeHour: change.before.failuresPerHour,
             afterHour: change.after.failuresPerHour,
           });
+        case "session-lifetimes":
+          return t("audit.details.settings.session-lifetimes", {
+            ownBefore: formatLifetime(
+              change.before.ownIdleMinutes,
+              change.before.ownMaxMinutes,
+              t,
+              format.duration,
+            ),
+            ownAfter: formatLifetime(
+              change.after.ownIdleMinutes,
+              change.after.ownMaxMinutes,
+              t,
+              format.duration,
+            ),
+            sharedBefore: formatLifetime(
+              change.before.sharedIdleMinutes,
+              change.before.sharedMaxMinutes,
+              t,
+              format.duration,
+            ),
+            sharedAfter: formatLifetime(
+              change.after.sharedIdleMinutes,
+              change.after.sharedMaxMinutes,
+              t,
+              format.duration,
+            ),
+          });
       }
       return undefined;
     }
+    case "session.ended":
+      return entry.details.reason === "ended-all"
+        ? t("audit.details.sessionEnded.ended-all", { count: entry.details.count })
+        : t(
+            entry.details.sharedDevice
+              ? "audit.details.sessionEnded.sharedDevice"
+              : "audit.details.sessionEnded.ownDevice",
+          );
+    case "sign-in.succeeded":
+      return entry.details.sharedDevice ? t("audit.details.signedInOnSharedDevice") : undefined;
     default:
       return undefined;
   }

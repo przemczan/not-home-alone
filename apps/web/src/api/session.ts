@@ -34,6 +34,8 @@ export function forgetMember(queryClient: QueryClient, session: Session): void {
 export interface Credentials {
   readonly username: string;
   readonly password: string;
+  /** Whether the member said the device is shared, which ends the session sooner. */
+  readonly sharedDevice: boolean;
 }
 
 export function useSignIn() {

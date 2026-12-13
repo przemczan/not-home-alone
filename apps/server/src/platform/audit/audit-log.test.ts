@@ -296,12 +296,10 @@ function logPurging(purge: (days: number) => number): AuditLog {
 
 describe("AuditRetention", () => {
   afterEach(() => {
-    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it("purges at start and then every hour, reading the retention each time", () => {
-    vi.useFakeTimers();
+  it("reads the retention at each purge", () => {
     const purgeOlderThan = vi.fn<(days: number) => number>().mockReturnValue(0);
     let days = 90;
     const retention = new AuditRetention({
@@ -310,32 +308,11 @@ describe("AuditRetention", () => {
       logger: silentLogger,
     });
 
-    retention.start();
-    expect(purgeOlderThan).toHaveBeenCalledTimes(1);
-    expect(purgeOlderThan).toHaveBeenLastCalledWith(90);
-
+    retention.run();
     days = 30;
-    vi.advanceTimersByTime(60 * 60 * 1000 - 1);
-    expect(purgeOlderThan).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(1);
-    expect(purgeOlderThan).toHaveBeenCalledTimes(2);
-    expect(purgeOlderThan).toHaveBeenLastCalledWith(30);
-    retention.stop();
-  });
+    retention.run();
 
-  it("stops purging after stop", () => {
-    vi.useFakeTimers();
-    const purgeOlderThan = vi.fn<(days: number) => number>().mockReturnValue(0);
-    const retention = new AuditRetention({
-      auditLog: logPurging(purgeOlderThan),
-      retentionDays: () => 365,
-      logger: silentLogger,
-    });
-    retention.start();
-    retention.stop();
-    vi.advanceTimersByTime(5 * 60 * 60 * 1000);
-    expect(purgeOlderThan).toHaveBeenCalledTimes(1);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(purgeOlderThan.mock.calls).toEqual([[90], [30]]);
   });
 
   it("purges for real, deleting the entries past the retention", () => {
@@ -349,31 +326,20 @@ describe("AuditRetention", () => {
       logger: silentLogger,
     });
 
-    retention.purge();
+    retention.run();
 
     expect(auditLog.list({}).entries.map((entry) => entry.targetMemberId)).toEqual(["new"]);
   });
 
-  it("logs a count of deleted entries, and a failure without throwing", () => {
+  it("logs a count of deleted entries", () => {
     const info = vi.spyOn(silentLogger, "info");
-    const error = vi.spyOn(silentLogger, "error");
-    const purgeOlderThan = vi
-      .fn<(days: number) => number>()
-      .mockReturnValueOnce(3)
-      .mockImplementationOnce(() => {
-        throw new Error("disk");
-      });
     const retention = new AuditRetention({
-      auditLog: logPurging(purgeOlderThan),
+      auditLog: logPurging(() => 3),
       retentionDays: () => 365,
       logger: silentLogger,
     });
 
-    retention.purge();
+    retention.run();
     expect(info).toHaveBeenCalledWith({ deleted: 3 }, expect.any(String));
-    expect(() => {
-      retention.purge();
-    }).not.toThrow();
-    expect(error).toHaveBeenCalledTimes(1);
   });
 });

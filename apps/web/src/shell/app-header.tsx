@@ -1,4 +1,4 @@
-import type { Session, SignedInMember } from "@nothomealone/contracts";
+import type { SignedInMember } from "@nothomealone/contracts";
 import {
   Avatar,
   Icon,
@@ -10,11 +10,11 @@ import {
   type ThemePreference,
   type UseThemeResult,
 } from "@nothomealone/design-system";
-import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { forgetMember, useSignOut } from "../api/session.ts";
+import { useSignOut } from "../api/session.ts";
 import { membersDestination, settingsDestination } from "./navigation.ts";
+import { useLeaveSignedOut } from "./use-leave-signed-out.ts";
 
 export interface AppHeaderAccount {
   readonly member: SignedInMember;
@@ -56,15 +56,9 @@ const THEME_PREFERENCES: readonly ThemePreference[] = ["auto", "light", "dark"];
 function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const signOut = useSignOut();
+  const leave = useLeaveSignedOut();
   const { member, settingsInAccountMenu, theme } = account;
-
-  async function leave(signedOut: Session) {
-    // Off the page first, so it never shows to the signed-out caller.
-    await navigate({ to: "/sign-in" });
-    forgetMember(queryClient, signedOut);
-  }
 
   const pages = [membersDestination, ...(settingsInAccountMenu ? [settingsDestination] : [])];
   const items: MenuItem[] = [
@@ -80,6 +74,13 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
       icon: <Icon name="shield" size={14} />,
       onSelect: () => {
         void navigate({ to: "/account/sign-ins" });
+      },
+    },
+    {
+      label: t("accountMenu.sessions"),
+      icon: <Icon name="monitor" size={14} />,
+      onSelect: () => {
+        void navigate({ to: "/account/sessions" });
       },
     },
     { divider: true },

@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, lte, or, type SQL } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
-import type { Session } from "../../domain/session.ts";
+import type { Session, SessionLifetime, SessionLifetimes } from "../../domain/session.ts";
 import type { SessionRepository } from "../../ports/session-repository.ts";
 import { sessions } from "./schema.ts";
 
@@ -18,12 +18,29 @@ export class SqliteSessionRepository implements SessionRepository {
       .run();
   }
 
+  findById(familyId: string, sessionId: string): Session | undefined {
+    return this.#db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.familyId, familyId), eq(sessions.id, sessionId)))
+      .get();
+  }
+
   findByTokenHash(familyId: string, tokenHash: Uint8Array): Session | undefined {
     return this.#db
       .select()
       .from(sessions)
       .where(and(eq(sessions.familyId, familyId), eq(sessions.tokenHash, Buffer.from(tokenHash))))
       .get();
+  }
+
+  listForMember(familyId: string, memberId: string): readonly Session[] {
+    return this.#db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.familyId, familyId), eq(sessions.memberId, memberId)))
+      .orderBy(desc(sessions.lastUsedAt), desc(sessions.createdAt))
+      .all();
   }
 
   updateLastUsed(familyId: string, sessionId: string, lastUsedAt: Date): void {
@@ -48,4 +65,38 @@ export class SqliteSessionRepository implements SessionRepository {
       .where(and(eq(sessions.familyId, familyId), eq(sessions.id, sessionId)))
       .run();
   }
+
+  removeAllForMember(familyId: string, memberId: string): readonly string[] {
+    return this.#db
+      .delete(sessions)
+      .where(and(eq(sessions.familyId, familyId), eq(sessions.memberId, memberId)))
+      .returning({ id: sessions.id })
+      .all()
+      .map((row) => row.id);
+  }
+
+  removeEnded(familyId: string, lifetimes: SessionLifetimes, now: Date): readonly string[] {
+    return this.#db
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.familyId, familyId),
+          or(
+            and(eq(sessions.sharedDevice, false), endedBy(lifetimes.own, now)),
+            and(eq(sessions.sharedDevice, true), endedBy(lifetimes.shared, now)),
+          ),
+        ),
+      )
+      .returning({ id: sessions.id })
+      .all()
+      .map((row) => row.id);
+  }
+}
+
+/** Whether a session of this lifetime ended by `now`, as `hasEnded` decides it. */
+function endedBy(lifetime: SessionLifetime, now: Date): SQL | undefined {
+  return or(
+    lte(sessions.lastUsedAt, new Date(now.getTime() - lifetime.idleMs)),
+    lte(sessions.createdAt, new Date(now.getTime() - lifetime.maxMs)),
+  );
 }

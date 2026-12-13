@@ -13,6 +13,7 @@ import { createAccountsModule, type PasswordHasher } from "./modules/accounts/in
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
 import { AuditRetention } from "./platform/audit/audit-retention.ts";
+import { HourlyChores } from "./platform/hourly-chores.ts";
 import { createSecuritySettingsHandlers } from "./platform/security/security-settings-routes.ts";
 import { systemClock, type Clock } from "./platform/clock.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
@@ -131,15 +132,6 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const sessionEnded = deps.sessionEnded ?? new SessionEndedHook();
   const auditLog = new AuditLog({ db: deps.db.db, familyId: deps.familyId, clock });
   const securitySettings = new SecuritySettings({ db: deps.db.db, familyId: deps.familyId, clock });
-  const auditRetention = new AuditRetention({
-    auditLog,
-    retentionDays: () => securitySettings.current().auditRetentionDays,
-    logger: deps.logger,
-  });
-  auditRetention.start();
-  app.addHook("onClose", async () => {
-    auditRetention.stop();
-  });
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
@@ -148,6 +140,27 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     audit: auditLog,
     securitySettings,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
+  });
+  const hourlyChores = new HourlyChores({
+    chores: [
+      new AuditRetention({
+        auditLog,
+        retentionDays: () => securitySettings.current().auditRetentionDays,
+        logger: deps.logger,
+      }),
+      {
+        name: "ended sessions",
+        run: () => {
+          const removed = accounts.removeEndedSessions.execute(deps.familyId);
+          if (removed > 0) deps.logger.info({ removed }, "Removed sessions that ended");
+        },
+      },
+    ],
+    logger: deps.logger,
+  });
+  hourlyChores.start();
+  app.addHook("onClose", async () => {
+    hourlyChores.stop();
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });

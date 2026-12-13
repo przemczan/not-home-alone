@@ -25,7 +25,7 @@ const signedIn: AuditEntry = {
   outcome: "succeeded",
   ip: "192.168.1.30",
   userAgent: "Mozilla/5.0 (iPhone) Safari/605.1.15",
-  details: {},
+  details: { sessionId: "5f0c2a1e-7b3d-4e6f-8a9b-0c1d2e3f4a5b", sharedDevice: false },
 };
 
 const failed: AuditEntry = {

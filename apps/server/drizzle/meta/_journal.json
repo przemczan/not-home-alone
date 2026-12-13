@@ -50,6 +50,13 @@
       "when": 1797117316831,
       "tag": "0006_audit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797143331247,
+      "tag": "0007_session_lifetimes",
+      "breakpoints": true
     }
   ]
 }

@@ -27,7 +27,11 @@
   "signIn": {
     "title": "Zaloguj się",
     "submit": "Zaloguj się",
-    "failed": "Nazwa użytkownika lub hasło są nieprawidłowe."
+    "failed": "Nazwa użytkownika lub hasło są nieprawidłowe.",
+    "sharedDevice": {
+      "label": "To jest wspólne urządzenie",
+      "hint": "Wylogujemy Cię po godzinie bez używania i najpóźniej po 12 godzinach. Zaznacz to na komputerze, z którego korzystają też inni."
+    }
   },
   "setup": {
     "title": "Konfiguracja konta",
@@ -89,6 +93,9 @@
       },
       "settings": {
         "changed": "Zmiana ustawień"
+      },
+      "session": {
+        "ended": "Zakończenie sesji"
       }
     },
     "areas": {
@@ -96,7 +103,8 @@
       "sign-out": "Wszystkie wylogowania",
       "setup-link": "Wszystkie zdarzenia linków konfiguracyjnych",
       "module": "Wszystkie przełączenia modułów",
-      "settings": "Wszystkie zmiany ustawień"
+      "settings": "Wszystkie zmiany ustawień",
+      "session": "Wszystkie zakończenia sesji"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -129,7 +137,18 @@
       "settings": {
         "files": "Pliki: największy plik {{beforeSize}} → {{afterSize}}, rezerwa wolnego miejsca {{beforeReserve}} → {{afterReserve}}.",
         "audit-retention": "Przechowywanie dziennika zdarzeń: {{before}} → {{after}} dni.",
-        "sign-in-limits": "Limity nieudanych logowań: na minutę {{beforeMinute}} → {{afterMinute}}, na godzinę {{beforeHour}} → {{afterHour}}."
+        "sign-in-limits": "Limity nieudanych logowań: na minutę {{beforeMinute}} → {{afterMinute}}, na godzinę {{beforeHour}} → {{afterHour}}.",
+        "session-lifetimes": "Czas trwania sesji: własne urządzenie {{ownBefore}} → {{ownAfter}}; wspólne urządzenie {{sharedBefore}} → {{sharedAfter}}."
+      },
+      "lifetime": "{{idle}} bez używania, najwyżej {{max}}",
+      "signedInOnSharedDevice": "Na wspólnym urządzeniu.",
+      "sessionEnded": {
+        "ownDevice": "Zakończono jedną sesję, na własnym urządzeniu.",
+        "sharedDevice": "Zakończono jedną sesję, na wspólnym urządzeniu.",
+        "ended-all_one": "Zakończono wszystkie sesje: {{count}} sesję.",
+        "ended-all_few": "Zakończono wszystkie sesje: {{count}} sesje.",
+        "ended-all_many": "Zakończono wszystkie sesje: {{count}} sesji.",
+        "ended-all_other": "Zakończono wszystkie sesje: {{count}} sesji."
       }
     },
     "today": "Dziś",
@@ -146,5 +165,31 @@
     "intro": "Twoje logowania, nieudane logowania i wylogowania. Jeśli widzisz logowanie, które nie było Twoje, powiedz o tym administratorowi.",
     "empty": "Nie ma jeszcze żadnych logowań.",
     "loadFailed": "Nie udało się wczytać historii logowania. Spróbuj ponownie."
+  },
+  "sessions": {
+    "title": "Sesje",
+    "intro": "Wszystkie urządzenia, na których jesteś zalogowany. Zakończ sesję, której nie rozpoznajesz, albo tę na urządzeniu, którego już nie używasz: to urządzenie zostanie od razu wylogowane.",
+    "empty": "Nie jesteś zalogowany nigdzie indziej.",
+    "loadFailed": "Nie udało się wczytać Twoich sesji. Spróbuj ponownie.",
+    "device": {
+      "browserOnSystem": "{{browser}} na {{system}}",
+      "unknown": "Nieznane urządzenie"
+    },
+    "thisDevice": "To urządzenie",
+    "sharedDevice": "Wspólne urządzenie",
+    "signedInAt": "Zalogowano",
+    "lastUsedAt": "Ostatnio używana",
+    "endsAt": "Wygaśnie bez używania",
+    "ip": "Adres IP",
+    "unknown": "Nieznany",
+    "end": "Zakończ sesję",
+    "endAll": {
+      "action": "Zakończ wszystkie sesje",
+      "title": "Zakończyć wszystkie sesje?",
+      "body": "Wszystkie urządzenia, na których jesteś zalogowany, zostaną wylogowane, także to. Potem zalogujesz się tu ponownie.",
+      "confirm": "Zakończ wszystkie sesje",
+      "cancel": "Anuluj",
+      "close": "Zamknij"
+    }
   }
 }

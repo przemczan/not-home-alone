@@ -129,9 +129,15 @@ export {
   SIGN_IN_FAILURES_PER_HOUR_MAX,
   SIGN_IN_FAILURES_PER_MINUTE_MAX,
   SIGN_IN_FAILURES_PER_MINUTE_MIN,
+  SESSION_LIFETIME_BOUNDS,
   securitySettingsRoutes,
   securitySettingsSchema,
+  sessionLifetimesProblems,
+  sessionLifetimesRoutes,
+  sessionLifetimesSchema,
   type SecuritySettings,
+  type SessionLifetimes,
 } from "./security-settings.ts";
+export { accountSessionSchema, sessionsRoutes, type AccountSession } from "./sessions.ts";
 export * from "./shopping-list/index.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";

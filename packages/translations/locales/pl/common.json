@@ -20,7 +20,8 @@
   "signOut": "Wyloguj się",
   "accountMenu": {
     "label": "Konto: {{name}}",
-    "signIns": "Historia logowania"
+    "signIns": "Historia logowania",
+    "sessions": "Sesje"
   },
   "theme": {
     "label": "Motyw",
@@ -102,11 +103,37 @@
         "tooLarge": "Wpisz najwyżej {{max}}.",
         "belowPerMinute": "Wpisz co najmniej tyle, ile na minutę: {{min}}.",
         "saved": "Zapisano. Nowe limity działają od razu."
+      },
+      "lifetimes": {
+        "title": "Czas trwania sesji",
+        "description": "Jak długo osoby pozostają zalogowane. Zmiana działa od razu, także dla sesji już trwających.",
+        "loadFailed": "Nie udało się wczytać czasu trwania sesji. Spróbuj ponownie.",
+        "own": {
+          "title": "Na własnym urządzeniu",
+          "idleHint": "Od 1 godziny do 365 dni.",
+          "maxHint": "Co najmniej tyle, ile bez używania, i najwyżej 3650 dni."
+        },
+        "shared": {
+          "title": "Na wspólnym urządzeniu",
+          "idleHint": "Od 5 minut do 24 godzin, i nie dłużej niż na własnym urządzeniu.",
+          "maxHint": "Co najmniej tyle, ile bez używania, najwyżej 7 dni, i nie dłużej niż na własnym urządzeniu."
+        },
+        "idle": "Kończy się po nieużywaniu przez",
+        "max": "Kończy się najpóźniej po",
+        "hoursLabel": "Godziny",
+        "minutesLabel": "Minuty",
+        "days": "dni",
+        "hours": "godz.",
+        "minutes": "min",
+        "notANumberDays": "Wpisz liczbę dni, z najwyżej dwoma miejscami po przecinku.",
+        "notANumberHours": "Wpisz pełne godziny i minuty.",
+        "outOfRange": "Wpisz od {{min}} do {{max}}.",
+        "saved": "Zapisano. Nowy czas trwania działa od razu dla wszystkich sesji."
       }
     },
     "auditLog": {
       "title": "Dziennik zdarzeń",
-      "intro": "Zdarzenia związane z bezpieczeństwem: logowania, linki konfiguracyjne, przełączenia modułów i zmiany ustawień. Nigdy to, co członkowie rodziny robią w modułach.",
+      "intro": "Zdarzenia związane z bezpieczeństwem: logowania, zakończone sesje, linki konfiguracyjne, przełączenia modułów i zmiany ustawień. Nigdy to, co członkowie rodziny robią w modułach.",
       "events": "Zdarzenia",
       "filters": {
         "label": "Filtry",

@@ -45,6 +45,12 @@ export const sessions = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }).notNull(),
     recentSignInAt: integer("recent_sign_in_at", { mode: "timestamp_ms" }).notNull(),
+    /** Signed in on a shared device, with its shorter lifetimes; sessions before it are own-device. */
+    sharedDevice: integer("shared_device", { mode: "boolean" }).notNull().default(false),
+    /** The browser's user agent at sign-in, at most 512 characters. */
+    userAgent: text("user_agent"),
+    /** The client's address at sign-in. */
+    ip: text("ip"),
   },
   (table) => [index("sessions_family_member_idx").on(table.familyId, table.memberId)],
 );

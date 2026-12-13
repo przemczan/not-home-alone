@@ -54,6 +54,7 @@ describe("migrate", () => {
         "0004_files",
         "0005_uploads",
         "0006_audit_log",
+        "0007_session_lifetimes",
       ],
       snapshot: undefined,
     });
@@ -77,6 +78,7 @@ describe("migrate", () => {
       "0004_files",
       "0005_uploads",
       "0006_audit_log",
+      "0007_session_lifetimes",
     ]);
     database.sqlite.close();
   });
@@ -168,7 +170,11 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, { migrationsFolder: previousRelease, backupsFolder: paths.backups, logger });
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
       database.sqlite.prepare("INSERT INTO families (id, created_at) VALUES ('family', 0)").run();
 
       const upgrade = migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
@@ -176,6 +182,55 @@ describe("migrate", () => {
       expect(upgrade.applied).toEqual([newest]);
       expect(appliedTags(database)).toEqual(tags);
       expect(database.sqlite.prepare("SELECT id FROM families").all()).toEqual([{ id: "family" }]);
+      database.sqlite.close();
+    });
+
+    it("makes the sessions signed in before session lifetimes own-device ones", async () => {
+      const before = "0007_session_lifetimes";
+      const previousRelease = join(root, "before-session-lifetimes");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 1, 0);
+        INSERT INTO sessions (id, family_id, member_id, token_hash, created_at, last_used_at,
+          recent_sign_in_at) VALUES ('session', 'family', 'member', x'00', 0, 0, 0);
+        INSERT INTO security_settings (family_id, audit_retention_days,
+          sign_in_failures_per_minute, sign_in_failures_per_hour, changed_at, changed_by_member_id)
+          VALUES ('family', 90, 30, 100, 0, 'member');
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite.prepare("SELECT shared_device, user_agent, ip FROM sessions").all(),
+      ).toEqual([{ shared_device: 0, user_agent: null, ip: null }]);
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT own_idle_minutes, own_max_minutes, shared_idle_minutes, shared_max_minutes FROM security_settings",
+          )
+          .all(),
+      ).toEqual([
+        {
+          own_idle_minutes: 43_200,
+          own_max_minutes: 259_200,
+          shared_idle_minutes: 60,
+          shared_max_minutes: 720,
+        },
+      ]);
       database.sqlite.close();
     });
 

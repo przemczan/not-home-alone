@@ -363,6 +363,10 @@
                           "additionalProperties": false,
                           "description": "The signed-in member."
                         },
+                        "sharedDevice": {
+                          "type": "boolean",
+                          "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                        },
                         "recentSignInUntil": {
                           "type": "string",
                           "format": "date-time",
@@ -370,7 +374,7 @@
                           "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
                         }
                       },
-                      "required": ["signedIn", "member", "recentSignInUntil"],
+                      "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
                       "additionalProperties": false,
                       "description": "The caller is signed in."
                     },
@@ -439,7 +443,7 @@
       },
       "post": {
         "operationId": "signIn",
-        "description": "Signs in with a username and password and sets the session cookie. Every failure is the same `sign-in-failed`.",
+        "description": "Signs in with a username and password and sets the session cookie, which lasts as long as the session's at-most limit. Every failure is the same `sign-in-failed`.",
         "x-access": "public",
         "requestBody": {
           "required": true,
@@ -459,6 +463,11 @@
                     "minLength": 1,
                     "maxLength": 4096,
                     "description": "The password, as typed."
+                  },
+                  "sharedDevice": {
+                    "default": false,
+                    "description": "This is a shared device: the session ends sooner, after the shared-device lifetimes.",
+                    "type": "boolean"
                   }
                 },
                 "required": ["username", "password"],
@@ -512,6 +521,10 @@
                       "additionalProperties": false,
                       "description": "The signed-in member."
                     },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                    },
                     "recentSignInUntil": {
                       "type": "string",
                       "format": "date-time",
@@ -519,7 +532,7 @@
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
                     }
                   },
-                  "required": ["signedIn", "member", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -707,6 +720,10 @@
                       "additionalProperties": false,
                       "description": "The signed-in member."
                     },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                    },
                     "recentSignInUntil": {
                       "type": "string",
                       "format": "date-time",
@@ -714,7 +731,7 @@
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
                     }
                   },
-                  "required": ["signedIn", "member", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -970,6 +987,10 @@
                       "additionalProperties": false,
                       "description": "The signed-in member."
                     },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                    },
                     "recentSignInUntil": {
                       "type": "string",
                       "format": "date-time",
@@ -977,7 +998,7 @@
                       "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
                     }
                   },
-                  "required": ["signedIn", "member", "recentSignInUntil"],
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
                 }
@@ -1218,6 +1239,237 @@
               }
             }
           },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/sessions": {
+      "get": {
+        "operationId": "listOwnSessions",
+        "description": "Lists every session of the caller that hasn't ended, last used first, marking the current one.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "The devices the caller is signed in on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The session's id."
+                          },
+                          "current": {
+                            "type": "boolean",
+                            "description": "Whether this is the session the request came with."
+                          },
+                          "sharedDevice": {
+                            "type": "boolean",
+                            "description": "Whether the member said, at sign-in, that the device is shared."
+                          },
+                          "userAgent": {
+                            "description": "The browser's user agent at sign-in, at most 512 characters, when it sent one.",
+                            "type": ["string", "null"]
+                          },
+                          "ip": {
+                            "description": "The client's address at sign-in.",
+                            "type": ["string", "null"]
+                          },
+                          "signedInAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the member signed in."
+                          },
+                          "lastUsedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the session was last used, to the minute."
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the session ends if it isn't used again: the earlier of its unused and its at-most limits."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "current",
+                          "sharedDevice",
+                          "userAgent",
+                          "ip",
+                          "signedInAt",
+                          "lastUsedAt",
+                          "endsAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A device the member is signed in on."
+                      },
+                      "description": "The sessions, last used first."
+                    }
+                  },
+                  "required": ["sessions"],
+                  "additionalProperties": false,
+                  "description": "The devices the caller is signed in on."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "endAllOwnSessions",
+        "description": "Ends every session of the caller, the current one included, and clears the session cookie.",
+        "x-access": "member",
+        "responses": {
+          "204": { "description": "Every session ended." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "endOwnSession",
+        "description": "Ends one of the caller's sessions; that device's next request is signed out. Ending the current session clears the session cookie. A session that isn't the caller's is `not-found`.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "description": "The session's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The session's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The session ended." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
@@ -1844,6 +2096,232 @@
         }
       }
     },
+    "/api/v1/settings/session-lifetimes": {
+      "get": {
+        "operationId": "getSessionLifetimes",
+        "description": "Answers how long sessions last on members' own devices and on shared ones. Admins only.",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "How long sessions last, on a member's own device and on a shared one, in minutes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ownIdleMinutes": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "maximum": 525600,
+                      "description": "On a member's own device, minutes a session may go unused before it ends: 1 hour to 365 days."
+                    },
+                    "ownMaxMinutes": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "maximum": 5256000,
+                      "description": "On a member's own device, minutes after sign-in a session ends at most: at least the unused limit, up to 3650 days."
+                    },
+                    "sharedIdleMinutes": {
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 1440,
+                      "description": "On a shared device, minutes a session may go unused before it ends: 5 minutes to 24 hours, and no more than the own-device value."
+                    },
+                    "sharedMaxMinutes": {
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 10080,
+                      "description": "On a shared device, minutes after sign-in a session ends at most: at least the unused limit, up to 7 days, and no more than the own-device value."
+                    }
+                  },
+                  "required": [
+                    "ownIdleMinutes",
+                    "ownMaxMinutes",
+                    "sharedIdleMinutes",
+                    "sharedMaxMinutes"
+                  ],
+                  "additionalProperties": false,
+                  "description": "How long sessions last, on a member's own device and on a shared one, in minutes."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeSessionLifetimes",
+        "description": "Changes how long sessions last, for every session at once, those already signed in included. An at-most limit below its unused limit, or a shared-device value above the own-device one, is `validation-failed`. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "All four lifetimes, at once.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ownIdleMinutes": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 525600,
+                    "description": "On a member's own device, minutes a session may go unused before it ends: 1 hour to 365 days."
+                  },
+                  "ownMaxMinutes": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 5256000,
+                    "description": "On a member's own device, minutes after sign-in a session ends at most: at least the unused limit, up to 3650 days."
+                  },
+                  "sharedIdleMinutes": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 1440,
+                    "description": "On a shared device, minutes a session may go unused before it ends: 5 minutes to 24 hours, and no more than the own-device value."
+                  },
+                  "sharedMaxMinutes": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 10080,
+                    "description": "On a shared device, minutes after sign-in a session ends at most: at least the unused limit, up to 7 days, and no more than the own-device value."
+                  }
+                },
+                "required": [
+                  "ownIdleMinutes",
+                  "ownMaxMinutes",
+                  "sharedIdleMinutes",
+                  "sharedMaxMinutes"
+                ],
+                "additionalProperties": false,
+                "description": "All four lifetimes, at once."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The lifetimes as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ownIdleMinutes": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "maximum": 525600,
+                      "description": "On a member's own device, minutes a session may go unused before it ends: 1 hour to 365 days."
+                    },
+                    "ownMaxMinutes": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "maximum": 5256000,
+                      "description": "On a member's own device, minutes after sign-in a session ends at most: at least the unused limit, up to 3650 days."
+                    },
+                    "sharedIdleMinutes": {
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 1440,
+                      "description": "On a shared device, minutes a session may go unused before it ends: 5 minutes to 24 hours, and no more than the own-device value."
+                    },
+                    "sharedMaxMinutes": {
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 10080,
+                      "description": "On a shared device, minutes after sign-in a session ends at most: at least the unused limit, up to 7 days, and no more than the own-device value."
+                    }
+                  },
+                  "required": [
+                    "ownIdleMinutes",
+                    "ownMaxMinutes",
+                    "sharedIdleMinutes",
+                    "sharedMaxMinutes"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The lifetimes as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit-log": {
       "get": {
         "operationId": "listAuditLog",
@@ -1864,6 +2342,7 @@
                 "sign-in.rate-limited",
                 "sign-in.account-locked",
                 "sign-out",
+                "session.ended",
                 "setup-link.issued",
                 "setup-link.used",
                 "module.switched",
@@ -1880,7 +2359,7 @@
             "schema": {
               "description": "Only events of this area, such as `sign-in`.",
               "type": "string",
-              "enum": ["sign-in", "sign-out", "setup-link", "module", "settings"]
+              "enum": ["sign-in", "sign-out", "session", "setup-link", "module", "settings"]
             }
           },
           {
@@ -2004,9 +2483,19 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "sessionId": {
+                                    "type": "string",
+                                    "description": "The session's id."
+                                  },
+                                  "sharedDevice": {
+                                    "type": "boolean",
+                                    "description": "Whether the session is on a shared device."
+                                  }
+                                },
+                                "required": ["sessionId", "sharedDevice"],
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "The session the sign-in started."
                               }
                             },
                             "required": [
@@ -2393,6 +2882,115 @@
                             ],
                             "additionalProperties": false,
                             "description": "A sign-out entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "session.ended",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "reason": {
+                                        "type": "string",
+                                        "const": "ended-by-member",
+                                        "description": "The member ended one session."
+                                      },
+                                      "sessionId": {
+                                        "type": "string",
+                                        "description": "The session's id."
+                                      },
+                                      "sharedDevice": {
+                                        "type": "boolean",
+                                        "description": "Whether the session is on a shared device."
+                                      }
+                                    },
+                                    "required": ["reason", "sessionId", "sharedDevice"],
+                                    "additionalProperties": false,
+                                    "description": "One session the member ended."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "reason": {
+                                        "type": "string",
+                                        "const": "ended-all",
+                                        "description": "The member ended every session of theirs."
+                                      },
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "description": "How many sessions ended."
+                                      }
+                                    },
+                                    "required": ["reason", "count"],
+                                    "additionalProperties": false,
+                                    "description": "Every session of the member, ended at once."
+                                  }
+                                ],
+                                "description": "Which session or sessions the member ended."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A session.ended entry."
                           },
                           {
                             "type": "object",
@@ -2832,6 +3430,93 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The sign-in limits changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "session-lifetimes",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "ownIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes unused."
+                                          },
+                                          "ownMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes at most."
+                                          },
+                                          "sharedIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes unused."
+                                          },
+                                          "sharedMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes at most."
+                                          }
+                                        },
+                                        "required": [
+                                          "ownIdleMinutes",
+                                          "ownMaxMinutes",
+                                          "sharedIdleMinutes",
+                                          "sharedMaxMinutes"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "ownIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes unused."
+                                          },
+                                          "ownMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes at most."
+                                          },
+                                          "sharedIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes unused."
+                                          },
+                                          "sharedMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes at most."
+                                          }
+                                        },
+                                        "required": [
+                                          "ownIdleMinutes",
+                                          "ownMaxMinutes",
+                                          "sharedIdleMinutes",
+                                          "sharedMaxMinutes"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "The session lifetimes changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."
@@ -2990,9 +3675,19 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "sessionId": {
+                                    "type": "string",
+                                    "description": "The session's id."
+                                  },
+                                  "sharedDevice": {
+                                    "type": "boolean",
+                                    "description": "Whether the session is on a shared device."
+                                  }
+                                },
+                                "required": ["sessionId", "sharedDevice"],
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "The session the sign-in started."
                               }
                             },
                             "required": [
@@ -3379,6 +4074,115 @@
                             ],
                             "additionalProperties": false,
                             "description": "A sign-out entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "session.ended",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "reason": {
+                                        "type": "string",
+                                        "const": "ended-by-member",
+                                        "description": "The member ended one session."
+                                      },
+                                      "sessionId": {
+                                        "type": "string",
+                                        "description": "The session's id."
+                                      },
+                                      "sharedDevice": {
+                                        "type": "boolean",
+                                        "description": "Whether the session is on a shared device."
+                                      }
+                                    },
+                                    "required": ["reason", "sessionId", "sharedDevice"],
+                                    "additionalProperties": false,
+                                    "description": "One session the member ended."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "reason": {
+                                        "type": "string",
+                                        "const": "ended-all",
+                                        "description": "The member ended every session of theirs."
+                                      },
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "description": "How many sessions ended."
+                                      }
+                                    },
+                                    "required": ["reason", "count"],
+                                    "additionalProperties": false,
+                                    "description": "Every session of the member, ended at once."
+                                  }
+                                ],
+                                "description": "Which session or sessions the member ended."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A session.ended entry."
                           },
                           {
                             "type": "object",
@@ -3818,6 +4622,93 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The sign-in limits changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "session-lifetimes",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "ownIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes unused."
+                                          },
+                                          "ownMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes at most."
+                                          },
+                                          "sharedIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes unused."
+                                          },
+                                          "sharedMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes at most."
+                                          }
+                                        },
+                                        "required": [
+                                          "ownIdleMinutes",
+                                          "ownMaxMinutes",
+                                          "sharedIdleMinutes",
+                                          "sharedMaxMinutes"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "ownIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes unused."
+                                          },
+                                          "ownMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a member's own device, minutes at most."
+                                          },
+                                          "sharedIdleMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes unused."
+                                          },
+                                          "sharedMaxMinutes": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "On a shared device, minutes at most."
+                                          }
+                                        },
+                                        "required": [
+                                          "ownIdleMinutes",
+                                          "ownMaxMinutes",
+                                          "sharedIdleMinutes",
+                                          "sharedMaxMinutes"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "The session lifetimes changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."

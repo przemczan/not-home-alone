@@ -1,5 +1,10 @@
 import type { Member } from "../domain/member.ts";
-import { hasEnded, needsLastUsedUpdate, type Session } from "../domain/session.ts";
+import {
+  hasEnded,
+  needsLastUsedUpdate,
+  type Session,
+  type SessionLifetimes,
+} from "../domain/session.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
@@ -18,6 +23,7 @@ export class ResolveSession {
   readonly #tokens: TokenGenerator;
   readonly #notifier: SessionEndedNotifier;
   readonly #clock: Clock;
+  readonly #lifetimes: () => SessionLifetimes;
 
   constructor(dependencies: {
     readonly sessions: SessionRepository;
@@ -25,12 +31,15 @@ export class ResolveSession {
     readonly tokens: TokenGenerator;
     readonly notifier: SessionEndedNotifier;
     readonly clock: Clock;
+    /** Read on every check, so an admin's change applies to sessions already signed in. */
+    readonly lifetimes: () => SessionLifetimes;
   }) {
     this.#sessions = dependencies.sessions;
     this.#members = dependencies.members;
     this.#tokens = dependencies.tokens;
     this.#notifier = dependencies.notifier;
     this.#clock = dependencies.clock;
+    this.#lifetimes = dependencies.lifetimes;
   }
 
   /** The session and its member, or null when the token is unknown or its session has ended. */
@@ -38,7 +47,7 @@ export class ResolveSession {
     const session = this.#sessions.findByTokenHash(familyId, this.#tokens.hashOf(token));
     if (session === undefined) return null;
     const now = this.#clock.now();
-    if (hasEnded(session, now)) {
+    if (hasEnded(session, this.#lifetimes(), now)) {
       this.#sessions.remove(familyId, session.id);
       this.#notifier.sessionEnded(session.id);
       return null;

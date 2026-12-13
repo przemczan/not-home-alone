@@ -71,6 +71,36 @@ describe("the guard", () => {
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       username: "anna",
       password: "correct horse battery",
+      sharedDevice: false,
+    });
+  });
+
+  it("signs in on a shared device when the member says so", async () => {
+    let session = signedOut();
+    const calls = stubApi({
+      "GET /api/v1/session": () => session,
+      "POST /api/v1/session": () => {
+        session = signedInAs();
+        return { ...session, sharedDevice: true };
+      },
+    });
+    const { user } = renderApp("/sign-in");
+
+    const shared = await screen.findByRole("checkbox", { name: "This is a shared device" });
+    expect(shared).not.toBeChecked();
+    expect(shared).toHaveAccessibleDescription(
+      "You're signed out after 1 hour unused and 12 hours at most. Choose this on a computer others use too.",
+    );
+    await user.type(screen.getByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(shared);
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      username: "anna",
+      password: "correct horse battery",
+      sharedDevice: true,
     });
   });
 

@@ -81,7 +81,8 @@ export class CompleteSetup {
         outcome: "succeeded",
         origin,
       });
-      return this.#starter.start(member);
+      // Set-up asks nothing about the device: it starts an own-device session.
+      return this.#starter.start(member, { sharedDevice: false, origin });
     });
   }
 

@@ -16,9 +16,13 @@ import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-ru
 import { AddMember } from "./application/add-member.ts";
 import { CompleteSetup } from "./application/complete-setup.ts";
 import { ConfirmSignIn } from "./application/confirm-sign-in.ts";
+import { EndAllSessions } from "./application/end-all-sessions.ts";
+import { EndSession } from "./application/end-session.ts";
 import { InspectSetupLink } from "./application/inspect-setup-link.ts";
 import { IssueFirstAdminSetupLink } from "./application/issue-first-admin-setup-link.ts";
 import { ListMembers } from "./application/list-members.ts";
+import { ListSessions } from "./application/list-sessions.ts";
+import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
 import { ResolveSession } from "./application/resolve-session.ts";
 import { SessionStarter } from "./application/session-starter.ts";
 import { SessionStatus } from "./application/session-status.ts";
@@ -26,6 +30,7 @@ import { SignIn } from "./application/sign-in.ts";
 import { SignInAttempts } from "./application/sign-in-attempts.ts";
 import { SignInThrottle } from "./application/sign-in-throttle.ts";
 import { SignOut } from "./application/sign-out.ts";
+import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
@@ -38,8 +43,11 @@ export interface AccountsModuleDependencies {
   readonly sessionEnded: SessionEndedNotifier;
   /** The platform's audit log, which accounts' security events go to. */
   readonly audit: AuditRecorder;
-  /** Where the per-address limits on failed sign-ins are read, on each attempt: an admin's setting. */
-  readonly securitySettings: Pick<SecuritySettings, "current">;
+  /**
+   * An admin's settings: the per-address limits on failed sign-ins, read on each attempt, and how
+   * long sessions last, read each time a session is checked.
+   */
+  readonly securitySettings: Pick<SecuritySettings, "current" | "sessionLifetimes">;
   /** argon2id by default; tests may pass a faster one. */
   readonly passwordHasher?: PasswordHasher;
 }
@@ -53,11 +61,15 @@ export interface AccountsModule {
   readonly callers: CallerResolver;
   readonly issueFirstAdminSetupLink: IssueFirstAdminSetupLink;
   readonly listMembers: ListMembers;
+  /** Sweeps the sessions that ended; the server runs it every hour. */
+  readonly removeEndedSessions: RemoveEndedSessions;
 }
 
 /** The composition root of accounts: members, sessions and set-up links. */
 export function createAccountsModule(dependencies: AccountsModuleDependencies): AccountsModule {
   const { database, clock, origin, audit, securitySettings } = dependencies;
+  const lifetimes = (): SessionLifetimes =>
+    sessionLifetimesFromMinutes(securitySettings.sessionLifetimes());
   const members = new SqliteMemberRepository(database.db);
   const sessions = new SqliteSessionRepository(database.db);
   const links = new SqliteSetupLinkRepository(database.db);
@@ -66,7 +78,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const tokens = new RandomTokenGenerator();
   const notifier = dependencies.sessionEnded;
 
-  const starter = new SessionStarter(sessions, tokens, clock);
+  const starter = new SessionStarter({ sessions, tokens, clock, lifetimes });
   const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
   const listMembers = new ListMembers(members);
   const attempts = new SignInAttempts(
@@ -93,7 +105,11 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       attempts,
       audit,
+      lifetimes,
     }),
+    listSessions: new ListSessions({ sessions, clock, lifetimes }),
+    endSession: new EndSession({ sessions, notifier, audit }),
+    endAllSessions: new EndAllSessions({ sessions, notifier, audit }),
     sessionStatus: new SessionStatus(members),
     inspectSetupLink,
     completeSetup: new CompleteSetup({
@@ -121,7 +137,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   return {
     handlers: createAccountsHandlers(services, clock),
     callers: sessionCallerResolver(
-      new ResolveSession({ sessions, members, tokens, notifier, clock }),
+      new ResolveSession({ sessions, members, tokens, notifier, clock, lifetimes }),
     ),
     issueFirstAdminSetupLink: new IssueFirstAdminSetupLink({
       members,
@@ -132,5 +148,6 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       publicOrigin: origin,
     }),
     listMembers,
+    removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),
   };
 }

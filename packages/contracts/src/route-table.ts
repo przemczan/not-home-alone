@@ -1,6 +1,7 @@
 import { accountsRoutes } from "./accounts.ts";
 import { auditLogRoutes } from "./audit-log.ts";
-import { securitySettingsRoutes } from "./security-settings.ts";
+import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-settings.ts";
+import { sessionsRoutes } from "./sessions.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
 import { filesRoutes } from "./files.ts";
 import { modulesRoutes } from "./modules.ts";
@@ -13,9 +14,11 @@ import { uploadsRoutes } from "./uploads.ts";
 export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(platformRoutes),
   ...Object.values(accountsRoutes),
+  ...Object.values(sessionsRoutes),
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),
   ...Object.values(securitySettingsRoutes),
+  ...Object.values(sessionLifetimesRoutes),
   ...Object.values(auditLogRoutes),
   ...Object.values(uploadsRoutes),
   ...Object.values(filesRoutes),

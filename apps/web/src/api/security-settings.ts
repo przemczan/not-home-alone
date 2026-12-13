@@ -1,4 +1,9 @@
-import { securitySettingsRoutes, type SecuritySettings } from "@nothomealone/contracts";
+import {
+  securitySettingsRoutes,
+  sessionLifetimesRoutes,
+  type SecuritySettings,
+  type SessionLifetimes,
+} from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditLogQueryKey } from "./audit-log.ts";
 import { callRoute } from "./client.ts";
@@ -25,6 +30,29 @@ export function useChangeSecuritySettings() {
     onSuccess: (settings: SecuritySettings) => {
       queryClient.setQueryData<SecuritySettings>(securitySettingsQueryKey, settings);
       // The change is an audit entry of its own, and a shorter retention deletes older ones.
+      void queryClient.invalidateQueries({ queryKey: auditLogQueryKey });
+    },
+  });
+}
+
+export const sessionLifetimesQueryKey = ["session-lifetimes"] as const;
+
+/** How long sessions last on members' own devices and on shared ones, in minutes. Admins only. */
+export function useSessionLifetimes() {
+  return useQuery({
+    queryKey: sessionLifetimesQueryKey,
+    queryFn: () => callRoute(sessionLifetimesRoutes.getSessionLifetimes),
+  });
+}
+
+/** Changes all four session lifetimes at once. Admins only, with a recent sign-in. */
+export function useChangeSessionLifetimes() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lifetimes: SessionLifetimes) =>
+      callRoute(sessionLifetimesRoutes.changeSessionLifetimes, { body: lifetimes }),
+    onSuccess: (lifetimes: SessionLifetimes) => {
+      queryClient.setQueryData<SessionLifetimes>(sessionLifetimesQueryKey, lifetimes);
       void queryClient.invalidateQueries({ queryKey: auditLogQueryKey });
     },
   });

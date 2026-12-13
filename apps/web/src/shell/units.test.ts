@@ -1,6 +1,6 @@
 import { GIB, MIB } from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
-import { formatSize, parseSize, sizeInputValue } from "./units.ts";
+import { formatDuration, formatSize, parseSize, sizeInputValue } from "./units.ts";
 
 describe("parseSize", () => {
   it.each([
@@ -50,5 +50,20 @@ describe("formatSize", () => {
   it("shows the unit given", () => {
     expect(formatSize(512 * MIB, "en", "GB")).toBe("0.5 GB");
     expect(formatSize(1024 * GIB, "en", "GB")).toBe("1,024 GB");
+  });
+});
+
+describe("formatDuration", () => {
+  it("writes whole days, hours and minutes, leaving out the parts that are zero", () => {
+    expect(formatDuration(43_200, "en")).toBe("30 days");
+    expect(formatDuration(60, "en")).toBe("1 hour");
+    expect(formatDuration(90, "en")).toBe("1 hour, 30 minutes");
+    expect(formatDuration(1505, "en")).toBe("1 day, 1 hour, 5 minutes");
+    expect(formatDuration(0, "en")).toBe("0 minutes");
+  });
+
+  it("writes them in the language's own words", () => {
+    expect(formatDuration(720, "pl")).toBe("12 godzin");
+    expect(formatDuration(43_200, "pl")).toBe("30 dni");
   });
 });

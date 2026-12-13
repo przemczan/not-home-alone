@@ -143,6 +143,7 @@ describe("GET /api/v1/session", () => {
         role: "parent",
         isAdmin: true,
       },
+      sharedDevice: false,
       recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
     });
   });
@@ -967,7 +968,7 @@ describe("the audit log of accounts", () => {
     expect(lastAuditEntry(family)).toEqual({
       id: expect.any(String),
       type: "sign-in.succeeded",
-      details: {},
+      details: { sessionId: sessionIdOf(sessionTokenOf(response) ?? ""), sharedDevice: false },
       at: now(),
       actor: { kind: "member", memberId: admin.member.id },
       targetMemberId: admin.member.id,

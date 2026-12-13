@@ -1,9 +1,9 @@
 import { SignInFailed } from "../domain/errors.ts";
 import { normalizeUsername, type Member } from "../domain/member.ts";
-import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
+import type { AuditRecorder } from "../ports/audit-recorder.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import { PasswordHashingBusy, type PasswordHasher } from "../ports/password-hasher.ts";
-import type { SessionStarter, SignedIn } from "./session-starter.ts";
+import type { SessionStart, SessionStarter, SignedIn } from "./session-starter.ts";
 import type { SignInAttempt, SignInAttempts } from "./sign-in-attempts.ts";
 
 export interface SignInDependencies {
@@ -36,10 +36,11 @@ export class SignIn {
 
   async execute(
     familyId: string,
-    username: string,
-    password: string,
-    origin: AuditOrigin,
+    credentials: { readonly username: string; readonly password: string },
+    start: SessionStart,
   ): Promise<SignedIn> {
+    const { username, password } = credentials;
+    const { origin } = start;
     const member = this.#find(familyId, username);
     const attempt: SignInAttempt = {
       account: accountKeyOf(username),
@@ -54,10 +55,10 @@ export class SignIn {
     if (!(await this.#hasher.verify(member.passwordHash, password))) throw this.#failed(attempt);
     await this.#rehashIfOutdated(member, member.passwordHash, password);
     this.#attempts.succeeded(attempt);
-    const signedIn = this.#starter.start(member);
+    const signedIn = this.#starter.start(member, start);
     this.#audit.record({
       type: "sign-in.succeeded",
-      details: {},
+      details: { sessionId: signedIn.sessionId, sharedDevice: signedIn.sharedDevice },
       actor: { kind: "member", memberId: member.id },
       targetMemberId: member.id,
       outcome: "succeeded",

@@ -11,12 +11,13 @@ import { useChangeSecuritySettings, useSecuritySettings } from "../../api/securi
 import { useSession } from "../../api/session.ts";
 import { NotAvailable } from "../../shell/module-gate.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
+import { SessionLifetimesGroup } from "./session-lifetimes-group.tsx";
 import { SettingsGroup } from "./settings-group.tsx";
 import { SettingsSections } from "./settings-sections.tsx";
 
 /**
- * Settings › Sign-in: how the server guards signing in. Each group saves on its own; the limits on
- * failed sign-ins come first, and session lifetimes and sign-in providers join them later.
+ * Settings › Sign-in: how the server guards signing in. Each group saves on its own: the limits on
+ * failed sign-ins, then the session lifetimes; sign-in providers join them later.
  */
 export function SignInSettingsPage() {
   const session = useSession();
@@ -34,6 +35,7 @@ function SignInSettings() {
       </PageHeader>
       {settings.isError ? <Alert tone="danger">{t("settings.security.loadFailed")}</Alert> : null}
       {settings.isSuccess ? <FailedSignInLimits settings={settings.data} /> : null}
+      <SessionLifetimesGroup />
     </div>
   );
 }

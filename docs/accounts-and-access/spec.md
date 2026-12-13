@@ -36,7 +36,8 @@ integration sessions. Each fact links its ADR.
 - Server-side, one model for browsers and apps
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
 - **Lifetimes** ([0008](decisions/0008-session-lifetimes.md)), the same for
-  every role, changeable by admins:
+  every role. Admins change them in **Settings › Sign-in**, and a change
+  applies at once, to sessions already signed in too:
 
 | Device | Ends after unused | Ends at most after |
 |---|---|---|
@@ -46,6 +47,13 @@ integration sessions. Each fact links its ADR.
 - **Shared device** ([0007](decisions/0007-shared-devices.md)): each member
   signs in as themselves and picks **This is a shared device**. A device
   signed in as the household comes later, with the Kitchen screen.
+- **Account › Sessions** lists every device the member is signed in on: the
+  device, whether it is shared, when it signed in and was last used, and its
+  IP address. The member ends any one session, or all of them, and that
+  device is signed out at its next request. Ending sessions needs no recent
+  sign-in.
+- Sign-ins, ended sessions and lifetime changes are written to the
+  [audit log](#audit-log). Sessions that time out are not.
 - **Recent sign-in** ([0008](decisions/0008-session-lifetimes.md)): within the
   last 10 minutes, needed to change a password, email, sign-in methods or
   second factors, and for admin changes.

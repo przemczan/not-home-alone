@@ -13,7 +13,10 @@ type SetupLinkPurpose = "first-admin" | "member";
  * declare them; never a secret.
  */
 export type AccountsAuditEvent =
-  | { readonly type: "sign-in.succeeded"; readonly details: NoDetails }
+  | {
+      readonly type: "sign-in.succeeded";
+      readonly details: { readonly sessionId: string; readonly sharedDevice: boolean };
+    }
   | { readonly type: "sign-in.failed"; readonly details: NoDetails }
   | { readonly type: "sign-in.confirmed"; readonly details: NoDetails }
   | {
@@ -25,6 +28,16 @@ export type AccountsAuditEvent =
     }
   | { readonly type: "sign-in.account-locked"; readonly details: { readonly lockedUntil: string } }
   | { readonly type: "sign-out"; readonly details: NoDetails }
+  | {
+      readonly type: "session.ended";
+      readonly details:
+        | {
+            readonly reason: "ended-by-member";
+            readonly sessionId: string;
+            readonly sharedDevice: boolean;
+          }
+        | { readonly reason: "ended-all"; readonly count: number };
+    }
   | {
       readonly type: "setup-link.issued";
       readonly details: { readonly purpose: SetupLinkPurpose; readonly expiresAt: string };

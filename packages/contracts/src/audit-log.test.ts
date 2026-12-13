@@ -10,12 +10,13 @@ import {
 } from "./audit-log.ts";
 
 const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
-  "sign-in.succeeded": {},
+  "sign-in.succeeded": { sessionId: "session-1", sharedDevice: true },
   "sign-in.failed": {},
   "sign-in.confirmed": {},
   "sign-in.rate-limited": { limit: "address", retryAfterSeconds: 12 },
   "sign-in.account-locked": { lockedUntil: "2026-03-01T09:15:00.000Z" },
   "sign-out": {},
+  "session.ended": { reason: "ended-all", count: 3 },
   "setup-link.issued": { purpose: "member", expiresAt: "2026-03-02T09:00:00.000Z" },
   "setup-link.used": { purpose: "first-admin" },
   "module.switched": { module: "shopping-list", on: true },

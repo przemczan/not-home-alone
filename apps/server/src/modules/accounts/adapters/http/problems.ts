@@ -6,6 +6,7 @@ import {
   NotAllowed,
   PasswordRejected,
   RecentSignInRequired,
+  SessionNotFound,
   SetupLinkInvalid,
   SignInFailed,
   SignInThrottled,
@@ -41,6 +42,7 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof InvalidMemberDetails) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
+  if (error instanceof SessionNotFound) return new HttpProblem(404, problemTypes.notFound);
   if (error instanceof NotAllowed) return new HttpProblem(403, problemTypes.forbidden);
   if (error instanceof RecentSignInRequired) {
     return new HttpProblem(403, problemTypes.recentSignInRequired);

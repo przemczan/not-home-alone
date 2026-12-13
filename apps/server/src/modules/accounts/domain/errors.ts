@@ -60,3 +60,8 @@ export class NotAllowed extends AccountsError {
 export class RecentSignInRequired extends AccountsError {
   override readonly name = "RecentSignInRequired";
 }
+
+/** No session of the caller has this id: unknown, ended already, or another member's. */
+export class SessionNotFound extends AccountsError {
+  override readonly name = "SessionNotFound";
+}

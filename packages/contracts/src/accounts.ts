@@ -58,6 +58,9 @@ export const signedInSessionSchema = z
   .strictObject({
     signedIn: z.literal(true).describe("Always `true`: the caller is signed in."),
     member: signedInMemberSchema,
+    sharedDevice: z
+      .boolean()
+      .describe("Whether the session is on a shared device, with the shorter lifetimes."),
     recentSignInUntil: z.iso
       .datetime()
       .describe("Until when the member counts as recently signed in, for `recentSignIn` routes."),
@@ -145,13 +148,19 @@ export const accountsRoutes = {
     path: "/api/v1/session",
     operationId: "signIn",
     description:
-      "Signs in with a username and password and sets the session cookie. Every failure is the same `sign-in-failed`.",
+      "Signs in with a username and password and sets the session cookie, which lasts as long as the session's at-most limit. Every failure is the same `sign-in-failed`.",
     access: "public",
     request: {
       body: z
         .strictObject({
           username: z.string().max(256).describe("The member's username, in any case."),
           password: passwordSchema,
+          sharedDevice: z
+            .boolean()
+            .default(false)
+            .describe(
+              "This is a shared device: the session ends sooner, after the shared-device lifetimes.",
+            ),
         })
         .describe("The member's credentials."),
     },

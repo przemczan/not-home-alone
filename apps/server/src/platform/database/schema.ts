@@ -136,6 +136,12 @@ export const securitySettings = sqliteTable("security_settings", {
   auditRetentionDays: integer("audit_retention_days").notNull(),
   signInFailuresPerMinute: integer("sign_in_failures_per_minute").notNull(),
   signInFailuresPerHour: integer("sign_in_failures_per_hour").notNull(),
+  // Session lifetimes in minutes (docs/accounts-and-access/decisions/0008-session-lifetimes.md);
+  // a row saved before they existed takes the defaults.
+  ownIdleMinutes: integer("own_idle_minutes").notNull().default(43_200),
+  ownMaxMinutes: integer("own_max_minutes").notNull().default(259_200),
+  sharedIdleMinutes: integer("shared_idle_minutes").notNull().default(60),
+  sharedMaxMinutes: integer("shared_max_minutes").notNull().default(720),
   /** Milliseconds since the epoch, read as a `Date`. */
   changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
   /** The admin who changed them last; no foreign key, as the platform sits below accounts. */
