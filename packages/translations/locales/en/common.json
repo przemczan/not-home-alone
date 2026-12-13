@@ -193,6 +193,84 @@
       "forbidden": "Only an admin can change the security settings.",
       "confirmNeeded": "Confirm your password to change the security settings.",
       "invalid": "The server refused these values. Check them and try again."
+    },
+    "sso": {
+      "title": "Providers",
+      "description": "Let members sign in with Google, GitHub or another OpenID Connect provider, as well as or instead of a password.",
+      "loadFailed": "Couldn't load the providers. Try again.",
+      "none": "No providers yet. Members sign in with their password.",
+      "add": "Add provider",
+      "addTitle": "Add a provider",
+      "editTitle": "Edit {{name}}",
+      "edit": "Edit",
+      "editNamed": "Edit {{name}}",
+      "remove": "Remove",
+      "removeNamed": "Remove {{name}}",
+      "enabledNamed": "Enable {{name}}",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "close": "Close",
+      "added": "Provider added",
+      "saved": "Provider saved",
+      "removed": "Provider removed",
+      "linkCount_one": "{{count}} linked sign-in",
+      "linkCount_other": "{{count}} linked sign-ins",
+      "inUse": "Sign-ins are linked to it, so it can't be removed. Disable it instead.",
+      "issuerLocked": "Sign-ins are linked to it, so its issuer can't change.",
+      "discoveryFailed": "The issuer didn't answer as an OpenID Connect provider. Check the address.",
+      "forbidden": "Only an admin can change the providers.",
+      "confirmNeeded": "Confirm it's you to change the providers.",
+      "invalid": "The server refused these values. Check them; each provider needs its own issuer.",
+      "copyRedirectUri": "Copy redirect URI",
+      "copied": "Copied",
+      "copyFailed": "Copying didn't work. Select the redirect URI and copy it by hand.",
+      "removeDialog": {
+        "title": "Remove {{name}}?",
+        "body": "Members can no longer sign in with it, and its settings are deleted.",
+        "confirm": "Remove provider"
+      },
+      "kinds": {
+        "google": "Google",
+        "github": "GitHub",
+        "oidc": "OpenID Connect"
+      },
+      "fields": {
+        "kind": "Kind",
+        "kindFixed": "A provider's kind can't change.",
+        "redirectUri": "Redirect URI",
+        "name": "Name",
+        "nameHint": "Shown on the sign-in page's button, up to 60 characters.",
+        "nameInvalid": "Enter a name of up to 60 characters.",
+        "issuer": "Issuer",
+        "issuerHint": "The provider's issuer address, an https address exactly as its discovery document names it.",
+        "issuerInvalid": "Enter an https:// address without a query or fragment.",
+        "clientId": "Client ID",
+        "clientIdRequired": "Enter the client ID.",
+        "clientSecret": "Client secret",
+        "clientSecretHint": "Stored sealed and never shown again.",
+        "clientSecretSet": "A secret is set. Leave this empty to keep it.",
+        "clientSecretRequired": "Enter the client secret.",
+        "enabled": "Enabled",
+        "enabledHint": "Members can sign in with it and link it."
+      },
+      "steps": {
+        "title": "How to set it up",
+        "google": {
+          "1": "In the Google Cloud Console, open APIs & Services › Credentials and create an OAuth client ID of the type “Web application”.",
+          "2": "Add the redirect URI below as an authorised redirect URI.",
+          "3": "Copy its client ID and client secret into the fields below."
+        },
+        "github": {
+          "1": "On GitHub, open Settings › Developer settings › OAuth Apps and register a new OAuth app.",
+          "2": "Enter the redirect URI below as its authorization callback URL.",
+          "3": "Copy its client ID, generate a client secret, and enter both below."
+        },
+        "oidc": {
+          "1": "At your provider, register a confidential client (one with a client secret) that uses the authorization code flow.",
+          "2": "Add the redirect URI below as one of its allowed redirect URIs.",
+          "3": "Enter the provider's issuer, the client ID and the client secret below."
+        }
+      }
     }
   },
   "confirmSignIn": {
@@ -202,7 +280,15 @@
     "confirm": "Confirm password",
     "cancel": "Cancel",
     "wrongPassword": "That password is wrong. Try again.",
-    "close": "Close"
+    "close": "Close",
+    "ssoTitle": "Confirm it's you",
+    "ssoBody": "To do this, sign in again with one of your linked sign-ins.",
+    "withProvider": "Confirm with {{name}}",
+    "noWay": "None of your sign-ins can confirm it's you now, as their providers are disabled. Ask an admin for help.",
+    "sso": {
+      "not-linked": "That account isn't one of your linked sign-ins, so it couldn't confirm it's you.",
+      "sso-failed": "Confirming with the provider didn't work. Try again."
+    }
   },
   "errors": {
     "rateLimited": "Too many attempts. Wait a minute and try again.",

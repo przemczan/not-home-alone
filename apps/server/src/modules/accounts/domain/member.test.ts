@@ -97,12 +97,16 @@ describe("memberState", () => {
   };
 
   it("is set-up pending without a password, active with one, disabled once disabled", () => {
-    expect(memberState(member)).toBe("setup-pending");
-    expect(memberState({ ...member, passwordHash: "hash" })).toBe("active");
-    expect(memberState({ ...member, passwordHash: "hash", disabledAt: new Date(0) })).toBe(
-      "disabled",
-    );
-    expect(memberState({ ...member, disabledAt: new Date(0) })).toBe("disabled");
+    const none = { password: false, others: 0 };
+    const password = { password: true, others: 0 };
+    expect(memberState(member, none)).toBe("setup-pending");
+    expect(memberState(member, password)).toBe("active");
+    expect(memberState({ ...member, disabledAt: new Date(0) }, password)).toBe("disabled");
+    expect(memberState({ ...member, disabledAt: new Date(0) }, none)).toBe("disabled");
+  });
+
+  it("is active without a password but with another way of signing in", () => {
+    expect(memberState(member, { password: false, others: 1 })).toBe("active");
   });
 
   it("starts a new member with no password change required and not disabled", () => {

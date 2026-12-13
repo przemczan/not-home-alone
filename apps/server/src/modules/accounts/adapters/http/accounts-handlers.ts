@@ -48,6 +48,7 @@ import {
   enrolmentBody,
   type SignInMethodsServices,
 } from "./sign-in-methods-handlers.ts";
+import { createSsoHandlers, type SsoServices } from "./sso-handlers.ts";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -58,7 +59,12 @@ const MINUTE_MS = 60 * 1000;
 const setupLinkRules = [{ limit: 20, windowMs: MINUTE_MS }];
 
 export interface AccountsServices
-  extends MembersServices, MemberPermissionsServices, ProfileServices, SignInMethodsServices {
+  extends
+    MembersServices,
+    MemberPermissionsServices,
+    ProfileServices,
+    SignInMethodsServices,
+    SsoServices {
   readonly signIn: SignIn;
   readonly verifySecondFactor: VerifySecondFactor;
   readonly signInChallenges: SignInChallenges;
@@ -139,6 +145,7 @@ export function createAccountsHandlers(
     ...createProfileHandlers(services),
     ...createMemberPermissionsHandlers(services),
     ...createSignInMethodsHandlers(services),
+    ...createSsoHandlers(services, { usingSetupLink }),
 
     ...handle(accountsRoutes.getSession, (_input, context) => {
       const member =
@@ -319,7 +326,11 @@ export function createAccountsHandlers(
 
     ...handle(accountsRoutes.listMembers, (_input, context) => ({
       status: 200,
-      body: { members: services.listMembers.execute(context.familyId).map(memberBody) },
+      body: {
+        members: services.listMembers
+          .execute(context.familyId)
+          .map((member) => memberBody(member, services.signInMethods.countFor(member))),
+      },
     })),
 
     ...handle(accountsRoutes.addMember, ({ body }, context) =>
@@ -332,7 +343,7 @@ export function createAccountsHandlers(
         return {
           status: 201,
           body: {
-            member: memberBody(added.member),
+            member: memberBody(added.member, services.signInMethods.countFor(added.member)),
             setupLink: {
               url: added.setupLink.url,
               expiresAt: added.setupLink.expiresAt.toISOString(),

@@ -76,7 +76,12 @@ export class SignInChallenges {
     return this.#factors.hasAny(member.familyId, member.id);
   }
 
-  start(member: Member, sharedDevice: boolean): StartedChallenge {
+  /** @param ssoProviderId - the SSO provider of the sign-in's first step; null for a password. */
+  start(
+    member: Member,
+    sharedDevice: boolean,
+    ssoProviderId: string | null = null,
+  ): StartedChallenge {
     const challengeToken = this.#tokens.newToken();
     const expiresAt = new Date(this.#clock.now().getTime() + SIGN_IN_CHALLENGE_LIFETIME_MS);
     this.#challenges.add({
@@ -87,6 +92,7 @@ export class SignInChallenges {
       sharedDevice,
       expiresAt,
       failedAttempts: 0,
+      ssoProviderId,
     });
     return { challengeToken, methods: METHODS, expiresAt };
   }
@@ -196,6 +202,9 @@ export class VerifySecondFactor {
           sessionId: started.sessionId,
           sharedDevice: started.sharedDevice,
           secondFactor: proof.method,
+          ...(challenge.ssoProviderId === null
+            ? {}
+            : { method: "sso" as const, providerId: challenge.ssoProviderId }),
         },
       });
       if (proof.method === "recovery-code") {
@@ -274,6 +283,8 @@ export class VerifySecondFactor {
             readonly sessionId: string;
             readonly sharedDevice: boolean;
             readonly secondFactor: SecondFactorMethod;
+            readonly method?: "sso";
+            readonly providerId?: string;
           };
         }
       | { readonly type: "recovery-code.used"; readonly details: { readonly remaining: number } },

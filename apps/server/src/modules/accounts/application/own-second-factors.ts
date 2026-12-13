@@ -5,6 +5,7 @@ import {
   SecondFactorNotFound,
 } from "../domain/errors.ts";
 import { isAdminsLastSecondFactor, type SecondFactor } from "../domain/sign-in-methods.ts";
+import type { SsoLinkView } from "../domain/sso.ts";
 import type { AuditOrigin } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
@@ -12,15 +13,20 @@ import type {
   RecoveryCodeRepository,
   SecondFactorRepository,
 } from "../ports/second-factor-repository.ts";
+import type { SsoLinkRepository } from "../ports/sso-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, ownMember, type Actor } from "./actor.ts";
 import type { AddedTotp, SecondFactorKeeper } from "./second-factor-keeper.ts";
 import type { StartedTotpEnrolment, TotpEnrolments } from "./totp-enrolment.ts";
 
+/** One way the member signs in; passkeys join as a further kind. */
+export type SignInMethodEntry =
+  { readonly kind: "password" } | { readonly kind: "sso"; readonly link: SsoLinkView };
+
 /** The member's ways of signing in and their second factors, as Account › Sign-in methods shows. */
 export interface SignInMethodsOverview {
-  /** Only a password exists now; passkeys and SSO sign-ins join as further kinds. */
-  readonly methods: readonly { readonly kind: "password" }[];
+  /** The password first, then the linked SSO sign-ins, oldest first. */
+  readonly methods: readonly SignInMethodEntry[];
   /** Oldest first. */
   readonly secondFactors: readonly SecondFactor[];
   readonly recoveryCodesLeft: number;
@@ -44,17 +50,27 @@ export class ListSignInMethods {
   readonly #members: MemberRepository;
   readonly #factors: SecondFactorRepository;
   readonly #codes: RecoveryCodeRepository;
+  readonly #links: SsoLinkRepository;
 
-  constructor(dependencies: Pick<OwnSecondFactorsDependencies, "members" | "factors" | "codes">) {
+  constructor(
+    dependencies: Pick<OwnSecondFactorsDependencies, "members" | "factors" | "codes"> & {
+      readonly links: SsoLinkRepository;
+    },
+  ) {
     this.#members = dependencies.members;
     this.#factors = dependencies.factors;
     this.#codes = dependencies.codes;
+    this.#links = dependencies.links;
   }
 
   execute(actor: Actor): SignInMethodsOverview {
     const member = ownMember(this.#members, actor);
+    const links = this.#links.listForMember(member.familyId, member.id);
     return {
-      methods: member.passwordHash === null ? [] : [{ kind: "password" }],
+      methods: [
+        ...(member.passwordHash === null ? [] : [{ kind: "password" } as const]),
+        ...links.map((link) => ({ kind: "sso" as const, link })),
+      ],
       secondFactors: this.#factors.listForMember(member.familyId, member.id),
       recoveryCodesLeft: this.#codes.countUnused(member.familyId, member.id),
       secondFactorRequired: member.isAdmin,

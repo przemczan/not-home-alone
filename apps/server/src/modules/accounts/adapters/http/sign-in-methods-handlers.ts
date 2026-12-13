@@ -15,7 +15,7 @@ import type {
 } from "../../application/own-second-factors.ts";
 import type { StartedTotpEnrolment } from "../../application/totp-enrolment.ts";
 import type { SecondFactor } from "../../domain/sign-in-methods.ts";
-import { signedInCaller } from "./bodies.ts";
+import { signedInCaller, ssoLinkBody } from "./bodies.ts";
 import { answeringProblems } from "./problems.ts";
 
 /** The caller's own ways of signing in and second factors (0001, 0003). */
@@ -38,7 +38,11 @@ export function createSignInMethodsHandlers(services: SignInMethodsServices): Ro
         return {
           status: 200,
           body: {
-            methods: overview.methods.map(({ kind }) => ({ kind })),
+            methods: overview.methods.map((method) =>
+              method.kind === "sso"
+                ? { kind: "sso", link: ssoLinkBody(method.link) }
+                : { kind: method.kind },
+            ),
             secondFactors: overview.secondFactors.map(secondFactorBody),
             recoveryCodesLeft: overview.recoveryCodesLeft,
             secondFactorRequired: overview.secondFactorRequired,

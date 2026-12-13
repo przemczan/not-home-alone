@@ -20,6 +20,7 @@ describe("loadConfig", () => {
       publicOrigin: undefined,
       logLevel: "info",
       defaultLanguage: "pl",
+      production: false,
     });
   });
 
@@ -41,6 +42,7 @@ describe("loadConfig", () => {
       publicOrigin: "https://home.example.org",
       logLevel: "debug",
       defaultLanguage: "en",
+      production: true,
     });
   });
 

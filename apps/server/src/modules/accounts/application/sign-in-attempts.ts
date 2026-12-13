@@ -47,6 +47,31 @@ export class SignInAttempts {
     throw new SignInThrottled(refusal.retryAfterMs);
   }
 
+  /**
+   * Throws {@link SignInThrottled} when the address limit refuses an SSO sign-in, which has no
+   * account to count by until the provider answers.
+   */
+  admitAddress(origin: AuditOrigin): void {
+    const refusal = this.#throttle.checkAddress(addressKeyOf(origin));
+    if (refusal === null) return;
+    if (refusal.firstInWindow) {
+      this.#audit.record({
+        type: "sign-in.rate-limited",
+        details: { limit: "address", retryAfterSeconds: Math.ceil(refusal.retryAfterMs / 1000) },
+        actor: { kind: "anonymous" },
+        targetMemberId: null,
+        outcome: "refused",
+        origin,
+      });
+    }
+    throw new SignInThrottled(refusal.retryAfterMs);
+  }
+
+  /** Counts a failed SSO sign-in against the address it came from. */
+  failedAtAddress(origin: AuditOrigin): void {
+    this.#throttle.failedAtAddress(addressKeyOf(origin));
+  }
+
   failed(attempt: SignInAttempt): void {
     const lockedUntil = this.#throttle.failed(keysOf(attempt));
     if (lockedUntil === null) return;
@@ -66,8 +91,9 @@ export class SignInAttempts {
 }
 
 function keysOf(attempt: SignInAttempt): SignInAttemptKeys {
-  return {
-    account: attempt.account,
-    address: clientAddressKey(attempt.origin.ip ?? "unknown"),
-  };
+  return { account: attempt.account, address: addressKeyOf(attempt.origin) };
+}
+
+function addressKeyOf(origin: AuditOrigin): string {
+  return clientAddressKey(origin.ip ?? "unknown");
 }

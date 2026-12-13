@@ -80,6 +80,8 @@ export type FamilyOptions = Pick<
   | "files"
   | "apiVersions"
   | "avatarProcessor"
+  | "ssoProtocol"
+  | "config"
 >;
 
 /**

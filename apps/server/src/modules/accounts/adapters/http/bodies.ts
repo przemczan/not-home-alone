@@ -3,12 +3,15 @@ import type {
   Member as MemberBody,
   Profile,
   SignedInSession,
+  SsoLink as SsoLinkBody,
 } from "@nothomealone/contracts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import type { Caller } from "../../../../platform/http/caller.ts";
 import type { Invitation } from "../../domain/invitation.ts";
 import type { FamilyDetails } from "../../ports/family-profile.ts";
 import { memberState, type Member } from "../../domain/member.ts";
+import type { SignInMethodCount } from "../../domain/sign-in-methods.ts";
+import type { SsoLinkView } from "../../domain/sso.ts";
 
 /** The caller of a route whose access needs one; the guard has checked that already. */
 export function signedInCaller(context: RequestContext): Caller {
@@ -52,14 +55,14 @@ export function signedInSession(
   };
 }
 
-export function memberBody(member: Member): MemberBody {
+export function memberBody(member: Member, signInMethods: SignInMethodCount): MemberBody {
   return {
     id: member.id,
     username: member.username,
     displayName: member.displayName,
     role: member.role,
     isAdmin: member.isAdmin,
-    state: memberState(member),
+    state: memberState(member, signInMethods),
     colour: member.colour,
     avatarUrl: avatarUrlOf(member),
     birthday: member.birthday === null ? null : { ...member.birthday },
@@ -67,8 +70,8 @@ export function memberBody(member: Member): MemberBody {
 }
 
 /** The whole profile, which only the member and whoever manages them see. */
-export function profileBody(member: Member): Profile {
-  return { ...memberBody(member), email: member.email, language: member.language };
+export function profileBody(member: Member, signInMethods: SignInMethodCount): Profile {
+  return { ...memberBody(member, signInMethods), email: member.email, language: member.language };
 }
 
 /** Where the avatar photo downloads: the files route, which any member of the family may read. */
@@ -83,5 +86,19 @@ export function invitationBody(invitation: Invitation): InvitationBody {
     createdBy: invitation.createdBy,
     createdAt: invitation.createdAt.toISOString(),
     expiresAt: invitation.expiresAt.toISOString(),
+  };
+}
+
+/** A linked SSO sign-in, with the email the provider showed for display; never its subject. */
+export function ssoLinkBody(view: SsoLinkView): SsoLinkBody {
+  return {
+    id: view.link.id,
+    providerId: view.link.providerId,
+    providerKind: view.providerKind,
+    providerName: view.providerName,
+    providerEnabled: view.providerEnabled,
+    email: view.link.email,
+    createdAt: view.link.createdAt.toISOString(),
+    lastUsedAt: view.link.lastUsedAt?.toISOString() ?? null,
   };
 }

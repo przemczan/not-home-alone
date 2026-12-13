@@ -1,6 +1,7 @@
 import type { Language } from "@nothomealone/translations";
 import { InvalidMemberDetails } from "./errors.ts";
 import type { Birthday, MemberColour } from "./profile.ts";
+import type { SignInMethodCount } from "./sign-in-methods.ts";
 
 /** docs/accounts-and-access/decisions/0009-roles.md: two fixed roles. */
 export const roles = ["parent", "child"] as const;
@@ -38,9 +39,10 @@ export interface Member {
 /** Whether the member can sign in, as the family sees it. */
 export type MemberState = "active" | "setup-pending" | "disabled";
 
-export function memberState(member: Member): MemberState {
+/** Set-up pending until they have a way of signing in: a password or any other method. */
+export function memberState(member: Member, signInMethods: SignInMethodCount): MemberState {
   if (member.disabledAt !== null) return "disabled";
-  return member.passwordHash === null ? "setup-pending" : "active";
+  return signInMethods.password || signInMethods.others > 0 ? "active" : "setup-pending";
 }
 
 const USERNAME = /^[a-z0-9._-]{3,32}$/;

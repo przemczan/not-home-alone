@@ -20,6 +20,26 @@ interface SecondFactorDetails {
   readonly kind: "totp" | "passkey";
 }
 
+/** How a member signed in, confirmed or joined: a password when left out. */
+interface SignInMethodDetails {
+  readonly method?: "password" | "sso";
+  /** The SSO provider, for an SSO sign-in. */
+  readonly providerId?: string;
+}
+
+/** Why an SSO sign-in failed; the browser is never told. */
+export type SsoSignInFailureReason =
+  "unknown-identity" | "provider-disabled" | "member-disabled" | "flow-invalid" | "provider-error";
+
+/** The SSO provider fields a `sso-provider.changed` entry names; never their values. */
+export type SsoProviderField = "name" | "issuer" | "clientId" | "clientSecret" | "enabled";
+
+interface SsoProviderDetails {
+  readonly providerId: string;
+  readonly kind: "google" | "github" | "oidc";
+  readonly name: string;
+}
+
 /** The profile fields a `member.profile-changed` entry names; never the email, which has its own. */
 export type ProfileField = "displayName" | "username" | "language" | "colour" | "birthday";
 
@@ -30,18 +50,21 @@ export type ProfileField = "displayName" | "username" | "language" | "colour" | 
 export type AccountsAuditEvent =
   | {
       readonly type: "sign-in.succeeded";
-      readonly details: {
+      readonly details: SignInMethodDetails & {
         readonly sessionId: string;
         readonly sharedDevice: boolean;
         readonly secondFactor?: SecondFactorMethod;
       };
     }
-  | { readonly type: "sign-in.failed"; readonly details: NoDetails }
+  | {
+      readonly type: "sign-in.failed";
+      readonly details: SignInMethodDetails & { readonly reason?: SsoSignInFailureReason };
+    }
   | {
       readonly type: "sign-in.second-factor-failed";
       readonly details: { readonly method: SecondFactorMethod; readonly challengeVoided: boolean };
     }
-  | { readonly type: "sign-in.confirmed"; readonly details: NoDetails }
+  | { readonly type: "sign-in.confirmed"; readonly details: SignInMethodDetails }
   | {
       readonly type: "sign-in.rate-limited";
       readonly details: {
@@ -81,7 +104,10 @@ export type AccountsAuditEvent =
   | { readonly type: "invitation.revoked"; readonly details: { readonly invitationId: string } }
   | {
       readonly type: "invitation.accepted";
-      readonly details: { readonly invitationId: string; readonly role: Role };
+      readonly details: SignInMethodDetails & {
+        readonly invitationId: string;
+        readonly role: Role;
+      };
     }
   | { readonly type: "member.added"; readonly details: { readonly role: Role } }
   | { readonly type: "member.admin-marked"; readonly details: NoDetails }
@@ -115,6 +141,24 @@ export type AccountsAuditEvent =
   | { readonly type: "password.removed"; readonly details: NoDetails }
   | { readonly type: "second-factor.added"; readonly details: SecondFactorDetails }
   | { readonly type: "second-factor.removed"; readonly details: SecondFactorDetails }
+  | { readonly type: "sso-provider.added"; readonly details: SsoProviderDetails }
+  | {
+      readonly type: "sso-provider.changed";
+      readonly details: SsoProviderDetails & { readonly fields: SsoProviderField[] };
+    }
+  | { readonly type: "sso-provider.removed"; readonly details: SsoProviderDetails }
+  | {
+      readonly type: "sso-link.added";
+      readonly details: { readonly linkId: string; readonly providerId: string };
+    }
+  | {
+      readonly type: "sso-link.removed";
+      readonly details: {
+        readonly linkId: string;
+        readonly providerId: string;
+        readonly byManager: boolean;
+      };
+    }
   | {
       readonly type: "recovery-codes.generated";
       readonly details: { readonly reason: "first-second-factor" | "regenerated" };

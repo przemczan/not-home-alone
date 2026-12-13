@@ -23,9 +23,12 @@ import { SqliteSecondFactorRepository } from "./adapters/sqlite/sqlite-second-fa
 import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
 import { SqliteSignInChallengeRepository } from "./adapters/sqlite/sqlite-sign-in-challenge-repository.ts";
+import { SqliteSsoFlowRepository } from "./adapters/sqlite/sqlite-sso-flow-repository.ts";
+import { SqliteSsoLinkRepository } from "./adapters/sqlite/sqlite-sso-link-repository.ts";
+import { SqliteSsoProviderRepository } from "./adapters/sqlite/sqlite-sso-provider-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { StorageAvatarFiles } from "./adapters/storage/storage-avatar-files.ts";
-import { AcceptInvitation } from "./application/accept-invitation.ts";
+import { AcceptInvitation, InvitationJoining } from "./application/accept-invitation.ts";
 import { AddMember } from "./application/add-member.ts";
 import { RemoveAvatar, SetAvatar } from "./application/avatars.ts";
 import { ChangeEmail } from "./application/change-email.ts";
@@ -71,7 +74,20 @@ import {
 } from "./application/setup-second-factor.ts";
 import { SignIn } from "./application/sign-in.ts";
 import { SignInAttempts } from "./application/sign-in-attempts.ts";
+import { SignInMethodCounter } from "./application/sign-in-method-count.ts";
 import { SignInThrottle } from "./application/sign-in-throttle.ts";
+import {
+  CompleteSsoFlow,
+  RemoveEndedSsoFlows,
+  StartSsoFlow,
+  type SsoFlowDependencies,
+} from "./application/sso-flows.ts";
+import { ListMemberSsoLinks, UnlinkSso } from "./application/sso-links.ts";
+import {
+  ListEnabledSsoProviders,
+  SsoProviders,
+  SsoProviderSettingsService,
+} from "./application/sso-providers.ts";
 import { SignOut } from "./application/sign-out.ts";
 import { TotpEnrolments } from "./application/totp-enrolment.ts";
 import { UpdateProfile } from "./application/update-profile.ts";
@@ -82,6 +98,11 @@ import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
+import {
+  SsoDiscoveryFailedError,
+  SsoExchangeFailedError,
+  type SsoProtocol,
+} from "./ports/sso-protocol.ts";
 
 export interface AccountsModuleDependencies {
   readonly database: Database;
@@ -111,7 +132,21 @@ export interface AccountsModuleDependencies {
    * seals second factors' secrets and keys recovery codes' HMACs.
    */
   readonly secretKey: Uint8Array;
+  /**
+   * OpenID Connect and GitHub's OAuth 2, for SSO sign-ins; the server passes openid-client's, tests
+   * a fake. Left out, as by the server commands, which sign no one in, every provider is out of reach.
+   */
+  readonly ssoProtocol?: SsoProtocol;
+  /** Whether an SSO provider's issuer may be a loopback `http://` URL: outside production only. */
+  readonly allowLoopbackSsoIssuer?: boolean;
 }
+
+/** The protocol of a composition that signs no one in with SSO. */
+const unavailableSsoProtocol: SsoProtocol = {
+  discover: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
+  authorizationUrl: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
+  exchange: () => Promise.reject(new SsoExchangeFailedError("SSO isn't available here")),
+};
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -128,6 +163,8 @@ export interface AccountsModule {
   readonly removeEndedSessions: RemoveEndedSessions;
   /** Sweeps the sign-ins that waited for a second factor too long; the server runs it every hour. */
   readonly signInChallenges: SignInChallenges;
+  /** Sweeps the SSO flows used or expired; the server runs it every hour. */
+  readonly removeEndedSsoFlows: RemoveEndedSsoFlows;
 }
 
 /** The composition root of accounts: members, sessions and set-up links. */
@@ -170,6 +207,19 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     clock,
   });
 
+  const ssoProviderRepository = new SqliteSsoProviderRepository(database.db);
+  const ssoLinks = new SqliteSsoLinkRepository(database.db);
+  const ssoFlowRepository = new SqliteSsoFlowRepository(database.db);
+  const ssoProtocol = dependencies.ssoProtocol ?? unavailableSsoProtocol;
+  const ssoProviders = new SsoProviders({
+    providers: ssoProviderRepository,
+    secrets: new SecretKeySealer(dependencies.secretKey, "sso-client-secret"),
+    origin,
+  });
+  const counter = new SignInMethodCounter([
+    { countFor: (familyId, memberId) => ssoLinks.countForMember(familyId, memberId) },
+  ]);
+
   const starter = new SessionStarter({ sessions, tokens, clock, lifetimes });
   const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
   const inspectInvitation = new InspectInvitation({ invitations, tokens, clock });
@@ -188,6 +238,28 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     }),
     audit,
   );
+  const joining = new InvitationJoining({ invitations, members, clock, audit });
+  const ssoFlowDependencies: SsoFlowDependencies = {
+    flows: ssoFlowRepository,
+    providers: ssoProviderRepository,
+    ssoProviders,
+    links: ssoLinks,
+    members,
+    sessions,
+    invitations,
+    inspectInvitation,
+    joining,
+    starter,
+    challenges: signInChallenges,
+    attempts,
+    verifiers: new SecretKeySealer(dependencies.secretKey, "sso-flow"),
+    protocol: ssoProtocol,
+    tokens,
+    transactions,
+    clock,
+    audit,
+    lifetimes,
+  };
   const services = {
     signIn: new SignIn({ members, hasher, starter, attempts, challenges: signInChallenges, audit }),
     verifySecondFactor: new VerifySecondFactor({
@@ -258,13 +330,10 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     inspectInvitation,
     acceptInvitation: new AcceptInvitation({
       inspect: inspectInvitation,
-      invitations,
-      members,
+      joining,
       hasher,
       starter,
       transactions,
-      clock,
-      audit,
     }),
     issueMemberSetupLink: new IssueMemberSetupLink({ members, setupLinks, transactions, clock }),
     setOneTimePassword: new SetOneTimePassword({
@@ -321,7 +390,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
     }),
-    listSignInMethods: new ListSignInMethods({ members, factors, codes }),
+    listSignInMethods: new ListSignInMethods({ members, factors, codes, links: ssoLinks }),
     startTotpEnrolment: new StartTotpEnrolment({ members, enrolments, clock }),
     addTotp: new AddTotp({ members, keeper, enrolments, transactions, clock }),
     removeSecondFactor: new RemoveSecondFactor({ members, factors, keeper, transactions, clock }),
@@ -343,7 +412,23 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       audit,
       lifetimes,
     }),
-    removePassword: new RemovePassword({ members, transactions, clock, audit }),
+    removePassword: new RemovePassword({ members, counter, transactions, clock, audit }),
+    ssoProviderSettings: new SsoProviderSettingsService({
+      providers: ssoProviderRepository,
+      links: ssoLinks,
+      ssoProviders,
+      protocol: ssoProtocol,
+      transactions,
+      clock,
+      audit,
+      allowLoopbackIssuer: dependencies.allowLoopbackSsoIssuer ?? false,
+    }),
+    listEnabledSsoProviders: new ListEnabledSsoProviders(ssoProviderRepository),
+    startSsoFlow: new StartSsoFlow(ssoFlowDependencies),
+    completeSsoFlow: new CompleteSsoFlow(ssoFlowDependencies),
+    listMemberSsoLinks: new ListMemberSsoLinks({ members, links: ssoLinks }),
+    unlinkSso: new UnlinkSso({ members, links: ssoLinks, counter, transactions, clock, audit }),
+    signInMethods: counter,
   };
 
   return {
@@ -375,5 +460,6 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     listMembers,
     removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),
     signInChallenges,
+    removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
   };
 }

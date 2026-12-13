@@ -5,6 +5,8 @@ import type { FastifyInstance } from "fastify";
 import type { DestinationStream } from "pino";
 import { buildApp } from "./app.ts";
 import { modules } from "./modules.ts";
+import { OpenidClientSsoProtocol } from "./modules/accounts/index.ts";
+import { systemClock } from "./platform/clock.ts";
 import { ConfigError, loadConfig } from "./platform/config.ts";
 import { prepareDatabase } from "./platform/database/migrate.ts";
 import type { Database } from "./platform/database/open.ts";
@@ -84,6 +86,10 @@ export async function startServer(
       files,
       modules,
       secretKey,
+      ssoProtocol: new OpenidClientSsoProtocol({
+        clock: systemClock,
+        allowLoopbackHttp: !config.production,
+      }),
       ...(webRoot === undefined ? {} : { webRoot }),
     });
     await app.listen({ host: config.listenHost, port: config.listenPort });

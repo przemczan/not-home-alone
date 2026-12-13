@@ -13,6 +13,7 @@ import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, ownMember, type Actor } from "./actor.ts";
 import { signedInWith, type SignedIn } from "./session-starter.ts";
+import type { SignInMethodCounter } from "./sign-in-method-count.ts";
 
 /** The signed-in member acting on their own password, in the session they act from. */
 export interface OwnSessionActor extends Actor {
@@ -107,22 +108,24 @@ export class ChangePassword {
 
 /**
  * The member removes their password, only while another way of signing in is left
- * (docs/accounts-and-access/decisions/0001-sign-in-methods.md). Until passkeys and SSO sign-ins
- * exist, a password is always the last one.
+ * (docs/accounts-and-access/decisions/0001-sign-in-methods.md), such as a linked SSO sign-in.
  */
 export class RemovePassword {
   readonly #members: MemberRepository;
+  readonly #counter: SignInMethodCounter;
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
+    readonly counter: SignInMethodCounter;
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
   }) {
     this.#members = dependencies.members;
+    this.#counter = dependencies.counter;
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
@@ -133,8 +136,7 @@ export class RemovePassword {
     this.#transactions.run(() => {
       const member = ownMember(this.#members, actor);
       if (member.passwordHash === null) return;
-      // Passkeys and linked SSO sign-ins count here once they exist.
-      if (isLastSignInMethod({ password: true, others: 0 }, "password")) {
+      if (isLastSignInMethod(this.#counter.countFor(member), "password")) {
         throw new LastSignInMethod();
       }
       this.#members.clearPassword(member.familyId, member.id);

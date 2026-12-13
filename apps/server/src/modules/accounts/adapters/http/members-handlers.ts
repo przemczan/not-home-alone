@@ -14,6 +14,8 @@ import type { ListInvitations } from "../../application/list-invitations.ts";
 import type { ReplaceOneTimePassword } from "../../application/replace-one-time-password.ts";
 import type { RevokeInvitation } from "../../application/revoke-invitation.ts";
 import type { SignedIn } from "../../application/session-starter.ts";
+import type { SignInMethodCounter } from "../../application/sign-in-method-count.ts";
+import type { Member } from "../../domain/member.ts";
 import type { SetAdmin } from "../../application/set-admin.ts";
 import type { SetMemberDisabled } from "../../application/set-member-disabled.ts";
 import type { SetOneTimePassword } from "../../application/set-one-time-password.ts";
@@ -33,6 +35,7 @@ export interface MembersServices {
   readonly setAdmin: SetAdmin;
   readonly setMemberDisabled: SetMemberDisabled;
   readonly endMemberSessions: EndMemberSessions;
+  readonly signInMethods: SignInMethodCounter;
 }
 
 /** What the accounts handlers share with these. */
@@ -52,6 +55,7 @@ export function createMembersHandlers(
   tools: MembersHandlerTools,
 ): RouteHandlers {
   const { usingSetupLink, startSession, sessionAnswer, familyName } = tools;
+  const bodyOf = (member: Member) => memberBody(member, services.signInMethods.countFor(member));
 
   return {
     ...handle(invitationsRoutes.createInvitation, ({ body }, context) =>
@@ -141,7 +145,7 @@ export function createMembersHandlers(
           body.isAdmin,
           auditOriginOf(context),
         );
-        return { status: 200, body: memberBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -153,7 +157,7 @@ export function createMembersHandlers(
           body.disabled,
           auditOriginOf(context),
         );
-        return { status: 200, body: memberBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 

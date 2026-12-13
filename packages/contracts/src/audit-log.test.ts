@@ -51,6 +51,16 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "password.removed": {},
   "second-factor.added": { secondFactorId: "factor-1", kind: "totp" },
   "second-factor.removed": { secondFactorId: "factor-1", kind: "totp" },
+  "sso-provider.added": { providerId: "provider-1", kind: "google", name: "Google" },
+  "sso-provider.changed": {
+    providerId: "provider-1",
+    kind: "oidc",
+    name: "Family IdP",
+    fields: ["clientSecret", "enabled"],
+  },
+  "sso-provider.removed": { providerId: "provider-1", kind: "github", name: "GitHub" },
+  "sso-link.added": { linkId: "link-1", providerId: "provider-1" },
+  "sso-link.removed": { linkId: "link-1", providerId: "provider-1", byManager: true },
   "recovery-codes.generated": { reason: "first-second-factor" },
   "recovery-code.used": { remaining: 9 },
   "module.switched": { module: "shopping-list", on: true },
@@ -152,8 +162,13 @@ describe("auditEventSchemas", () => {
       "retryAfterSeconds",
     ]);
     expect(keysOf(z.toJSONSchema(auditEventSchemas["settings.changed"]))).toContain("days");
-    // A renamed member's usernames are ones a member really had, never one someone typed.
-    const allowed = new Set(["member.profile-changed.username"]);
+    // A renamed member's usernames are ones a member really had, never one someone typed; a linked
+    // SSO sign-in's id names the row, never a set-up link.
+    const allowed = new Set([
+      "member.profile-changed.username",
+      "sso-link.added.linkId",
+      "sso-link.removed.linkId",
+    ]);
     for (const type of auditEventTypes) {
       for (const key of keysOf(z.toJSONSchema(auditEventSchemas[type]))) {
         if (allowed.has(`${type}.${key}`)) continue;

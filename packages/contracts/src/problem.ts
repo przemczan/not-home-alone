@@ -83,6 +83,12 @@ export const problemTypes = {
    * add one in Account › Sign-in methods.
    */
   secondFactorEnrolmentRequired: "/problems/second-factor-enrolment-required",
+  /** The SSO provider has linked sign-ins, so it can't be removed; disable it instead. */
+  ssoProviderInUse: "/problems/sso-provider-in-use",
+  /** The SSO provider has linked sign-ins, so its issuer can't change. */
+  ssoIssuerLocked: "/problems/sso-issuer-locked",
+  /** Discovery at the issuer failed, or its document names another issuer. */
+  ssoDiscoveryFailed: "/problems/sso-discovery-failed",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

@@ -21,10 +21,11 @@ export const moduleAccessLevels = ["view", "edit"] as const;
 export type ModuleAccess = (typeof moduleAccessLevels)[number];
 
 /**
- * The statuses a route may declare: its successes, and 304 for a conditional request whose copy is
+ * The statuses a route may declare: its successes, 303 for a redirect a browser follows, such as an
+ * SSO callback's, and 304 for a conditional request whose copy is
  * still fresh. Every error is a problem (problem.ts).
  */
-export type SuccessStatus = 200 | 201 | 202 | 204 | 206 | 304;
+export type SuccessStatus = 200 | 201 | 202 | 204 | 206 | 303 | 304;
 
 /** Marks a success status answered with no body, such as a 204 or a HEAD's 200. */
 export interface NoContent {

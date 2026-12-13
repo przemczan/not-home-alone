@@ -18,7 +18,11 @@ export const DEFAULT_INVITATION_LIFETIME_IN_DAYS = 7 satisfies InvitationLifetim
 const invitationIdSchema = z.uuid().describe("The invitation's id.");
 
 /** An invitation's token, from the link's fragment. */
-const invitationTokenSchema = z.string().min(1).max(128).describe("The token of the invitation.");
+export const invitationTokenSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .describe("The token of the invitation.");
 
 export const invitationSchema = z
   .strictObject({

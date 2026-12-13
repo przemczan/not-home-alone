@@ -42,6 +42,23 @@ The unit doesn't give it with `LoadCredential=` yet. The install script (part 12
 doesn't exist, and systemd would refuse to start the service. The server commands, run with
 `systemd-run` as above, get no credential either, so both read the key in the data folder.
 
+## Sign-in providers
+
+An admin adds Google, GitHub or a generic OpenID Connect provider in **Settings › Sign-in ›
+Providers**. Register this redirect URI with the provider, which the add dialog shows before
+saving:
+
+```text
+<PUBLIC_ORIGIN>/api/v1/sso/<provider id>/callback
+```
+
+such as `https://home.example.org/api/v1/sso/0b9c…/callback`. It is built on `PUBLIC_ORIGIN`, so
+set that to the address members use before registering it. A generic provider's issuer must be
+`https://` and its discovery document must name exactly that issuer. Only when `NODE_ENV` isn't
+`production` is a loopback `http://` issuer (`http://127.0.0.1:<port>`, `http://localhost:<port>`
+or `http://[::1]:<port>`) allowed too, for a local test provider; the installed service runs in
+production and refuses one.
+
 ## Resetting a locked-out admin
 
 When an admin can't sign in and no other admin can help, run the same `systemd-run` command with

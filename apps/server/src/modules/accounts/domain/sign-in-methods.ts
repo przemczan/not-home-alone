@@ -1,6 +1,6 @@
 /**
- * docs/accounts-and-access/decisions/0001-sign-in-methods.md: what a member signs in with. Only a
- * password exists now; passkeys and SSO sign-ins come as further kinds, each with its own build.
+ * docs/accounts-and-access/decisions/0001-sign-in-methods.md: what a member signs in with. A
+ * password and SSO sign-ins exist now; passkeys come as a further kind, with its own build.
  */
 export const signInMethodKinds = ["password", "passkey", "sso"] as const;
 export type SignInMethodKind = (typeof signInMethodKinds)[number];
@@ -40,6 +40,8 @@ export interface SignInChallenge {
   readonly sharedDevice: boolean;
   readonly expiresAt: Date;
   readonly failedAttempts: number;
+  /** The SSO provider the sign-in's first step was with; null for a password. */
+  readonly ssoProviderId: string | null;
 }
 
 /** A challenge lasts 5 minutes. */
@@ -59,7 +61,7 @@ export function isChallengeLive(challenge: SignInChallenge, now: Date): boolean 
 /** The member's ways of signing in, as many of each kind as they have. */
 export interface SignInMethodCount {
   readonly password: boolean;
-  /** Passkeys and linked SSO sign-ins, once they exist. */
+  /** Linked SSO sign-ins, and passkeys once they exist. */
   readonly others: number;
 }
 

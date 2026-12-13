@@ -13,6 +13,7 @@ import {
   createAccountsModule,
   type AvatarProcessor,
   type PasswordHasher,
+  type SsoProtocol,
 } from "./modules/accounts/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
@@ -108,6 +109,11 @@ export interface AppDependencies {
   readonly passwordHasher?: PasswordHasher;
   /** sharp by default; tests may pass one that pretends a photo is larger. */
   readonly avatarProcessor?: AvatarProcessor;
+  /**
+   * OpenID Connect and GitHub's OAuth 2 for SSO sign-ins: openid-client's in the server, a fake in
+   * tests, which reach no provider.
+   */
+  readonly ssoProtocol: SsoProtocol;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -179,6 +185,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     files: deps.files,
     modulePermissions: modules.permissions,
     secretKey: deps.secretKey,
+    ssoProtocol: deps.ssoProtocol,
+    // A local test provider listens on loopback without TLS; never in production.
+    allowLoopbackSsoIssuer: !config.production,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
   });
@@ -200,6 +209,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         name: "expired sign-in challenges",
         run: () => {
           accounts.signInChallenges.removeExpired(deps.familyId);
+        },
+      },
+      {
+        name: "ended SSO flows",
+        run: () => {
+          accounts.removeEndedSsoFlows.execute(deps.familyId);
         },
       },
     ],

@@ -4,7 +4,9 @@ import { handle, type RouteHandlers } from "../../../../platform/http/routes.ts"
 import type { RemoveAvatar, SetAvatar } from "../../application/avatars.ts";
 import type { ChangeEmail } from "../../application/change-email.ts";
 import type { ReadProfile } from "../../application/read-profile.ts";
+import type { SignInMethodCounter } from "../../application/sign-in-method-count.ts";
 import type { UpdateProfile } from "../../application/update-profile.ts";
+import type { Member } from "../../domain/member.ts";
 import { profileBody, signedInCaller } from "./bodies.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -15,6 +17,7 @@ export interface ProfileServices {
   readonly changeEmail: ChangeEmail;
   readonly setAvatar: SetAvatar;
   readonly removeAvatar: RemoveAvatar;
+  readonly signInMethods: SignInMethodCounter;
 }
 
 /**
@@ -22,12 +25,14 @@ export interface ProfileServices {
  * both keep the same rules; the language is on the own route alone, as the contracts take it.
  */
 export function createProfileHandlers(services: ProfileServices): RouteHandlers {
+  const bodyOf = (member: Member) => profileBody(member, services.signInMethods.countFor(member));
+
   return {
     ...handle(profileRoutes.getOwnProfile, (_input, context) =>
       answeringProblems(() => {
         const caller = signedInCaller(context);
         const member = services.readProfile.execute(caller, caller.memberId);
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -40,7 +45,7 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
           body,
           auditOriginOf(context),
         );
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -51,7 +56,7 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
           body.email,
           auditOriginOf(context),
         );
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -64,7 +69,7 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
           body.fileId,
           auditOriginOf(context),
         );
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -76,14 +81,14 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
           caller.memberId,
           auditOriginOf(context),
         );
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
     ...handle(profileRoutes.getMemberProfile, ({ params }, context) =>
       answeringProblems(() => {
         const member = services.readProfile.execute(signedInCaller(context), params.memberId);
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -95,7 +100,7 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
           body,
           auditOriginOf(context),
         );
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -107,7 +112,7 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
           body.fileId,
           auditOriginOf(context),
         );
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
 
@@ -118,7 +123,7 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
           params.memberId,
           auditOriginOf(context),
         );
-        return { status: 200, body: profileBody(member) };
+        return { status: 200, body: bodyOf(member) };
       }),
     ),
   };

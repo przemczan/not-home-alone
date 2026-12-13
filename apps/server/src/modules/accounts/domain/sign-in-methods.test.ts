@@ -46,6 +46,7 @@ function challenge(expiresAt: Date, failedAttempts: number): SignInChallenge {
     sharedDevice: false,
     expiresAt,
     failedAttempts,
+    ssoProviderId: null,
   };
 }
 

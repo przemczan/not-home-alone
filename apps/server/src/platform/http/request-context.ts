@@ -5,9 +5,12 @@ import {
   challengeTokenOf,
   clearChallengeCookie,
   clearSessionCookie,
+  clearSsoFlowCookie,
   sessionTokenOf,
   setChallengeCookie,
   setSessionCookie,
+  setSsoFlowCookie,
+  ssoFlowTokenOf,
 } from "./session-cookie.ts";
 
 /** A longer user agent is cut, so no client fills the audit log with one header. */
@@ -28,6 +31,14 @@ export interface ChallengeCookie {
   clear(): void;
 }
 
+/** Reads, sets or clears the cookie of an SSO flow on its way to the provider and back. */
+export interface SsoFlowCookie {
+  /** The request's flow token, or undefined without one. */
+  readonly token: string | undefined;
+  set(token: string): void;
+  clear(): void;
+}
+
 /** What a route handler knows about the request it answers, besides its input. */
 export interface RequestContext {
   /** The family whose data the request reads and changes (0010-family-key.md). */
@@ -40,6 +51,7 @@ export interface RequestContext {
   readonly userAgent: string | null;
   readonly sessionCookie: SessionCookie;
   readonly challengeCookie: ChallengeCookie;
+  readonly ssoFlowCookie: SsoFlowCookie;
   /** The request's logger, which tags each line with the request's id. */
   readonly log: FastifyBaseLogger;
 }
@@ -83,6 +95,15 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
         },
         clear: () => {
           clearChallengeCookie(reply);
+        },
+      },
+      ssoFlowCookie: {
+        token: request.url.startsWith("/api/") ? ssoFlowTokenOf(request) : undefined,
+        set: (flowToken) => {
+          setSsoFlowCookie(reply, flowToken);
+        },
+        clear: () => {
+          clearSsoFlowCookie(reply);
         },
       },
       log: caller === null ? request.log : request.log.child({ memberId: caller.memberId }),

@@ -4,6 +4,7 @@ export {
   type AccountsModule,
   type AccountsModuleDependencies,
 } from "./accounts.module.ts";
+export { OpenidClientSsoProtocol } from "./adapters/sso/openid-client-protocol.ts";
 export type { IssuedSetupLink } from "./application/issue-first-admin-setup-link.ts";
 export type { ListMembers } from "./application/list-members.ts";
 export { AdminAlreadyExists, NotAnAdmin } from "./domain/errors.ts";
@@ -12,3 +13,12 @@ export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
 export type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 export type { PasswordHasher } from "./ports/password-hasher.ts";
+export {
+  SsoDiscoveryFailedError,
+  SsoExchangeFailedError,
+  type SsoAuthorizationRequest,
+  type SsoCallback,
+  type SsoEndpoint,
+  type SsoIdentity,
+  type SsoProtocol,
+} from "./ports/sso-protocol.ts";

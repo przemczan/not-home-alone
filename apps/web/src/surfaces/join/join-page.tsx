@@ -3,38 +3,84 @@ import {
   problemTypes,
   usernameSchema,
   type Role,
+  type SsoCallbackError,
 } from "@nothomealone/contracts";
 import { Alert, Button, Input, PasswordInput } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAcceptInvitation, useInvitation } from "../../api/invitations.ts";
+import { useEnabledSsoProviders, useStartSsoJoin } from "../../api/sso.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useTokenFromAddress } from "../../shell/fragment-token.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { SignedOutCard } from "../../shell/signed-out-card.tsx";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
+import { useSsoCallbackError } from "../../shell/sso-callback-error.ts";
+import { SsoProviderButtons } from "../../shell/sso-provider-buttons.tsx";
+import {
+  forgetSsoJoinDraft,
+  keepSsoJoinDraft,
+  readSsoJoinDraft,
+  type SsoJoinDraft,
+} from "../../shell/sso-join-draft.ts";
+
+/** Why joining with a provider came back here. */
+const joinErrors = [
+  "already-linked",
+  "invitation-invalid",
+  "username-taken",
+  "sso-failed",
+] as const satisfies readonly SsoCallbackError[];
+type JoinError = (typeof joinErrors)[number];
 
 /**
- * Joining the family by an invitation (`/join#<token>`): the invitee picks a username, a display
- * name and a password, and is signed in with the invitation's role.
+ * Joining the family by an invitation (`/join#<token>`): the invitee picks a username and a display
+ * name, then a password or an enabled SSO provider, and is signed in with the invitation's role.
+ * A failed join with a provider comes back without the link's fragment, so the page takes the
+ * token and what was typed from the draft kept before leaving.
  */
 export function JoinPage() {
   const { t } = useTranslation("accounts");
-  const token = useTokenFromAddress();
+  const fromAddress = useTokenFromAddress();
+  const [draft] = useState(readSsoJoinDraft);
+  const callbackError = useSsoCallbackError(joinErrors);
+  const token = fromAddress ?? draft?.token;
   if (token === undefined) {
     return <SignedOutCard title={t("join.noLink.title")} description={t("join.noLink.body")} />;
   }
   // Keyed by the token, so another link starts afresh.
-  return <JoinWithInvitation key={token} token={token} />;
+  return (
+    <JoinWithInvitation
+      key={token}
+      token={token}
+      draft={draft?.token === token ? draft : undefined}
+      callbackError={callbackError}
+    />
+  );
 }
 
-function JoinWithInvitation({ token }: { readonly token: string }) {
+interface JoinWithInvitationProps {
+  readonly token: string;
+  /** What was typed before leaving for a provider with this invitation. */
+  readonly draft: SsoJoinDraft | undefined;
+  readonly callbackError: JoinError | undefined;
+}
+
+function JoinWithInvitation({ token, draft, callbackError }: JoinWithInvitationProps) {
   const { t } = useTranslation("accounts");
   const invitation = useInvitation(token);
   const [usedUp, setUsedUp] = useState(false);
+  const invalid =
+    usedUp ||
+    callbackError === "invitation-invalid" ||
+    problemTypeOf(invitation.error) === problemTypes.invitationInvalid;
 
-  if (usedUp || problemTypeOf(invitation.error) === problemTypes.invitationInvalid) {
+  useEffect(() => {
+    if (invalid) forgetSsoJoinDraft();
+  }, [invalid]);
+
+  if (invalid) {
     return <SignedOutCard title={t("join.invalid.title")} description={t("join.invalid.body")} />;
   }
   if (invitation.isError) {
@@ -56,6 +102,8 @@ function JoinWithInvitation({ token }: { readonly token: string }) {
       token={token}
       role={invitation.data.role}
       familyName={invitation.data.familyName ?? undefined}
+      draft={draft}
+      callbackError={callbackError}
       onUsedUp={() => {
         setUsedUp(true);
       }}
@@ -67,18 +115,27 @@ interface JoinFormProps {
   readonly token: string;
   readonly role: Role;
   readonly familyName: string | undefined;
+  readonly draft: SsoJoinDraft | undefined;
+  readonly callbackError: Exclude<JoinError, "invitation-invalid"> | undefined;
   readonly onUsedUp: () => void;
 }
 
-function JoinForm({ token, role, familyName, onUsedUp }: JoinFormProps) {
+function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: JoinFormProps) {
   const { t } = useTranslation("accounts");
   const navigate = useNavigate();
   const accept = useAcceptInvitation();
+  const providers = useEnabledSsoProviders();
+  const startJoin = useStartSsoJoin();
   const revealLabels = usePasswordRevealLabels();
-  const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState(draft?.username ?? "");
+  const [displayName, setDisplayName] = useState(draft?.displayName ?? "");
   const [password, setPassword] = useState("");
   const [checked, setChecked] = useState(false);
+  // Joining with a provider checks the names only.
+  const [passwordChecked, setPasswordChecked] = useState(false);
+  // What the provider's round trip said, until the invitee changes the username or tries again.
+  const [shownCallbackError, setShownCallbackError] = useState(callbackError);
+  const providerList = providers.data?.providers ?? [];
 
   const usernameValid = usernameSchema.safeParse(username).success;
   const displayNameValid = displayNameSchema.safeParse(displayName).success;
@@ -87,7 +144,10 @@ function JoinForm({ token, role, familyName, onUsedUp }: JoinFormProps) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setChecked(true);
+    setPasswordChecked(true);
     if (!usernameValid || !displayNameValid || lengthRejection !== undefined) return;
+    setShownCallbackError(undefined);
+    startJoin.reset();
     accept.mutate(
       { token, username: username.trim(), displayName: displayName.trim(), password },
       {
@@ -101,32 +161,58 @@ function JoinForm({ token, role, familyName, onUsedUp }: JoinFormProps) {
     );
   }
 
-  const error = accept.error;
+  /** Joins with the provider instead of a password, which isn't needed then. */
+  function joinWith(providerId: string) {
+    setChecked(true);
+    if (!usernameValid || !displayNameValid) return;
+    setShownCallbackError(undefined);
+    accept.reset();
+    const details = { token, username: username.trim(), displayName: displayName.trim() };
+    // Kept for a failed join, which comes back without the link's fragment.
+    keepSsoJoinDraft(details);
+    startJoin.mutate(
+      { ...details, providerId },
+      {
+        onError: (error) => {
+          if (problemTypeOf(error) === problemTypes.invitationInvalid) onUsedUp();
+        },
+      },
+    );
+  }
+
+  const error = accept.error ?? startJoin.error;
   const errorType = problemTypeOf(error);
   const rejections = passwordRejectionsOf(error);
   const usernameError =
     checked && !usernameValid
       ? t("validation.username")
-      : errorType === problemTypes.usernameTaken
+      : errorType === problemTypes.usernameTaken || shownCallbackError === "username-taken"
         ? t("usernameTaken")
         : undefined;
   const passwordError =
-    checked && lengthRejection !== undefined
+    passwordChecked && lengthRejection !== undefined
       ? t(`passwordRejected.${lengthRejection}`)
       : rejections.length > 0
         ? rejections.map((reason) => t(`passwordRejected.${reason}`)).join(" ")
         : undefined;
   const formError =
-    error === null ||
-    errorType === problemTypes.usernameTaken ||
-    errorType === problemTypes.passwordRejected
-      ? undefined
-      : t(commonErrorKey(error), { ns: "common" });
+    error === null
+      ? shownCallbackError === "already-linked" || shownCallbackError === "sso-failed"
+        ? t(`join.sso.${shownCallbackError}`)
+        : undefined
+      : errorType === problemTypes.usernameTaken || errorType === problemTypes.passwordRejected
+        ? undefined
+        : t(commonErrorKey(error), { ns: "common" });
+  // Leaving for the provider: its button spins until the page goes.
+  const leavingFor =
+    startJoin.isPending || startJoin.isSuccess ? startJoin.variables.providerId : undefined;
 
   return (
     <SignedOutCard
       title={t("join.title")}
-      description={t("join.intro", { role: t(`roles.${role}`) })}
+      description={t(providerList.length === 0 ? "join.intro" : "join.introWithSso", {
+        role: t(`roles.${role}`),
+      })}
       familyName={familyName}
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -138,6 +224,7 @@ function JoinForm({ token, role, familyName, onUsedUp }: JoinFormProps) {
           value={username}
           onChange={(event) => {
             setUsername(event.target.value);
+            if (shownCallbackError === "username-taken") setShownCallbackError(undefined);
           }}
           hint={t("usernameHint")}
           error={usernameError}
@@ -163,10 +250,26 @@ function JoinForm({ token, role, familyName, onUsedUp }: JoinFormProps) {
           error={passwordError}
         />
         {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-        <Button type="submit" variant="accent" size="lg" fullWidth loading={accept.isPending}>
+        <Button
+          type="submit"
+          variant="accent"
+          size="lg"
+          fullWidth
+          loading={accept.isPending}
+          disabled={leavingFor !== undefined}
+        >
           {t("join.submit")}
         </Button>
       </form>
+      <SsoProviderButtons
+        providers={providerList}
+        label={(provider) => t("join.withProvider", { name: provider.name })}
+        pendingId={leavingFor}
+        disabled={accept.isPending}
+        onPick={(provider) => {
+          joinWith(provider.id);
+        }}
+      />
     </SignedOutCard>
   );
 }

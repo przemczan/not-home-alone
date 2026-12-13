@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { blob, check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import type { Language } from "@nothomealone/translations";
 import { families, files } from "../../../../platform/database/schema.ts";
 import { memberColours } from "../../domain/profile.ts";
@@ -190,6 +198,8 @@ export const signInChallenges = sqliteTable(
     sharedDevice: integer("shared_device", { mode: "boolean" }).notNull(),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     failedAttempts: integer("failed_attempts").notNull().default(0),
+    /** The SSO provider the sign-in's first step was with; null for a password. */
+    ssoProviderId: text("sso_provider_id"),
   },
   (table) => [index("sign_in_challenges_family_member_idx").on(table.familyId, table.memberId)],
 );
@@ -218,5 +228,117 @@ export const invitations = sqliteTable(
   (table) => [
     index("invitations_family_created_idx").on(table.familyId, table.createdAt),
     check("invitations_role_check", sql`${table.role} IN ('parent', 'child')`),
+  ],
+);
+
+/**
+ * docs/accounts-and-access/decisions/0002-sso-providers.md: an SSO provider an admin set up. Its
+ * issuer is unique in the family, so Google and GitHub, whose issuers are fixed, are there once.
+ */
+export const ssoProviders = sqliteTable(
+  "sso_providers",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    kind: text("kind", { enum: ["google", "github", "oidc"] }).notNull(),
+    name: text("name").notNull(),
+    /** Exactly as discovery answers it; links match on it, so it never changes while any exist. */
+    issuer: text("issuer").notNull(),
+    clientId: text("client_id").notNull(),
+    /** The client secret sealed with the instance's secret key; it is never answered. */
+    clientSecretSealed: blob("client_secret_sealed", { mode: "buffer" }).notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("sso_providers_family_issuer_unique").on(table.familyId, table.issuer),
+    check("sso_providers_kind_check", sql`${table.kind} IN ('google', 'github', 'oidc')`),
+  ],
+);
+
+/**
+ * A member's SSO sign-in: the provider's (issuer, subject), which alone matches a sign-in, never
+ * the email. The issuer is copied from the provider, so the link keeps its identity on its own.
+ */
+export const ssoLinks = sqliteTable(
+  "sso_links",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    providerId: text("provider_id")
+      .notNull()
+      .references(() => ssoProviders.id),
+    issuer: text("issuer").notNull(),
+    subject: text("subject").notNull(),
+    /** What the provider said the email was when linked, for display only. */
+    email: text("email"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    uniqueIndex("sso_links_issuer_subject_unique").on(table.issuer, table.subject),
+    index("sso_links_family_member_idx").on(table.familyId, table.memberId),
+    index("sso_links_family_provider_idx").on(table.familyId, table.providerId),
+  ],
+);
+
+/**
+ * One round trip to a provider, from its start to its callback: 10 minutes, used once. The browser
+ * holds the flow's token in the `__Host-nha_sso` cookie; the row holds what the callback checks.
+ */
+export const ssoFlows = sqliteTable(
+  "sso_flows",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The SHA-256 of the flow's token; the token itself is only in the browser's cookie. */
+    flowTokenHash: blob("flow_token_hash", { mode: "buffer" }).notNull().unique(),
+    purpose: text("purpose", { enum: ["sign-in", "link", "confirm", "join"] }).notNull(),
+    providerId: text("provider_id")
+      .notNull()
+      .references(() => ssoProviders.id, { onDelete: "cascade" }),
+    /** The member who links or confirms; null for a sign-in or a join. */
+    memberId: text("member_id").references(() => members.id, { onDelete: "cascade" }),
+    /** The session a confirm renews; the Strict session cookie isn't sent on the callback. */
+    sessionId: text("session_id").references(() => sessions.id, { onDelete: "cascade" }),
+    invitationId: text("invitation_id").references(() => invitations.id, { onDelete: "cascade" }),
+    /** What the invitee typed on /join, for a join. */
+    joinUsername: text("join_username"),
+    joinDisplayName: text("join_display_name"),
+    /** The PKCE code verifier, sealed with the instance's secret key. */
+    codeVerifierSealed: blob("code_verifier_sealed", { mode: "buffer" }).notNull(),
+    /** Null for GitHub, which has no ID token. */
+    nonce: text("nonce"),
+    state: text("state").notNull(),
+    sharedDevice: integer("shared_device", { mode: "boolean" }).notNull(),
+    /** A path on this instance to go back to afterwards. */
+    returnTo: text("return_to"),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("sso_flows_family_expires_idx").on(table.familyId, table.expiresAt),
+    check(
+      "sso_flows_purpose_check",
+      sql`${table.purpose} IN ('sign-in', 'link', 'confirm', 'join')`,
+    ),
+    check(
+      "sso_flows_member_check",
+      sql`(${table.purpose} IN ('link', 'confirm')) = (${table.memberId} IS NOT NULL)`,
+    ),
+    check(
+      "sso_flows_join_check",
+      sql`(${table.purpose} = 'join') = (${table.invitationId} IS NOT NULL AND ${table.joinUsername} IS NOT NULL AND ${table.joinDisplayName} IS NOT NULL)`,
+    ),
   ],
 );

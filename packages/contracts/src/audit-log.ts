@@ -2,6 +2,7 @@ import { z } from "zod";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
+import { ssoProviderKinds } from "./sso-link.ts";
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
@@ -40,6 +41,11 @@ export const auditEventTypes = [
   "password.removed",
   "second-factor.added",
   "second-factor.removed",
+  "sso-provider.added",
+  "sso-provider.changed",
+  "sso-provider.removed",
+  "sso-link.added",
+  "sso-link.removed",
   "recovery-codes.generated",
   "recovery-code.used",
   "module.switched",
@@ -62,6 +68,8 @@ export const auditEventAreas = [
   "member",
   "password",
   "second-factor",
+  "sso-provider",
+  "sso-link",
   "recovery-codes",
   "recovery-code",
   "module",
@@ -165,6 +173,39 @@ const secondFactorDetails = z
   })
   .describe("The second factor, never its secret.");
 
+/** How a member signed in or joined: with a password, or an SSO provider. */
+const signInMethodSchema = z
+  .enum(["password", "sso"])
+  .describe("How the member signed in: a password, or an SSO provider.");
+
+const ssoProviderIdSchema = z.string().describe("The SSO provider's id.");
+
+/** The SSO provider fields a `sso-provider.changed` entry names; never their values. */
+export const ssoProviderFields = ["name", "issuer", "clientId", "clientSecret", "enabled"] as const;
+export type SsoProviderField = (typeof ssoProviderFields)[number];
+
+/** Why an SSO sign-in failed, as a `sign-in.failed` entry's `reason`. */
+export const ssoSignInFailureReasons = [
+  "unknown-identity",
+  "provider-disabled",
+  "member-disabled",
+  "flow-invalid",
+  "provider-error",
+] as const;
+
+const ssoProviderDetails = z
+  .strictObject({
+    providerId: ssoProviderIdSchema,
+    kind: z.enum(ssoProviderKinds).describe("The kind of provider."),
+    name: z.string().describe("The provider's name."),
+  })
+  .describe("The SSO provider, never its client secret.");
+
+const ssoLinkDetails = {
+  linkId: z.string().describe("The linked sign-in's id."),
+  providerId: ssoProviderIdSchema,
+};
+
 function settingChange<const Setting extends string, Values extends z.ZodObject>(
   setting: Setting,
   values: Values,
@@ -202,9 +243,26 @@ export const auditEventSchemas = {
       secondFactor: secondFactorMethodSchema
         .optional()
         .describe("The second factor the sign-in was proved with, when the member has one."),
+      method: signInMethodSchema
+        .optional()
+        .describe("How the member signed in; a password if left out."),
+      providerId: ssoProviderIdSchema.optional().describe("The SSO provider, for an SSO sign-in."),
     })
     .describe("The session the sign-in started."),
-  "sign-in.failed": noDetails,
+  "sign-in.failed": z
+    .strictObject({
+      method: signInMethodSchema
+        .optional()
+        .describe("How the sign-in was tried; a password if left out."),
+      providerId: ssoProviderIdSchema.optional().describe("The SSO provider, for an SSO sign-in."),
+      reason: z
+        .enum(ssoSignInFailureReasons)
+        .optional()
+        .describe(
+          "Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.",
+        ),
+    })
+    .describe("The failed sign-in; never what was typed, nor the provider's code or token."),
   "sign-in.second-factor-failed": z
     .strictObject({
       method: secondFactorMethodSchema,
@@ -213,7 +271,16 @@ export const auditEventSchemas = {
         .describe("This was the 5th wrong code: the member starts again with their password."),
     })
     .describe("A wrong second-factor code at sign-in, never the code."),
-  "sign-in.confirmed": noDetails,
+  "sign-in.confirmed": z
+    .strictObject({
+      method: signInMethodSchema
+        .optional()
+        .describe("How the member confirmed; a password if left out."),
+      providerId: ssoProviderIdSchema
+        .optional()
+        .describe("The SSO provider, for an SSO confirmation."),
+    })
+    .describe("How the member confirmed their sign-in."),
   "sign-in.rate-limited": z
     .strictObject({
       limit: z
@@ -274,7 +341,14 @@ export const auditEventSchemas = {
     .strictObject({ invitationId: invitationIdSchema })
     .describe("The invitation revoked."),
   "invitation.accepted": z
-    .strictObject({ invitationId: invitationIdSchema, role: roleSchema })
+    .strictObject({
+      invitationId: invitationIdSchema,
+      role: roleSchema,
+      method: signInMethodSchema
+        .optional()
+        .describe("How the new member joined; with a password if left out."),
+      providerId: ssoProviderIdSchema.optional().describe("The SSO provider they joined with."),
+    })
     .describe("The invitation used, and the role the new member joined with."),
   "member.added": z.strictObject({ role: roleSchema }).describe("The member added directly."),
   "member.admin-marked": noDetails,
@@ -349,6 +423,30 @@ export const auditEventSchemas = {
   "password.removed": noDetails,
   "second-factor.added": secondFactorDetails,
   "second-factor.removed": secondFactorDetails,
+  "sso-provider.added": ssoProviderDetails,
+  "sso-provider.changed": z
+    .strictObject({
+      providerId: ssoProviderIdSchema,
+      kind: z.enum(ssoProviderKinds).describe("The kind of provider."),
+      name: z.string().describe("The provider's name after the change."),
+      fields: z
+        .array(z.enum(ssoProviderFields))
+        .min(1)
+        .describe("The fields that changed; never their values."),
+    })
+    .describe("The SSO provider changed."),
+  "sso-provider.removed": ssoProviderDetails,
+  "sso-link.added": z
+    .strictObject(ssoLinkDetails)
+    .describe("An SSO sign-in linked to the member; never the provider's email."),
+  "sso-link.removed": z
+    .strictObject({
+      ...ssoLinkDetails,
+      byManager: z
+        .boolean()
+        .describe("A Parent or an admin unlinked it, rather than the member themselves."),
+    })
+    .describe("An SSO sign-in unlinked from the member."),
   "recovery-codes.generated": z
     .strictObject({
       reason: z

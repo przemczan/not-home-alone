@@ -193,6 +193,86 @@
       "forbidden": "Tylko administrator może zmieniać ustawienia bezpieczeństwa.",
       "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia bezpieczeństwa.",
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
+    },
+    "sso": {
+      "title": "Dostawcy",
+      "description": "Pozwól członkom rodziny logować się przez Google, GitHub lub innego dostawcę OpenID Connect, obok hasła albo zamiast niego.",
+      "loadFailed": "Nie udało się wczytać dostawców. Spróbuj ponownie.",
+      "none": "Nie ma jeszcze dostawców. Członkowie rodziny logują się hasłem.",
+      "add": "Dodaj dostawcę",
+      "addTitle": "Dodaj dostawcę",
+      "editTitle": "Edytuj: {{name}}",
+      "edit": "Edytuj",
+      "editNamed": "Edytuj {{name}}",
+      "remove": "Usuń",
+      "removeNamed": "Usuń {{name}}",
+      "enabledNamed": "Włącz {{name}}",
+      "save": "Zapisz zmiany",
+      "cancel": "Anuluj",
+      "close": "Zamknij",
+      "added": "Dodano dostawcę",
+      "saved": "Zapisano dostawcę",
+      "removed": "Usunięto dostawcę",
+      "linkCount_one": "{{count}} połączone logowanie",
+      "linkCount_few": "{{count}} połączone logowania",
+      "linkCount_many": "{{count}} połączonych logowań",
+      "linkCount_other": "{{count}} połączonego logowania",
+      "inUse": "Są z nim połączone logowania, więc nie można go usunąć. Zamiast tego go wyłącz.",
+      "issuerLocked": "Są z nim połączone logowania, więc nie można zmienić jego wystawcy.",
+      "discoveryFailed": "Wystawca nie odpowiedział jak dostawca OpenID Connect. Sprawdź adres.",
+      "forbidden": "Tylko administrator może zmieniać dostawców.",
+      "confirmNeeded": "Potwierdź, że to Ty, aby zmienić dostawców.",
+      "invalid": "Serwer odrzucił te wartości. Sprawdź je; każdy dostawca musi mieć własnego wystawcę.",
+      "copyRedirectUri": "Kopiuj adres przekierowania",
+      "copied": "Skopiowano",
+      "copyFailed": "Nie udało się skopiować. Zaznacz adres przekierowania i skopiuj go ręcznie.",
+      "removeDialog": {
+        "title": "Usunąć {{name}}?",
+        "body": "Nikt nie zaloguje się już przez tego dostawcę, a jego ustawienia zostaną usunięte.",
+        "confirm": "Usuń dostawcę"
+      },
+      "kinds": {
+        "google": "Google",
+        "github": "GitHub",
+        "oidc": "OpenID Connect"
+      },
+      "fields": {
+        "kind": "Rodzaj",
+        "kindFixed": "Rodzaju dostawcy nie można zmienić.",
+        "redirectUri": "Adres przekierowania",
+        "name": "Nazwa",
+        "nameHint": "Widoczna na przycisku na stronie logowania, najwyżej 60 znaków.",
+        "nameInvalid": "Wpisz nazwę o długości do 60 znaków.",
+        "issuer": "Wystawca",
+        "issuerHint": "Adres wystawcy u dostawcy: adres https dokładnie taki, jak podaje jego dokument discovery.",
+        "issuerInvalid": "Wpisz adres https:// bez zapytania i fragmentu.",
+        "clientId": "Identyfikator klienta",
+        "clientIdRequired": "Wpisz identyfikator klienta.",
+        "clientSecret": "Sekret klienta",
+        "clientSecretHint": "Przechowywany w zaszyfrowanej postaci i nigdy więcej nie pokazywany.",
+        "clientSecretSet": "Sekret jest ustawiony. Zostaw to pole puste, aby go zachować.",
+        "clientSecretRequired": "Wpisz sekret klienta.",
+        "enabled": "Włączony",
+        "enabledHint": "Członkowie rodziny mogą się przez niego logować i go połączyć."
+      },
+      "steps": {
+        "title": "Jak go skonfigurować",
+        "google": {
+          "1": "W Google Cloud Console otwórz Interfejsy API i usługi › Dane logowania i utwórz identyfikator klienta OAuth typu „Aplikacja internetowa”.",
+          "2": "Dodaj poniższy adres przekierowania jako autoryzowany identyfikator URI przekierowania.",
+          "3": "Skopiuj identyfikator klienta i tajny klucz klienta do pól poniżej."
+        },
+        "github": {
+          "1": "Na GitHubie otwórz Settings › Developer settings › OAuth Apps i zarejestruj nową aplikację OAuth.",
+          "2": "Wpisz poniższy adres przekierowania jako jej Authorization callback URL.",
+          "3": "Skopiuj identyfikator klienta, wygeneruj sekret klienta i wpisz oba poniżej."
+        },
+        "oidc": {
+          "1": "U swojego dostawcy zarejestruj klienta poufnego (z sekretem klienta), który używa przepływu kodu autoryzacji (authorization code flow).",
+          "2": "Dodaj poniższy adres przekierowania jako jeden z dozwolonych adresów przekierowania.",
+          "3": "Wpisz poniżej wystawcę dostawcy, identyfikator klienta i sekret klienta."
+        }
+      }
     }
   },
   "confirmSignIn": {
@@ -202,7 +282,15 @@
     "confirm": "Potwierdź hasło",
     "cancel": "Anuluj",
     "wrongPassword": "To hasło jest nieprawidłowe. Spróbuj ponownie.",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "ssoTitle": "Potwierdź, że to Ty",
+    "ssoBody": "Aby to zrobić, zaloguj się ponownie jednym z połączonych logowań.",
+    "withProvider": "Potwierdź przez {{name}}",
+    "noWay": "Żadne z Twoich logowań nie może teraz potwierdzić, że to Ty, bo ich dostawcy są wyłączeni. Poproś administratora o pomoc.",
+    "sso": {
+      "not-linked": "To konto nie jest jednym z Twoich połączonych logowań, więc nie potwierdziło, że to Ty.",
+      "sso-failed": "Nie udało się potwierdzić przez dostawcę. Spróbuj ponownie."
+    }
   },
   "errors": {
     "rateLimited": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",

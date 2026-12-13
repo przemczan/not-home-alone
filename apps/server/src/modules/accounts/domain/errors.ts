@@ -170,3 +170,33 @@ export class ModuleNotFound extends AccountsError {
     this.moduleKeys = moduleKeys;
   }
 }
+
+/** No SSO provider of the family has this id, or, where an enabled one is needed, it is disabled. */
+export class SsoProviderNotFound extends AccountsError {
+  override readonly name = "SsoProviderNotFound";
+}
+
+/** An SSO provider's settings are refused: the message says why, for the admin. */
+export class SsoProviderInvalid extends AccountsError {
+  override readonly name = "SsoProviderInvalid";
+}
+
+/** The SSO provider has linked sign-ins, so it can't be removed; it can be disabled. */
+export class SsoProviderInUse extends AccountsError {
+  override readonly name = "SsoProviderInUse";
+}
+
+/** The SSO provider has linked sign-ins, which match on its issuer, so the issuer can't change. */
+export class SsoIssuerLocked extends AccountsError {
+  override readonly name = "SsoIssuerLocked";
+}
+
+/** No SSO sign-in of the member has this id. */
+export class SsoLinkNotFound extends AccountsError {
+  override readonly name = "SsoLinkNotFound";
+}
+
+/** The SSO provider couldn't be reached to start a flow, as when its discovery fails. */
+export class SsoProviderUnreachable extends AccountsError {
+  override readonly name = "SsoProviderUnreachable";
+}

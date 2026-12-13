@@ -24,9 +24,16 @@ import {
   SignInChallengeInvalid,
   SignInFailed,
   SignInThrottled,
+  SsoIssuerLocked,
+  SsoLinkNotFound,
+  SsoProviderInUse,
+  SsoProviderInvalid,
+  SsoProviderNotFound,
+  SsoProviderUnreachable,
   UsernameTaken,
 } from "../../domain/errors.ts";
 import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
+import { SsoDiscoveryFailedError } from "../../ports/sso-protocol.ts";
 
 /** The problem answered for an accounts error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
@@ -34,6 +41,12 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(503, problemTypes.busy, {
       detail: error.message,
       headers: { "retry-after": String(error.retryAfterSeconds) },
+    });
+  }
+  if (error instanceof SsoDiscoveryFailedError) {
+    return new HttpProblem(422, problemTypes.ssoDiscoveryFailed, {
+      detail:
+        "The issuer's discovery document couldn't be read, or names another issuer. Check the issuer.",
     });
   }
   if (!(error instanceof AccountsError)) return error;
@@ -102,6 +115,27 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof SecondFactorEnrolmentRequired) {
     return new HttpProblem(403, problemTypes.secondFactorEnrolmentRequired, {
       detail: "Add a second factor in Account › Sign-in methods to act as an admin.",
+    });
+  }
+  if (error instanceof SsoProviderNotFound || error instanceof SsoLinkNotFound) {
+    return new HttpProblem(404, problemTypes.notFound);
+  }
+  if (error instanceof SsoProviderInvalid) {
+    return new HttpProblem(422, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  if (error instanceof SsoProviderInUse) {
+    return new HttpProblem(409, problemTypes.ssoProviderInUse, {
+      detail: "Sign-ins are linked to this provider. Disable it instead of removing it.",
+    });
+  }
+  if (error instanceof SsoIssuerLocked) {
+    return new HttpProblem(409, problemTypes.ssoIssuerLocked, {
+      detail: "Sign-ins are linked to this provider, and they match on its issuer.",
+    });
+  }
+  if (error instanceof SsoProviderUnreachable) {
+    return new HttpProblem(502, problemTypes.ssoDiscoveryFailed, {
+      detail: "The provider could not be reached. Try again later.",
     });
   }
   if (error instanceof NotAllowed) return new HttpProblem(403, problemTypes.forbidden);

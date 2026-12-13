@@ -2607,6 +2607,82 @@
                             "required": ["kind"],
                             "additionalProperties": false,
                             "description": "The member signs in with a password."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "sso",
+                                "description": "A sign-in with an SSO provider."
+                              },
+                              "link": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The linked sign-in's id."
+                                  },
+                                  "providerId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "providerKind": {
+                                    "type": "string",
+                                    "enum": ["google", "github", "oidc"],
+                                    "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                                  },
+                                  "providerName": {
+                                    "type": "string",
+                                    "description": "The provider's name."
+                                  },
+                                  "providerEnabled": {
+                                    "type": "boolean",
+                                    "description": "Whether the provider is enabled; a disabled one's sign-in doesn't work for now."
+                                  },
+                                  "email": {
+                                    "description": "The email the provider showed when it was linked, for display only; null if none.",
+                                    "type": ["string", "null"]
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "description": "When it was linked."
+                                  },
+                                  "lastUsedAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "When it last signed in; null if never."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "providerId",
+                                  "providerKind",
+                                  "providerName",
+                                  "providerEnabled",
+                                  "email",
+                                  "createdAt",
+                                  "lastUsedAt"
+                                ],
+                                "additionalProperties": false,
+                                "description": "A sign-in with an SSO provider, linked to the member."
+                              }
+                            },
+                            "required": ["kind", "link"],
+                            "additionalProperties": false,
+                            "description": "The member signs in with an SSO provider; one whose provider is disabled still counts."
                           }
                         ],
                         "description": "A way the member signs in."
@@ -3159,6 +3235,1529 @@
         "x-recent-sign-in": true,
         "responses": {
           "204": { "description": "The password is removed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sso/providers": {
+      "get": {
+        "operationId": "listEnabledSsoProviders",
+        "description": "Answers the enabled SSO providers, which the sign-in and join pages offer.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "The enabled providers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The SSO provider's id."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["google", "github", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                          },
+                          "name": { "type": "string", "description": "The provider's name." }
+                        },
+                        "required": ["id", "kind", "name"],
+                        "additionalProperties": false,
+                        "description": "An enabled SSO provider."
+                      },
+                      "description": "Oldest first."
+                    }
+                  },
+                  "required": ["providers"],
+                  "additionalProperties": false,
+                  "description": "The enabled providers."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sso/{providerId}/start": {
+      "post": {
+        "operationId": "startSsoSignIn",
+        "description": "Starts signing in with an enabled provider: sets the flow's cookie for 10 minutes and answers the provider's page to go to. Limited per address.",
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "description": "The SSO provider's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The SSO provider's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "How the session starts.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sharedDevice": {
+                    "default": false,
+                    "description": "This is a shared device: the session ends sooner.",
+                    "type": "boolean"
+                  },
+                  "returnTo": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "pattern": "^\\/(?![/\\\\])[^\\s]*$",
+                    "description": "A path on this instance to go back to afterwards, starting with a single `/`."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "How the session starts."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the browser goes next.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The provider's page to send the browser to, with `location.assign`; the flow's cookie is set."
+                    }
+                  },
+                  "required": ["url"],
+                  "additionalProperties": false,
+                  "description": "Where the browser goes next."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sso/{providerId}/callback": {
+      "get": {
+        "operationId": "completeSsoFlow",
+        "description": "Where the provider sends the browser back. Checks the flow's cookie, state, PKCE and nonce, finishes the sign-in, link, confirmation or join once, and redirects to the page it is for, with `?error=` from `ssoCallbackErrors` when it failed.",
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "description": "The SSO provider's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The SSO provider's id."
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "description": "The authorization code.",
+            "required": false,
+            "schema": {
+              "description": "The authorization code.",
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "The state the flow sent.",
+            "required": false,
+            "schema": {
+              "description": "The state the flow sent.",
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "description": "The issuer, when the provider sends it.",
+            "required": false,
+            "schema": {
+              "description": "The issuer, when the provider sends it.",
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "description": "The provider's error, if it refused.",
+            "required": false,
+            "schema": {
+              "description": "The provider's error, if it refused.",
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "The browser goes to the page `Location` names.",
+            "headers": {
+              "location": {
+                "description": "A path on this instance.",
+                "required": true,
+                "schema": { "type": "string", "description": "A path on this instance." }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/accept/sso/start": {
+      "post": {
+        "operationId": "startSsoJoin",
+        "description": "Starts joining with an enabled provider instead of a password: the invitation, username and display name are kept with the flow, and the callback creates the member with the invitation's role. An unusable invitation is `invitation-invalid`, a taken username `username-taken`.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The invitation, the provider and the new member's details.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the invitation."
+                  },
+                  "providerId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The SSO provider's id."
+                  },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$",
+                    "description": "3–32 letters, digits, dots, underscores or hyphens; stored in lowercase."
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The name the family sees, 1–60 characters."
+                  }
+                },
+                "required": ["token", "providerId", "username", "displayName"],
+                "additionalProperties": false,
+                "description": "The invitation, the provider and the new member's details."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the browser goes next.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The provider's page to send the browser to, with `location.assign`; the flow's cookie is set."
+                    }
+                  },
+                  "required": ["url"],
+                  "additionalProperties": false,
+                  "description": "Where the browser goes next."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/confirm/sso/start": {
+      "post": {
+        "operationId": "startSsoConfirm",
+        "description": "Starts confirming the signed-in member with one of their linked providers; the callback renews the session's recent sign-in.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "The provider, and the page to go back to.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "providerId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The SSO provider's id."
+                  },
+                  "returnTo": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "pattern": "^\\/(?![/\\\\])[^\\s]*$",
+                    "description": "A path on this instance to go back to afterwards, starting with a single `/`."
+                  }
+                },
+                "required": ["providerId"],
+                "additionalProperties": false,
+                "description": "The provider, and the page to go back to."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the browser goes next.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The provider's page to send the browser to, with `location.assign`; the flow's cookie is set."
+                    }
+                  },
+                  "required": ["url"],
+                  "additionalProperties": false,
+                  "description": "Where the browser goes next."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/sso-links/start": {
+      "post": {
+        "operationId": "startOwnSsoLink",
+        "description": "Starts linking a sign-in with an enabled provider to the caller; the callback refuses an identity linked already.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The provider to link.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "providerId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The SSO provider's id."
+                  }
+                },
+                "required": ["providerId"],
+                "additionalProperties": false,
+                "description": "The provider to link."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the browser goes next.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The provider's page to send the browser to, with `location.assign`; the flow's cookie is set."
+                    }
+                  },
+                  "required": ["url"],
+                  "additionalProperties": false,
+                  "description": "Where the browser goes next."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/sso-links/{linkId}": {
+      "delete": {
+        "operationId": "unlinkOwnSso",
+        "description": "Unlinks one of the caller's SSO sign-ins. While it is their only way of signing in, it is `last-sign-in-method`. Ends no session.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "linkId",
+            "in": "path",
+            "description": "The linked sign-in's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The linked sign-in's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The sign-in is unlinked." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/sso-links": {
+      "get": {
+        "operationId": "listMemberSsoLinks",
+        "description": "Answers a member's SSO sign-ins, to a Parent who manages them: a Child's, or an admin for anyone.",
+        "x-access": "parent",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member's SSO sign-ins.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The linked sign-in's id."
+                          },
+                          "providerId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The SSO provider's id."
+                          },
+                          "providerKind": {
+                            "type": "string",
+                            "enum": ["google", "github", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                          },
+                          "providerName": {
+                            "type": "string",
+                            "description": "The provider's name."
+                          },
+                          "providerEnabled": {
+                            "type": "boolean",
+                            "description": "Whether the provider is enabled; a disabled one's sign-in doesn't work for now."
+                          },
+                          "email": {
+                            "description": "The email the provider showed when it was linked, for display only; null if none.",
+                            "type": ["string", "null"]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was linked."
+                          },
+                          "lastUsedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it last signed in; null if never."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "providerId",
+                          "providerKind",
+                          "providerName",
+                          "providerEnabled",
+                          "email",
+                          "createdAt",
+                          "lastUsedAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A sign-in with an SSO provider, linked to the member."
+                      },
+                      "description": "Oldest first."
+                    }
+                  },
+                  "required": ["links"],
+                  "additionalProperties": false,
+                  "description": "The member's SSO sign-ins."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/sso-links/{linkId}": {
+      "delete": {
+        "operationId": "unlinkMemberSso",
+        "description": "Unlinks one of a managed member's SSO sign-ins. Their last way of signing in is `last-sign-in-method`.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "description": "The linked sign-in's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The linked sign-in's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The sign-in is unlinked." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/sso-providers": {
+      "get": {
+        "operationId": "getSsoProviderSettings",
+        "description": "Answers every SSO provider, never a client secret, and the next one's id.",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "The SSO providers, and what the next one added takes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The SSO provider's id."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["google", "github", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                          },
+                          "name": { "type": "string", "description": "The provider's name." },
+                          "issuer": { "type": "string", "description": "The provider's issuer." },
+                          "clientId": { "type": "string", "description": "The client ID." },
+                          "clientSecretSet": {
+                            "type": "boolean",
+                            "description": "Whether a client secret is stored; never the secret."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "Whether members may sign in with it."
+                          },
+                          "linkCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change."
+                          },
+                          "redirectUri": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "The redirect URI to register with the provider."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the admin added it."
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it last changed."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "issuer",
+                          "clientId",
+                          "clientSecretSet",
+                          "enabled",
+                          "linkCount",
+                          "redirectUri",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "An SSO provider, set up by an admin."
+                      },
+                      "description": "Every provider, oldest first."
+                    },
+                    "newProviderId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A fresh id for the next provider the admin adds, so its redirect URI is known before it is saved."
+                    },
+                    "newRedirectUri": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The redirect URI the provider added with `newProviderId` will have."
+                    }
+                  },
+                  "required": ["providers", "newProviderId", "newRedirectUri"],
+                  "additionalProperties": false,
+                  "description": "The SSO providers, and what the next one added takes."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addSsoProvider",
+        "description": "Adds an SSO provider. A generic OIDC issuer is checked by discovery, `sso-discovery-failed` when it doesn't answer as itself; an issuer the family has already is `validation-failed`.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The provider to add.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The `newProviderId` the settings answered."
+                      },
+                      "kind": { "type": "string", "const": "google", "description": "Google." },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "The provider's name, as the sign-in page's button shows it, 1–60 characters."
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "description": "The client ID the provider issued for this instance."
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Whether members may sign in with it."
+                      },
+                      "clientSecret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "The client secret the provider issued; write-only, stored sealed, never answered."
+                      }
+                    },
+                    "required": ["id", "kind", "name", "clientId", "enabled", "clientSecret"],
+                    "additionalProperties": false,
+                    "description": "A Google provider; its issuer is Google's."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The `newProviderId` the settings answered."
+                      },
+                      "kind": { "type": "string", "const": "github", "description": "GitHub." },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "The provider's name, as the sign-in page's button shows it, 1–60 characters."
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "description": "The client ID the provider issued for this instance."
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Whether members may sign in with it."
+                      },
+                      "clientSecret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "The client secret the provider issued; write-only, stored sealed, never answered."
+                      }
+                    },
+                    "required": ["id", "kind", "name", "clientId", "enabled", "clientSecret"],
+                    "additionalProperties": false,
+                    "description": "A GitHub provider; its issuer is GitHub's."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The `newProviderId` the settings answered."
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "oidc",
+                        "description": "A generic OpenID Connect provider."
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "The provider's name, as the sign-in page's button shows it, 1–60 characters."
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "description": "The client ID the provider issued for this instance."
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Whether members may sign in with it."
+                      },
+                      "issuer": {
+                        "type": "string",
+                        "maxLength": 512,
+                        "format": "uri",
+                        "description": "The provider's issuer, exactly as its discovery document names it: an `https://` URL with no query or fragment."
+                      },
+                      "clientSecret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "The client secret the provider issued; write-only, stored sealed, never answered."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name",
+                      "clientId",
+                      "enabled",
+                      "issuer",
+                      "clientSecret"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A generic OIDC provider, checked by discovery at its issuer."
+                  }
+                ],
+                "description": "The provider to add."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "An SSO provider, set up by an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The SSO provider's id."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["google", "github", "oidc"],
+                      "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                    },
+                    "name": { "type": "string", "description": "The provider's name." },
+                    "issuer": { "type": "string", "description": "The provider's issuer." },
+                    "clientId": { "type": "string", "description": "The client ID." },
+                    "clientSecretSet": {
+                      "type": "boolean",
+                      "description": "Whether a client secret is stored; never the secret."
+                    },
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "Whether members may sign in with it."
+                    },
+                    "linkCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change."
+                    },
+                    "redirectUri": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The redirect URI to register with the provider."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the admin added it."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it last changed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "issuer",
+                    "clientId",
+                    "clientSecretSet",
+                    "enabled",
+                    "linkCount",
+                    "redirectUri",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "An SSO provider, set up by an admin."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/sso-providers/{providerId}": {
+      "put": {
+        "operationId": "changeSsoProvider",
+        "description": "Changes an SSO provider. Disabling is always allowed; a new issuer while sign-ins are linked is `sso-issuer-locked`.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "description": "The SSO provider's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The SSO provider's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The provider's settings; the kind never changes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The provider's name, as the sign-in page's button shows it, 1–60 characters."
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "description": "The client ID the provider issued for this instance."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Whether members may sign in with it."
+                  },
+                  "issuer": {
+                    "description": "A generic OIDC provider's new issuer, checked by discovery; left out, it stays. Google's and GitHub's never change.",
+                    "type": "string",
+                    "maxLength": 512,
+                    "format": "uri"
+                  },
+                  "clientSecret": {
+                    "description": "A new client secret; left out, the stored one stays.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                "required": ["name", "clientId", "enabled"],
+                "additionalProperties": false,
+                "description": "The provider's settings; the kind never changes."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An SSO provider, set up by an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The SSO provider's id."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["google", "github", "oidc"],
+                      "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                    },
+                    "name": { "type": "string", "description": "The provider's name." },
+                    "issuer": { "type": "string", "description": "The provider's issuer." },
+                    "clientId": { "type": "string", "description": "The client ID." },
+                    "clientSecretSet": {
+                      "type": "boolean",
+                      "description": "Whether a client secret is stored; never the secret."
+                    },
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "Whether members may sign in with it."
+                    },
+                    "linkCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change."
+                    },
+                    "redirectUri": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The redirect URI to register with the provider."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the admin added it."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it last changed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "issuer",
+                    "clientId",
+                    "clientSecretSet",
+                    "enabled",
+                    "linkCount",
+                    "redirectUri",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "An SSO provider, set up by an admin."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeSsoProvider",
+        "description": "Removes an SSO provider. While sign-ins are linked to it, it is `sso-provider-in-use`: disable it instead.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "description": "The SSO provider's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The SSO provider's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The provider is removed." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
@@ -7755,6 +9354,11 @@
                 "password.removed",
                 "second-factor.added",
                 "second-factor.removed",
+                "sso-provider.added",
+                "sso-provider.changed",
+                "sso-provider.removed",
+                "sso-link.added",
+                "sso-link.removed",
                 "recovery-codes.generated",
                 "recovery-code.used",
                 "module.switched",
@@ -7781,6 +9385,8 @@
                 "member",
                 "password",
                 "second-factor",
+                "sso-provider",
+                "sso-link",
                 "recovery-codes",
                 "recovery-code",
                 "module",
@@ -7923,6 +9529,15 @@
                                     "description": "The second factor the sign-in was proved with, when the member has one.",
                                     "type": "string",
                                     "enum": ["totp", "recovery-code"]
+                                  },
+                                  "method": {
+                                    "description": "How the member signed in; a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "type": "string"
                                   }
                                 },
                                 "required": ["sessionId", "sharedDevice"],
@@ -7995,9 +9610,30 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "method": {
+                                    "description": "How the sign-in was tried; a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "description": "Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.",
+                                    "type": "string",
+                                    "enum": [
+                                      "unknown-identity",
+                                      "provider-disabled",
+                                      "member-disabled",
+                                      "flow-invalid",
+                                      "provider-error"
+                                    ]
+                                  }
+                                },
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "The failed sign-in; never what was typed, nor the provider's code or token."
                               }
                             },
                             "required": [
@@ -8146,9 +9782,19 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "method": {
+                                    "description": "How the member confirmed; a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider, for an SSO confirmation.",
+                                    "type": "string"
+                                  }
+                                },
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "How the member confirmed their sign-in."
                               }
                             },
                             "required": [
@@ -8893,6 +10539,15 @@
                                     "type": "string",
                                     "enum": ["parent", "child"],
                                     "description": "A member's role: a Parent or a Child."
+                                  },
+                                  "method": {
+                                    "description": "How the new member joined; with a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider they joined with.",
+                                    "type": "string"
                                   }
                                 },
                                 "required": ["invitationId", "role"],
@@ -10106,6 +11761,440 @@
                             ],
                             "additionalProperties": false,
                             "description": "A second-factor.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-provider.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["google", "github", "oidc"],
+                                    "description": "The kind of provider."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The provider's name."
+                                  }
+                                },
+                                "required": ["providerId", "kind", "name"],
+                                "additionalProperties": false,
+                                "description": "The SSO provider, never its client secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-provider.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-provider.changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["google", "github", "oidc"],
+                                    "description": "The kind of provider."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The provider's name after the change."
+                                  },
+                                  "fields": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "name",
+                                        "issuer",
+                                        "clientId",
+                                        "clientSecret",
+                                        "enabled"
+                                      ]
+                                    },
+                                    "description": "The fields that changed; never their values."
+                                  }
+                                },
+                                "required": ["providerId", "kind", "name", "fields"],
+                                "additionalProperties": false,
+                                "description": "The SSO provider changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-provider.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-provider.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["google", "github", "oidc"],
+                                    "description": "The kind of provider."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The provider's name."
+                                  }
+                                },
+                                "required": ["providerId", "kind", "name"],
+                                "additionalProperties": false,
+                                "description": "The SSO provider, never its client secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-provider.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-link.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "linkId": {
+                                    "type": "string",
+                                    "description": "The linked sign-in's id."
+                                  },
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  }
+                                },
+                                "required": ["linkId", "providerId"],
+                                "additionalProperties": false,
+                                "description": "An SSO sign-in linked to the member; never the provider's email."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-link.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-link.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "linkId": {
+                                    "type": "string",
+                                    "description": "The linked sign-in's id."
+                                  },
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "byManager": {
+                                    "type": "boolean",
+                                    "description": "A Parent or an admin unlinked it, rather than the member themselves."
+                                  }
+                                },
+                                "required": ["linkId", "providerId", "byManager"],
+                                "additionalProperties": false,
+                                "description": "An SSO sign-in unlinked from the member."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-link.removed entry."
                           },
                           {
                             "type": "object",
@@ -10930,6 +13019,15 @@
                                     "description": "The second factor the sign-in was proved with, when the member has one.",
                                     "type": "string",
                                     "enum": ["totp", "recovery-code"]
+                                  },
+                                  "method": {
+                                    "description": "How the member signed in; a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "type": "string"
                                   }
                                 },
                                 "required": ["sessionId", "sharedDevice"],
@@ -11002,9 +13100,30 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "method": {
+                                    "description": "How the sign-in was tried; a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "description": "Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.",
+                                    "type": "string",
+                                    "enum": [
+                                      "unknown-identity",
+                                      "provider-disabled",
+                                      "member-disabled",
+                                      "flow-invalid",
+                                      "provider-error"
+                                    ]
+                                  }
+                                },
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "The failed sign-in; never what was typed, nor the provider's code or token."
                               }
                             },
                             "required": [
@@ -11153,9 +13272,19 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "method": {
+                                    "description": "How the member confirmed; a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider, for an SSO confirmation.",
+                                    "type": "string"
+                                  }
+                                },
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "How the member confirmed their sign-in."
                               }
                             },
                             "required": [
@@ -11900,6 +14029,15 @@
                                     "type": "string",
                                     "enum": ["parent", "child"],
                                     "description": "A member's role: a Parent or a Child."
+                                  },
+                                  "method": {
+                                    "description": "How the new member joined; with a password if left out.",
+                                    "type": "string",
+                                    "enum": ["password", "sso"]
+                                  },
+                                  "providerId": {
+                                    "description": "The SSO provider they joined with.",
+                                    "type": "string"
                                   }
                                 },
                                 "required": ["invitationId", "role"],
@@ -13113,6 +15251,440 @@
                             ],
                             "additionalProperties": false,
                             "description": "A second-factor.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-provider.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["google", "github", "oidc"],
+                                    "description": "The kind of provider."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The provider's name."
+                                  }
+                                },
+                                "required": ["providerId", "kind", "name"],
+                                "additionalProperties": false,
+                                "description": "The SSO provider, never its client secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-provider.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-provider.changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["google", "github", "oidc"],
+                                    "description": "The kind of provider."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The provider's name after the change."
+                                  },
+                                  "fields": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "name",
+                                        "issuer",
+                                        "clientId",
+                                        "clientSecret",
+                                        "enabled"
+                                      ]
+                                    },
+                                    "description": "The fields that changed; never their values."
+                                  }
+                                },
+                                "required": ["providerId", "kind", "name", "fields"],
+                                "additionalProperties": false,
+                                "description": "The SSO provider changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-provider.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-provider.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["google", "github", "oidc"],
+                                    "description": "The kind of provider."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The provider's name."
+                                  }
+                                },
+                                "required": ["providerId", "kind", "name"],
+                                "additionalProperties": false,
+                                "description": "The SSO provider, never its client secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-provider.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-link.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "linkId": {
+                                    "type": "string",
+                                    "description": "The linked sign-in's id."
+                                  },
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  }
+                                },
+                                "required": ["linkId", "providerId"],
+                                "additionalProperties": false,
+                                "description": "An SSO sign-in linked to the member; never the provider's email."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-link.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sso-link.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "linkId": {
+                                    "type": "string",
+                                    "description": "The linked sign-in's id."
+                                  },
+                                  "providerId": {
+                                    "type": "string",
+                                    "description": "The SSO provider's id."
+                                  },
+                                  "byManager": {
+                                    "type": "boolean",
+                                    "description": "A Parent or an admin unlinked it, rather than the member themselves."
+                                  }
+                                },
+                                "required": ["linkId", "providerId", "byManager"],
+                                "additionalProperties": false,
+                                "description": "An SSO sign-in unlinked from the member."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sso-link.removed entry."
                           },
                           {
                             "type": "object",

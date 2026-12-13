@@ -13,10 +13,11 @@ import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts
 import { SessionLifetimesGroup } from "./session-lifetimes-group.tsx";
 import { SettingsGroup } from "./settings-group.tsx";
 import { SettingsSections } from "./settings-sections.tsx";
+import { SsoProvidersGroup } from "./sso-providers-group.tsx";
 
 /**
  * Settings › Sign-in: how the server guards signing in. Each group saves on its own: the limits on
- * failed sign-ins, then the session lifetimes; sign-in providers join them later.
+ * failed sign-ins, the session lifetimes, then the SSO providers members may sign in with.
  */
 export function SignInSettingsPage() {
   return (
@@ -37,6 +38,7 @@ function SignInSettings() {
       {settings.isError ? <Alert tone="danger">{t("settings.security.loadFailed")}</Alert> : null}
       {settings.isSuccess ? <FailedSignInLimits settings={settings.data} /> : null}
       <SessionLifetimesGroup />
+      <SsoProvidersGroup />
     </div>
   );
 }

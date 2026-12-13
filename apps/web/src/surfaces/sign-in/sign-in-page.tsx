@@ -16,11 +16,14 @@ import {
   useSignOut,
   useVerifySecondFactor,
 } from "../../api/session.ts";
+import { useEnabledSsoProviders, useStartSsoSignIn } from "../../api/sso.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { safeNextPath } from "../../shell/safe-path.ts";
 import { TotpCodeInput } from "../../shell/second-factor/totp-fields.tsx";
 import { SignedOutCard } from "../../shell/signed-out-card.tsx";
+import { SsoProviderButtons } from "../../shell/sso-provider-buttons.tsx";
+import { useSsoCallbackError } from "../../shell/sso-callback-error.ts";
 
 export interface SignInSearch {
   /** The page to go back to once signed in. */
@@ -33,9 +36,10 @@ export function validateSignInSearch(search: Record<string, unknown>): SignInSea
 }
 
 /**
- * Sign-in: the username and password, then, for a member with a second factor, a code from their
- * authenticator app or a recovery code. The signed-out session holds a sign-in waiting for its
- * code, so a reload stays on the code step.
+ * Sign-in: the username and password, or an enabled SSO provider; then, for a member with a second
+ * factor, a code from their authenticator app or a recovery code. The signed-out session holds a
+ * sign-in waiting for its code, so a reload stays on the code step, as does coming back from a
+ * provider.
  */
 export function SignInPage() {
   const session = useSession();
@@ -92,12 +96,17 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
   const [password, setPassword] = useState("");
   const [sharedDevice, setSharedDevice] = useState(false);
   const [checked, setChecked] = useState(false);
+  const providers = useEnabledSsoProviders();
+  const startSso = useStartSsoSignIn();
+  // The provider's sign-in came back refused.
+  const ssoFailed = useSsoCallbackError(["sign-in-failed"]) !== undefined;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setChecked(true);
     if (username.trim() === "" || password === "") return;
     onSubmit();
+    startSso.reset();
     signIn.mutate(
       { username: username.trim(), password, sharedDevice },
       {
@@ -110,11 +119,19 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
   }
 
   const error =
-    signIn.error === null
-      ? undefined
-      : problemTypeOf(signIn.error) === problemTypes.signInFailed
+    signIn.error !== null
+      ? problemTypeOf(signIn.error) === problemTypes.signInFailed
         ? t("signIn.failed")
-        : t(commonErrorKey(signIn.error), { ns: "common" });
+        : t(commonErrorKey(signIn.error), { ns: "common" })
+      : startSso.error !== null
+        ? t(commonErrorKey(startSso.error), { ns: "common" })
+        : // Said until the member tries again.
+          ssoFailed && signIn.isIdle && startSso.isIdle
+          ? t("signIn.ssoFailed")
+          : undefined;
+  // Leaving for the provider: its button spins until the page goes.
+  const leavingFor =
+    startSso.isPending || startSso.isSuccess ? startSso.variables.providerId : undefined;
 
   return (
     <SignedOutCard title={t("signIn.title")}>
@@ -150,10 +167,31 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
           onChange={setSharedDevice}
         />
         {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
-        <Button type="submit" variant="accent" size="lg" fullWidth loading={signIn.isPending}>
+        <Button
+          type="submit"
+          variant="accent"
+          size="lg"
+          fullWidth
+          loading={signIn.isPending}
+          disabled={leavingFor !== undefined}
+        >
           {t("signIn.submit")}
         </Button>
       </form>
+      <SsoProviderButtons
+        providers={providers.data?.providers ?? []}
+        label={(provider) => t("signIn.withProvider", { name: provider.name })}
+        pendingId={leavingFor}
+        disabled={signIn.isPending}
+        onPick={(provider) => {
+          signIn.reset();
+          startSso.mutate({
+            providerId: provider.id,
+            sharedDevice,
+            returnTo: next === undefined ? undefined : safeNextPath(next),
+          });
+        }}
+      />
     </SignedOutCard>
   );
 }

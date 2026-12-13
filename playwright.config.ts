@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { ORIGIN, PORT } from "./e2e/support/instance.ts";
+import { MOCK_OIDC_ORIGIN } from "./e2e/support/mock-oidc-provider.ts";
 
 // Workers load this file again and inherit the environment, so they all name the one data folder
 // the main process made; e2e/global-teardown.ts removes it.
@@ -30,21 +31,30 @@ export default defineConfig({
     baseURL: ORIGIN,
     trace: "retain-on-failure",
   },
-  // The built server, as a release runs it: `pnpm build` comes first.
-  webServer: {
-    command: "node apps/server/dist/main.js",
-    url: `http://127.0.0.1:${String(PORT)}/api/v1/health`,
-    reuseExistingServer: false,
-    stdout: "pipe",
-    env: {
-      DATA_DIR: process.env["E2E_DATA_DIR"],
-      LISTEN_HOST: "127.0.0.1",
-      LISTEN_PORT: String(PORT),
-      PUBLIC_ORIGIN: ORIGIN,
-      DEFAULT_LANGUAGE: "pl",
-      LOG_LEVEL: "warn",
+  webServer: [
+    // The built server, as a release runs it: `pnpm build` comes first.
+    {
+      command: "node apps/server/dist/main.js",
+      url: `http://127.0.0.1:${String(PORT)}/api/v1/health`,
+      reuseExistingServer: false,
+      stdout: "pipe",
+      env: {
+        DATA_DIR: process.env["E2E_DATA_DIR"],
+        LISTEN_HOST: "127.0.0.1",
+        LISTEN_PORT: String(PORT),
+        PUBLIC_ORIGIN: ORIGIN,
+        DEFAULT_LANGUAGE: "pl",
+        LOG_LEVEL: "warn",
+      },
     },
-  },
+    // A generic OpenID Connect provider on loopback, which e2e/sso.spec.ts adds and signs in with.
+    {
+      command: "node e2e/support/mock-oidc-provider.ts",
+      url: `${MOCK_OIDC_ORIGIN}/.well-known/openid-configuration`,
+      reuseExistingServer: false,
+      stdout: "pipe",
+    },
+  ],
   projects: [
     // Makes the instance's one admin, whom every later test's family starts from, so it runs
     // once, on a phone.
@@ -61,6 +71,7 @@ export default defineConfig({
         "shopping-list-switch.spec.ts",
         "audit-log.spec.ts",
         "family-settings.spec.ts",
+        "sso.spec.ts",
         "app-install.spec.ts",
       ],
       dependencies: ["journey"],
@@ -73,6 +84,7 @@ export default defineConfig({
         "shopping-list-switch.spec.ts",
         "audit-log.spec.ts",
         "family-settings.spec.ts",
+        "sso.spec.ts",
       ],
       dependencies: ["journey"],
       use: { ...devices["Desktop Chrome"] },
@@ -99,6 +111,14 @@ export default defineConfig({
       name: "family",
       testMatch: "family-settings.spec.ts",
       dependencies: ["switching"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Adds an SSO provider, whose button the sign-in, join and confirm pages then show to every
+    // test, so it runs alone, last of all, and disables what it added.
+    {
+      name: "sso",
+      testMatch: "sso.spec.ts",
+      dependencies: ["audit-log", "family"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

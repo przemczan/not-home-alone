@@ -19,8 +19,44 @@ integration sessions. Each fact links its ADR.
   is keyed by session once signed in. The calendar's iCal feed has its own
   ([0022](decisions/0022-ical-feed-rate-limit.md)).
 - **SSO providers** ([0002](decisions/0002-sso-providers.md)): Google, GitHub
-  and generic OIDC, set up by an admin; only enabled ones show on the sign-in
-  page. A sign-in matches on (issuer, subject), never by email.
+  and generic OIDC, any number of each, set up by an admin.
+  - **Set-up:** in **Settings › Sign-in › Providers**: kind (fixed once
+    added), name (the button's words), a generic provider's issuer, client ID,
+    write-only client secret sealed with the instance's secret key, and an
+    enabled switch. The dialog shows the redirect URI to register,
+    `<PUBLIC_ORIGIN>/api/v1/sso/<provider id>/callback`, before saving. A
+    generic issuer is checked by discovery and must name itself exactly;
+    it is `https://`, or a loopback `http://` outside production for a test
+    provider. One provider per issuer. Every change needs a recent sign-in.
+  - **Enabled:** only enabled providers show on the sign-in, join and confirm
+    pages; a disabled one signs no one in, and its links wait. A provider with
+    linked sign-ins can be disabled, not removed, and its issuer can't change.
+  - **Matching:** on (issuer, subject) only, never by email; GitHub's subject
+    is the account's numeric id. With no public sign-up, an identity no member
+    has linked is refused, saying the same as any other failed SSO sign-in.
+  - **The round trip:** authorization code with PKCE S256, state and nonce,
+    the ID token's signature checked; a 10-minute, single-use flow in the
+    `__Host-nha_sso` cookie (SameSite=Lax).
+  - **Second factor:** applies as after a password: a member with one gets
+    the code step when the provider sends them back.
+  - **Linking** ([0001](decisions/0001-sign-in-methods.md)): a member links
+    an enabled provider on **Account › Sign-in methods**, with a recent
+    sign-in; an identity linked to another member is refused. They unlink
+    their own, a Parent a Child's and an admin anyone's on the member's page
+    ([0012](decisions/0012-parent-manages-child.md)); unlinking ends no
+    session. The last sign-in method can't be unlinked: a Parent sets a
+    one-time password first.
+  - **Joining** ([0004](decisions/0004-joining.md)): an invitee types a
+    username and display name, then joins with an enabled provider instead of
+    a password; the member gets the invitation's role and the link, and is
+    signed in.
+  - **Confirming:** a recent sign-in may be renewed by signing in again with
+    one of the member's linked, enabled providers; a member without a
+    password has only that.
+  - **Audit log:** SSO sign-ins, failures (with the reason, never told to the
+    browser) and confirmations name the provider; providers added, changed
+    (the fields, never their values) and removed; links added and removed,
+    by the member or a manager; an invitation accepted with a provider.
 - **Second factor** ([0003](decisions/0003-second-factor-and-passkeys.md)):
   required for admins (authenticator app or passkey, plus 10 recovery codes),
   optional for everyone else. A passkey always asks for user verification, so
@@ -47,7 +83,8 @@ integration sessions. Each fact links its ADR.
     admin's last second factor can't be removed. `reset-admin` removes the
     admin's second factors and recovery codes with their password.
 - **Account › Sign-in methods** ([0001](decisions/0001-sign-in-methods.md)):
-  the member's own password, second factors and recovery codes. Every change
+  the member's own password, linked SSO sign-ins, second factors and recovery
+  codes. Every change
   needs a recent sign-in. A new password follows the rules and must differ;
   it ends the member's other sessions and renews this one's token.
 - **Mobile app** ([0016](decisions/0016-mobile-app-sign-in.md)): signs in
@@ -94,7 +131,8 @@ integration sessions. Each fact links its ADR.
   link, and is the last resort for a locked-out only admin.
 - **Invitation** ([0004](decisions/0004-joining.md)): made by an admin, with
   the role preset; a link to copy or an email when SMTP is set; single use,
-  7 days by default, revocable.
+  7 days by default, revocable. The invitee sets a password or joins with an
+  enabled SSO provider ([Sign-in](#sign-in)).
 - **Added directly** ([0004](decisions/0004-joining.md)): an admin, or a
   Parent for a Child, creates the account and hands over a one-time set-up
   link in person.

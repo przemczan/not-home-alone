@@ -52,3 +52,31 @@ export function setChallengeCookie(reply: FastifyReply, token: string): void {
 export function clearChallengeCookie(reply: FastifyReply): void {
   void reply.clearCookie(CHALLENGE_COOKIE, attributes);
 }
+
+/**
+ * An SSO flow on its way to the provider and back: the flow's token, for as long as the flow lasts
+ * (docs/accounts-and-access/decisions/0002-sso-providers.md). Lax, unlike the others, as the
+ * provider sends the browser back with a cross-site top-level GET, which a Strict cookie misses.
+ */
+export const SSO_FLOW_COOKIE = "__Host-nha_sso";
+
+/** A flow lasts 10 minutes; the server refuses it after, whatever the browser keeps. */
+export const SSO_FLOW_COOKIE_MAX_AGE_SECONDS = 10 * 60;
+
+const ssoFlowAttributes = { ...attributes, sameSite: "lax" } as const;
+
+export function ssoFlowTokenOf(request: FastifyRequest): string | undefined {
+  const token = request.cookies[SSO_FLOW_COOKIE];
+  return token === undefined || token === "" ? undefined : token;
+}
+
+export function setSsoFlowCookie(reply: FastifyReply, token: string): void {
+  void reply.setCookie(SSO_FLOW_COOKIE, token, {
+    ...ssoFlowAttributes,
+    maxAge: SSO_FLOW_COOKIE_MAX_AGE_SECONDS,
+  });
+}
+
+export function clearSsoFlowCookie(reply: FastifyReply): void {
+  void reply.clearCookie(SSO_FLOW_COOKIE, ssoFlowAttributes);
+}

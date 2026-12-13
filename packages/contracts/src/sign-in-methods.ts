@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { defineRoute, noContent } from "./route.ts";
+import { ssoLinkSchema } from "./sso-link.ts";
 
 /**
  * A member's ways of signing in and their second factors
  * (docs/accounts-and-access/decisions/0001-sign-in-methods.md,
- * docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md). Only a password and an
- * authenticator app exist now; passkeys and SSO sign-ins come as further kinds of the same lists.
+ * docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md). A password and SSO
+ * sign-ins exist now; passkeys come as a further kind of the same lists.
  */
 export const signInMethodKinds = ["password", "passkey", "sso"] as const;
 export type SignInMethodKind = (typeof signInMethodKinds)[number];
@@ -140,12 +141,20 @@ export const secondFactorSchema = z
   .describe("One of the member's second factors.");
 export type SecondFactor = z.infer<typeof secondFactorSchema>;
 
-/** One way of signing in; passkeys and SSO sign-ins join as further kinds. */
+/** One way of signing in; passkeys join as a further kind. */
 export const signInMethodSchema = z
   .discriminatedUnion("kind", [
     z
       .strictObject({ kind: z.literal("password").describe("A password.") })
       .describe("The member signs in with a password."),
+    z
+      .strictObject({
+        kind: z.literal("sso").describe("A sign-in with an SSO provider."),
+        link: ssoLinkSchema,
+      })
+      .describe(
+        "The member signs in with an SSO provider; one whose provider is disabled still counts.",
+      ),
   ])
   .describe("A way the member signs in.");
 export type SignInMethod = z.infer<typeof signInMethodSchema>;

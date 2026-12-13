@@ -16,6 +16,8 @@ export interface Config {
   readonly logLevel: LogLevel;
   /** The language the instance was set up in, which a member starts in. */
   readonly defaultLanguage: Language;
+  /** `NODE_ENV` is `production`; outside it, an SSO provider may be a local test one. */
+  readonly production: boolean;
 }
 
 /** Thrown when the environment holds a bad setting; its message names every bad key at once. */
@@ -85,6 +87,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
       values.PUBLIC_ORIGIN === undefined ? undefined : new URL(values.PUBLIC_ORIGIN).origin,
     logLevel: values.LOG_LEVEL ?? "info",
     defaultLanguage: values.DEFAULT_LANGUAGE ?? "pl",
+    production,
   };
 }
 

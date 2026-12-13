@@ -7,11 +7,15 @@ import { ownSessionsQueryKey } from "./sessions.ts";
 
 export const ownSignInMethodsQueryKey = ["own-sign-in-methods"] as const;
 
-/** The member's ways of signing in, their second factors and how many recovery codes are left. */
-export function useOwnSignInMethods() {
+/**
+ * The member's ways of signing in, their second factors and how many recovery codes are left;
+ * asked only while `enabled`.
+ */
+export function useOwnSignInMethods({ enabled = true }: { readonly enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ownSignInMethodsQueryKey,
     queryFn: () => callRoute(signInMethodsRoutes.getOwnSignInMethods),
+    enabled,
   });
 }
 

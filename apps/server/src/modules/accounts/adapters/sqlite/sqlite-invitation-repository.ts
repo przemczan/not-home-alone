@@ -28,6 +28,14 @@ export class SqliteInvitationRepository implements InvitationRepository {
       .get();
   }
 
+  findById(familyId: string, invitationId: string): Invitation | undefined {
+    return this.#db
+      .select()
+      .from(invitations)
+      .where(and(eq(invitations.familyId, familyId), eq(invitations.id, invitationId)))
+      .get();
+  }
+
   listOpen(familyId: string, now: Date): Invitation[] {
     return this.#db
       .select()

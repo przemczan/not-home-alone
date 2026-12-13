@@ -24,6 +24,7 @@ import { mayManage, mayManageProfile, mayMarkAdmin } from "./permissions.ts";
 import { PermissionsSection } from "./permissions-section.tsx";
 import { ProfileSection } from "./profile-section.tsx";
 import { SetupLinkCard } from "./setup-link-card.tsx";
+import { SsoLinksSection } from "./sso-links-section.tsx";
 
 /** What a section of the member's page is given: who looks, at whom, and the modules' surfaces. */
 export interface MemberSectionProps {
@@ -55,6 +56,7 @@ export const memberSections: readonly MemberSection[] = [
   // What they may do in each module: after who they are, before how they sign in.
   { key: "permissions", shows: mayManage, Component: PermissionsSection },
   { key: "sign-in", shows: mayManage, Component: SignInSection },
+  { key: "sso-links", shows: mayManage, Component: SsoLinksSection },
   { key: "access", shows: mayManage, Component: AccessSection },
   { key: "admin", shows: mayMarkAdmin, Component: AdminSection },
 ];

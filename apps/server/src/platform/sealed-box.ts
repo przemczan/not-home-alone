@@ -4,7 +4,8 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } f
  * What a key derived from the secret key is for; each purpose has its own, so a value sealed for
  * one can't be opened as another.
  */
-export type SecretKeyPurpose = "totp-secret" | "enrolment" | "recovery-code";
+export type SecretKeyPurpose =
+  "totp-secret" | "enrolment" | "recovery-code" | "sso-client-secret" | "sso-flow";
 
 const KEY_BYTES = 32;
 const IV_BYTES = 12;

@@ -7,7 +7,7 @@ import {
   type UseThemeResult,
 } from "@nothomealone/design-system";
 import { Navigate, Outlet, useLocation } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
 import { useInstance } from "../api/instance.ts";
@@ -23,6 +23,8 @@ import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
 import { navigationFor } from "./navigation.ts";
 import { ShownThemeContext } from "./shown-theme.ts";
 import { SideBar } from "./side-bar.tsx";
+import { SsoConfirmErrorToast } from "./sso-confirm-error.tsx";
+import { forgetSsoJoinDraft } from "./sso-join-draft.ts";
 import { useUnreadCounts } from "./unread-counts.tsx";
 import { visibleSurfaces, type WebSurface } from "./surfaces.ts";
 import { SIDE_BAR_QUERY, useMediaQuery } from "./use-media-query.ts";
@@ -62,6 +64,12 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   // Only a signed-in member learns the family's name (product decision 0016).
   const familyName =
     session.data?.signedIn === true ? (session.data.family.name ?? undefined) : undefined;
+  const signedIn = session.data?.signedIn === true;
+
+  useEffect(() => {
+    // Joining with a provider signed the member in: what /join kept for a failed join can go.
+    if (signedIn) forgetSsoJoinDraft();
+  }, [signedIn]);
 
   function page() {
     if (!instance.isSuccess || !session.isSuccess) return null;
@@ -115,6 +123,7 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
             )}
           </div>
           <ConfirmSignInDialog />
+          {signedIn ? <SsoConfirmErrorToast /> : null}
         </ToastProvider>
       </ShownThemeContext>
     </LiveUpdatesProvider>

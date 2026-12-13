@@ -49,7 +49,9 @@
       "useTotp": "Use your authenticator app",
       "cancel": "Start over",
       "expired": "Signing in took too long or had too many wrong codes. Enter your password again."
-    }
+    },
+    "withProvider": "Continue with {{name}}",
+    "ssoFailed": "Signing in with that provider didn't work. Use a sign-in that's linked to your account, or your username and password."
   },
   "setup": {
     "title": "Set up your account",
@@ -271,7 +273,16 @@
       "loadFailed": "Couldn't load the permissions. Try again.",
       "noModules": "There are no modules yet."
     },
-    "birthdayTurning": "{{date}} · {{turns}}"
+    "birthdayTurning": "{{date}} · {{turns}}",
+    "ssoLinks": {
+      "title": "Linked sign-ins",
+      "none": "{{displayName}} has no linked sign-ins.",
+      "loadFailed": "Couldn't load the linked sign-ins. Try again.",
+      "onlyMethod": "It's {{displayName}}'s only way of signing in, so it can't be unlinked. Set a one-time password first.",
+      "confirmTitle": "Unlink {{name}} from {{displayName}}?",
+      "confirmBody": "{{displayName}} can no longer sign in with it.",
+      "done": "{{name}} unlinked from {{displayName}}."
+    }
   },
   "join": {
     "title": "Join the family",
@@ -285,7 +296,13 @@
       "body": "It may have been used already, revoked, or it has expired. Ask whoever gave it to you for a new one."
     },
     "intro": "You're joining as a {{role}}. Choose your username, your name and a password.",
-    "submit": "Join"
+    "submit": "Join",
+    "introWithSso": "You're joining as a {{role}}. Choose your username and your name, then set a password or join with a provider below.",
+    "withProvider": "Join with {{name}}",
+    "sso": {
+      "already-linked": "That account is already linked to a member. Join with another one, or set a password.",
+      "sso-failed": "Joining with the provider didn't work. Try again."
+    }
   },
   "newPassword": {
     "title": "Choose a new password",
@@ -662,6 +679,28 @@
         "body": "Your old recovery codes stop working at once. Save the new ones somewhere safe.",
         "confirm": "Make new codes"
       }
+    },
+    "linked": {
+      "title": "Linked sign-ins",
+      "body": "You can also sign in with these accounts.",
+      "none": "Link an account with a provider to sign in with it instead of your password.",
+      "link": "Link {{name}}",
+      "linkedAt": "Linked {{moment}}",
+      "unlink": "Unlink",
+      "unlinkNamed": "Unlink {{name}}",
+      "unlinked": "Sign-in unlinked",
+      "onlyMethod": "This is your only way of signing in, so it can't be unlinked. Set a password or link another sign-in first.",
+      "providerDisabled": "Provider disabled",
+      "providerDisabledNote": "An admin disabled this provider, so this sign-in doesn't work for now.",
+      "unlinkDialog": {
+        "title": "Unlink {{name}}?",
+        "body": "You can no longer sign in with it. You can link it again later."
+      },
+      "already-linked": "That account is already linked to a member, so it can't be linked to you.",
+      "sso-failed": "That didn't work: the provider refused, or it took too long. Try again."
     }
+  },
+  "sso": {
+    "or": "or"
   }
 }

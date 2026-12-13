@@ -75,6 +75,20 @@ export class SignInThrottle {
     return null;
   }
 
+  /**
+   * The address limit that refuses an attempt with no account, such as an SSO sign-in, which
+   * matches the provider's identity rather than a username; null when it may go on.
+   */
+  checkAddress(address: string): SignInRefusal | null {
+    const addressWait = this.#addressFailures.retryAfterMs(address);
+    return addressWait > 0 ? this.#refusal("address", address, addressWait, this.#now()) : null;
+  }
+
+  /** Counts a failed attempt with no account against the address alone. */
+  failedAtAddress(address: string): void {
+    this.#addressFailures.record(address);
+  }
+
   /** Counts a failed attempt; answers until when the account is locked, if this failure locked it. */
   failed(keys: SignInAttemptKeys): Date | null {
     const now = this.#now();

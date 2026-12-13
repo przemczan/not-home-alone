@@ -49,7 +49,9 @@
       "useTotp": "Użyj aplikacji uwierzytelniającej",
       "cancel": "Zacznij od nowa",
       "expired": "Logowanie trwało za długo albo było za dużo błędnych kodów. Wpisz hasło ponownie."
-    }
+    },
+    "withProvider": "Zaloguj się przez {{name}}",
+    "ssoFailed": "Nie udało się zalogować przez tego dostawcę. Użyj logowania połączonego z Twoim kontem albo nazwy użytkownika i hasła."
   },
   "setup": {
     "title": "Konfiguracja konta",
@@ -275,7 +277,16 @@
       "loadFailed": "Nie udało się wczytać uprawnień. Spróbuj ponownie.",
       "noModules": "Nie ma jeszcze żadnych modułów."
     },
-    "birthdayTurning": "{{date}} · {{turns}}"
+    "birthdayTurning": "{{date}} · {{turns}}",
+    "ssoLinks": {
+      "title": "Połączone logowania",
+      "none": "{{displayName}} nie ma połączonych logowań.",
+      "loadFailed": "Nie udało się wczytać połączonych logowań. Spróbuj ponownie.",
+      "onlyMethod": "To jedyny sposób logowania tej osoby ({{displayName}}), więc nie można go odłączyć. Najpierw ustaw hasło jednorazowe.",
+      "confirmTitle": "Odłączyć {{name}} od konta: {{displayName}}?",
+      "confirmBody": "Ta osoba ({{displayName}}) nie zaloguje się już tym kontem.",
+      "done": "Odłączono {{name}} od konta: {{displayName}}."
+    }
   },
   "join": {
     "title": "Dołącz do rodziny",
@@ -289,7 +300,13 @@
       "body": "Mogło już zostać użyte, unieważnione albo wygasło. Poproś osobę, od której je masz, o nowe."
     },
     "intro": "Dołączasz jako {{role}}. Wybierz nazwę użytkownika, swoją nazwę i hasło.",
-    "submit": "Dołącz"
+    "submit": "Dołącz",
+    "introWithSso": "Dołączasz jako {{role}}. Wybierz nazwę użytkownika i swoją nazwę, a potem ustaw hasło albo dołącz przez jednego z dostawców poniżej.",
+    "withProvider": "Dołącz przez {{name}}",
+    "sso": {
+      "already-linked": "To konto jest już połączone z kimś z rodziny. Dołącz przez inne albo ustaw hasło.",
+      "sso-failed": "Nie udało się dołączyć przez dostawcę. Spróbuj ponownie."
+    }
   },
   "newPassword": {
     "title": "Wybierz nowe hasło",
@@ -680,6 +697,28 @@
         "body": "Stare kody odzyskiwania od razu przestaną działać. Zapisz nowe w bezpiecznym miejscu.",
         "confirm": "Utwórz nowe kody"
       }
+    },
+    "linked": {
+      "title": "Połączone logowania",
+      "body": "Możesz się też logować tymi kontami.",
+      "none": "Połącz konto u dostawcy, aby logować się nim zamiast hasłem.",
+      "link": "Połącz {{name}}",
+      "linkedAt": "Połączono {{moment}}",
+      "unlink": "Odłącz",
+      "unlinkNamed": "Odłącz {{name}}",
+      "unlinked": "Odłączono logowanie",
+      "onlyMethod": "To Twój jedyny sposób logowania, więc nie można go odłączyć. Najpierw ustaw hasło albo połącz inne logowanie.",
+      "providerDisabled": "Dostawca wyłączony",
+      "providerDisabledNote": "Administrator wyłączył tego dostawcę, więc to logowanie na razie nie działa.",
+      "unlinkDialog": {
+        "title": "Odłączyć {{name}}?",
+        "body": "Nie zalogujesz się już tym kontem. Możesz je później połączyć ponownie."
+      },
+      "already-linked": "To konto jest już połączone z kimś z rodziny, więc nie można go połączyć z Twoim.",
+      "sso-failed": "Nie udało się: dostawca odmówił albo trwało to za długo. Spróbuj ponownie."
     }
+  },
+  "sso": {
+    "or": "lub"
   }
 }

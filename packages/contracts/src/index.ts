@@ -66,6 +66,8 @@ export {
   auditOutcomeSchema,
   isInAuditArea,
   profileFields,
+  ssoProviderFields,
+  ssoSignInFailureReasons,
   type AdminResetPart,
   type AuditActorKind,
   type AuditEntry,
@@ -76,6 +78,7 @@ export {
   type AuditOutcome,
   type AuditPage,
   type ProfileField,
+  type SsoProviderField,
 } from "./audit-log.ts";
 export {
   FILE_SIZE_LIMIT_MAX_BYTES,
@@ -238,4 +241,35 @@ export {
   type TotpEnrolment,
 } from "./sign-in-methods.ts";
 export * from "./shopping-list/index.ts";
+export {
+  addSsoProviderSchema,
+  changeSsoProviderSchema,
+  enabledSsoProviderSchema,
+  fixedIssuerOf,
+  GITHUB_ISSUER,
+  GOOGLE_ISSUER,
+  returnToSchema,
+  SSO_PROVIDER_NAME_MAX_LENGTH,
+  ssoCallbackErrors,
+  ssoFlowPurposes,
+  ssoIssuerSchema,
+  ssoLinkSchema,
+  ssoProviderKinds,
+  ssoProviderKindSchema,
+  ssoProviderNameSchema,
+  ssoProviderSchema,
+  ssoProvidersSettingsSchema,
+  ssoRoutes,
+  ssoStartedSchema,
+  type AddSsoProvider,
+  type ChangeSsoProvider,
+  type EnabledSsoProvider,
+  type SsoCallbackError,
+  type SsoFlowPurpose,
+  type SsoLink,
+  type SsoProvider,
+  type SsoProviderKind,
+  type SsoProvidersSettings,
+  type SsoStarted,
+} from "./sso.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";
