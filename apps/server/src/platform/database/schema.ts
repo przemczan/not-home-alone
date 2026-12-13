@@ -312,3 +312,17 @@ export const reminders = sqliteTable(
     ),
   ],
 );
+
+/**
+ * Which free-space lines have fired (docs/installation/decisions/0017-free-space-alert.md), so a
+ * restart doesn't alert again; a line's moment clears once free space recovers past it.
+ */
+export const freeSpaceAlerts = sqliteTable("free_space_alerts", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  /** When free space fell under twice the reserve, in milliseconds since the epoch; null while armed. */
+  twiceReserveFiredAt: integer("twice_reserve_fired_at", { mode: "timestamp_ms" }),
+  /** When free space fell under the reserve, in milliseconds since the epoch; null while armed. */
+  reserveFiredAt: integer("reserve_fired_at", { mode: "timestamp_ms" }),
+});

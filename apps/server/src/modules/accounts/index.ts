@@ -9,6 +9,7 @@ export type { IssuedSetupLink } from "./application/issue-first-admin-setup-link
 export type { ListMembers } from "./application/list-members.ts";
 export { AdminAlreadyExists, NotAnAdmin } from "./domain/errors.ts";
 export type { Member, Role } from "./domain/member.ts";
+export type { AdminResetAlert, AdminResetAlertRequest } from "./ports/admin-reset-alert.ts";
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
 export type { MemberDataRemover } from "./ports/member-data-remover.ts";

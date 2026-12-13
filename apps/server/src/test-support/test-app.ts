@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GIB } from "@nothomealone/contracts";
 import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
@@ -18,6 +19,7 @@ import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
 import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
+import type { FreeSpace } from "../platform/storage/free-space.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
 import { createServerCommands } from "../server-commands.ts";
 import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
@@ -75,9 +77,12 @@ export interface TestApp {
   /** The first admin's set-up link, as the `setup-link` server command issues it. */
   issueFirstAdminSetupLink(): IssuedSetupLink;
   /** A locked-out admin's link, as the `reset-admin` server command issues it. */
-  resetAdmin(username: string): IssuedSetupLink;
+  resetAdmin(username: string): Promise<IssuedSetupLink>;
   close(): Promise<void>;
 }
+
+/** Far above any reserve: the free space a test sees unless it passes its own. */
+const ampleFreeSpace: FreeSpace = { availableBytes: () => Promise.resolve(1024 * GIB) };
 
 /** The app on a migrated in-memory database, for `inject()`. */
 export async function buildTestApp(
@@ -145,7 +150,8 @@ export async function buildTestApp(
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),
     ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
-    ...(options.freeSpace === undefined ? {} : { freeSpace: options.freeSpace }),
+    // Ample by default, so the free space check at start never alerts whatever the machine's disk.
+    freeSpace: options.freeSpace ?? ampleFreeSpace,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
     ...(options.avatarProcessor === undefined ? {} : { avatarProcessor: options.avatarProcessor }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
@@ -158,6 +164,8 @@ export async function buildTestApp(
     origin: instanceOrigin(config),
     files,
     secretKey,
+    defaultLanguage: config.defaultLanguage,
+    logger: silentLogger,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
   });
   return {

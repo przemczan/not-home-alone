@@ -5,11 +5,7 @@ import type { ModuleAccess } from "../live-updates/audience-filter.ts";
 import type { Logger } from "../logger.ts";
 import type { ModuleRegistry } from "../modules/module-registry.ts";
 import { InAppChannel, type NotificationsChangedPublisher } from "./in-app-channel.ts";
-import {
-  allowEveryChannel,
-  type NotificationChannel,
-  type NotificationGate,
-} from "./notification-channel.ts";
+import type { NotificationChannelSet } from "./notification-channels.ts";
 import { NotificationDelivery } from "./notification-delivery.ts";
 import type { ModuleNotifications, NotificationRecipients } from "./notification-recipients.ts";
 import { createNotificationHandlers } from "./notification-routes.ts";
@@ -34,10 +30,8 @@ export interface NotificationsPlatformDependencies {
   readonly recipients: NotificationRecipients;
   readonly publishChanged: NotificationsChangedPublisher;
   readonly logger: Logger;
-  /** Every channel allowed until members have notification settings. */
-  readonly gate?: NotificationGate;
-  /** The in-app list alone by default; the channels after it, such as web push, are added here. */
-  readonly channels?: (inApp: NotificationChannel) => readonly NotificationChannel[];
+  /** The channels and the gate, as `createNotificationChannels` builds them. */
+  readonly channels: NotificationChannelSet;
 }
 
 /** The notifications as the rest of the server uses them. */
@@ -77,8 +71,8 @@ export function createNotificationsPlatform(
     types,
     moduleAccess,
     recipients: dependencies.recipients,
-    gate: dependencies.gate ?? allowEveryChannel,
-    channels: dependencies.channels?.(inApp) ?? [inApp],
+    gate: dependencies.channels.gate,
+    channels: dependencies.channels.channels(inApp),
     logger: dependencies.logger,
   });
   const reminderStore = new ReminderStore({ db, familyId, clock });

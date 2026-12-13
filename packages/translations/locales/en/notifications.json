@@ -12,5 +12,27 @@
     "loadFailed": "The notifications couldn't be loaded. Try again.",
     "unread": "Unread",
     "markReadFailed": "The notification couldn't be marked read. Try again."
+  },
+  "admin-reset": {
+    "title": "An admin was reset",
+    "body": "{{adminName}}'s password and second factor were reset from the server. If you didn't expect this, check the audit log."
+  },
+  "free-space-low": {
+    "title_twiceReserve": "Free space is running low",
+    "title_reserve": "Free space is below the reserve",
+    "body_twiceReserve": "{{free, number}} GB left on the data volume, under twice the free-space reserve of {{reserve, number}} GB. Free up space before uploads stop.",
+    "body_reserve": "{{free, number}} GB left on the data volume, under the free-space reserve of {{reserve, number}} GB. Uploads are refused until more space is free."
+  },
+  "backup-failed": {
+    "title": "A backup failed",
+    "body_target-missing": "The backup of {{day}} wasn't copied off the server: the backup destination wasn't found.",
+    "body_not-mounted": "The backup of {{day}} wasn't copied off the server: the backup destination isn't mounted.",
+    "body_not-writable": "The backup of {{day}} wasn't copied off the server: the backup destination can't be written to.",
+    "body_out-of-space": "The backup of {{day}} wasn't copied off the server: the backup destination is full.",
+    "body_snapshot-failed": "The daily backup of {{day}} failed on the server."
+  },
+  "backups-work-again": {
+    "title": "Backups work again",
+    "body": "The daily backup and its copy off the server succeeded."
   }
 }

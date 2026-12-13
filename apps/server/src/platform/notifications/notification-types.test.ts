@@ -51,7 +51,10 @@ function isTexts(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null;
 }
 
-/** Whether a language's texts have the key, nested keys joined with dots, a plural one by its forms. */
+/**
+ * Whether a language's texts have the key, nested keys joined with dots, a plural or context one
+ * by its variants, such as `_other` or `_reserve`.
+ */
 function hasKey(texts: unknown, key: string): boolean {
   const parts = key.split(".");
   const last = parts.pop() ?? "";
@@ -60,7 +63,12 @@ function hasKey(texts: unknown, key: string): boolean {
     if (!isTexts(node)) return false;
     node = node[part];
   }
-  return isTexts(node) && [last, `${last}_other`].some((each) => typeof node[each] === "string");
+  return (
+    isTexts(node) &&
+    Object.entries(node).some(
+      ([each, text]) => (each === last || each.startsWith(`${last}_`)) && typeof text === "string",
+    )
+  );
 }
 
 /** Every key a type's texts need that a language's resources lack, as `<language>:<namespace>:<key>`. */
@@ -205,9 +213,11 @@ describe("the declared types' texts", () => {
     );
   });
 
-  it("reads a plural key by its forms, and a nested key by its path", () => {
+  it("reads a plural or context key by its variants, and a nested key by its path", () => {
     expect(hasKey(resources.en.notifications, "bell.labelWithUnread")).toBe(true);
     expect(hasKey(resources.pl.notifications, "bell.labelWithUnread")).toBe(true);
+    expect(hasKey(resources.en.notifications, "free-space-low.body")).toBe(true);
+    expect(hasKey(resources.en.notifications, "free-space-low.bodyText")).toBe(false);
     expect(hasKey(resources.en.notifications, "bell")).toBe(false);
     expect(hasKey(resources.en.notifications, "bell.label.more")).toBe(false);
     expect(hasKey(undefined, "bell.label")).toBe(false);

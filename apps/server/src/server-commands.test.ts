@@ -98,7 +98,7 @@ describe("reset-admin", () => {
     const before = state();
     const entries = auditRows(family).length;
 
-    expect(() => family.resetAdmin(username)).toThrow(NotAnAdmin);
+    await expect(family.resetAdmin(username)).rejects.toThrow(NotAnAdmin);
 
     expect(state()).toEqual(before);
     expect(auditRows(family)).toHaveLength(entries);
@@ -107,7 +107,7 @@ describe("reset-admin", () => {
 
   it("finds the admin by username in any case, spaces around it aside", async () => {
     const admin = await makeAdmin();
-    family.resetAdmin("  OLA ");
+    await family.resetAdmin("  OLA ");
     expect(auditEntries(family, "admin.reset")).toMatchObject([
       { targetMemberId: admin.member.id },
     ]);
@@ -115,7 +115,7 @@ describe("reset-admin", () => {
 
   it("removes the admin's password, so it no longer signs them in", async () => {
     await makeAdmin();
-    family.resetAdmin("ola");
+    await family.resetAdmin("ola");
     expectProblem(await signIn("ola", MEMBER_PASSWORD), 401, problemTypes.signInFailed);
   });
 
@@ -124,7 +124,7 @@ describe("reset-admin", () => {
     const other = await family.signInWithTotp("ola", admin.secondFactor?.setupKey ?? "");
     expect(sessionCountOf(admin.member.id)).toBe(2);
 
-    family.resetAdmin("ola");
+    await family.resetAdmin("ola");
 
     expect(sessionCountOf(admin.member.id)).toBe(0);
     for (const cookie of [admin.cookie, other.cookie]) {
@@ -140,14 +140,14 @@ describe("reset-admin", () => {
   it("leaves the other members' sessions alone", async () => {
     await makeAdmin();
     const dad = await family.makeSignedInMember({ role: "parent", username: "dad" });
-    family.resetAdmin("ola");
+    await family.resetAdmin("ola");
     expect(sessionCountOf(dad.member.id)).toBeGreaterThan(0);
   });
 
   it("voids the admin's older unused links", async () => {
     await makeAdmin();
-    const older = setupTokenOf(family.resetAdmin("ola").url);
-    const newer = setupTokenOf(family.resetAdmin("ola").url);
+    const older = setupTokenOf((await family.resetAdmin("ola")).url);
+    const newer = setupTokenOf((await family.resetAdmin("ola")).url);
     expectProblem(
       await post("/api/v1/setup-links/inspect", { token: older }),
       400,
@@ -164,7 +164,7 @@ describe("reset-admin", () => {
     await signIn("ola", MEMBER_PASSWORD);
     expect(countOf("sign_in_challenges", admin.member.id)).toBe(1);
 
-    family.resetAdmin("ola");
+    await family.resetAdmin("ola");
 
     for (const table of ["second_factors", "recovery_codes", "sign_in_challenges"]) {
       expect(countOf(table, admin.member.id), table).toBe(0);
@@ -176,8 +176,8 @@ describe("reset-admin", () => {
 
   it("names only the password when a second reset finds no second factor left", async () => {
     await makeAdmin();
-    family.resetAdmin("ola");
-    family.resetAdmin("ola");
+    await family.resetAdmin("ola");
+    await family.resetAdmin("ola");
     expect(auditEntries(family, "admin.reset")[1]?.details).toMatchObject({ reset: ["password"] });
   });
 
@@ -187,7 +187,7 @@ describe("reset-admin", () => {
     const sessions = sessionCountOf(admin.member.id);
     const before = auditEntries(family).length;
 
-    family.resetAdmin("ola");
+    await family.resetAdmin("ola");
 
     const after = auditEntries(family);
     expect(after).toHaveLength(before + 1);
@@ -206,7 +206,7 @@ describe("reset-admin", () => {
 
   it("issues a link to the instance that expires an hour later", async () => {
     await makeAdmin();
-    const link = family.resetAdmin("ola");
+    const link = await family.resetAdmin("ola");
     expect(link.url).toMatch(new RegExp(`^${family.origin}/setup#[A-Za-z0-9_-]{43}$`));
     expect(link.expiresAt.getTime() - family.clock.now().getTime()).toBe(HOUR_MS);
     const token = setupTokenOf(link.url);
@@ -228,7 +228,7 @@ describe("reset-admin", () => {
 
   it("refuses to set the admin up again without a new authenticator app", async () => {
     await makeAdmin();
-    const token = setupTokenOf(family.resetAdmin("ola").url);
+    const token = setupTokenOf((await family.resetAdmin("ola")).url);
     expectProblem(
       await post("/api/v1/setup", { token, password: NEW_PASSWORD }),
       400,
@@ -239,7 +239,7 @@ describe("reset-admin", () => {
 
   it("issues a link where the admin sets a new password once, recorded as used for admin-reset", async () => {
     const admin = await makeAdmin();
-    const token = setupTokenOf(family.resetAdmin("ola").url);
+    const token = setupTokenOf((await family.resetAdmin("ola")).url);
 
     const inspected = await post("/api/v1/setup-links/inspect", { token });
     expect(inspected.statusCode, inspected.body).toBe(200);
@@ -365,8 +365,8 @@ describe("the server commands' audit entries", () => {
       password: MEMBER_PASSWORD,
     });
     expect(setUp.statusCode, setUp.body).toBe(200);
-    const unusedResetLink = family.resetAdmin("ola").url;
-    const resetLink = family.resetAdmin("ola").url;
+    const unusedResetLink = (await family.resetAdmin("ola")).url;
+    const resetLink = (await family.resetAdmin("ola")).url;
     const resetToken = setupTokenOf(resetLink);
     const reset = await setUpAdmin(resetToken, { password: NEW_PASSWORD });
     expect(reset.statusCode, reset.body).toBe(200);
@@ -396,5 +396,76 @@ describe("the server commands' audit entries", () => {
       expect(text).not.toContain("/setup#");
       for (const secret of secrets) expect(text).not.toContain(secret);
     }
+  });
+});
+
+interface StoredAlert {
+  readonly member_id: string;
+  readonly type: string;
+  readonly params: string;
+  readonly link: string | null;
+  readonly read_at: number | null;
+}
+
+const storedAlerts = (): StoredAlert[] =>
+  family.database.sqlite
+    .prepare<[], StoredAlert>("SELECT member_id, type, params, link, read_at FROM notifications")
+    .all();
+
+/** Admins Ola (reset), Bea and Cyd, Dee a disabled admin, and Pat a parent. */
+async function makeAdmins(): Promise<Record<"ola" | "bea" | "cyd" | "dee" | "pat", string>> {
+  const ola = await family.makeSignedInMember({
+    role: "parent",
+    isAdmin: true,
+    username: "ola",
+    displayName: "Ola Nowak",
+  });
+  const bea = await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "bea" });
+  const cyd = await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "cyd" });
+  const dee = await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "dee" });
+  const pat = await family.makeSignedInMember({ role: "parent", username: "pat" });
+  family.database.sqlite
+    .prepare("UPDATE members SET disabled_at = 1 WHERE id = ?")
+    .run(dee.member.id);
+  return {
+    ola: ola.member.id,
+    bea: bea.member.id,
+    cyd: cyd.member.id,
+    dee: dee.member.id,
+    pat: pat.member.id,
+  };
+}
+
+describe("reset-admin's alert", () => {
+  it("stores an unread alert for every other enabled admin, naming the reset admin", async () => {
+    const ids = await makeAdmins();
+
+    await family.resetAdmin("ola");
+
+    const alerts = storedAlerts();
+    expect(alerts.map((alert) => alert.member_id).toSorted()).toEqual(
+      [ids.bea, ids.cyd].toSorted(),
+    );
+    for (const alert of alerts) {
+      expect(alert).toMatchObject({
+        type: "admin-reset",
+        link: "/settings/audit-log",
+        read_at: null,
+      });
+      expect(JSON.parse(alert.params)).toEqual({ adminName: "Ola Nowak" });
+    }
+  });
+
+  it("never stops the reset when the alert can't be delivered", async () => {
+    await makeAdmins();
+    family.database.sqlite.exec(
+      "CREATE TRIGGER refuse_notifications BEFORE INSERT ON notifications BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+
+    const link = await family.resetAdmin("ola");
+
+    expect(link.url).toMatch(new RegExp(`^${family.origin}/setup#`));
+    expect(auditEntries(family, "admin.reset")).toHaveLength(1);
+    expect(storedAlerts()).toEqual([]);
   });
 });

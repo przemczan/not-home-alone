@@ -8,6 +8,10 @@ export {
   type NotificationGate,
   type NotificationGateQuestion,
 } from "./notification-channel.ts";
+export {
+  createNotificationChannels,
+  type NotificationChannelSet,
+} from "./notification-channels.ts";
 export { NotificationDelivery } from "./notification-delivery.ts";
 export type {
   ModuleNotifications,

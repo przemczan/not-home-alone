@@ -12,7 +12,7 @@ import { createServerCommands, type ServerCommands } from "./server-commands.ts"
 
 const USAGE = "Usage: cli.js setup-link | cli.js reset-admin <username>";
 
-type Command = (commands: ServerCommands) => IssuedSetupLink;
+type Command = (commands: ServerCommands) => IssuedSetupLink | Promise<IssuedSetupLink>;
 
 /** Which command to run, read from the arguments; undefined for arguments no command takes. */
 function commandOf(args: readonly string[]): Command | undefined {
@@ -28,9 +28,10 @@ function commandOf(args: readonly string[]): Command | undefined {
  * The server's commands (docs/installation/decisions/0011-admin-commands.md), on the same database
  * as the running server. `setup-link` prints the first admin's one-time set-up link while no admin
  * exists; `reset-admin <username>` prints a locked-out admin's one-time, 1-hour link to set a new
- * password. Both write an audit entry by "server command" (accounts decision 0024).
+ * password and alerts every other enabled admin. Both write an audit entry by "server command"
+ * (accounts decision 0024).
  */
-function run(args: readonly string[]): number {
+async function run(args: readonly string[]): Promise<number> {
   const command = commandOf(args);
   if (command === undefined) {
     process.stderr.write(`${USAGE}\n`);
@@ -54,8 +55,10 @@ function run(args: readonly string[]): number {
       origin: instanceOrigin(config),
       files: new LocalDiskFileStorage({ database, paths, logger }),
       secretKey,
+      defaultLanguage: config.defaultLanguage,
+      logger,
     });
-    const link = command(commands);
+    const link = await command(commands);
     process.stdout.write(`${link.url}\n`);
     return 0;
   } catch (error) {
@@ -68,7 +71,7 @@ function run(args: readonly string[]): number {
 }
 
 try {
-  process.exitCode = run(process.argv.slice(2));
+  process.exitCode = await run(process.argv.slice(2));
 } catch (error) {
   const known = error instanceof ConfigError || error instanceof SecretKeyError;
   process.stderr.write(`${known ? error.message : String(error)}\n`);

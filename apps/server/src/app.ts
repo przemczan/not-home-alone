@@ -9,9 +9,10 @@ import {
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
+import { accountRecipients } from "./account-recipients.ts";
+import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
 import {
   createAccountsModule,
-  type ListMembers,
   type AvatarProcessor,
   type PasskeyVerifier,
   type PasswordHasher,
@@ -25,7 +26,6 @@ import { createSecuritySettingsHandlers } from "./platform/security/security-set
 import { systemClock, type Clock } from "./platform/clock.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { instanceOrigin, type Config } from "./platform/config.ts";
-import type { Language } from "@nothomealone/translations";
 import type { Database } from "./platform/database/open.ts";
 import type { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import {
@@ -53,9 +53,8 @@ import {
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
 import {
+  createNotificationChannels,
   createNotificationsPlatform,
-  type NotificationRecipient,
-  type NotificationRecipients,
   type NotificationsPlatform,
 } from "./platform/notifications/index.ts";
 import { registerApiRateLimit } from "./platform/http/api-rate-limit.ts";
@@ -67,6 +66,7 @@ import { FileSettings } from "./platform/storage/file-settings.ts";
 import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
 import { StatfsFreeSpace, type FreeSpace } from "./platform/storage/free-space.ts";
+import { FreeSpaceWatch } from "./platform/storage/free-space-watch.ts";
 import { UploadRecords } from "./platform/storage/uploads/upload-records.ts";
 import {
   createUploadHandlers,
@@ -235,6 +235,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       );
     },
     logger: deps.logger,
+    channels: createNotificationChannels(),
   });
   const accounts = createAccountsModule({
     database: deps.db,
@@ -254,6 +255,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       notifications,
       logger: deps.logger,
     }),
+    adminResetAlert: deliveredAdminResetAlert(notifications.delivery, deps.logger),
     secretKey: deps.secretKey,
     ssoProtocol: deps.ssoProtocol,
     // A local test provider listens on loopback without TLS; never in production.
@@ -261,6 +263,17 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
     ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),
+  });
+  const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
+  const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);
+  const freeSpaceWatch = new FreeSpaceWatch({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    freeSpace,
+    fileSettings,
+    delivery: notifications.delivery,
+    clock,
+    logger: deps.logger,
   });
   const hourlyChores = new HourlyChores({
     chores: [
@@ -301,6 +314,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
           accounts.removeEndedSsoFlows.execute(deps.familyId);
         },
       },
+      { name: "free space", run: () => freeSpaceWatch.check() },
     ],
     logger: deps.logger,
   });
@@ -334,13 +348,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...deps.liveUpdatesTiming,
   });
 
-  const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
-  const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);
   const uploads = new TusUploads({
     files: deps.files,
     records: new UploadRecords(deps.db.db, deps.familyId),
     settings: fileSettings,
     freeSpace,
+    freeSpaceWatch,
     clock,
     creationLimiter: new RateLimiter([UPLOAD_CREATION_LIMIT], clock),
     familyId: deps.familyId,
@@ -400,30 +413,4 @@ function assertModuleRoutesServed(served: readonly RouteDefinition[]): void {
       `Module routes of the route table no registered module answers: ${unserved.map((route) => route.operationId).join(", ")}`,
     );
   }
-}
-
-/**
- * The family's members as notifications reach them, read from accounts at each delivery; a removed
- * member is never one.
- */
-function accountRecipients(
-  listMembers: () => ListMembers,
-  familyId: string,
-  defaultLanguage: Language,
-): NotificationRecipients {
-  const current = (): NotificationRecipient[] =>
-    listMembers()
-      .execute(familyId)
-      .filter((member) => member.removedAt === null)
-      .map((member) => ({
-        memberId: member.id,
-        role: member.role,
-        isAdmin: member.isAdmin,
-        language: member.language ?? defaultLanguage,
-        disabled: member.disabledAt !== null,
-      }));
-  return {
-    find: (memberIds) => current().filter((member) => memberIds.includes(member.memberId)),
-    admins: () => current().filter((member) => member.isAdmin),
-  };
 }

@@ -1,3 +1,6 @@
+import type { Language } from "@nothomealone/translations";
+import { accountRecipients } from "./account-recipients.ts";
+import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
 import {
   createAccountsModule,
   type IssuedSetupLink,
@@ -10,6 +13,13 @@ import type { Clock } from "./platform/clock.ts";
 import type { Database } from "./platform/database/open.ts";
 import { FamilySettings } from "./platform/family-settings.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
+import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
+import type { Logger } from "./platform/logger.ts";
+import { ModuleRegistry } from "./platform/modules/index.ts";
+import {
+  createNotificationChannels,
+  createNotificationsPlatform,
+} from "./platform/notifications/index.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
 
@@ -32,6 +42,15 @@ const noMemberDataRemover: MemberDataRemover = {
   },
 };
 
+/**
+ * The commands send the platform's admin alerts alone, which skip the module gate; a module's
+ * notification would be a bug here, so every module reads as off.
+ */
+const noModuleAccess: ModuleAccess = {
+  isOn: () => false,
+  permissionFor: () => "none",
+};
+
 /** A server command comes from no address and no browser. */
 const SERVER_COMMAND_ORIGIN = { ip: null, userAgent: null } as const;
 
@@ -46,6 +65,9 @@ export interface ServerCommandsDependencies {
   readonly passwordHasher?: PasswordHasher;
   /** The instance's secret key, loaded as the running server loads it. */
   readonly secretKey: Uint8Array;
+  /** The language of a member who chose none, which their alerts are in. */
+  readonly defaultLanguage: Language;
+  readonly logger: Logger;
 }
 
 /**
@@ -56,12 +78,34 @@ export interface ServerCommandsDependencies {
 export interface ServerCommands {
   /** The first admin's one-time set-up link, while no admin exists. */
   setupLink(): IssuedSetupLink;
-  /** A locked-out admin's one-time, 1-hour link to set a new password. */
-  resetAdmin(username: string): IssuedSetupLink;
+  /**
+   * A locked-out admin's one-time, 1-hour link to set a new password; settles once every other
+   * enabled admin's alert is sent.
+   */
+  resetAdmin(username: string): Promise<IssuedSetupLink>;
 }
 
 export function createServerCommands(dependencies: ServerCommandsDependencies): ServerCommands {
-  const { database, familyId, clock } = dependencies;
+  const { database, familyId, clock, logger } = dependencies;
+  // Its own notifications on the same database, through the same channels and gate as the server's.
+  // No signal reaches the server's open screens: they show an alert on their next fetch
+  // (docs/notifications/spec.md#admin-alerts).
+  const notifications = createNotificationsPlatform({
+    db: database.db,
+    familyId,
+    clock,
+    registry: new ModuleRegistry([]),
+    moduleAccess: noModuleAccess,
+    // Accounts is built next; recipients are read only at delivery.
+    recipients: accountRecipients(
+      () => accounts.listMembers,
+      familyId,
+      dependencies.defaultLanguage,
+    ),
+    publishChanged: () => undefined,
+    logger,
+    channels: createNotificationChannels(),
+  });
   const accounts = createAccountsModule({
     database,
     clock,
@@ -74,6 +118,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     files: dependencies.files,
     modulePermissions: noModulePermissions,
     memberData: noMemberDataRemover,
+    adminResetAlert: deliveredAdminResetAlert(notifications.delivery, logger),
     secretKey: dependencies.secretKey,
     ...(dependencies.passwordHasher === undefined
       ? {}

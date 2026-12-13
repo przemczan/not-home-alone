@@ -291,7 +291,10 @@ private items. Only admins do this to a Parent.
   `reset-admin` writes an "admin reset" entry by "server command", naming the
   admin, what was reset and that their sessions ended; `setup-link` writes a
   set-up link made by "server command"; using either link is its own entry.
-  Every other admin gets an admin alert after a reset.
+  Every other enabled admin gets an admin alert after a reset, sent from the
+  command's own process and linking to the audit log
+  ([notifications › Admin alerts](../notifications/spec.md#admin-alerts)); a
+  failed alert never stops the reset.
 
 ## Family settings
 

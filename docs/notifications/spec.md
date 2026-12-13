@@ -34,8 +34,11 @@ From [0004](decisions/0004-delivery-as-built.md):
 - The registry checks every type when the server starts, and the server
   refuses to start on a name that isn't kebab-case, a full type declared
   twice, or an `admins` type from a module.
-- The platform's own list, `platformNotificationTypes`, is empty until the
-  admin alerts are built.
+- The platform's own list, `platformNotificationTypes`, holds the
+  [admin alerts](#admin-alerts).
+- A type whose params give `context` has its texts as i18next context
+  variants, such as `body_reserve`; a key without the variant is the
+  fallback.
 
 ### Keys stored, not text
 
@@ -194,15 +197,69 @@ module's own ([tasks](../tasks/spec.md#reminders),
 
 ## Admin alerts
 
-- Platform notification types for admins only
-  ([0001](decisions/0001-notifications-domain.md)), delivered like any
-  other type; when each fires is installation's
-  ([updates and backups](../installation/updates-and-backups.md#alerts-to-admins)):
-  - **Backup failed:** a failed daily snapshot or copy off the server, once
-    per failed day ([installation 0016](../installation/decisions/0016-backup-alerts.md));
-  - **Backups work again:** the next daily backup after a failure succeeded;
-  - **Free space low:** under twice the upload reserve, and again under it
-    ([installation 0017](../installation/decisions/0017-free-space-alert.md)).
-- An admin reset from the server by `reset-admin` reaches every other admin
-  as a platform notification type
-  ([accounts 0024](../accounts-and-access/decisions/0024-server-commands-in-audit-log.md)).
+Platform notification types for admins only
+([0001](decisions/0001-notifications-domain.md)), declared in
+`platform-notification-types.ts` and delivered like any other type. Their texts
+are in the `notifications` namespace, under the type's name.
+
+| Type | Params | Link | Fired by |
+|---|---|---|---|
+| `admin-reset` | `adminName`: the reset admin's display name at the time | `/settings/audit-log` | `reset-admin` |
+| `free-space-low` | `context`: `twiceReserve` or `reserve`; `free` and `reserve` in GB, one decimal | `/settings/files` | the free-space watch |
+| `backup-failed` | `context`: `target-missing`, `not-mounted`, `not-writable`, `out-of-space` or `snapshot-failed`; `day`: `YYYY-MM-DD` | set by part 12 | part 12's backup run |
+| `backups-work-again` | none | set by part 12 | part 12's backup run |
+
+The texts show numbers with `{{free, number}}`, so each language writes them
+its own way (`3,5` in Polish).
+
+### Admin reset
+
+- `reset-admin <username>` alerts every other enabled admin
+  ([accounts 0024](../accounts-and-access/decisions/0024-server-commands-in-audit-log.md)):
+  admins other than the reset one who are neither disabled nor removed. Accounts
+  works them out in the reset's transaction, and the alert goes once it
+  commits.
+- A delivery failure is logged. The reset still writes its audit entry and the
+  command still prints the link.
+- **From the command's process.** The command runs as its own process on the
+  server's database. It builds its own notifications on that database, with the
+  same channels and gate as the server: both build them with
+  `createNotificationChannels`. Web push and members' settings per type apply
+  to its alerts as they do to the server's. The command waits until the alert
+  is sent before it exits.
+- **Open screens catch up on their next fetch.** No signal goes between the
+  processes, so no `notifications-changed` reaches open screens. They show the
+  alert on their next fetch: a page load, a reconnect, or the next
+  `notifications-changed` for another reason. Resets are rare, and push
+  covers the urgent case.
+
+### Free space low
+
+When to fire is installation's
+([0017](../installation/decisions/0017-free-space-alert.md)); the watch is
+`FreeSpaceWatch` in `platform/storage/free-space-watch.ts`.
+
+- **Two lines:** twice the upload reserve (4 GB by default) and the reserve.
+  The reserve is read from the file settings on each check, so a changed
+  reserve moves the lines.
+- **Firing:** free space under an armed line fires it once, with that line's
+  `context`. A single drop under both lines sends one `reserve` alert and
+  marks both fired.
+- **Re-arming:** a fired line fires again only after free space is back at or
+  above the line plus 5% of the reserve (about 100 MB by default). A disk that
+  hovers at a line doesn't alert again and again.
+- **Kept:** which lines fired is kept in `free_space_alerts`, one row per
+  family, so a restart doesn't alert again.
+- **When it checks:** at start and then hourly, as one of the server's hourly
+  chores; when an upload is refused for the reserve, without making the upload
+  wait, so admins hear at once; and after each backup, as part 12's backup run
+  calls `check()`.
+- **An unreadable data volume** is logged and changes nothing.
+
+### Backup alerts
+
+- `backup-failed` and `backups-work-again` are declared, with their texts, but
+  nothing fires them yet. Part 12 (Installation, updates and backups) fires them
+  from the backup run
+  ([installation 0016](../installation/decisions/0016-backup-alerts.md);
+  [updates and backups](../installation/updates-and-backups.md#alerts-to-admins)).

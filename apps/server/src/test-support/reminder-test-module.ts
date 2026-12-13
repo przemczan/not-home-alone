@@ -11,9 +11,10 @@ import {
   type ModuleNotificationType,
 } from "../platform/modules/module-definition.ts";
 import { ModuleRegistry } from "../platform/modules/module-registry.ts";
-import type {
-  DeliveredNotification,
-  NotificationChannel,
+import {
+  allowEveryChannel,
+  type DeliveredNotification,
+  type NotificationChannel,
 } from "../platform/notifications/notification-channel.ts";
 import type { NotificationRecipient } from "../platform/notifications/notification-recipients.ts";
 import {
@@ -157,7 +158,7 @@ export function reminderSetup(options: { readonly logger?: Logger } = {}): Remin
     },
     publishChanged: () => undefined,
     logger: options.logger ?? silentLogger,
-    channels: () => [channel],
+    channels: { gate: allowEveryChannel, channels: () => [channel] },
   });
   return {
     database,

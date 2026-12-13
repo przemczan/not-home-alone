@@ -65,6 +65,7 @@ describe("migrate", () => {
         "0015_members_removed_at",
         "0016_notifications",
         "0017_reminders",
+        "0018_free_space_alerts",
       ],
       snapshot: undefined,
     });
@@ -88,6 +89,7 @@ describe("migrate", () => {
         "webauthn_challenges",
         "notifications",
         "reminders",
+        "free_space_alerts",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -110,6 +112,7 @@ describe("migrate", () => {
       "0015_members_removed_at",
       "0016_notifications",
       "0017_reminders",
+      "0018_free_space_alerts",
     ]);
     database.sqlite.close();
   });
