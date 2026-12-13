@@ -1,6 +1,6 @@
 import { defineLiveEvent, type LiveEventPayload } from "../live-updates/events.ts";
 import { z } from "zod";
-import { taskIdSchema } from "./routes.ts";
+import { purchaseIdSchema, rewardIdSchema, taskIdSchema } from "./routes.ts";
 
 /** A task was made. */
 export const taskCreatedEvent = defineLiveEvent("tasks.task-created", { taskId: taskIdSchema });
@@ -30,6 +30,17 @@ export const pointsChangedEvent = defineLiveEvent("tasks.points-changed", {
   memberId: z.uuid().describe("The member whose points changed."),
 });
 
+/** A reward was made, changed, switched off or on, or deleted; sent to every member with view. */
+export const rewardChangedEvent = defineLiveEvent("tasks.reward-changed", {
+  rewardId: rewardIdSchema,
+});
+
+/** A reward was bought, or a purchase given or turned down; sent to the buyer and every Parent. */
+export const purchaseChangedEvent = defineLiveEvent("tasks.purchase-changed", {
+  purchaseId: purchaseIdSchema,
+  memberId: z.uuid().describe("The member who bought it."),
+});
+
 /** Every live event of tasks; they carry ids only. */
 export const tasksEvents = [
   taskCreatedEvent,
@@ -40,6 +51,8 @@ export const tasksEvents = [
   taskShownEvent,
   taskStatusChangedEvent,
   pointsChangedEvent,
+  rewardChangedEvent,
+  purchaseChangedEvent,
 ] as const;
 
 export type TasksLiveEvent = LiveEventPayload<(typeof tasksEvents)[number]>;

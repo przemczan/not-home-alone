@@ -105,3 +105,48 @@ export class MemberNotFound extends TasksError {
     super("There is no such member.");
   }
 }
+
+/** A reward's name, description or cost the rules refuse (docs/tasks/spec.md, Rewards). */
+export class InvalidReward extends TasksError {
+  override readonly name = "InvalidReward";
+}
+
+/** No reward with the id in the caller's family, or a switched-off one a Child can't see. */
+export class RewardNotFound extends TasksError {
+  override readonly name = "RewardNotFound";
+  constructor() {
+    super("There is no such reward.");
+  }
+}
+
+/** No purchase with the id that the caller may see: a Child sees only their own. */
+export class PurchaseNotFound extends TasksError {
+  override readonly name = "PurchaseNotFound";
+  constructor() {
+    super("There is no such purchase.");
+  }
+}
+
+/** The reward is switched off, so nobody buys it. */
+export class RewardSwitchedOff extends TasksError {
+  override readonly name = "RewardSwitchedOff";
+  constructor() {
+    super("The reward is switched off.");
+  }
+}
+
+/** The reward costs more than the buyer's points total, which may already be below 0. */
+export class NotEnoughPoints extends TasksError {
+  override readonly name = "NotEnoughPoints";
+  constructor() {
+    super("You don't have enough points for this reward.");
+  }
+}
+
+/** The purchase was already given or turned down, most often by another Parent first. */
+export class PurchaseAlreadyDecided extends TasksError {
+  override readonly name = "PurchaseAlreadyDecided";
+  constructor() {
+    super("The purchase was already given or turned down.");
+  }
+}

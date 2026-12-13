@@ -2,7 +2,7 @@ import { and, desc, eq, lt, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import type { PointsEntry } from "../../domain/points.ts";
 import type { PointsPosition, PointsRepository } from "../../ports/points-repository.ts";
-import { taskPointsEntries } from "./schema.ts";
+import { taskPointsEntries, taskRewardPurchases } from "./schema.ts";
 
 type EntryRow = typeof taskPointsEntries.$inferSelect;
 
@@ -14,8 +14,10 @@ export class SqlitePointsRepository implements PointsRepository {
     this.#db = db;
   }
 
+  /** The entry's reward name is its purchase's, so only the purchase's id is stored. */
   add(entry: PointsEntry): void {
-    this.#db.insert(taskPointsEntries).values(entry).run();
+    const { rewardName: _rewardName, ...row } = entry;
+    this.#db.insert(taskPointsEntries).values(row).run();
   }
 
   total(familyId: string, memberId: string): number {
@@ -54,13 +56,20 @@ export class SqlitePointsRepository implements PointsRepository {
     ];
     if (after !== undefined) conditions.push(madeBefore(after));
     return this.#db
-      .select()
+      .select({ entry: taskPointsEntries, rewardName: taskRewardPurchases.rewardName })
       .from(taskPointsEntries)
+      .leftJoin(
+        taskRewardPurchases,
+        and(
+          eq(taskRewardPurchases.familyId, taskPointsEntries.familyId),
+          eq(taskRewardPurchases.id, taskPointsEntries.purchaseId),
+        ),
+      )
       .where(and(...conditions))
       .orderBy(desc(taskPointsEntries.createdAt), desc(taskPointsEntries.id))
       .limit(limit)
       .all()
-      .map(toEntry);
+      .map((row) => toEntry(row.entry, row.rewardName));
   }
 }
 
@@ -73,7 +82,10 @@ function madeBefore(position: PointsPosition): SQL {
   return before;
 }
 
-/** The row as it is: its columns are the entry's fields, `kind` held to the domain's by its CHECK. */
-function toEntry(row: EntryRow): PointsEntry {
-  return row;
+/**
+ * The row with its purchase's reward name: its columns are the entry's other fields, `kind` held
+ * to the domain's by its CHECK.
+ */
+function toEntry(row: EntryRow, rewardName: string | null): PointsEntry {
+  return { ...row, rewardName };
 }

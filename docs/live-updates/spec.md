@@ -36,7 +36,7 @@ From [0002](decisions/0002-live-changes-per-module.md):
 | Shopping list | Lists and items | The history and suggestions |
 | Notes | The notes list, checklist items, a banner on an open note | — |
 | Chat | Messages, their edits, deletes, reactions and pins; read positions; typing (ephemeral) | — |
-| Tasks | Tasks, their status and checklists (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `points-changed`) | — |
+| Tasks | Tasks, their status and checklists, points, rewards and purchases (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `points-changed`, `reward-changed`, `purchase-changed`) | — |
 | Calendar | Events and their comments | — |
 | Today | Its cards, from the same events | — |
 
@@ -69,6 +69,8 @@ From [0003](decisions/0003-permission-filter.md):
 | Chat | A direct message or private room, read positions and typing included: its members. General and family rooms: everyone with view ([0006](decisions/0006-chat-conversation-audiences.md)) | Added: conversation-shown. Left or removed: conversation-hidden |
 | Tasks, Calendar | A private task or event: the owner. A shared one: everyone with view ([tasks 0007](../tasks/decisions/0007-private-tasks.md), [calendar 0006](../calendar/decisions/0006-edit-and-delete.md)) | Sharing a private one sends item-shown (`tasks.task-shown` for tasks, [tasks 0009](../tasks/decisions/0009-tasks-core-as-built.md)); a shared one never turns private, so nothing is hidden |
 | Tasks points (`tasks.points-changed`) | The member whose points changed and every Parent ([tasks 0011](../tasks/decisions/0011-approval-and-points-as-built.md)) | — |
+| Tasks rewards (`tasks.reward-changed`) | Everyone with view ([tasks spec](../tasks/spec.md#rewards)) | — |
+| Tasks purchases (`tasks.purchase-changed`) | The buyer and every Parent ([tasks spec](../tasks/spec.md#rewards)) | — |
 
 - **A note saved by another member:** the event carries the note id, the new
   version and who saved, never the text; the banner reads "Saved by Anna"

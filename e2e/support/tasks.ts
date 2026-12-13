@@ -90,3 +90,50 @@ export function dueOn(day: string): string {
   const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
   return `Due ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(year, month - 1, date))}`;
 }
+
+/** Opens the rewards screen, live. */
+export async function openRewards(page: Page): Promise<void> {
+  await openLive(page, "/tasks/rewards");
+  await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
+}
+
+/**
+ * The row naming a reward or a purchase in one of the rewards screen's lists: "Rewards to buy",
+ * "My purchases", "Waiting to hand over" or "Manage rewards".
+ */
+export function rewardsRow(page: Page, list: string, name: string): Locator {
+  return page.getByRole("list", { name: list }).getByRole("listitem").filter({ hasText: name });
+}
+
+/** Makes a reward through the rewards screen's form, as a Parent, which opens the screen first. */
+export async function makeReward(
+  page: Page,
+  reward: { name: string; cost: number },
+): Promise<void> {
+  await openRewards(page);
+  await page.getByRole("button", { name: "Add reward" }).click();
+  const dialog = page.getByRole("dialog", { name: "New reward" });
+  await dialog.getByLabel("Name").fill(reward.name);
+  await dialog.getByLabel("Cost in points").fill(String(reward.cost));
+  await dialog.getByRole("button", { name: "Add the reward" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rewardsRow(page, "Manage rewards", reward.name)).toBeVisible();
+}
+
+/** Adds points to a member's total by hand on the Points page, as a Parent. */
+export async function addPointsByHand(
+  page: Page,
+  change: { member: string; points: number; reason: string },
+): Promise<void> {
+  await openLive(page, "/tasks/points");
+  await page.getByLabel("Whose history").selectOption(change.member);
+  await page.getByRole("button", { name: "Add or take away points" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add or take away points" });
+  await dialog.getByLabel("Points").fill(String(change.points));
+  await dialog.getByLabel("Reason").fill(change.reason);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("list", { name: "History" }).getByRole("listitem").first(),
+  ).toContainText(change.reason);
+}

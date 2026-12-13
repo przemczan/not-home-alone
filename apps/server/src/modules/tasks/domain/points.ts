@@ -1,8 +1,9 @@
 import { InvalidPointsAdjustment } from "./errors.ts";
 import type { Task } from "./task.ts";
 
-/** What changed a member's points; rewards adds its own kinds later (docs/tasks/decisions/0004-rewards.md). */
-export type PointsEntryKind = "task-approved" | "approval-undone" | "by-hand";
+/** What changed a member's points: a task, a Parent by hand, or a reward (docs/tasks/spec.md, Rewards). */
+export type PointsEntryKind =
+  "task-approved" | "approval-undone" | "by-hand" | "reward-bought" | "reward-refunded";
 
 /** The most points a change by hand adds or takes away. */
 export const POINTS_ADJUSTMENT_MAX = 1000;
@@ -26,8 +27,12 @@ export interface PointsEntry {
   readonly reason: string | null;
   /** The task the points were for, while it exists; null for a change by hand or a deleted task. */
   readonly taskId: string | null;
-  /** The task's title when the points changed; null for a change by hand. */
+  /** The task's title when the points changed; null for a change by hand or a reward. */
   readonly taskTitle: string | null;
+  /** The purchase a `reward-bought` or `reward-refunded` entry is for; null for the others. */
+  readonly purchaseId: string | null;
+  /** The purchase's reward name, which it keeps from when it was bought; null for the others. */
+  readonly rewardName: string | null;
   /** Who made the change: who approved, marked done, undid it or changed it by hand. */
   readonly byMemberId: string;
   readonly createdAt: Date;
@@ -92,6 +97,8 @@ export function byHandEntry(
     reason,
     taskId: null,
     taskTitle: null,
+    purchaseId: null,
+    rewardName: null,
     byMemberId: change.byMemberId,
     createdAt: at,
   };
@@ -116,6 +123,8 @@ function taskEntry(
     reason: null,
     taskId: task.id,
     taskTitle: task.title,
+    purchaseId: null,
+    rewardName: null,
     byMemberId,
     createdAt: at,
   };

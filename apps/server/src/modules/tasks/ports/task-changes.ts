@@ -21,4 +21,8 @@ export interface TaskChanges {
   taskStatusChanged(task: ChangedTask): void;
   /** An entry changed the member's points: they and every Parent see them. */
   pointsChanged(memberId: string): void;
+  /** A reward was made, changed or deleted: every member with view refetches the rewards. */
+  rewardChanged(rewardId: string): void;
+  /** A purchase was made, given or turned down: its buyer and every Parent see it. */
+  purchaseChanged(purchaseId: string, memberId: string): void;
 }

@@ -9,12 +9,16 @@ import { tasksRouteHandlers } from "./adapters/http/tasks-handlers.ts";
 import { LiveTaskChanges } from "./adapters/live-updates/live-task-changes.ts";
 import {
   PlatformTaskNotifications,
+  PURCHASE_GIVEN,
+  PURCHASE_TURNED_DOWN,
+  REWARD_PURCHASE_WAITING,
   TASK_APPROVED,
   TASK_GIVEN,
   TASK_SENT_BACK,
   TASK_WAITING_FOR_APPROVAL,
 } from "./adapters/notifications/task-notifications.ts";
 import { SqlitePointsRepository } from "./adapters/sqlite/sqlite-points-repository.ts";
+import { SqliteRewardRepository } from "./adapters/sqlite/sqlite-reward-repository.ts";
 import {
   deleteMemberPrivateTasks,
   deleteTasksData,
@@ -25,17 +29,25 @@ import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-ru
 import { AdjustPoints } from "./application/adjust-points.ts";
 import { ApproveTask } from "./application/approve-task.ts";
 import { ListAssignees } from "./application/assignees.ts";
+import { BuyReward } from "./application/buy-reward.ts";
+import { ChangeReward } from "./application/change-reward.ts";
 import { ChangeTask } from "./application/change-task.ts";
+import { CreateReward } from "./application/create-reward.ts";
 import { CreateTask } from "./application/create-task.ts";
+import { DeleteReward } from "./application/delete-reward.ts";
 import { DeleteTask } from "./application/delete-task.ts";
 import { GetPointsHistory } from "./application/get-points-history.ts";
 import { GetTask } from "./application/get-task.ts";
+import { GivePurchase } from "./application/give-purchase.ts";
 import { ListPointsTotals } from "./application/list-points-totals.ts";
+import { ListPurchases } from "./application/list-purchases.ts";
+import { ListRewards } from "./application/list-rewards.ts";
 import { ListTasks } from "./application/list-tasks.ts";
 import { MarkTaskDone } from "./application/mark-task-done.ts";
 import { SendBackTask } from "./application/send-back-task.ts";
 import { ShareTask } from "./application/share-task.ts";
 import { TickChecklistStep } from "./application/tick-checklist-step.ts";
+import { TurnDownPurchase } from "./application/turn-down-purchase.ts";
 import { UndoTaskDone } from "./application/undo-task-done.ts";
 import { UntickChecklistStep } from "./application/untick-checklist-step.ts";
 import { todayIn } from "./domain/today.ts";
@@ -44,11 +56,12 @@ import type { Members } from "./ports/members.ts";
 
 /**
  * The composition root of tasks: shared and private tasks, giving them, their checklists,
- * recurring tasks, approval and points (docs/tasks/spec.md).
+ * recurring tasks, approval and points, and rewards (docs/tasks/spec.md).
  */
 export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
   const tasks = new SqliteTaskRepository(platform.database.db);
   const points = new SqlitePointsRepository(platform.database.db);
+  const rewards = new SqliteRewardRepository(platform.database.db);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
     list: () => platform.members.list(),
@@ -63,6 +76,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     tasks,
     series: new SqliteSeriesRepository(platform.database.db),
     points,
+    rewards,
     transactions: new SqliteTransactionRunner(platform.database.sqlite),
     changes: new LiveTaskChanges(platform.liveEvents, members),
     notifications: new PlatformTaskNotifications(platform.notifications, platform.members),
@@ -84,6 +98,20 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
       settingsLabelKey: `notifications.${keyName}.settingsLabel`,
       audience: "members",
       itemVisibleTo: (taskId, member) => tasks.visibleTo(taskId, member.memberId),
+    };
+  }
+
+  /**
+   * A notification type of a purchase, its item the purchase's id, its texts as `notificationType`'s.
+   * Each shows only to a member who sees the purchase: its buyer, or a Parent.
+   */
+  function purchaseNotificationType(name: string, keyName: string): ModuleNotificationType {
+    return {
+      ...notificationType(name, keyName),
+      itemVisibleTo: (purchaseId, member) => {
+        const buyerId = rewards.buyerOf(purchaseId, member.memberId);
+        return buyerId !== undefined && (buyerId === member.memberId || member.role === "parent");
+      },
     };
   }
 
@@ -111,6 +139,14 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
         listPointsTotals: new ListPointsTotals(points, members),
         getPointsHistory: new GetPointsHistory(points),
         adjustPoints: new AdjustPoints(writing),
+        listRewards: new ListRewards(rewards),
+        createReward: new CreateReward(writing),
+        changeReward: new ChangeReward(writing),
+        deleteReward: new DeleteReward(writing),
+        buyReward: new BuyReward(writing),
+        listPurchases: new ListPurchases(rewards),
+        givePurchase: new GivePurchase(writing),
+        turnDownPurchase: new TurnDownPurchase(writing),
       },
       members,
     ),
@@ -120,13 +156,19 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
       notificationType(TASK_WAITING_FOR_APPROVAL, "taskWaitingForApproval"),
       notificationType(TASK_APPROVED, "taskApproved"),
       notificationType(TASK_SENT_BACK, "taskSentBack"),
+      purchaseNotificationType(REWARD_PURCHASE_WAITING, "rewardPurchaseWaiting"),
+      purchaseNotificationType(PURCHASE_GIVEN, "purchaseGiven"),
+      purchaseNotificationType(PURCHASE_TURNED_DOWN, "purchaseTurnedDown"),
     ],
     // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).
     // Those rows keep pointing at the member, so removal keeps the member's row, marked removed.
-    // Their points entries stay too, so a Parent still reads their history (tasks 0011).
+    // Their points entries stay too, so a Parent still reads their history (tasks 0011), and so
+    // do their purchases; a waiting one leaves the Parents' list, and its notifications go with it.
     memberRemoved: ({ tx, familyId, memberId }) => {
       deleteMemberPrivateTasks(tx, familyId, memberId);
+      const waiting = SqliteRewardRepository.waitingPurchaseIdsOf(tx, familyId, memberId);
+      for (const purchaseId of waiting) writing.notifications.purchaseWaitingTakenBack(purchaseId);
       return noFilesToRemove;
     },
     deleteData: ({ tx, familyId }) => {

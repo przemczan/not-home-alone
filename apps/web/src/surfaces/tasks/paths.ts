@@ -16,3 +16,6 @@ export function taskPath(taskId: string): string {
 
 /** The points totals and history; a fixed path, so "points" is never read as a task's id. */
 export const pointsPath: string = `${tasksPath}/points`;
+
+/** The rewards and purchases; a fixed path, so "rewards" is never read as a task's id. */
+export const rewardsPath: string = `${tasksPath}/rewards`;

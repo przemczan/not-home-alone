@@ -57,6 +57,14 @@ export function mayManagePoints(viewer: Pick<TaskViewer, "role">): boolean {
   return viewer.role === "parent";
 }
 
+/**
+ * A Parent makes, changes, switches off and deletes rewards, and gives or turns down the purchases
+ * waiting; every member buys them.
+ */
+export function mayManageRewards(viewer: Pick<TaskViewer, "role">): boolean {
+  return viewer.role === "parent";
+}
+
 /** A step of a task given to the viewer needs view; of any other task, anyone's included, edit. */
 export function mayTickSteps(viewer: TaskViewer, task: TaskFacts): boolean {
   return task.assigneeId === viewer.memberId || viewer.permission === "edit";

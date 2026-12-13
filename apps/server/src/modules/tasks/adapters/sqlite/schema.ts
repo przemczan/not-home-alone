@@ -183,9 +183,95 @@ export const taskChecklistSteps = sqliteTable(
 );
 
 /**
+ * The family's rewards, which members buy with points (docs/tasks/spec.md, Rewards). A deleted
+ * reward's row goes; its purchases stay, keeping its name and cost.
+ */
+export const taskRewards = sqliteTable(
+  "task_rewards",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** Trimmed, 1–80 characters. */
+    name: text("name").notNull(),
+    /** Trimmed, at most 500 characters; empty for none. */
+    description: text("description").notNull(),
+    /** Points, 1–10,000. */
+    cost: integer("cost").notNull(),
+    /** Whether members may buy it; a switched-off one shows only to Parents. */
+    active: integer("active", { mode: "boolean" }).notNull(),
+    /** The Parent who made it. */
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => membersTable.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("task_rewards_family_name_idx").on(table.familyId, table.name),
+    check("task_rewards_cost_check", sql`${table.cost} BETWEEN 1 AND 10000`),
+  ],
+);
+
+/**
+ * Rewards members bought. A row keeps the reward's name and cost from when it was bought, so an
+ * edit never reaches it, and outlives the reward, its `reward_id` set to null, and its buyer's
+ * removal; `deleteData` deletes them.
+ */
+export const taskRewardPurchases = sqliteTable(
+  "task_reward_purchases",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The reward bought; null once it is deleted. */
+    rewardId: text("reward_id").references(() => taskRewards.id, { onDelete: "set null" }),
+    /** The reward's name when it was bought. */
+    rewardName: text("reward_name").notNull(),
+    /** The points it cost when it was bought, which turning it down gives back. */
+    points: integer("points").notNull(),
+    /** The member who bought it. */
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** `waiting`, `given` or `turned-down`. */
+    status: text("status", { enum: ["waiting", "given", "turned-down"] }).notNull(),
+    boughtAt: integer("bought_at", { mode: "timestamp_ms" }).notNull(),
+    /** The Parent who gave it or turned it down, with `decided_at`; null while it waits. */
+    decidedBy: text("decided_by").references(() => membersTable.id),
+    decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("task_reward_purchases_family_member_idx").on(
+      table.familyId,
+      table.memberId,
+      table.boughtAt,
+    ),
+    index("task_reward_purchases_family_status_idx").on(
+      table.familyId,
+      table.status,
+      table.boughtAt,
+    ),
+    index("task_reward_purchases_family_reward_idx").on(table.familyId, table.rewardId),
+    check("task_reward_purchases_points_check", sql`${table.points} BETWEEN 1 AND 10000`),
+    check(
+      "task_reward_purchases_status_check",
+      sql`${table.status} IN ('waiting', 'given', 'turned-down')`,
+    ),
+    // Decided has who and when; waiting has neither.
+    check(
+      "task_reward_purchases_decided_check",
+      sql`(${table.decidedBy} IS NULL) = (${table.decidedAt} IS NULL) AND (${table.status} = 'waiting') = (${table.decidedBy} IS NULL)`,
+    ),
+  ],
+);
+
+/**
  * Every change to a member's points (docs/tasks/decisions/0011-approval-and-points-as-built.md):
  * a total is the sum of the member's rows, so rows are only added. A row outlives its task, its
  * `task_id` set to null and its title kept, and its member's removal; `deleteData` deletes them.
+ * A reward's entry names its purchase, whose name the history shows.
  */
 export const taskPointsEntries = sqliteTable(
   "task_points_entries",
@@ -198,8 +284,10 @@ export const taskPointsEntries = sqliteTable(
     memberId: text("member_id")
       .notNull()
       .references(() => membersTable.id),
-    /** `task-approved`, `approval-undone` or `by-hand`; a text, so rewards adds its own kinds. */
-    kind: text("kind", { enum: ["task-approved", "approval-undone", "by-hand"] }).notNull(),
+    /** `task-approved`, `approval-undone`, `by-hand`, `reward-bought` or `reward-refunded`. */
+    kind: text("kind", {
+      enum: ["task-approved", "approval-undone", "by-hand", "reward-bought", "reward-refunded"],
+    }).notNull(),
     /** Points added, or taken away when below 0; never 0. */
     amount: integer("amount").notNull(),
     /** A change by hand's reason; null for the others. */
@@ -208,6 +296,8 @@ export const taskPointsEntries = sqliteTable(
     taskId: text("task_id").references(() => tasks.id, { onDelete: "set null" }),
     /** The task's title when the points changed, kept once it is deleted; null for a change by hand. */
     taskTitle: text("task_title"),
+    /** The purchase a `reward-bought` or `reward-refunded` entry is for; null for the others. */
+    purchaseId: text("purchase_id").references(() => taskRewardPurchases.id),
     /** Who made the change: who approved, marked done, undid it or changed it by hand. */
     byMemberId: text("by_member_id")
       .notNull()
@@ -224,7 +314,11 @@ export const taskPointsEntries = sqliteTable(
     check("task_points_entries_amount_check", sql`${table.amount} <> 0`),
     check(
       "task_points_entries_kind_check",
-      sql`${table.kind} IN ('task-approved', 'approval-undone', 'by-hand')`,
+      sql`${table.kind} IN ('task-approved', 'approval-undone', 'by-hand', 'reward-bought', 'reward-refunded')`,
+    ),
+    check(
+      "task_points_entries_purchase_check",
+      sql`(${table.kind} IN ('reward-bought', 'reward-refunded')) = (${table.purchaseId} IS NOT NULL)`,
     ),
     check(
       "task_points_entries_by_hand_check",

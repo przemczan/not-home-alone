@@ -15,7 +15,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCompletedTasks, useTasks } from "../../api/tasks.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
-import { newTaskPath, pointsPath, taskPath } from "./paths.ts";
+import { newTaskPath, pointsPath, rewardsPath, taskPath } from "./paths.ts";
 import { mayEdit, mayManagePoints } from "./task-rules.ts";
 import {
   Assignee,
@@ -59,6 +59,13 @@ export function TasksPage() {
               iconLeft={<Icon name="activity" size={14} />}
             >
               {t("list.points")}
+            </RouterButtonLink>
+            <RouterButtonLink
+              to={rewardsPath}
+              variant="secondary"
+              iconLeft={<Icon name="shopping-cart" size={14} />}
+            >
+              {t("list.rewards")}
             </RouterButtonLink>
             {viewer !== undefined && mayEdit(viewer) ? (
               <RouterButtonLink to={newTaskPath} iconLeft={<Icon name="plus" size={14} />}>

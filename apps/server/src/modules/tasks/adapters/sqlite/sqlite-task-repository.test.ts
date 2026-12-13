@@ -10,6 +10,16 @@ import {
   taskApprovedEntry,
   type PointsEntry,
 } from "../../domain/points.ts";
+import {
+  buyReward,
+  givePurchase,
+  rewardBoughtEntry,
+  rewardRefundedEntry,
+  turnDownPurchase,
+  type Buyer,
+  type Purchase,
+} from "../../domain/reward-purchase.ts";
+import { changeReward, newReward, type Reward } from "../../domain/reward.ts";
 import { newSeries, type Series } from "../../domain/series.ts";
 import {
   approve,
@@ -22,6 +32,7 @@ import {
 } from "../../domain/task.ts";
 import { tasksModule } from "../../index.ts";
 import { SqlitePointsRepository } from "./sqlite-points-repository.ts";
+import { SqliteRewardRepository } from "./sqlite-reward-repository.ts";
 import { SqliteSeriesRepository } from "./sqlite-series-repository.ts";
 import { SqliteTaskRepository } from "./sqlite-task-repository.ts";
 
@@ -118,7 +129,21 @@ function recurring(
   return { series, task: copy };
 }
 
-function definitionOn(opened: Database): Promise<ModuleDefinition> {
+/** What the module asked the notifications port to take back, as a definition built on it records it. */
+interface Withdrawn {
+  readonly itemId: string;
+  readonly memberIds?: readonly string[];
+}
+
+function definitionOn(
+  opened: Database,
+  options: { readonly parentIds?: readonly string[]; readonly withdrawn?: Withdrawn[] } = {},
+): Promise<ModuleDefinition> {
+  const parents = (options.parentIds ?? []).map((memberId) => ({
+    memberId,
+    displayName: "Parent",
+    role: "parent" as const,
+  }));
   return temporaryFileStorage(opened).then((storage) => {
     onTestFinished(() => storage.close());
     return tasksModule({
@@ -126,13 +151,18 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
-      notifications: { notify: async () => undefined, withdraw: () => undefined },
+      notifications: {
+        notify: async () => undefined,
+        withdraw: ({ itemId, memberIds }) => {
+          options.withdrawn?.push({ itemId, ...(memberIds === undefined ? {} : { memberIds }) });
+        },
+      },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       timeZones: { family: () => "UTC" },
       members: {
         find: () => undefined,
-        list: () => [],
-        parents: () => [],
+        list: () => parents,
+        parents: () => parents,
         permissionFor: () => "none",
       },
     });
@@ -142,7 +172,14 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
 describe("the tasks migration", () => {
   it("makes its tables on an empty database, each index led by family_id", () => {
     const { sqlite } = openDatabase();
-    for (const table of ["tasks", "task_checklist_steps", "task_series", "task_points_entries"]) {
+    for (const table of [
+      "tasks",
+      "task_checklist_steps",
+      "task_series",
+      "task_points_entries",
+      "task_rewards",
+      "task_reward_purchases",
+    ]) {
       const indexes = sqlite
         .prepare<[], { name: string; origin: string }>(`PRAGMA index_list('${table}')`)
         .all()
@@ -389,6 +426,64 @@ describe("the module's data handlers", () => {
     expect(points.totals(theirs.familyId)).toEqual(new Map([[theirs.memberIds[1], 8]]));
   });
 
+  it("delete the family's rewards, purchases and their entries, after the entries naming them", async () => {
+    const opened = openDatabase();
+    const rewards = new SqliteRewardRepository(opened.db);
+    const points = new SqlitePointsRepository(opened.db);
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    for (const family of [ours, theirs]) {
+      const kept = rewardOf(family);
+      rewards.addReward(kept);
+      points.add(handEntry(family, family.memberIds[1], 30, later(1)));
+      const purchase = buyReward(kept, childOf(family), 30, randomUUID(), later(2));
+      rewards.addPurchase(purchase);
+      points.add(rewardBoughtEntry(purchase, randomUUID()));
+      const turnedDown = turnDownPurchase(purchase, family.memberIds[0], later(3));
+      rewards.decidePurchase(family.familyId, purchase.id, "turned-down", {
+        by: family.memberIds[0],
+        at: later(3),
+      });
+      points.add(rewardRefundedEntry(turnedDown, family.memberIds[0], randomUUID(), later(3)));
+    }
+    const definition = await definitionOn(opened);
+
+    opened.db.transaction((tx) => definition.deleteData({ tx, familyId: ours.familyId }));
+
+    expect(rewards.listRewards(ours.familyId, false)).toEqual([]);
+    expect(rewards.listPurchases(ours.familyId, {})).toEqual([]);
+    expect(points.totals(ours.familyId)).toEqual(new Map());
+    expect(rewards.listRewards(theirs.familyId, false)).toHaveLength(1);
+    expect(rewards.listPurchases(theirs.familyId, {})).toHaveLength(1);
+    expect(points.totals(theirs.familyId)).toEqual(new Map([[theirs.memberIds[1], 30]]));
+  });
+
+  it("keep a removed member's purchases, and take back the Parents' notifications of the waiting ones", async () => {
+    const opened = openDatabase();
+    const rewards = new SqliteRewardRepository(opened.db);
+    const family = familyWithMembers(opened, "buyers");
+    const [parent, leaving] = family.memberIds;
+    const reward = rewardOf(family);
+    rewards.addReward(reward);
+    const waiting = buyReward(reward, childOf(family), 100, randomUUID(), later(1));
+    const given = givePurchase(
+      buyReward(reward, childOf(family), 100, randomUUID(), later(2)),
+      parent,
+      later(3),
+    );
+    for (const purchase of [waiting, given]) rewards.addPurchase(purchase);
+    const withdrawn: Withdrawn[] = [];
+    const definition = await definitionOn(opened, { parentIds: [parent], withdrawn });
+
+    opened.db.transaction((tx) =>
+      definition.memberRemoved({ tx, familyId: family.familyId, memberId: leaving }),
+    );
+
+    expect(withdrawn).toEqual([{ itemId: waiting.id, memberIds: [parent] }]);
+    expect(rewards.findPurchase(family.familyId, waiting.id)).toEqual(waiting);
+    expect(rewards.findPurchase(family.familyId, given.id)).toEqual(given);
+  });
+
   it("delete the family's series after its tasks, and leave another family's", async () => {
     const opened = openDatabase();
     const ours = familyWithMembers(opened, "ours");
@@ -582,5 +677,194 @@ describe("SqlitePointsRepository", () => {
     expect(() => insert.run(...row("by-hand", 5, null))).toThrow(/CHECK constraint failed/);
     expect(() => insert.run(...row("task-approved", 5, "Why"))).toThrow(/CHECK constraint failed/);
     insert.run(...row("by-hand", -5, "Why"));
+  });
+});
+
+/** The family's reward costing `cost`, made by its first member. */
+function rewardOf(family: FamilyRows, name = "Ice cream", cost = 20): Reward {
+  return newReward(
+    { name, cost },
+    { id: randomUUID(), familyId: family.familyId, createdBy: family.memberIds[0] },
+    madeAt,
+  );
+}
+
+/** The family's second member, buying as a Child. */
+function childOf(family: FamilyRows): Buyer {
+  return { memberId: family.memberIds[1], role: "child" };
+}
+
+function purchaseIdsOf(purchases: readonly Purchase[]): string[] {
+  return purchases.map((purchase) => purchase.id);
+}
+
+describe("SqliteRewardRepository", () => {
+  it("keeps a reward as it is, saves each change, and lists the family's by name", () => {
+    const opened = openDatabase();
+    const rewards = new SqliteRewardRepository(opened.db);
+    const family = familyWithMembers(opened, "rewards");
+    const other = familyWithMembers(opened, "others");
+    const iceCream = rewardOf(family, "ice cream");
+    const cinema = rewardOf(family, "Cinema", 100);
+    const late = rewardOf(family, "Late bedtime", 50);
+    for (const reward of [iceCream, cinema, late, rewardOf(other)]) rewards.addReward(reward);
+    const off = changeReward(late, { active: false, description: "Until nine" });
+    rewards.saveReward(off);
+
+    expect(rewards.findReward(family.familyId, late.id)).toEqual(off);
+    expect(rewards.findReward(other.familyId, late.id)).toBeUndefined();
+    expect(rewards.listRewards(family.familyId, false)).toEqual([cinema, iceCream, off]);
+    expect(rewards.listRewards(family.familyId, true)).toEqual([cinema, iceCream]);
+  });
+
+  it("deletes a reward and keeps its purchases, with no reward id and their name and cost", () => {
+    const opened = openDatabase();
+    const rewards = new SqliteRewardRepository(opened.db);
+    const family = familyWithMembers(opened, "deleted");
+    const reward = rewardOf(family);
+    rewards.addReward(reward);
+    const purchase = buyReward(reward, childOf(family), 50, randomUUID(), later(1));
+    rewards.addPurchase(purchase);
+
+    expect(rewards.deleteReward(family.familyId, reward.id)).toBe(true);
+    expect(rewards.deleteReward(family.familyId, reward.id)).toBe(false);
+
+    expect(rewards.findReward(family.familyId, reward.id)).toBeUndefined();
+    expect(rewards.findPurchase(family.familyId, purchase.id)).toEqual({
+      ...purchase,
+      rewardId: null,
+    });
+  });
+
+  it("decides a purchase only while it waits, and only in its family", () => {
+    const opened = openDatabase();
+    const rewards = new SqliteRewardRepository(opened.db);
+    const family = familyWithMembers(opened, "decide");
+    const other = familyWithMembers(opened, "elsewhere");
+    const [parent] = family.memberIds;
+    const reward = rewardOf(family);
+    rewards.addReward(reward);
+    const purchase = buyReward(reward, childOf(family), 50, randomUUID(), later(1));
+    rewards.addPurchase(purchase);
+    const decision = { by: parent, at: later(2) };
+
+    expect(rewards.decidePurchase(other.familyId, purchase.id, "given", decision)).toBe(false);
+    expect(rewards.decidePurchase(family.familyId, purchase.id, "given", decision)).toBe(true);
+    expect(
+      rewards.decidePurchase(family.familyId, purchase.id, "turned-down", {
+        by: parent,
+        at: later(3),
+      }),
+    ).toBe(false);
+    expect(rewards.findPurchase(family.familyId, purchase.id)).toEqual(
+      givePurchase(purchase, parent, later(2)),
+    );
+  });
+
+  it("lists purchases newest first, by member and status, leaving out a removed member's waiting ones", () => {
+    const opened = openDatabase();
+    const rewards = new SqliteRewardRepository(opened.db);
+    const family = familyWithMembers(opened, "lists");
+    const [parent, child] = family.memberIds;
+    const reward = rewardOf(family);
+    rewards.addReward(reward);
+    const childsWaiting = buyReward(reward, childOf(family), 50, randomUUID(), later(1));
+    const childsGiven = givePurchase(
+      buyReward(reward, childOf(family), 50, randomUUID(), later(2)),
+      parent,
+      later(3),
+    );
+    const parents = buyReward(
+      reward,
+      { memberId: parent, role: "parent" },
+      50,
+      randomUUID(),
+      later(4),
+    );
+    for (const purchase of [childsWaiting, childsGiven, parents]) rewards.addPurchase(purchase);
+
+    expect(purchaseIdsOf(rewards.listPurchases(family.familyId, {}))).toEqual(
+      purchaseIdsOf([parents, childsGiven, childsWaiting]),
+    );
+    expect(rewards.listPurchases(family.familyId, { memberId: child })).toEqual([
+      childsGiven,
+      childsWaiting,
+    ]);
+    expect(rewards.listPurchases(family.familyId, { status: "waiting" })).toEqual([childsWaiting]);
+    expect(rewards.listPurchases(randomUUID(), {})).toEqual([]);
+
+    opened.sqlite.prepare("UPDATE members SET removed_at = 1 WHERE id = ?").run(child);
+
+    expect(rewards.listPurchases(family.familyId, { status: "waiting" })).toEqual([]);
+    expect(rewards.listPurchases(family.familyId, { memberId: child })).toEqual([childsGiven]);
+    // It is still found by id, so a Parent may still decide it.
+    expect(rewards.findPurchase(family.familyId, childsWaiting.id)).toEqual(childsWaiting);
+  });
+
+  it("reads a reward entry's purchase and reward name into the history", () => {
+    const opened = openDatabase();
+    const rewards = new SqliteRewardRepository(opened.db);
+    const points = new SqlitePointsRepository(opened.db);
+    const family = familyWithMembers(opened, "history");
+    const [parent, child] = family.memberIds;
+    const reward = rewardOf(family, "Cinema", 30);
+    rewards.addReward(reward);
+    const purchase = buyReward(reward, childOf(family), 30, randomUUID(), later(1));
+    rewards.addPurchase(purchase);
+    const bought = rewardBoughtEntry(purchase, randomUUID());
+    points.add(bought);
+    const refunded = rewardRefundedEntry(
+      turnDownPurchase(purchase, parent, later(2)),
+      parent,
+      randomUUID(),
+      later(2),
+    );
+    points.add(refunded);
+    rewards.deleteReward(family.familyId, reward.id);
+
+    expect(points.history(family.familyId, child, undefined, 10)).toEqual([refunded, bought]);
+    expect(bought).toMatchObject({ purchaseId: purchase.id, rewardName: "Cinema", amount: -30 });
+    expect(points.total(family.familyId, child)).toBe(0);
+  });
+
+  it("checks a reward's cost, and a purchase's status and decision", () => {
+    const opened = openDatabase();
+    const family = familyWithMembers(opened, "checks");
+    const [memberId] = family.memberIds;
+    const insertReward = opened.sqlite.prepare(
+      "INSERT INTO task_rewards (id, family_id, name, description, cost, active, created_by, created_at) VALUES (?, ?, 'Treat', '', ?, 1, ?, 1)",
+    );
+    expect(() => insertReward.run(randomUUID(), family.familyId, 0, memberId)).toThrow(
+      /CHECK constraint failed/,
+    );
+    expect(() => insertReward.run(randomUUID(), family.familyId, 10_001, memberId)).toThrow(
+      /CHECK constraint failed/,
+    );
+    const insertPurchase = opened.sqlite.prepare(
+      "INSERT INTO task_reward_purchases (id, family_id, reward_name, points, member_id, status, bought_at, decided_by, decided_at) VALUES (?, ?, 'Treat', 5, ?, ?, 1, ?, ?)",
+    );
+    const row = (status: string, decidedBy: string | null, decidedAt: number | null): unknown[] => [
+      randomUUID(),
+      family.familyId,
+      memberId,
+      status,
+      decidedBy,
+      decidedAt,
+    ];
+
+    expect(() => insertPurchase.run(...row("bought", null, null))).toThrow(
+      /CHECK constraint failed/,
+    );
+    expect(() => insertPurchase.run(...row("given", null, null))).toThrow(
+      /CHECK constraint failed/,
+    );
+    expect(() => insertPurchase.run(...row("given", memberId, null))).toThrow(
+      /CHECK constraint failed/,
+    );
+    expect(() => insertPurchase.run(...row("waiting", memberId, 2))).toThrow(
+      /CHECK constraint failed/,
+    );
+    insertPurchase.run(...row("waiting", null, null));
+    insertPurchase.run(...row("turned-down", memberId, 2));
   });
 });

@@ -93,6 +93,29 @@ export function mayReadPointsOf(actor: TaskActor, memberId: string): boolean {
 }
 
 /**
+ * Making, editing, switching off and on, and deleting rewards is a Parent's, with view
+ * (accounts 0018); so is seeing a switched-off reward.
+ */
+export function mayManageRewards(actor: TaskActor): boolean {
+  return hasView(actor) && isParent(actor);
+}
+
+/** Any member with view buys a reward (docs/tasks/decisions/0004-rewards.md). */
+export function mayBuyReward(actor: TaskActor): boolean {
+  return hasView(actor);
+}
+
+/** Marking a purchase given or turning it down is a Parent's, with view (accounts 0018). */
+export function mayDecidePurchase(actor: TaskActor): boolean {
+  return hasView(actor) && isParent(actor);
+}
+
+/** A member sees their own purchases; a Parent sees every member's. */
+export function mayReadPurchaseOf(actor: TaskActor, buyerId: string): boolean {
+  return hasView(actor) && (buyerId === actor.memberId || isParent(actor));
+}
+
+/**
  * The member a task is given to ticks its checklist with view; any other task's, an "anyone" task's
  * included, needs edit.
  */

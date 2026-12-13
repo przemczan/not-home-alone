@@ -75,6 +75,7 @@ describe("migrate", () => {
         "0025_tasks",
         "0026_recurring_tasks",
         "0027_task_approval_and_points",
+        "0028_task_rewards",
       ],
       snapshot: undefined,
     });
@@ -108,6 +109,8 @@ describe("migrate", () => {
         "task_checklist_steps",
         "task_series",
         "task_points_entries",
+        "task_rewards",
+        "task_reward_purchases",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -140,6 +143,7 @@ describe("migrate", () => {
       "0025_tasks",
       "0026_recurring_tasks",
       "0027_task_approval_and_points",
+      "0028_task_rewards",
     ]);
     database.sqlite.close();
   });
@@ -525,6 +529,78 @@ describe("migrate", () => {
       expect(() =>
         database.sqlite.exec("UPDATE tasks SET status = 'waiting-for-approval' WHERE id = 'done'"),
       ).toThrow(/CHECK constraint failed: tasks_status_done_check/);
+      database.sqlite.close();
+    });
+
+    it("keeps the points entries there are once rewards come, and lets an entry name a purchase", async () => {
+      const before = "0028_task_rewards";
+      const previousRelease = join(root, "before-task-rewards");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO tasks (id, family_id, owner_id, title, description, category, priority,
+          assignee_id, private, points, status, done_by, done_at, points_member_id, approved_by,
+          approved_at, created_at, updated_at)
+          VALUES ('task', 'family', 'parent', 'Dishes', '', 'cooking', 'medium', 'kid', 0, 5,
+                  'done', 'kid', 4, 'kid', 'parent', 5, 1, 5);
+        INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, reason, task_id,
+          task_title, by_member_id, created_at)
+          VALUES ('approved', 'family', 'kid', 'task-approved', 5, NULL, 'task', 'Dishes', 'parent', 5),
+                 ('by-hand', 'family', 'kid', 'by-hand', -2, 'Broke a cup', NULL, NULL, 'parent', 6);
+      `);
+      const entries = database.sqlite
+        .prepare("SELECT * FROM task_points_entries ORDER BY id")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT id, family_id, member_id, kind, amount, reason, task_id, task_title, by_member_id, created_at FROM task_points_entries ORDER BY id",
+          )
+          .all(),
+      ).toEqual(entries);
+      expect(database.sqlite.prepare("SELECT purchase_id FROM task_points_entries").all()).toEqual([
+        { purchase_id: null },
+        { purchase_id: null },
+      ]);
+      // A purchase's entry names it, and the purchase outlives its reward.
+      database.sqlite.exec(`
+        INSERT INTO task_rewards (id, family_id, name, description, cost, active, created_by, created_at)
+          VALUES ('reward', 'family', 'Ice cream', '', 3, 1, 'parent', 7);
+        INSERT INTO task_reward_purchases (id, family_id, reward_id, reward_name, points, member_id,
+          status, bought_at)
+          VALUES ('purchase', 'family', 'reward', 'Ice cream', 3, 'kid', 'waiting', 8);
+        INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, purchase_id,
+          by_member_id, created_at)
+          VALUES ('bought', 'family', 'kid', 'reward-bought', -3, 'purchase', 'kid', 8);
+        DELETE FROM task_rewards WHERE id = 'reward';
+      `);
+      expect(
+        database.sqlite.prepare("SELECT reward_id, reward_name FROM task_reward_purchases").get(),
+      ).toEqual({ reward_id: null, reward_name: "Ice cream" });
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, by_member_id, created_at)
+            VALUES ('unnamed', 'family', 'kid', 'reward-bought', -3, 'kid', 9);
+        `),
+      ).toThrow(/CHECK constraint failed: task_points_entries_purchase_check/);
       database.sqlite.close();
     });
 

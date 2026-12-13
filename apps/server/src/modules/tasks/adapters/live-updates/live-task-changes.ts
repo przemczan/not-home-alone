@@ -1,5 +1,7 @@
 import {
   pointsChangedEvent,
+  purchaseChangedEvent,
+  rewardChangedEvent,
   taskChangedEvent,
   taskCreatedEvent,
   taskDeletedEvent,
@@ -18,7 +20,8 @@ const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
 
 /**
  * Sends the module's changes to open screens as its live events: a private task's to its owner
- * alone, and a member's points to them and every Parent, who alone see them.
+ * alone, and a member's points and purchases to them and every Parent, who alone see them. Every
+ * member with view sees the rewards.
  */
 export class LiveTaskChanges implements TaskChanges {
   readonly #events: LiveEvents<TasksLiveEvent>;
@@ -58,11 +61,27 @@ export class LiveTaskChanges implements TaskChanges {
   }
 
   pointsChanged(memberId: string): void {
-    const parentIds = this.#members.parents().map((parent) => parent.memberId);
     this.#events.publish(
       { type: pointsChangedEvent.type, memberId },
-      { audience: { kind: "members", memberIds: [...new Set([memberId, ...parentIds])] } },
+      this.#memberAndParents(memberId),
     );
+  }
+
+  rewardChanged(rewardId: string): void {
+    this.#events.publish({ type: rewardChangedEvent.type, rewardId }, everyoneWithView);
+  }
+
+  purchaseChanged(purchaseId: string, memberId: string): void {
+    this.#events.publish(
+      { type: purchaseChangedEvent.type, purchaseId, memberId },
+      this.#memberAndParents(memberId),
+    );
+  }
+
+  /** The member and every Parent, each once. */
+  #memberAndParents(memberId: string): PublishOptions {
+    const parentIds = this.#members.parents().map((parent) => parent.memberId);
+    return { audience: { kind: "members", memberIds: [...new Set([memberId, ...parentIds])] } };
   }
 }
 

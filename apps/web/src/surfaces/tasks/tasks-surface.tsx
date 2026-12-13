@@ -1,5 +1,7 @@
 import {
   pointsChangedEvent,
+  purchaseChangedEvent,
+  rewardChangedEvent,
   TASKS_MODULE_KEY,
   tasksEvents,
   type LiveEvent,
@@ -11,20 +13,26 @@ import {
   pointsHistoryQueryKey,
   pointsQueryKey,
   pointsTotalsQueryKey,
+  purchasesQueryKey,
+  rewardsQueryKey,
   taskListsQueryKeys,
   taskQueryKey,
 } from "../../api/tasks.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { NewTaskPage } from "./new-task-page.tsx";
 import { PointsPage } from "./points-page.tsx";
+import { RewardsPage } from "./rewards-page.tsx";
 import { TaskPage } from "./task-page.tsx";
 import { TasksPage } from "./tasks-page.tsx";
 
-/** The module's events that name a task; the points' event names a member instead. */
-type TaskEventDefinition = Exclude<(typeof tasksEvents)[number], typeof pointsChangedEvent>;
+/** The events of points and rewards, which name a member, a reward or a purchase instead. */
+const otherEvents = [pointsChangedEvent, rewardChangedEvent, purchaseChangedEvent] as const;
 
-const taskEvents = tasksEvents.filter(
-  (definition): definition is TaskEventDefinition => definition.type !== pointsChangedEvent.type,
+/** The module's events that name a task. */
+type TaskEventDefinition = Exclude<(typeof tasksEvents)[number], (typeof otherEvents)[number]>;
+
+const taskEvents = tasksEvents.filter((definition): definition is TaskEventDefinition =>
+  otherEvents.every((other) => other.type !== definition.type),
 );
 
 /**
@@ -53,9 +61,22 @@ function pointsQueries(event: LiveEvent): readonly QueryKey[] {
     : [pointsQueryKey];
 }
 
+/** A reward was made, changed or deleted: the rewards. */
+function rewardQueries(): readonly QueryKey[] {
+  return [rewardsQueryKey];
+}
+
 /**
- * Tasks: the views at `/tasks`, a new task at `/tasks/new`, the points at `/tasks/points`, each
- * task at `/tasks/<id>`.
+ * A purchase was made, given or turned down: every list of purchases. The points' own event
+ * refetches the totals and history its points changed.
+ */
+function purchaseQueries(): readonly QueryKey[] {
+  return [purchasesQueryKey];
+}
+
+/**
+ * Tasks: the views at `/tasks`, a new task at `/tasks/new`, the points at `/tasks/points`, the
+ * rewards at `/tasks/rewards`, each task at `/tasks/<id>`.
  */
 export const tasksSurface: WebSurface = {
   key: TASKS_MODULE_KEY,
@@ -67,7 +88,8 @@ export const tasksSurface: WebSurface = {
       path: "/",
       component: TasksPage,
     });
-    // A fixed path wins over the task's, so "new" or "points" is never read as a task's id.
+    // A fixed path wins over the task's, so "new", "points" or "rewards" is never read as a task's
+    // id.
     const newTaskRoute = createRoute({
       getParentRoute: () => parent,
       path: "new",
@@ -77,6 +99,11 @@ export const tasksSurface: WebSurface = {
       getParentRoute: () => parent,
       path: "points",
       component: PointsPage,
+    });
+    const rewardsRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "rewards",
+      component: RewardsPage,
     });
     const taskRoute = createRoute({
       getParentRoute: () => parent,
@@ -89,12 +116,14 @@ export const tasksSurface: WebSurface = {
       // Keyed by the task, so an open form or a confirmation never carries over to another task.
       return <TaskPage key={taskId} taskId={taskId} />;
     }
-    return [tasksRoute, newTaskRoute, pointsRoute, taskRoute];
+    return [tasksRoute, newTaskRoute, pointsRoute, rewardsRoute, taskRoute];
   },
   liveQueries: {
     ...Object.fromEntries(
       taskEvents.map((definition) => [definition.type, taskQueries(definition)]),
     ),
     [pointsChangedEvent.type]: pointsQueries,
+    [rewardChangedEvent.type]: rewardQueries,
+    [purchaseChangedEvent.type]: purchaseQueries,
   },
 };

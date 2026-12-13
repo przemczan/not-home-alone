@@ -2,11 +2,14 @@ import {
   problemTypes,
   tasksRoutes,
   taskViews,
+  type ChangeReward,
   type ChangeTask,
+  type CreateReward,
   type CreateTask,
   type DeleteScope,
   type NextTaskOutcome,
   type PointsAdjustment,
+  type PurchaseStatus,
   type Task,
   type TaskView,
 } from "@nothomealone/contracts";
@@ -48,6 +51,17 @@ export const pointsTotalsQueryKey = [...pointsQueryKey, "totals"] as const;
 /** A member's points history. */
 export function pointsHistoryQueryKey(memberId: string) {
   return [...pointsQueryKey, "history", memberId] as const;
+}
+
+/** The family's rewards: the active ones, and a Parent's switched-off ones too. */
+export const rewardsQueryKey = ["tasks", "rewards"] as const;
+
+/** Every query of purchases: all of them, and those of one status. */
+export const purchasesQueryKey = ["tasks", "purchases"] as const;
+
+/** The purchases the member sees, of one status or every one. */
+export function purchasesListQueryKey(status: PurchaseStatus | undefined) {
+  return [...purchasesQueryKey, status ?? "every"] as const;
 }
 
 /** The open tasks of My tasks or All, in the server's order; neither view is paged. */
@@ -218,6 +232,103 @@ export function useAdjustPoints(memberId: string) {
   });
 }
 
+/** The rewards, by name: the active ones, and for a Parent the switched-off ones too. */
+export function useRewards() {
+  return useQuery({
+    queryKey: rewardsQueryKey,
+    queryFn: () => callRoute(tasksRoutes.listRewards),
+  });
+}
+
+/** Makes a reward, active: a Parent's alone. */
+export function useCreateReward() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reward: CreateReward) => callRoute(tasksRoutes.createReward, { body: reward }),
+    onSuccess: () => invalidateRewards(queryClient),
+  });
+}
+
+/** Changes a reward, or switches it off or on with `active`: a Parent's alone. */
+export function useChangeReward(rewardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: ChangeReward) =>
+      callRoute(tasksRoutes.changeReward, { params: { rewardId }, body: change }),
+    onSuccess: () => invalidateRewards(queryClient),
+  });
+}
+
+/** Deletes a reward; its purchases stay. A Parent's alone. */
+export function useDeleteReward(rewardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(tasksRoutes.deleteReward, { params: { rewardId } }),
+    onSuccess: () => invalidateRewards(queryClient),
+  });
+}
+
+/**
+ * Buys a reward: its cost comes off the member's total at once. A reward switched off meanwhile,
+ * or a total that fell below its cost, refetches the rewards and the points beside the error.
+ */
+export function useBuyReward(rewardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(tasksRoutes.buyReward, { params: { rewardId } }),
+    onSuccess: () => Promise.all([invalidatePurchases(queryClient), invalidatePoints(queryClient)]),
+    onError: (error) => {
+      if (
+        !(error instanceof ApiProblem) ||
+        (error.problem.type !== problemTypes.notEnoughPoints &&
+          error.problem.type !== problemTypes.rewardSwitchedOff)
+      ) {
+        return undefined;
+      }
+      return Promise.all([invalidateRewards(queryClient), invalidatePoints(queryClient)]);
+    },
+  });
+}
+
+/** The purchases, newest first: a Child's own, a Parent's everyone's; of one status, or all. */
+export function usePurchases(status?: PurchaseStatus) {
+  return useQuery({
+    queryKey: purchasesListQueryKey(status),
+    queryFn: () =>
+      callRoute(tasksRoutes.listPurchases, { query: status === undefined ? {} : { status } }),
+  });
+}
+
+/** What a Parent decides of a waiting purchase. */
+export interface PurchaseDecision {
+  readonly purchaseId: string;
+  readonly decision: Exclude<PurchaseStatus, "waiting">;
+}
+
+/**
+ * Marks a waiting purchase given, or turns it down and gives its points back: a Parent's alone.
+ * One already decided by another Parent refetches the purchases, so it shows as it is now.
+ */
+export function useDecidePurchase() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ purchaseId, decision }: PurchaseDecision) =>
+      callRoute(decision === "given" ? tasksRoutes.givePurchase : tasksRoutes.turnDownPurchase, {
+        params: { purchaseId },
+      }),
+    onSuccess: () => Promise.all([invalidatePurchases(queryClient), invalidatePoints(queryClient)]),
+    onError: (error) => {
+      if (
+        !(error instanceof ApiProblem) ||
+        error.problem.type !== problemTypes.purchaseAlreadyDecided
+      ) {
+        return undefined;
+      }
+      return Promise.all([invalidatePurchases(queryClient), invalidatePoints(queryClient)]);
+    },
+  });
+}
+
 export interface StepTick {
   readonly stepId: string;
   /** True to tick the step, false to untick it. */
@@ -254,6 +365,14 @@ function refetchChangedTask(queryClient: QueryClient, taskId: string, error: Err
     queryClient.invalidateQueries({ queryKey: taskQueryKey(taskId), exact: true }),
     invalidateLists(queryClient),
   ]);
+}
+
+function invalidateRewards(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: rewardsQueryKey });
+}
+
+function invalidatePurchases(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: purchasesQueryKey });
 }
 
 function invalidatePoints(queryClient: QueryClient) {

@@ -114,6 +114,12 @@ export const problemTypes = {
    * waiting for approval, undoing an open task, or changing a done task's points. Answered with 409.
    */
   taskStateChanged: "/problems/task-state-changed",
+  /** The reward costs more than the buyer's points total. Answered with 409. */
+  notEnoughPoints: "/problems/not-enough-points",
+  /** The reward is switched off, so nobody may buy it. Answered with 409. */
+  rewardSwitchedOff: "/problems/reward-switched-off",
+  /** The purchase was already given or turned down, most often by another Parent. Answered with 409. */
+  purchaseAlreadyDecided: "/problems/purchase-already-decided",
   /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
   backupBusy: "/problems/backup-busy",
   /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */

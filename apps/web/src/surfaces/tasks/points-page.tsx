@@ -207,8 +207,8 @@ function PointsHistory({
 }
 
 /**
- * One change: what made it, the points with their sign, the task it was for or the reason, and
- * who made it when; one who left shows marked removed.
+ * One change: what made it, the points with their sign, the task or reward it was for or the
+ * reason, and who made it when; one who left shows marked removed.
  */
 function HistoryEntry({ entry }: { readonly entry: PointsEntry }) {
   const { t, i18n } = useTranslation("tasks");
@@ -228,6 +228,9 @@ function HistoryEntry({ entry }: { readonly entry: PointsEntry }) {
         </span>
         {entry.taskTitle === undefined ? null : (
           <span className="type-body-sm text-fg-2 wrap-anywhere">{entry.taskTitle}</span>
+        )}
+        {entry.rewardName === undefined ? null : (
+          <span className="type-body-sm text-fg-2 wrap-anywhere">{entry.rewardName}</span>
         )}
         {entry.reason === undefined ? null : (
           <span className="type-body-sm whitespace-pre-wrap text-fg-2 wrap-anywhere">

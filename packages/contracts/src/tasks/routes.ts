@@ -46,6 +46,10 @@ export const TASK_POINTS_MAX = 100;
 export const POINTS_ADJUSTMENT_MAX = 1000;
 export const SEND_BACK_REASON_MAX_LENGTH = 200;
 export const POINTS_REASON_MAX_LENGTH = 200;
+/** docs/tasks/spec.md, Rewards: a reward's texts and cost. */
+export const REWARD_NAME_MAX_LENGTH = 80;
+export const REWARD_DESCRIPTION_MAX_LENGTH = 500;
+export const REWARD_COST_MAX = 10_000;
 /** How many entries a page of a member's points history holds. */
 export const POINTS_HISTORY_PAGE_SIZE = 30;
 
@@ -391,12 +395,125 @@ export const undoTaskDoneResultSchema = taskSchema
   .describe("The task as it is now, and what became of the next copy it made.");
 export type UndoTaskDoneResult = z.infer<typeof undoTaskDoneResultSchema>;
 
-/** An enum, so rewards adds the kinds it writes (tasks 0004). */
-export const pointsEntryKinds = ["task-approved", "approval-undone", "by-hand"] as const;
+export const rewardIdSchema = z.uuid().describe("The reward's id.");
+export const purchaseIdSchema = z.uuid().describe("The purchase's id.");
+
+export const rewardNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(REWARD_NAME_MAX_LENGTH)
+  .describe("The reward's name, 1–80 characters once trimmed.");
+export const rewardDescriptionSchema = z
+  .string()
+  .trim()
+  .max(REWARD_DESCRIPTION_MAX_LENGTH)
+  .describe("What the reward is, up to 500 characters once trimmed; empty for none.");
+export const rewardCostSchema = z
+  .int()
+  .min(1)
+  .max(REWARD_COST_MAX)
+  .describe("What the reward costs, in points: 1–10,000.");
+
+export const rewardSchema = z
+  .strictObject({
+    id: rewardIdSchema,
+    name: z.string().describe("The reward's name."),
+    description: z.string().describe("What the reward is; empty for none."),
+    cost: z.int().describe("What the reward costs, in points."),
+    active: z
+      .boolean()
+      .describe("Whether members may buy it; a switched-off reward shows only to Parents."),
+    createdBy: memberIdSchema.describe("The Parent who made the reward."),
+    createdAt: z.iso.datetime().describe("When the reward was made."),
+  })
+  .describe("A reward members buy with their points.");
+export type Reward = z.infer<typeof rewardSchema>;
+
+export const rewardListSchema = z
+  .strictObject({
+    rewards: z
+      .array(rewardSchema)
+      .describe("The active rewards, by name; a Parent's list has the switched-off ones too."),
+  })
+  .describe("The family's rewards.");
+export type RewardList = z.infer<typeof rewardListSchema>;
+
+export const createRewardSchema = z
+  .strictObject({
+    name: rewardNameSchema,
+    description: rewardDescriptionSchema
+      .optional()
+      .describe("What the reward is; empty by default."),
+    cost: rewardCostSchema,
+  })
+  .describe("The new reward, active.");
+export type CreateReward = z.infer<typeof createRewardSchema>;
+
+export const changeRewardSchema = z
+  .strictObject({
+    name: rewardNameSchema.optional(),
+    description: rewardDescriptionSchema.optional(),
+    cost: rewardCostSchema
+      .optional()
+      .describe("The new cost; purchases already made keep what they cost."),
+    active: z.boolean().optional().describe("Switches the reward on, true, or off, false."),
+  })
+  .describe("What changes; a field left out stays as it is.");
+export type ChangeReward = z.infer<typeof changeRewardSchema>;
+
+export const purchaseStatuses = ["waiting", "given", "turned-down"] as const;
+export const purchaseStatusSchema = z
+  .enum(purchaseStatuses)
+  .describe(
+    "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back.",
+  );
+export type PurchaseStatus = z.infer<typeof purchaseStatusSchema>;
+
+export const purchaseSchema = z
+  .strictObject({
+    id: purchaseIdSchema,
+    rewardId: rewardIdSchema
+      .optional()
+      .describe("The reward bought, while it still exists; left out once it is deleted."),
+    rewardName: z.string().describe("The reward's name when it was bought."),
+    points: z.int().describe("The points it cost when it was bought, taken from the buyer."),
+    memberId: memberIdSchema.describe("The member who bought it."),
+    status: purchaseStatusSchema,
+    boughtAt: z.iso.datetime().describe("When it was bought."),
+    decidedBy: memberIdSchema
+      .optional()
+      .describe("The Parent who gave it or turned it down; left out while it waits."),
+    decidedAt: z.iso
+      .datetime()
+      .optional()
+      .describe("When it was given or turned down; left out while it waits."),
+  })
+  .describe("A reward a member bought.");
+export type Purchase = z.infer<typeof purchaseSchema>;
+
+export const purchaseListSchema = z
+  .strictObject({
+    purchases: z
+      .array(purchaseSchema)
+      .describe(
+        "The caller's own purchases for a Child, every member's for a Parent, newest first; a removed member's waiting purchases are left out of `waiting`.",
+      ),
+  })
+  .describe("Purchases of rewards.");
+export type PurchaseList = z.infer<typeof purchaseListSchema>;
+
+export const pointsEntryKinds = [
+  "task-approved",
+  "approval-undone",
+  "by-hand",
+  "reward-bought",
+  "reward-refunded",
+] as const;
 export const pointsEntryKindSchema = z
   .enum(pointsEntryKinds)
   .describe(
-    "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change.",
+    "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change; `reward-bought`, a reward's cost taken; `reward-refunded`, a purchase turned down and its points given back.",
   );
 export type PointsEntryKind = z.infer<typeof pointsEntryKindSchema>;
 
@@ -421,8 +538,17 @@ export const pointsEntrySchema = z
       .string()
       .optional()
       .describe("The task's title when the points changed, kept once the task is deleted."),
+    purchaseId: purchaseIdSchema
+      .optional()
+      .describe("The purchase a `reward-bought` or `reward-refunded` entry is for."),
+    rewardName: z
+      .string()
+      .optional()
+      .describe(
+        "The reward's name when it was bought, for a `reward-bought` or `reward-refunded` entry.",
+      ),
     byMemberId: memberIdSchema.describe(
-      "Who made the change: the approving Parent, the Parent who undid it, or who changed it by hand.",
+      "Who made the change: the approving Parent, the Parent who undid it, who changed it by hand, the buyer, or the Parent who turned the purchase down.",
     ),
     createdAt: z.iso.datetime().describe("When the points changed."),
   })
@@ -481,6 +607,8 @@ export type PointsAdjustment = z.infer<typeof pointsAdjustmentSchema>;
 const cursorSchema = z.string().max(200).describe("Where the page starts, from `nextCursor`.");
 const taskParams = z.strictObject({ taskId: taskIdSchema });
 const memberParams = z.strictObject({ memberId: memberIdSchema.describe("The member's id.") });
+const rewardParams = z.strictObject({ rewardId: rewardIdSchema });
+const purchaseParams = z.strictObject({ purchaseId: purchaseIdSchema });
 const stepParams = z.strictObject({ taskId: taskIdSchema, stepId: checklistStepIdSchema });
 
 const taskNow = taskSchema.describe("The task as it is now.");
@@ -676,5 +804,97 @@ export const tasksRoutes = {
     access: "view",
     request: { params: memberParams, body: pointsAdjustmentSchema },
     responses: { 201: pointsEntrySchema.describe("The entry the change made.") },
+  }),
+  listRewards: defineRoute({
+    method: "get",
+    path: "/api/v1/tasks/rewards",
+    operationId: "listRewards",
+    description:
+      "Lists the family's active rewards, by name; a Parent's list has the switched-off ones too.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    responses: { 200: rewardListSchema },
+  }),
+  createReward: defineRoute({
+    method: "post",
+    path: "/api/v1/tasks/rewards",
+    operationId: "createReward",
+    description: "Makes a reward, active. Only a Parent may.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { body: createRewardSchema },
+    responses: { 201: rewardSchema.describe("The new reward.") },
+  }),
+  changeReward: defineRoute({
+    method: "patch",
+    path: "/api/v1/tasks/rewards/:rewardId",
+    operationId: "changeReward",
+    description:
+      "Changes a reward's name, description or cost, or switches it off or on. Only a Parent may; purchases already made keep the name and cost they had.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: rewardParams, body: changeRewardSchema },
+    responses: { 200: rewardSchema.describe("The reward as it is now.") },
+  }),
+  deleteReward: defineRoute({
+    method: "delete",
+    path: "/api/v1/tasks/rewards/:rewardId",
+    operationId: "deleteReward",
+    description:
+      "Deletes a reward. Only a Parent may. Its purchases stay, with their name and cost, and one still waiting may still be given or turned down.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: rewardParams },
+    responses: { 204: noContent("The reward is deleted.") },
+  }),
+  buyReward: defineRoute({
+    method: "post",
+    path: "/api/v1/tasks/rewards/:rewardId/purchases",
+    operationId: "buyReward",
+    description:
+      "Buys an active reward the caller can afford: its cost is taken from their total at once with a `reward-bought` entry. A Child's purchase waits for a Parent; a Parent's is given at once. A switched-off reward is `reward-switched-off`, and one costing more than the caller's total is `not-enough-points`.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: rewardParams },
+    responses: { 201: purchaseSchema.describe("The purchase.") },
+  }),
+  listPurchases: defineRoute({
+    method: "get",
+    path: "/api/v1/tasks/purchases",
+    operationId: "listPurchases",
+    description:
+      "Lists purchases, newest first: a Child's own, or every member's for a Parent. A removed member's waiting purchases are left out of `waiting`.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: {
+      query: z
+        .strictObject({
+          status: purchaseStatusSchema.optional().describe("Only purchases in this status."),
+        })
+        .describe("Which purchases."),
+    },
+    responses: { 200: purchaseListSchema },
+  }),
+  givePurchase: defineRoute({
+    method: "put",
+    path: "/api/v1/tasks/purchases/:purchaseId/given",
+    operationId: "givePurchase",
+    description:
+      "Marks a waiting purchase given. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: purchaseParams },
+    responses: { 200: purchaseSchema.describe("The purchase as it is now.") },
+  }),
+  turnDownPurchase: defineRoute({
+    method: "put",
+    path: "/api/v1/tasks/purchases/:purchaseId/turned-down",
+    operationId: "turnDownPurchase",
+    description:
+      "Turns a waiting purchase down: a `reward-refunded` entry gives its points back. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: purchaseParams },
+    responses: { 200: purchaseSchema.describe("The purchase as it is now.") },
   }),
 } as const;
