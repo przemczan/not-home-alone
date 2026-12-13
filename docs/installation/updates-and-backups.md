@@ -248,3 +248,17 @@ or the backup-target mount.
   the unit and polls `/api/v1/health` at `LISTEN_HOST:LISTEN_PORT` (loopback
   for a wildcard address) for 30 s. As root without systemd it is
   refused: run it as the service user.
+
+### As built (container)
+
+- **Release assets:** `compose.yaml` and `image-digest.txt`, both in the signed
+  `SHA256SUMS`. Updating is `docker compose pull && docker compose up -d`; a
+  pinned digest is updated by editing it.
+- **Tags:** the Compose file follows the major `X`, or `0.Y` while the major is
+  0, so a new major is an edit of the tag.
+- **Runtime:** host networking with the app on 127.0.0.1, run as uid 10001 (give
+  a backup-target folder to that uid), with the key at `/run/secrets/secret.key`.
+- **Restore of a key:** when the key comes from the secret, the archive's key
+  is left as `/var/lib/nothomealone/restored-secret.key` in the data volume.
+  Copy it out with `docker compose cp`, set it as `secret.key` (owner 10001,
+  mode 0400), remove the leftover and start the app.

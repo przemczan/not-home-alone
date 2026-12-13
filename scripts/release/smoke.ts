@@ -6,7 +6,6 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +16,7 @@ import {
   type Architecture,
 } from "./architecture.ts";
 import { manifestVersion } from "./json.ts";
+import { freePort } from "./ports.ts";
 import { releaseName, requiredEntries } from "./stage.ts";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
@@ -53,15 +53,6 @@ function checkListing(tarball: string, top: string): void {
   const listed = new Set(paths);
   const missing = requiredEntries.filter((entry) => !listed.has(`${top}/${entry}`));
   if (missing.length > 0) throw new Error(`${tarball} lacks ${missing.join(", ")}`);
-}
-
-async function freePort(): Promise<number> {
-  const probe = createServer();
-  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
-  const address = probe.address();
-  await new Promise<void>((resolve) => probe.close(() => resolve()));
-  if (address === null || typeof address === "string") throw new Error("No free port was given");
-  return address.port;
 }
 
 /** Whether the server has ended, by an exit code or by a signal. */

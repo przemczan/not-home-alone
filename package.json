@@ -27,7 +27,9 @@
     "release:sign": "node scripts/release/sign.ts",
     "release:verify": "node scripts/release/verify.ts",
     "release:keygen": "node scripts/release/keygen.ts",
-    "release:smoke": "node scripts/release/smoke.ts"
+    "release:smoke": "node scripts/release/smoke.ts",
+    "release:image": "node scripts/release/container.ts",
+    "release:image-smoke": "node scripts/release/container-smoke.ts"
   },
   "devDependencies": {
     "@nothomealone/contracts": "workspace:*",

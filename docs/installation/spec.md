@@ -97,3 +97,19 @@ run through `docker compose exec`, where they apply.
 | `restore <snapshot or archive>` | root | Restores data, files and, from an archive, the key ([0009](decisions/0009-restore-command.md)); in the container through `docker compose run` ([0021](decisions/0021-restore-in-the-container.md)) |
 | `update-from-ui on\|off` | root | Switches updating from Settings ([0005](decisions/0005-helper-service.md)) |
 | `update-recover` | root | Resumes after an interrupted update ([updates](updates-and-backups.md#updating-from-settings)) |
+
+## As built (container)
+
+- **Assets:** each release also holds `compose.yaml` (`image:` is
+  `ghcr.io/<owner>/nothomealone:<tag>`) and `image-digest.txt`, both listed in
+  the signed `SHA256SUMS`.
+- **Tag rule:** the Compose tag is the major `X`, or `0.Y` while the major is 0,
+  so a pull never crosses a breaking change. A new major means editing the tag.
+- **Network:** `network_mode: host`, the app on 127.0.0.1, so a proxy in front
+  works as for the script install and each client keeps its own address for the
+  rate limits.
+- **User and key:** the image runs as uid/gid 10001. Compose mounts the key as a
+  secret at `/run/secrets/secret.key`.
+- **Restore:** a key from an archive can't replace the secret, so restore
+  leaves it as `/var/lib/nothomealone/restored-secret.key` for the admin to
+  copy out. The steps are in [`deploy/container/README.md`](../../deploy/container/README.md).

@@ -14,9 +14,17 @@ Each GitHub Release `v<X.Y.Z>` carries:
   isn't retired ([architecture 0015](../architecture/decisions/0015-openapi-file-published.md))
 - `install.sh`, the one-line installer, with the repository and the pinned keys
   written into it ([install script](install-script.md))
+- `compose.yaml`, the Compose file for the container install, with
+  `image: ghcr.io/<owner>/nothomealone:<tag>`. The tag is the major, `X`, or
+  `0.Y` while the major is 0; a prerelease names its own exact tag
+- `image-digest.txt`, one line: `ghcr.io/<owner>/nothomealone@sha256:<index digest>`
 - `SHA256SUMS`, in `sha256sum`'s format, listing every other file
 - `SHA256SUMS.sig`, 1 to 4 lines of `ed25519 <key id> <base64 signature>`,
   each a signature over the exact bytes of `SHA256SUMS`
+
+The image has the tags `X.Y.Z`, `X.Y`, `X` and `latest`; a prerelease gets
+only its own tag. The `publish` job makes them from the signed digest alone,
+and the Release stays a draft unless every tag resolves to that digest.
 
 A server trusts the public keys in `deploy/keys/release-signing/`, which every
 tarball carries as `release-signing-keys/`. A release passes only when at least
@@ -84,6 +92,19 @@ is ever lost, the backup key takes over (see below).
   pull request before merging and block force pushes and deletion, so nobody
   can run the signing job on code that skipped review.
 
+### 4. Set up the image's package
+
+After the first release has pushed the image, open the package `nothomealone`
+on GitHub (your profile or organisation, **Packages**):
+
+1. **Package settings › Change visibility:** make it public, so admins can
+   pull without signing in.
+2. Check it is linked to the repository. The image's
+   `org.opencontainers.image.source` label does this; if the package shows no
+   repository, use **Connect repository**.
+3. **Package settings › Manage Actions access:** if the package was created
+   some other way, give this repository's Actions write access.
+
 ## Cutting a release
 
 1. Set `version` in the root `package.json` to the new version, such as
@@ -94,11 +115,31 @@ is ever lost, the backup key takes over (see below).
    in `package.json` and that tag `v<version>` doesn't exist yet. It then
    lints, type checks, tests, builds both tarballs, adds the OpenAPI files and
    `install.sh`, and writes `SHA256SUMS`. It holds no secret.
-4. The `sign` job waits for you. Open the run, check the `build` job passed
+4. The `image` job builds the image from those tarballs, runs the Compose smoke
+   test, pushes it by digest alone (no tags), writes `image-digest.txt` and
+   `compose.yaml`, and writes `SHA256SUMS` again to list them.
+5. The `sign` job waits for you. Open the run, check the `build` job passed
    and its version is right, then **Review deployments › release-signing ›
    Approve**. The job signs `SHA256SUMS` and verifies the signature.
-5. The `publish` job verifies again, makes tag `v<version>` on the commit that
-   was built, uploads every file to a draft release and then makes it public.
+6. The `publish` job verifies again, makes tag `v<version>` on the commit that
+   was built, uploads every file to a draft release, makes the image tags
+   from the signed digest and then makes the release public.
+
+The jobs run in the order build, image, sign, publish.
+
+### When a job fails
+
+- **`image` fails** (the smoke test or the push): nothing was signed or
+  published. Fix the cause and run the workflow again. A digest that was
+  already pushed stays untagged and harmless.
+- **You reject the signing:** the digest the `image` job pushed stays in the
+  package, untagged. Delete it from the package's page, under its versions
+  (**Package settings**, or the package's version list).
+- **`publish` fails before the release is public,** such as when a tag doesn't
+  resolve to the signed digest: the release stays a draft, which only
+  maintainers see. Read the job's log, delete the draft on the Releases page,
+  then run the workflow again. Tags it already moved point at the signed
+  digest only, and the next run moves them again.
 
 ## Checking a release by hand
 

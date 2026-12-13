@@ -77,9 +77,68 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Builds the image from the tarballs, checks it with Compose and pushes it by digest alone, before
+  # signing, so the signed SHA256SUMS lists its digest (docs/installation/decisions/0019-image-digest-signed.md).
+  image:
+    name: Build, check and push the image
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No install: the image scripts use Node's own modules only.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist/release
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Smoke-test the image with Compose
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release/container-smoke.ts --release dist/release --version "$VERSION"
+      - name: Sign in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push the image by digest
+        id: push
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node scripts/release/container.ts build --release dist/release --version "$VERSION" \
+            --push --repository "$GITHUB_REPOSITORY" --revision "$GITHUB_SHA"
+          reference=$(cat dist/release/image-digest.txt)
+          echo "name=${reference%@*}" >> "$GITHUB_OUTPUT"
+          echo "digest=${reference#*@}" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.push.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Add image-digest.txt and compose.yaml to SHA256SUMS
+        run: node scripts/release/container.ts finish --release dist/release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
   sign:
     name: Sign SHA256SUMS
-    needs: build
+    needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Holds RELEASE_SIGNING_KEY; allows main only and waits for the maintainer's approval.
@@ -119,11 +178,12 @@ jobs:
 
   publish:
     name: Publish the release
-    needs: [build, sign]
+    needs: [build, image, sign]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -141,9 +201,10 @@ jobs:
           path: dist/release
       - name: Verify
         run: node scripts/release/verify.ts dist/release
-      # A draft first, made public once every file is uploaded, so a half-uploaded release is never
-      # the latest one.
-      - name: Publish
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # A draft first, made public once every file is uploaded and the image's tags resolve to the
+      # signed digest, so a half-published release is never the latest one.
+      - name: Create the draft release
         env:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
@@ -157,4 +218,17 @@ jobs:
             --generate-notes \
             --draft \
             "${prerelease[@]}"
-          gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false
+      - name: Sign in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      # Tags the digest the verified image-digest.txt names, and fails unless each tag resolves to it.
+      - name: Tag the signed image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release/container.ts tag --digest-file dist/release/image-digest.txt --version "$VERSION"
+      - name: Make the release public
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false

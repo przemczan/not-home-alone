@@ -6,6 +6,14 @@ const workflow = await readFile(
   "utf8",
 );
 
+/** One job's text, from its key to the next job's. */
+function job(name: string): string {
+  const start = workflow.indexOf(`\n  ${name}:\n`);
+  if (start === -1) throw new Error(`The workflow has no job ${name}`);
+  const next = workflow.slice(start + 1).search(/\n {2}[\w-]+:\n/);
+  return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+}
+
 describe("the release workflow", () => {
   it("is started by hand only", () => {
     expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n/m);
@@ -28,6 +36,37 @@ describe("the release workflow", () => {
 
     expect(uses.length).toBeGreaterThan(0);
     for (const line of uses) expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d/);
+  });
+
+  it("builds, smoke-tests and pushes the image before signing", () => {
+    const image = job("image");
+
+    expect(image).toMatch(/^ {4}needs: build$/m);
+    expect(image).toMatch(
+      /^ {4}permissions:\n {6}contents: read\n {6}packages: write\n {6}id-token: write\n {6}attestations: write\n/m,
+    );
+    const smoke = image.indexOf("scripts/release/container-smoke.ts");
+    const push = image.indexOf("--push");
+    expect(smoke).toBeGreaterThan(-1);
+    expect(push).toBeGreaterThan(smoke);
+    expect(image).toContain("--password-stdin");
+    expect(image).toContain("actions/attest-build-provenance@");
+    expect(image).toContain("push-to-registry: true");
+    expect(image.indexOf("container.ts finish")).toBeGreaterThan(push);
+    expect(image).toContain("overwrite: true");
+    expect(job("sign")).toMatch(/^ {4}needs: image$/m);
+  });
+
+  it("tags the signed digest before making the release public", () => {
+    const publish = job("publish");
+    const draft = publish.indexOf("--draft \\\n");
+    const tag = publish.indexOf("scripts/release/container.ts tag");
+    const isPublic = publish.indexOf("--draft=false");
+
+    expect(publish).toMatch(/^ {6}packages: write$/m);
+    expect(draft).toBeGreaterThan(-1);
+    expect(tag).toBeGreaterThan(draft);
+    expect(isPublic).toBeGreaterThan(tag);
   });
 
   it("reads contents only, but where it publishes", () => {

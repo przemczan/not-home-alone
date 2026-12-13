@@ -15,7 +15,8 @@ export class ArgumentsError extends Error {
   override readonly name = "ArgumentsError";
 }
 
-const RELEASE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+/** A release's version: `X.Y.Z`, or a prerelease such as `1.0.0-rc.1`. */
+export const RELEASE_VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
 /** Reads build-tarball.ts's arguments; throws an {@link ArgumentsError} saying what is wrong. */
 export function parseBuildArguments(
