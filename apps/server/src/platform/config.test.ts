@@ -22,6 +22,7 @@ describe("loadConfig", () => {
       defaultLanguage: "pl",
       production: false,
       installMethod: "script",
+      updateCheck: true,
     });
   });
 
@@ -36,6 +37,7 @@ describe("loadConfig", () => {
         LOG_LEVEL: "debug",
         DEFAULT_LANGUAGE: "en",
         INSTALL_METHOD: "container",
+        UPDATE_CHECK: "false",
       }),
     ).toEqual({
       dataDir: "/srv/family",
@@ -46,13 +48,20 @@ describe("loadConfig", () => {
       defaultLanguage: "en",
       production: true,
       installMethod: "container",
+      updateCheck: false,
     });
   });
 
   it("takes an empty variable as unset", () => {
-    const config = loadConfig({ LISTEN_PORT: "", DEFAULT_LANGUAGE: "", INSTALL_METHOD: "" });
+    const config = loadConfig({
+      LISTEN_PORT: "",
+      DEFAULT_LANGUAGE: "",
+      INSTALL_METHOD: "",
+      UPDATE_CHECK: "",
+    });
     expect(config.listenPort).toBe(8470);
     expect(config.installMethod).toBe("script");
+    expect(config.updateCheck).toBe(true);
   });
 
   it("names every bad key in one error", () => {
@@ -83,6 +92,14 @@ describe("loadConfig", () => {
 
   it.each(["0", "65536", "80.5", "http"])("refuses %s as LISTEN_PORT", (port) => {
     expect(configErrorOf({ LISTEN_PORT: port }).keys).toEqual(["LISTEN_PORT"]);
+  });
+
+  it("reads UPDATE_CHECK=true as on", () => {
+    expect(loadConfig({ UPDATE_CHECK: "true" }).updateCheck).toBe(true);
+  });
+
+  it.each(["no", "0", "False"])("refuses %s as UPDATE_CHECK", (value) => {
+    expect(configErrorOf({ UPDATE_CHECK: value }).keys).toEqual(["UPDATE_CHECK"]);
   });
 
   it("refuses an unknown LOG_LEVEL", () => {

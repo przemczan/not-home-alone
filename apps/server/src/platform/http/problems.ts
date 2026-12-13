@@ -52,6 +52,9 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.notificationTypeNotFound]: "No such notification type",
   [problemTypes.backupBusy]: "A backup is already running",
   [problemTypes.backupFailed]: "The backup failed",
+  [problemTypes.updateInProgress]: "An update is already running",
+  [problemTypes.updateNotNewer]: "The release is not newer than the one running",
+  [problemTypes.updatesUnavailable]: "Updates can't be installed from Settings",
 };
 
 export interface ProblemDetails {

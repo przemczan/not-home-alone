@@ -24,6 +24,11 @@ export interface Config {
    * runs them; the container image sets `container`.
    */
   readonly installMethod: InstallMethod;
+  /**
+   * Whether the app may ask GitHub for releases (`UPDATE_CHECK`); off, nothing is installed from
+   * Settings either (docs/installation/decisions/0020-release-check.md).
+   */
+  readonly updateCheck: boolean;
 }
 
 /** Thrown when the environment holds a bad setting; its message names every bad key at once. */
@@ -71,6 +76,7 @@ const environmentSchema = z.object({
   INSTALL_METHOD: optional(
     z.enum(installMethods, { message: `must be one of ${installMethods.join(", ")}` }),
   ),
+  UPDATE_CHECK: optional(z.enum(["true", "false"], { message: "must be true or false" })),
 });
 
 /** Reads the config from `process.env` or the like; throws a {@link ConfigError} naming every bad key. */
@@ -98,6 +104,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     defaultLanguage: values.DEFAULT_LANGUAGE ?? "pl",
     production,
     installMethod: values.INSTALL_METHOD ?? "script",
+    updateCheck: values.UPDATE_CHECK !== "false",
   };
 }
 

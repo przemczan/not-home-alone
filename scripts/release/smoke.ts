@@ -20,8 +20,13 @@ import { freePort } from "./ports.ts";
 import { releaseName, requiredEntries } from "./stage.ts";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
-const unit = join(repository, "deploy", "systemd", "nothomealone.service");
-const MAX_EXPOSURE = 2.0;
+const unitsFolder = join(repository, "deploy", "systemd");
+/** Each unit the release ships and the highest exposure the installer accepts for it. */
+const unitExposureLimits = [
+  { unit: "nothomealone.service", limit: 2.0 },
+  { unit: "nothomealone-update.service", limit: 1.5 },
+  { unit: "nothomealone-update-apply.service", limit: 3.0 },
+] as const;
 const START_TIMEOUT_MS = 30_000;
 
 function step(message: string): void {
@@ -161,30 +166,43 @@ function hasSystemdAnalyze(): boolean {
   }
 }
 
-async function checkUnit(release: string, work: string): Promise<void> {
+async function checkUnits(release: string, work: string): Promise<void> {
   if (!hasSystemdAnalyze()) {
     process.stdout.write(
-      "systemd-analyze isn't here: skipping the unit's verify and security checks\n",
+      "systemd-analyze isn't here: skipping the units' verify and security checks\n",
     );
     return;
   }
-  // verify checks that ExecStart's Node exists, so the copy points at the unpacked release.
-  const copy = join(work, "nothomealone.service");
-  await writeFile(
-    copy,
-    (await readFile(unit, "utf8")).replaceAll("/opt/nothomealone/current", release),
-  );
-  output("systemd-analyze", ["verify", copy]);
+  // verify checks that ExecStart's Node exists, so the copies point at the unpacked release; they
+  // are verified together, as the verify unit's OnSuccess= names the apply unit.
+  const units = join(work, "units");
+  await mkdir(units);
+  for (const { unit } of unitExposureLimits) {
+    await writeFile(
+      join(units, unit),
+      (await readFile(join(unitsFolder, unit), "utf8")).replaceAll(
+        "/opt/nothomealone/current",
+        release,
+      ),
+    );
+  }
+  output("systemd-analyze", ["verify", ...unitExposureLimits.map(({ unit }) => join(units, unit))]);
   process.stdout.write("systemd-analyze verify passed\n");
 
-  const report = output("systemd-analyze", ["security", "--offline=yes", unit]);
-  const exposure = /Overall exposure level for \S+: ([\d.]+)/.exec(report)?.[1];
-  if (exposure === undefined)
-    throw new Error(`systemd-analyze security gave no exposure level:\n${report}`);
-  if (Number(exposure) > MAX_EXPOSURE) {
-    throw new Error(`The unit's exposure level is ${exposure}, above ${String(MAX_EXPOSURE)}`);
+  for (const { unit, limit } of unitExposureLimits) {
+    const report = output("systemd-analyze", [
+      "security",
+      "--offline=yes",
+      join(unitsFolder, unit),
+    ]);
+    const exposure = /Overall exposure level for \S+: ([\d.]+)/.exec(report)?.[1];
+    if (exposure === undefined)
+      throw new Error(`systemd-analyze security gave no exposure level for ${unit}:\n${report}`);
+    if (Number(exposure) > limit) {
+      throw new Error(`${unit}'s exposure level is ${exposure}, above ${String(limit)}`);
+    }
+    process.stdout.write(`systemd-analyze security: ${unit} exposure ${exposure}\n`);
   }
-  process.stdout.write(`systemd-analyze security: exposure ${exposure}\n`);
 }
 
 async function main(): Promise<void> {
@@ -222,8 +240,8 @@ async function main(): Promise<void> {
     step(`Running the ${here} release with its own Node`);
     await runRelease(release, work);
 
-    step("Checking the systemd unit");
-    await checkUnit(release, work);
+    step("Checking the systemd units");
+    await checkUnits(release, work);
   } finally {
     await rm(work, { recursive: true, force: true });
   }

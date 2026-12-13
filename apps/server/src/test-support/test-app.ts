@@ -103,6 +103,7 @@ export async function buildTestApp(
     | "freeSpace"
     | "apiVersions"
     | "apiRateLimit"
+    | "updates"
   > & {
     /** A {@link FakeSsoProtocol} of its own when left out. */
     readonly ssoProtocol?: SsoProtocol;
@@ -162,6 +163,7 @@ export async function buildTestApp(
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),
     ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
+    ...(options.updates === undefined ? {} : { updates: options.updates }),
     // Ample by default, so the free space check at start never alerts whatever the machine's disk.
     freeSpace: options.freeSpace ?? ampleFreeSpace,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),

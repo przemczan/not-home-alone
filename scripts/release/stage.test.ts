@@ -18,6 +18,14 @@ import { newTestKey, writePinnedKeys } from "./test-keys.ts";
 const deployFolder = fileURLToPath(new URL("../../deploy/", import.meta.url));
 const ARM64_PREBUILD = "the arm64 prebuild";
 
+/** packages/update-helper/dist/ as tsc leaves it: JavaScript and the declarations, left out. */
+const builtHelperFiles: Readonly<Record<string, string>> = {
+  "main.js": "// the helper's entry\n",
+  "main.d.ts": "export {};\n",
+  "release/check.js": "// a module of it\n",
+  "release/check.d.ts": "export {};\n",
+};
+
 function pinsFor(prebuild: string): Pins {
   return {
     node: { version: "24.24.0", sha256: { x64: "a".repeat(64), arm64: "a".repeat(64) } },
@@ -30,14 +38,26 @@ function pinsFor(prebuild: string): Pins {
 
 describe("the release folder", () => {
   let stage: string;
+  let builtHelper: string;
 
   beforeEach(async () => {
     stage = await mkdtemp(join(tmpdir(), "nothomealone-stage-"));
+    builtHelper = await mkdtemp(join(tmpdir(), "nothomealone-helper-"));
+    for (const [path, text] of Object.entries(builtHelperFiles)) {
+      await mkdir(dirname(join(builtHelper, path)), { recursive: true });
+      await writeFile(join(builtHelper, path), text, { mode: 0o664 });
+    }
   });
 
   afterEach(async () => {
     await rm(stage, { recursive: true, force: true });
+    await rm(builtHelper, { recursive: true, force: true });
   });
+
+  /** The release files of 1.2.3 for an architecture, from this repository's deploy/ folder. */
+  function release(architecture: "x64" | "arm64", repository: string | null = "owner/name") {
+    return { version: "1.2.3", architecture, repository, deployFolder, builtHelper };
+  }
 
   async function put(path: string, text = ""): Promise<void> {
     await mkdir(dirname(join(stage, path)), { recursive: true });
@@ -55,7 +75,7 @@ describe("the release folder", () => {
       await put(entry);
     }
 
-    await writeReleaseFiles(stage, { version: "1.2.3", architecture: "arm64", deployFolder });
+    await writeReleaseFiles(stage, release("arm64"));
 
     expect(await missingEntries(stage)).toEqual([]);
     expect(await readFile(join(stage, "VERSION"), "utf8")).toBe("1.2.3\n");
@@ -66,7 +86,7 @@ describe("the release folder", () => {
   });
 
   it("carries the installer and the CLI wrapper, executable, and the files they install", async () => {
-    await writeReleaseFiles(stage, { version: "1.2.3", architecture: "x64", deployFolder });
+    await writeReleaseFiles(stage, release("x64"));
 
     for (const executable of ["installer/install.sh", "deploy/bin/nothomealone"]) {
       expect(requiredEntries).toContain(executable);
@@ -95,11 +115,7 @@ describe("the release folder", () => {
       const keys = [newTestKey("active"), newTestKey("backup")];
       await writePinnedKeys(join(deploy, "keys", "release-signing"), keys);
 
-      await writeReleaseFiles(stage, {
-        version: "1.2.3",
-        architecture: "x64",
-        deployFolder: deploy,
-      });
+      await writeReleaseFiles(stage, { ...release("x64"), deployFolder: deploy });
 
       const copied = join(stage, "release-signing-keys");
       expect((await readdir(copied)).toSorted()).toEqual(
@@ -112,6 +128,55 @@ describe("the release folder", () => {
     } finally {
       await rm(deploy, { recursive: true, force: true });
     }
+  });
+
+  it("carries the update helper's units and polkit rule", async () => {
+    await writeReleaseFiles(stage, release("x64"));
+
+    for (const file of [
+      "deploy/systemd/nothomealone-update.service",
+      "deploy/systemd/nothomealone-update-apply.service",
+      "deploy/polkit/50-nothomealone-update.rules",
+    ]) {
+      expect(requiredEntries).toContain(file);
+      expect(await readFile(join(stage, file))).toEqual(
+        await readFile(join(deployFolder, file.slice("deploy/".length))),
+      );
+      expect((await stat(join(stage, file))).mode & 0o777).toBe(0o644);
+    }
+  });
+
+  it("carries the helper's built JavaScript as helper/, 0644, loaded as ES modules", async () => {
+    await writeReleaseFiles(stage, release("x64"));
+
+    expect(requiredEntries).toContain("helper/main.js");
+    const files = await readdir(join(stage, "helper"), { recursive: true });
+    expect(files.toSorted()).toEqual(["main.js", "package.json", "release", "release/check.js"]);
+    for (const file of ["main.js", "release/check.js"]) {
+      expect(await readFile(join(stage, "helper", file), "utf8")).toBe(builtHelperFiles[file]);
+      expect((await stat(join(stage, "helper", file))).mode & 0o777).toBe(0o644);
+    }
+    expect(JSON.parse(await readFile(join(stage, "helper/package.json"), "utf8"))).toEqual({
+      type: "module",
+    });
+  });
+
+  it("refuses a helper that wasn't built", async () => {
+    await rm(join(builtHelper, "main.js"));
+
+    await expect(writeReleaseFiles(stage, release("x64"))).rejects.toThrow(
+      /has no main\.js: build packages\/update-helper first/,
+    );
+  });
+
+  it("names the repository in REPOSITORY, and writes none for a local build", async () => {
+    await writeReleaseFiles(stage, release("x64", "nothomealone/nothomealone"));
+    expect(await readFile(join(stage, "REPOSITORY"), "utf8")).toBe("nothomealone/nothomealone\n");
+    expect((await stat(join(stage, "REPOSITORY"))).mode & 0o777).toBe(0o644);
+
+    await rm(join(stage, "REPOSITORY"));
+    await writeReleaseFiles(stage, release("x64", null));
+    await expect(stat(join(stage, "REPOSITORY"))).rejects.toThrow(/ENOENT/);
   });
 
   it("names what it lacks", async () => {

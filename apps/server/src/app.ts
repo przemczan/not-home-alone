@@ -83,6 +83,12 @@ import {
 } from "./platform/storage/uploads/upload-routes.ts";
 import { TusUploads, UPLOAD_CREATION_LIMIT } from "./platform/storage/uploads/tus-uploads.ts";
 import {
+  createUpdatesHandlers,
+  HelperUpdateService,
+  readRunningRelease,
+  type UpdateService,
+} from "./platform/updates/index.ts";
+import {
   createModulesPlatform,
   MemberRemoval,
   type ModuleFactory,
@@ -104,6 +110,13 @@ export interface AppDependencies {
   readonly familyId: string;
   /** The server's release, which `GET /api/meta` answers. */
   readonly release: string;
+  /**
+   * The release's top folder, with its `ARCH`, `REPOSITORY` and pinned keys; without it, as in
+   * tests, updates from Settings are unsupported.
+   */
+  readonly releaseRoot?: string;
+  /** Updates from Settings through the helper service by default; tests pass a fake. */
+  readonly updates?: UpdateService;
   /** The API versions and their state; the contracts' list by default, tests declare their own. */
   readonly apiVersions?: readonly ApiVersion[];
   readonly events: DomainEventBus;
@@ -375,10 +388,22 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...(deps.dailyBackupTiming === undefined ? {} : { timing: deps.dailyBackupTiming }),
   });
   dailyBackupTimer.start();
+  const updates =
+    deps.updates ??
+    new HelperUpdateService({
+      db: deps.db.db,
+      auditLog,
+      release: readRunningRelease({ releaseRoot: deps.releaseRoot, release: deps.release }),
+      updateCheck: config.updateCheck,
+      clock,
+      logger: deps.logger,
+    });
+  updates.start();
   app.addHook("onClose", async () => {
     hourlyChores.stop();
     // Before the caller closes the file storage and the database, which a running backup uses.
     await dailyBackupTimer.stop();
+    await updates.stop();
     await startedNotifications().reminderTimer.stop();
   });
   registerRequestOriginCheck(app, { origin });
@@ -443,6 +468,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         fileSettings,
         installMethod: config.installMethod,
       }),
+      ...createUpdatesHandlers(updates),
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
       ...createFamilySettingsHandlers({ familySettings, auditLog }),
       ...createAuditLogHandlers(auditLog),

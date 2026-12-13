@@ -64,6 +64,33 @@ sudo bash /opt/nothomealone/previous/installer/install.sh --apply-update
 sudo nothomealone restore pre-update-<time>
 ```
 
+## Updating from Settings
+
+An admin can also install a newer release from Settings. The app downloads it and starts the update
+helper, `nothomealone-update.service`, which checks the release's signature with the keys the
+installed release pins and unpacks it without network access. It then starts
+`nothomealone-update-apply.service`, which does what an upgrade does: it stops the service, takes a
+`pre-update` snapshot, runs the new release's `installer/install.sh --apply-update`, starts the
+service and waits until it answers with the new version. When any step fails, it puts the previous
+release back, restores the snapshot if the new release had started, and starts the service again.
+
+The installer installs the helper in `/usr/lib/nothomealone/helper/`, both units, and the polkit
+rule `/etc/polkit-1/rules.d/50-nothomealone-update.rules`, which lets the service user start the
+first unit and nothing else (it installs polkit when the system lacks it). Updates from Settings
+are on by default:
+
+```sh
+sudo nothomealone update-from-ui off   # removes the rule; admins can't update from Settings
+sudo nothomealone update-from-ui on    # puts it back
+sudo nothomealone update-from-ui       # prints on or off
+```
+
+`off` writes `/etc/nothomealone/update-from-ui-off`, which the helper checks too, and upgrades keep
+it. When the server lost power or the helper was stopped in the middle of an update, Settings shows
+the update as interrupted; run `sudo nothomealone update-recover` to start the previous release
+again, or roll back, from the helper's journal in `/var/lib/nothomealone-update/`. It refuses while
+either helper unit is running.
+
 ## Uninstalling
 
 ```sh
@@ -88,6 +115,8 @@ with its secret key:
 | `sudo nothomealone backup`                              | Takes a snapshot now                                                |
 | `sudo nothomealone backup-target [<folder> \| --clear]` | Shows, sets or clears the folder snapshots are copied to            |
 | `sudo nothomealone restore <source>`                    | Restores a snapshot or an archive                                   |
+| `sudo nothomealone update-from-ui [on \| off]`          | Shows, or switches on or off, updates from Settings                 |
+| `sudo nothomealone update-recover`                      | Finishes or rolls back an update from Settings that was cut off     |
 
 In a development checkout, `pnpm setup-link`, `pnpm reset-admin <username>`, `pnpm backup`,
 `pnpm backup-target` and `pnpm restore <source>` run the same commands after `pnpm build`.

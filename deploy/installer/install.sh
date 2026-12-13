@@ -22,12 +22,20 @@ readonly SERVICE_UNIT=nothomealone.service
 readonly OPT_DIR=/opt/nothomealone
 readonly CLI_PATH=/usr/local/bin/nothomealone
 readonly HELPER_DIR=/usr/lib/nothomealone
+# The update helper's code, run by root (docs/installation/updates-and-backups.md#the-helper-service).
+readonly HELPER_CODE_DIR=$HELPER_DIR/helper
+readonly POLKIT_RULE_NAME=50-nothomealone-update.rules
+# The rule as the installer keeps it, for `nothomealone update-from-ui on` to put back.
+readonly POLKIT_RULE_SOURCE=$HELPER_DIR/$POLKIT_RULE_NAME
+readonly POLKIT_RULE=/etc/polkit-1/rules.d/$POLKIT_RULE_NAME
 readonly SYSUSERS_FILE=/usr/lib/sysusers.d/nothomealone.conf
 # Where deploy/README.md's install by hand put the sysusers file.
 readonly MANUAL_SYSUSERS_FILE=/etc/sysusers.d/nothomealone.conf
 readonly CONFIG_DIR=/etc/nothomealone
 readonly CONFIG_FILE=$CONFIG_DIR/config.env
 readonly CREDENTIALS_DIR=$CONFIG_DIR/credentials
+# Updates from Settings are off while it exists (`nothomealone update-from-ui off`).
+readonly UPDATE_SWITCH_MARKER=$CONFIG_DIR/update-from-ui-off
 readonly SECRET_KEY_FILE=$CREDENTIALS_DIR/secret.key
 readonly SECRET_KEY_BYTES=32
 readonly DATA_DIR=/var/lib/nothomealone
@@ -58,13 +66,15 @@ readonly SUPPORTED_SYSTEMS='Debian 12+, Ubuntu 24.04+, Fedora 40+, RHEL, AlmaLin
 readonly RASPBIAN_REFUSAL='Raspberry Pi OS (32-bit) is not supported: install 64-bit Raspberry Pi OS (Lite or Desktop) on a Raspberry Pi 4 or 5.'
 
 # The exposure gate (install-script.md, Steps 8): each unit and the highest
-# `systemd-analyze security` exposure it may have. The helper's units are added here.
+# `systemd-analyze security` exposure it may have.
 readonly EXPOSURE_LIMITS=(
   nothomealone.service=2.0
+  nothomealone-update.service=1.5
+  nothomealone-update-apply.service=3.0
 )
 
 # What --uninstall removes, as globs (install-script.md, Uninstall); config, key, data and the user
-# stay. The helper's paths are added here.
+# stay.
 readonly UNINSTALL_PATHS=(
   "$UNIT_DIR/nothomealone*"
   "$CLI_PATH"
@@ -283,7 +293,7 @@ check_bundle() {
   [[ "$BUNDLE_ARCH" == x64 || "$BUNDLE_ARCH" == arm64 ]] ||
     die "this release's ARCH \"$BUNDLE_ARCH\" is not x64 or arm64: download it again."
   local path
-  for path in server/dist/main.js node/bin/node; do
+  for path in server/dist/main.js node/bin/node helper/main.js; do
     [[ -f "$RELEASE/$path" ]] || die "this release has no $path: download it again."
   done
 }
@@ -534,6 +544,8 @@ install_service_user() {
       warn "$MANUAL_SYSUSERS_FILE differs from $SYSUSERS_FILE and overrides it; remove it unless you changed it on purpose."
     fi
   fi
+  # Under --apply-update /etc/passwd is read-only to the helper, and the user is there already.
+  if "$APPLY_UPDATE" && id -u "$SERVICE_USER" >/dev/null 2>&1; then return; fi
   systemd-sysusers "$SYSUSERS_FILE"
 }
 
@@ -700,12 +712,85 @@ install_cli_and_data_dirs() {
   make_dir "$UPDATES_DIR" "$SERVICE_USER:$SERVICE_USER" 0700
 }
 
+# ---------------------------------------------------------------------------------------------------
+# The update helper (docs/installation/updates-and-backups.md#the-helper-service): its code, its state
+# folder and the polkit rule that lets the service user start its verify unit.
+
+# polkit decides who may start a unit; without it, only root can, and updates from Settings can't
+# start. The helper's own run only warns: its sandbox can't install packages, nor make polkit's folder.
+POLKIT_MISSING=false
+
+install_polkit() {
+  if pkcheck --version >/dev/null 2>&1; then
+    # /etc is read-only to the helper but for the rules folder, when it is there to bind.
+    if "$APPLY_UPDATE" && [[ ! -d "$(target "${POLKIT_RULE%/*}")" ]]; then
+      POLKIT_MISSING=true
+      warn "${POLKIT_RULE%/*} is missing, so updates from Settings can't start: run sudo nothomealone update-from-ui on."
+    fi
+    return
+  fi
+  if "$APPLY_UPDATE"; then
+    POLKIT_MISSING=true
+    warn "polkit is not installed, so updates from Settings can't start: install it (polkitd on Debian and Ubuntu, polkit on Fedora and RHEL)."
+    return
+  fi
+  step "Installing polkit, which lets the app start the update helper"
+  local failed="installing polkit failed; see the messages above. Nothing was changed: install it, then run this again."
+  case "$PKG_MANAGER" in
+    apt)
+      DEBIAN_FRONTEND=noninteractive apt-get update -q || die "$failed"
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -q polkitd || die "$failed"
+      ;;
+    dnf) dnf install -y -q polkit || die "$failed" ;;
+  esac
+}
+
+# Copied beside the old code and renamed over it, so root never runs a half-copied helper.
+install_helper_code() {
+  local helper staged old
+  step "Installing the update helper in $HELPER_CODE_DIR"
+  make_dir "$HELPER_DIR" root:root 0755
+  helper=$(target "$HELPER_CODE_DIR")
+  staged="$(target "$HELPER_DIR")/.helper.partial"
+  old="$(target "$HELPER_DIR")/.helper.old"
+  rm -rf -- "$staged" "$old"
+  cp -R -- "$RELEASE/helper" "$staged"
+  find "$staged" -type d -exec chmod 0755 -- {} +
+  find "$staged" -type f -exec chmod 0644 -- {} +
+  chown -R root:root -- "$staged"
+  if [[ -e "$helper" ]]; then mv -T -- "$helper" "$old"; fi
+  mv -T -- "$staged" "$helper"
+  rm -rf -- "$old"
+}
+
+updates_from_ui_on() { [[ ! -e "$(target "$UPDATE_SWITCH_MARKER")" ]]; }
+
+# The rule polkit reads is there only while updates from Settings are on, so an upgrade keeps "off".
+install_polkit_rule() {
+  put_file "$RELEASE/deploy/polkit/$POLKIT_RULE_NAME" "$POLKIT_RULE_SOURCE" root:root 0644
+  if "$POLKIT_MISSING"; then
+    return
+  elif updates_from_ui_on; then
+    put_file "$RELEASE/deploy/polkit/$POLKIT_RULE_NAME" "$POLKIT_RULE" root:root 0644
+  else
+    step "Leaving updates from Settings off, as $UPDATE_SWITCH_MARKER says"
+    rm -f -- "$(target "$POLKIT_RULE")"
+  fi
+}
+
+install_update_helper() {
+  install_helper_code
+  install_polkit_rule
+  make_dir "$UPDATE_STATE_DIR" root:root 0755
+}
+
 install_system_files() {
   make_dir "$CONFIG_DIR" "root:$SERVICE_USER" 0750
   write_config
   create_secret_key
   install_units
   install_cli_and_data_dirs
+  install_update_helper
 }
 
 listen_port() {
@@ -719,14 +804,17 @@ listen_port() {
 # Checks: the layout audit and the exposure gate. Either failing fails the install.
 
 # install-script.md's Paths table, one row each: path, owner:group, mode (- for a symlink), kind
-# (d folder, f file, l symlink; ending in ? when it may be missing). The helper's paths are added here.
+# (d folder, f file, l symlink; ending in ? when it may be missing).
 layout_rows() {
   cat <<EOF
 $OPT_DIR root:root 755 d
 $OPT_DIR/$VERSION root:root 755 d
 $OPT_DIR/current root:root - l
 $CLI_PATH root:root 755 f
-$HELPER_DIR root:root 755 d?
+$HELPER_DIR root:root 755 d
+$HELPER_CODE_DIR root:root 755 d
+$HELPER_CODE_DIR/main.js root:root 644 f
+$POLKIT_RULE_SOURCE root:root 644 f
 $SYSUSERS_FILE root:root 644 f
 $CONFIG_DIR root:$SERVICE_USER 750 d
 $CONFIG_FILE root:$SERVICE_USER 640 f
@@ -738,10 +826,13 @@ $DATA_DIR/files $SERVICE_USER:$SERVICE_USER 700 d?
 $DATA_DIR/files-incoming $SERVICE_USER:$SERVICE_USER 700 d?
 $DATA_DIR/backups $SERVICE_USER:$SERVICE_USER 700 d?
 $UPDATES_DIR $SERVICE_USER:$SERVICE_USER 700 d
-$UPDATE_STATE_DIR root:root 755 d?
+$UPDATE_STATE_DIR root:root 755 d
 $RUN_DIR $SERVICE_USER:$SERVICE_USER 700 d?
 $UNIT_DIR/$SERVICE_UNIT root:root 644 f
+$UNIT_DIR/nothomealone-update.service root:root 644 f
+$UNIT_DIR/nothomealone-update-apply.service root:root 644 f
 EOF
+  if updates_from_ui_on && ! "$POLKIT_MISSING"; then printf '%s root:root 644 f\n' "$POLKIT_RULE"; fi
 }
 
 PROBLEMS=0
@@ -780,6 +871,18 @@ audit_release_tree() {
   done < <(find "$tree" ! -type l -print0 | xargs -0 -r stat -c '%U %n' -- | awk '$1 != "root" { sub(/^[^ ]+ /, ""); print }')
 }
 
+# root runs the helper's code: every file root's 0644, every folder root's 0755, and nothing else.
+audit_helper_tree() {
+  local tree path
+  tree=$(target "$HELPER_DIR")
+  while IFS= read -r -d '' path; do
+    problem "${path#"$ROOT"} is not a file with mode 644 or a folder with mode 755."
+  done < <(find "$tree" \( \( -type f ! -perm 0644 \) -o \( -type d ! -perm 0755 \) -o \( ! -type f ! -type d \) \) -print0)
+  while IFS= read -r path; do
+    problem "${path#"$ROOT"} does not belong to root:root."
+  done < <(find "$tree" -print0 | xargs -0 -r stat -c '%U:%G %n' -- | awk '$1 != "root:root" { sub(/^[^ ]+ /, ""); print }')
+}
+
 audit_layout() {
   step "Checking the owner and mode of every installed path"
   local row_path owner mode kind size
@@ -788,6 +891,7 @@ audit_layout() {
     audit_row "$row_path" "$owner" "$mode" "$kind"
   done < <(layout_rows)
   audit_release_tree
+  audit_helper_tree
   size=$(wc -c <"$(target "$SECRET_KEY_FILE")" 2>/dev/null) || size=0
   ((size == SECRET_KEY_BYTES)) || problem "$SECRET_KEY_FILE holds $size bytes, not $SECRET_KEY_BYTES."
   ((PROBLEMS == 0)) || die "$PROBLEMS path(s) don't have the owner, mode or kind docs/installation/install-script.md lists."
@@ -1004,6 +1108,7 @@ install_main() {
   check_caddy_origin
   confirm_downgrade
 
+  install_polkit
   stage_release
   if "$UPGRADE"; then
     stop_service
@@ -1032,6 +1137,7 @@ apply_update_main() {
   detect_install
   "$UPGRADE" && ! "$FIRST_INSTALL" && [[ -e "$(target "$SECRET_KEY_FILE")" ]] ||
     die "--apply-update only updates an install that has $OPT_DIR/current, $CONFIG_FILE and $SECRET_KEY_FILE."
+  install_polkit
   stage_release
   install_service_user
   install_release

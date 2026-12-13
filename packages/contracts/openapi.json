@@ -11300,6 +11300,378 @@
         }
       }
     },
+    "/api/v1/updates/run": {
+      "get": {
+        "operationId": "getUpdateRun",
+        "description": "Answers whether an update can be installed from Settings, and the last run with its step and result. Admins only.",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "Whether updates can be installed from Settings, and the last run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "availability": {
+                      "type": "string",
+                      "enum": ["available", "switched-off", "checks-off", "unsupported"],
+                      "description": "Whether an update can be installed from Settings: `available`, or why not: `switched-off` on the server, `checks-off` by `UPDATE_CHECK=false`, or `unsupported` by this install."
+                    },
+                    "run": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "requestId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The run's id."
+                            },
+                            "fromVersion": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                              "description": "The version running when the run was asked for."
+                            },
+                            "toVersion": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                              "description": "The version the run installs."
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "running",
+                                "succeeded",
+                                "rolled-back",
+                                "failed",
+                                "interrupted"
+                              ],
+                              "description": "`running`, or how it ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted`, which `sudo nothomealone update-recover` finishes."
+                            },
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "downloading",
+                                "checking",
+                                "backing-up",
+                                "installing",
+                                "restarting",
+                                "rolling-back"
+                              ],
+                              "description": "The step it is at, or the step it ended at; the server restarts while `restarting`."
+                            },
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "switched-off",
+                                    "busy",
+                                    "interrupted",
+                                    "bad-request",
+                                    "download-missing",
+                                    "too-large",
+                                    "no-space",
+                                    "no-pinned-keys",
+                                    "bad-signature",
+                                    "checksum-mismatch",
+                                    "not-newer",
+                                    "wrong-architecture",
+                                    "unsafe-archive",
+                                    "backup-failed",
+                                    "install-failed",
+                                    "start-failed",
+                                    "unhealthy",
+                                    "rollback-failed"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Why it failed, was rolled back or was interrupted; null while running or once it succeeded."
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was asked for."
+                            },
+                            "finishedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When it ended; null while it runs."
+                            }
+                          },
+                          "required": [
+                            "requestId",
+                            "fromVersion",
+                            "toVersion",
+                            "state",
+                            "step",
+                            "reason",
+                            "startedAt",
+                            "finishedAt"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The last update run."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last update run; null before the first."
+                    }
+                  },
+                  "required": ["availability", "run"],
+                  "additionalProperties": false,
+                  "description": "Whether updates can be installed from Settings, and the last run."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/updates/install": {
+      "post": {
+        "operationId": "installUpdate",
+        "description": "Starts installing a newer release: the server downloads it, checks its signature, and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; `GET /api/v1/updates/run` follows the run. `update-in-progress` while a run is active, `update-not-newer` for a release not newer than the one running, `updates-unavailable` when updates from Settings are off or unsupported. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The release to install.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                    "description": "The release to install; newer than the one running."
+                  }
+                },
+                "required": ["version"],
+                "additionalProperties": false,
+                "description": "The release to install."
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The new run, downloading.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "availability": {
+                      "type": "string",
+                      "enum": ["available", "switched-off", "checks-off", "unsupported"],
+                      "description": "Whether an update can be installed from Settings: `available`, or why not: `switched-off` on the server, `checks-off` by `UPDATE_CHECK=false`, or `unsupported` by this install."
+                    },
+                    "run": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "requestId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The run's id."
+                            },
+                            "fromVersion": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                              "description": "The version running when the run was asked for."
+                            },
+                            "toVersion": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                              "description": "The version the run installs."
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "running",
+                                "succeeded",
+                                "rolled-back",
+                                "failed",
+                                "interrupted"
+                              ],
+                              "description": "`running`, or how it ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted`, which `sudo nothomealone update-recover` finishes."
+                            },
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "downloading",
+                                "checking",
+                                "backing-up",
+                                "installing",
+                                "restarting",
+                                "rolling-back"
+                              ],
+                              "description": "The step it is at, or the step it ended at; the server restarts while `restarting`."
+                            },
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "switched-off",
+                                    "busy",
+                                    "interrupted",
+                                    "bad-request",
+                                    "download-missing",
+                                    "too-large",
+                                    "no-space",
+                                    "no-pinned-keys",
+                                    "bad-signature",
+                                    "checksum-mismatch",
+                                    "not-newer",
+                                    "wrong-architecture",
+                                    "unsafe-archive",
+                                    "backup-failed",
+                                    "install-failed",
+                                    "start-failed",
+                                    "unhealthy",
+                                    "rollback-failed"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Why it failed, was rolled back or was interrupted; null while running or once it succeeded."
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was asked for."
+                            },
+                            "finishedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When it ended; null while it runs."
+                            }
+                          },
+                          "required": [
+                            "requestId",
+                            "fromVersion",
+                            "toVersion",
+                            "state",
+                            "step",
+                            "reason",
+                            "startedAt",
+                            "finishedAt"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The last update run."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last update run; null before the first."
+                    }
+                  },
+                  "required": ["availability", "run"],
+                  "additionalProperties": false,
+                  "description": "The new run, downloading."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/family": {
       "get": {
         "operationId": "getFamilySettings",
@@ -11950,7 +12322,9 @@
                 "recovery-code.used",
                 "module.switched",
                 "settings.changed",
-                "admin.reset"
+                "admin.reset",
+                "update.requested",
+                "update.finished"
               ],
               "description": "The event's type."
             }
@@ -11979,7 +12353,8 @@
                 "recovery-code",
                 "module",
                 "settings",
-                "admin"
+                "admin",
+                "update"
               ]
             }
           },
@@ -15625,6 +16000,204 @@
                             ],
                             "additionalProperties": false,
                             "description": "A admin.reset entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "update.requested",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fromVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version running when the update was asked for."
+                                  },
+                                  "toVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version asked for."
+                                  }
+                                },
+                                "required": ["fromVersion", "toVersion"],
+                                "additionalProperties": false,
+                                "description": "An admin asked to install a newer release from Settings."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A update.requested entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "update.finished",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fromVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version running when the update was asked for."
+                                  },
+                                  "toVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version asked for."
+                                  },
+                                  "result": {
+                                    "type": "string",
+                                    "enum": ["succeeded", "rolled-back", "failed", "interrupted"],
+                                    "description": "How the run ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted` and never finished."
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "switched-off",
+                                          "busy",
+                                          "interrupted",
+                                          "bad-request",
+                                          "download-missing",
+                                          "too-large",
+                                          "no-space",
+                                          "no-pinned-keys",
+                                          "bad-signature",
+                                          "checksum-mismatch",
+                                          "not-newer",
+                                          "wrong-architecture",
+                                          "unsafe-archive",
+                                          "backup-failed",
+                                          "install-failed",
+                                          "start-failed",
+                                          "unhealthy",
+                                          "rollback-failed"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "Why it didn't succeed, as a reason code; null once it succeeded."
+                                  }
+                                },
+                                "required": ["fromVersion", "toVersion", "result", "reason"],
+                                "additionalProperties": false,
+                                "description": "An update from Settings ended."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A update.finished entry."
                           }
                         ],
                         "description": "One security event."
@@ -19286,6 +19859,204 @@
                             ],
                             "additionalProperties": false,
                             "description": "A admin.reset entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "update.requested",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fromVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version running when the update was asked for."
+                                  },
+                                  "toVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version asked for."
+                                  }
+                                },
+                                "required": ["fromVersion", "toVersion"],
+                                "additionalProperties": false,
+                                "description": "An admin asked to install a newer release from Settings."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A update.requested entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "update.finished",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fromVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version running when the update was asked for."
+                                  },
+                                  "toVersion": {
+                                    "type": "string",
+                                    "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$",
+                                    "description": "The version asked for."
+                                  },
+                                  "result": {
+                                    "type": "string",
+                                    "enum": ["succeeded", "rolled-back", "failed", "interrupted"],
+                                    "description": "How the run ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted` and never finished."
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "switched-off",
+                                          "busy",
+                                          "interrupted",
+                                          "bad-request",
+                                          "download-missing",
+                                          "too-large",
+                                          "no-space",
+                                          "no-pinned-keys",
+                                          "bad-signature",
+                                          "checksum-mismatch",
+                                          "not-newer",
+                                          "wrong-architecture",
+                                          "unsafe-archive",
+                                          "backup-failed",
+                                          "install-failed",
+                                          "start-failed",
+                                          "unhealthy",
+                                          "rollback-failed"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "Why it didn't succeed, as a reason code; null once it succeeded."
+                                  }
+                                },
+                                "required": ["fromVersion", "toVersion", "result", "reason"],
+                                "additionalProperties": false,
+                                "description": "An update from Settings ended."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A update.finished entry."
                           }
                         ],
                         "description": "One security event."

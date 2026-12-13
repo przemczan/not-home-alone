@@ -32,6 +32,7 @@ export const shimmedCommands = [
   "systemd-sysusers",
   "systemd-run",
   "systemd-analyze",
+  "pkcheck",
   "getconf",
   "df",
   "stat",
@@ -59,7 +60,10 @@ export type ShimmedCommand = (typeof shimmedCommands)[number] | "node";
  * - `chown [-R] owner path…` records each path's owner in the ledger, as root can't be had.
  * - `stat` is the real one, but `%U %G %u %g` answer the ledger's owner (root by default) and `%d`
  *   answers `SHIM_DEVICES` (`path=device` pairs, `;`-separated, the longest prefix winning).
- * - `systemd-analyze security` prints an exposure of `SHIM_EXPOSURE` (1.9).
+ * - `systemd-analyze security <unit>` prints the exposure `SHIM_EXPOSURES` gives the unit
+ *   (`unit=level` pairs, space-separated), else `SHIM_EXPOSURE` (1.9) for nothomealone.service and
+ *   1.0 for the others.
+ * - `pkcheck --version` succeeds, as polkit is installed, unless `SHIM_POLKIT` is `missing`.
  * - `systemd-run` runs its command, after the options, as the shim's own user; an absolute command
  *   is looked up under NOTHOMEALONE_ROOT first.
  * - `curl … -o <file> <url>` copies `SHIM_DOWNLOADS/<url's path>`, or exits 22 when it isn't there.
@@ -105,8 +109,11 @@ exec "$command" "$@"`,
   "systemd-analyze": `
 [[ "\${1:-}" == security ]] || exit 0
 unit="\${!#}"; unit="\${unit##*/}"
-echo "→ Overall exposure level for $unit: \${SHIM_EXPOSURE:-1.9} OK :-)"
+level=1.0; [[ "$unit" == nothomealone.service ]] && level="\${SHIM_EXPOSURE:-1.9}"
+for pair in \${SHIM_EXPOSURES:-}; do [[ "\${pair%%=*}" == "$unit" ]] && level="\${pair#*=}"; done
+echo "→ Overall exposure level for $unit: $level OK :-)"
 exit 0`,
+  pkcheck: `[[ "\${SHIM_POLKIT:-installed}" == missing ]] && { echo "pkcheck: command not found" >&2; exit 127; }; exit 0`,
   getconf: `
 [[ "\${1:-}" == GNU_LIBC_VERSION ]] || exit 0
 [[ "\${SHIM_LIBC:-glibc}" == musl ]] && { echo "getconf: Unrecognized variable 'GNU_LIBC_VERSION'" >&2; exit 1; }
@@ -329,6 +336,9 @@ export function makeRelease(sandbox: Sandbox, options: FakeReleaseOptions): stri
     "server/dist/cli.js": "// stand-in\n",
     "node/LICENSE": "stand-in\n",
     "release-signing-keys/keys.json": '{ "keys": [] }\n',
+    "helper/package.json": '{ "type": "module" }\n',
+    "helper/main.js": "// stand-in\n",
+    "helper/release/check.js": "// stand-in\n",
   };
   for (const path of deployFilesOf(deployFolder)) {
     if (path.startsWith("installer/")) continue;

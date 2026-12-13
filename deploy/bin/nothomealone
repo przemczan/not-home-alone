@@ -6,6 +6,8 @@
 # service user in a transient unit with the service's sandbox, config and secret key credential
 # (systemd-run), so they see what the service sees. backup-target <folder> and --clear also change
 # the unit's drop-in as root. restore runs the server's own root step directly, as root.
+# update-from-ui switches updates from Settings on or off, and update-recover runs the update
+# helper's recover step as root (docs/installation/updates-and-backups.md#the-helper-service).
 #
 # NOTHOMEALONE_ROOT, for the tests only, prefixes every path this script itself touches; the paths
 # it hands to systemd and to the server's CLI stay the real ones.
@@ -27,6 +29,12 @@ readonly DATA_DIR=/var/lib/nothomealone
 readonly DROP_IN_DIR=/etc/systemd/system/nothomealone.service.d
 readonly DROP_IN="$DROP_IN_DIR/backup-target.conf"
 readonly NODE_OPTIONS_FIXED=(--disable-proto=delete)
+# The update helper's, as packages/update-helper/src/paths.ts names them.
+readonly HELPER_MAIN=/usr/lib/nothomealone/helper/main.js
+readonly HELPER_UNITS=(nothomealone-update.service nothomealone-update-apply.service)
+readonly SWITCH_MARKER=/etc/nothomealone/update-from-ui-off
+readonly POLKIT_RULE_SOURCE=/usr/lib/nothomealone/50-nothomealone-update.rules
+readonly POLKIT_RULE=/etc/polkit-1/rules.d/50-nothomealone-update.rules
 
 # Every command, by name, and the function that runs it with the command's own arguments. A new
 # command (such as the update helper's) is added here, in the usage below, and nowhere else.
@@ -36,6 +44,8 @@ declare -rA ROOT_COMMANDS=(
   [backup]=command_backup
   [backup-target]=command_backup_target
   [restore]=command_restore
+  [update-from-ui]=command_update_from_ui
+  [update-recover]=command_update_recover
 )
 
 usage() {
@@ -49,6 +59,9 @@ Usage: sudo nothomealone <command> [arguments]
   backup-target <folder>     Copy each daily snapshot to <folder>, on a mounted disk of its own.
   backup-target --clear      Stop copying snapshots off the server.
   restore <source>           Restore a snapshot folder, a snapshot's name or an archive.tar.
+  update-from-ui             Print whether admins can update from Settings: on or off.
+  update-from-ui on|off      Let admins update from Settings, or stop them (on by default).
+  update-recover             Finish or roll back an update from Settings that was cut off.
   help                       Print this help.
 EOF
 }
@@ -209,6 +222,73 @@ command_restore() {
   fi
   cd -- "$ROOT$SERVER_DIR" || die "there is no $SERVER_DIR: install NotHomeAlone first. Nothing changed."
   exec "$ROOT$NODE" "${NODE_OPTIONS_FIXED[@]}" dist/cli.js restore "$source"
+}
+
+command_update_from_ui() {
+  if (($# == 0)); then
+    print_update_switch
+  elif (($# == 1)) && [[ "$1" == on ]]; then
+    switch_updates_on
+  elif (($# == 1)) && [[ "$1" == off ]]; then
+    switch_updates_off
+  else
+    usage_error "update-from-ui takes on, off or nothing."
+  fi
+}
+
+print_update_switch() {
+  if [[ -e "$ROOT$SWITCH_MARKER" ]]; then
+    printf 'off\n'
+  elif [[ -f "$ROOT$POLKIT_RULE" ]]; then
+    printf 'on\n'
+  else
+    printf 'off: the polkit rule %s is missing; sudo nothomealone update-from-ui on puts it back.\n' "$POLKIT_RULE"
+  fi
+}
+
+# The marker goes first, as the helper rechecks it; then the rule, so the app can't start it at all.
+switch_updates_off() {
+  local temporary
+  mkdir -p -- "$(dirname -- "$ROOT$SWITCH_MARKER")"
+  temporary="$(mktemp "$ROOT$SWITCH_MARKER.XXXXXX")"
+  printf '# Updates from Settings are off while this file exists: sudo nothomealone update-from-ui on\n' >"$temporary"
+  chmod 0644 -- "$temporary"
+  chown root:root -- "$temporary"
+  mv -f -- "$temporary" "$ROOT$SWITCH_MARKER"
+  rm -f -- "$ROOT$POLKIT_RULE"
+  printf 'Updates from Settings are off.\n'
+}
+
+# The rule is written beside its name and renamed, so polkit never reads half of it.
+switch_updates_on() {
+  [[ -f "$ROOT$POLKIT_RULE_SOURCE" ]] ||
+    die "there is no $POLKIT_RULE_SOURCE: install NotHomeAlone with its installer first. Nothing changed."
+  local temporary
+  rm -f -- "$ROOT$SWITCH_MARKER"
+  mkdir -p -- "$(dirname -- "$ROOT$POLKIT_RULE")"
+  temporary="$(mktemp "$(dirname -- "$ROOT$POLKIT_RULE")/.50-nothomealone-update.rules.XXXXXX")"
+  cat -- "$ROOT$POLKIT_RULE_SOURCE" >"$temporary"
+  chmod 0644 -- "$temporary"
+  chown root:root -- "$temporary"
+  mv -f -- "$temporary" "$ROOT$POLKIT_RULE"
+  printf 'Updates from Settings are on.\n'
+}
+
+# A helper unit that runs, or is starting or stopping, owns the journal: recovering beside it would
+# race it. A oneshot unit is "activating" while it runs.
+command_update_recover() {
+  (($# == 0)) || usage_error "update-recover takes no arguments."
+  local unit state
+  for unit in "${HELPER_UNITS[@]}"; do
+    state="$(systemctl is-active -- "$unit" 2>/dev/null)" || true
+    case "$state" in
+      active | activating | deactivating | reloading | refreshing)
+        die "$unit is $state: wait for the update to end, then run this again if it was cut off. Nothing changed."
+        ;;
+    esac
+  done
+  [[ -f "$ROOT$HELPER_MAIN" ]] || die "there is no $HELPER_MAIN: install NotHomeAlone with its installer first. Nothing changed."
+  exec "$ROOT$NODE" "${NODE_OPTIONS_FIXED[@]}" "$HELPER_MAIN" recover
 }
 
 # The function that runs a command; fails for a name ROOT_COMMANDS doesn't hold. It compares the

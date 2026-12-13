@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
+const repository = new URL("../../", import.meta.url);
+
 const workflow = await readFile(
   new URL("../../.github/workflows/release.yml", import.meta.url),
   "utf8",
@@ -12,6 +14,28 @@ function job(name: string): string {
   if (start === -1) throw new Error(`The workflow has no job ${name}`);
   const next = workflow.slice(start + 1).search(/\n {2}[\w-]+:\n/);
   return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+}
+
+/** The modules a script imports that aren't Node's own, following its relative imports. */
+async function packageImports(script: string, seen = new Set<string>()): Promise<string[]> {
+  const url = new URL(script, repository);
+  if (seen.has(url.href)) return [];
+  seen.add(url.href);
+  const text = await readFile(url, "utf8");
+  const found: string[] = [];
+  // Type-only imports are erased, so they need nothing installed.
+  const statements =
+    /^\s*(?:import|export)\s(?!type\s)[^;]*?\bfrom\s*["']([^"']+)["']|^\s*import\s*["']([^"']+)["']/gm;
+  for (const [, from, bare] of text.matchAll(statements)) {
+    const specifier = from ?? bare ?? "";
+    if (specifier.startsWith("node:")) continue;
+    if (specifier.startsWith(".")) {
+      found.push(...(await packageImports(new URL(specifier, url).href, seen)));
+    } else {
+      found.push(specifier);
+    }
+  }
+  return found;
 }
 
 describe("the release workflow", () => {
@@ -67,6 +91,22 @@ describe("the release workflow", () => {
     expect(draft).toBeGreaterThan(-1);
     expect(tag).toBeGreaterThan(draft);
     expect(isPublic).toBeGreaterThan(tag);
+  });
+
+  it("names the repository in the tarballs it builds", () => {
+    expect(job("build")).toContain('run: pnpm release:build --repository "$GITHUB_REPOSITORY"\n');
+  });
+
+  it("signs and verifies without pnpm install, with scripts that import Node's modules only", async () => {
+    for (const name of ["sign", "publish"]) {
+      const text = job(name);
+      expect(text).not.toContain("pnpm");
+      const scripts = [...text.matchAll(/node (scripts\/release\/[\w-]+\.ts)/g)].map(
+        ([, script = ""]) => script,
+      );
+      expect(scripts.length).toBeGreaterThan(0);
+      for (const script of scripts) expect(await packageImports(script), script).toEqual([]);
+    }
   });
 
   it("reads contents only, but where it publishes", () => {

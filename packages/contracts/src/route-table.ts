@@ -19,6 +19,7 @@ import { platformRoutes } from "./platform.ts";
 import { profileRoutes } from "./profile.ts";
 import type { RouteDefinition } from "./route.ts";
 import { shoppingListRoutes } from "./shopping-list/routes.ts";
+import { updatesRoutes } from "./updates.ts";
 import { uploadsRoutes } from "./uploads.ts";
 import { webPushRoutes } from "./web-push.ts";
 
@@ -37,6 +38,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),
   ...Object.values(backupsRoutes),
+  ...Object.values(updatesRoutes),
   ...Object.values(familySettingsRoutes),
   ...Object.values(securitySettingsRoutes),
   ...Object.values(sessionLifetimesRoutes),

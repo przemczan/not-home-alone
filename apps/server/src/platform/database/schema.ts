@@ -8,6 +8,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import type { UpdateReason, UpdateState, UpdateStep } from "@nothomealone/update-helper";
 import { BACKUP_FAILED_CONTEXTS } from "../backups/backup-types.ts";
 import { SNAPSHOT_KINDS } from "../backups/layout.ts";
 
@@ -498,4 +499,31 @@ export const backupLock = sqliteTable(
     check("backup_lock_single_row_check", sql`${table.id} = 1`),
     check("backup_lock_phase_check", sql`${table.phase} IN ('snapshot', 'copy')`),
   ],
+);
+
+/**
+ * Each update from Settings (docs/installation/updates-and-backups.md#the-helper-service): what the
+ * app last knew of it, and whether its result is audited. A row is written before the helper's
+ * pre-update snapshot, so a rollback that restores the database still has it to audit the result.
+ */
+export const updateRuns = sqliteTable(
+  "update_runs",
+  {
+    /** A random UUID, the request file's `requestId`. */
+    requestId: text("request_id").primaryKey(),
+    /** The admin who asked; no foreign key, as the platform sits below accounts. */
+    requestedByMemberId: text("requested_by_member_id").notNull(),
+    fromVersion: text("from_version").notNull(),
+    toVersion: text("to_version").notNull(),
+    state: text("state").$type<UpdateState>().notNull(),
+    step: text("step").$type<UpdateStep>().notNull(),
+    reason: text("reason").$type<UpdateReason>(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    /** When the app last changed the row; a run that stays quiet for long is interrupted. */
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    /** When `update.finished` was recorded; null until then, so it is recorded once. */
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("update_runs_started_at_idx").on(table.startedAt)],
 );

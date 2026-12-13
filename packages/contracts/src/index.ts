@@ -69,6 +69,7 @@ export {
   profileFields,
   ssoProviderFields,
   ssoSignInFailureReasons,
+  updateResults,
   type AdminResetPart,
   type AuditActorKind,
   type AuditEntry,
@@ -80,6 +81,7 @@ export {
   type AuditPage,
   type ProfileField,
   type SsoProviderField,
+  type UpdateResult,
 } from "./audit-log.ts";
 export {
   archiveOutcomes,
@@ -327,6 +329,24 @@ export {
   type SsoStarted,
 } from "./sso.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";
+export {
+  installUpdateSchema,
+  releaseVersionSchema,
+  updateAvailabilities,
+  updateRunReasons,
+  updateRunSchema,
+  updateRunStates,
+  updateRunSteps,
+  updatesRoutes,
+  updatesSchema,
+  type InstallUpdate,
+  type UpdateAvailability,
+  type UpdateRun,
+  type UpdateRunReason,
+  type UpdateRunState,
+  type UpdateRunStep,
+  type Updates,
+} from "./updates.ts";
 export {
   PUSH_ENDPOINT_MAX_LENGTH,
   pushSubscriptionSchema,

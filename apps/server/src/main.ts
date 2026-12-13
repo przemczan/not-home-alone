@@ -33,6 +33,9 @@ export const defaultReleaseFiles: ReleaseFiles = {
   packageFile: fileURLToPath(new URL("../../../package.json", import.meta.url)),
 };
 
+/** The release's top folder, two levels up from `dist/main.js`, as {@link defaultReleaseFiles}. */
+export const defaultReleaseRoot = fileURLToPath(new URL("../../", import.meta.url));
+
 /** `dist/web/`, next to `dist/main.js`, where the build copies the web app. */
 export const defaultWebRoot = fileURLToPath(new URL("./web/", import.meta.url));
 
@@ -86,6 +89,7 @@ export async function startServer(
       db: database,
       familyId,
       release: readRelease(defaultReleaseFiles),
+      releaseRoot: defaultReleaseRoot,
       events: new DomainEventBus(logger),
       files,
       modules,

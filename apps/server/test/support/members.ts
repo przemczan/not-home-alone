@@ -82,6 +82,7 @@ export type FamilyOptions = Pick<
   | "avatarProcessor"
   | "ssoProtocol"
   | "config"
+  | "updates"
 >;
 
 /**

@@ -49,6 +49,83 @@ server. Then the Settings screens, the alerts to admins and restore.
 5. The result goes to a status file the app reads.
    `sudo nothomealone update-recover` resumes after an interruption.
 
+### As built
+
+- **Code:** `packages/update-helper`, Node built-ins only, installed into
+  `/usr/lib/nothomealone/helper/` and run by the installed release's Node
+  as `main.js verify | apply | recover`. Its verify side of the signing rule
+  is a copy of `scripts/release/`'s; one committed signed fixture
+  (`packages/update-helper/src/release/fixtures/signed-release/`) is checked
+  by both.
+- **Request:** `/run/nothomealone/update-requests/update.json`, written by the
+  app (0600, folder 0700, temp file and rename):
+  `{"format":1,"requestId":"<uuid>","version":"X.Y.Z"}`, at most 4 KiB,
+  exactly those keys.
+- **Downloads:** `SHA256SUMS` (16 KiB at most), `SHA256SUMS.sig` (4 KiB) and
+  `nothomealone-<version>-linux-<arch>.tar.gz` (256 MiB) in
+  `/var/lib/nothomealone/updates/`, 0600, over https only, at most 5
+  redirects. The app checks the signature and the hash before it starts the
+  helper, so a bad download fails early; verify checks again on its copies.
+- **Pinned reads:** verify opens each folder with `O_NOFOLLOW`, checks it is
+  the service user's with mode 0700, opens the file through
+  `/proc/self/fd/<folder>/<name>` and checks a regular file, the service
+  user's, mode 0600, one link, within its cap, then reads only its copy in
+  `work/`.
+- **Unpacking:** gzip and ustar with pax `x` headers only; every entry under
+  `nothomealone-<version>-linux-<arch>/`. Refused: `..` or absolute names,
+  links leaving the top folder, hard links to anything but an earlier file,
+  devices, FIFOs, `g` headers, setuid, setgid and sticky bits, more than
+  1 GiB. Modes become 0755 or 0644. The release's own `VERSION` and `ARCH`
+  must match, and `installer/install.sh` must be there.
+- **Helper state:** `/var/lib/nothomealone-update/` (root, 0755):
+  `status.json` (0644, read by the app), `staged.json` (what verify
+  checked), `journal.json` and `work/`. Each is written to a temp file,
+  synced and renamed.
+- **Status:** `{format, requestId, fromVersion, toVersion, state, step,
+  reason, detail, snapshot, startedAt, updatedAt, finishedAt}`. States:
+  `running`, `succeeded`, `rolled-back`, `failed`, `interrupted`. Steps:
+  `downloading` (the app's own), `checking`, `backing-up`, `installing`,
+  `restarting`, `rolling-back`. The app counts a run as `interrupted` when
+  it says `running`, neither helper unit is active, and it hasn't changed
+  for 60 s.
+- **Reason codes:** `switched-off`, `busy`, `interrupted`, `bad-request`,
+  `download-missing`, `too-large`, `no-space`, `no-pinned-keys`,
+  `bad-signature`, `checksum-mismatch`, `not-newer`, `wrong-architecture`,
+  `unsafe-archive`, `backup-failed`, `install-failed`, `start-failed`,
+  `unhealthy`, `rollback-failed`. A failed rollback's `detail` names the
+  commands to finish by hand; the service is left stopped.
+- **Journal phases:** `verified`, `backing-up`, `installing`, `restarting`,
+  `rolling-back`, each synced before it starts, with the snapshot and
+  whether the new release has started (`dataTouched`). A finished update
+  removes the journal. `update-recover` starts the old release after
+  `verified` or `backing-up` (result `interrupted`), and rolls back after
+  any later phase. A journal whose update already wrote its result, cut
+  off before removing it, is only removed. While a journal is unfinished,
+  verify refuses a new request as `interrupted`.
+- **Apply's order:** stop, `nothomealone backup --pre-update` (the installed
+  release), the new `install.sh --apply-update`, start, then `/api/v1/health`
+  answers 200 and `/api/meta` the new version within 60 s, and the unit stays
+  active with no restart for 30 s more. Rollback: stop, the old version's
+  `install.sh --apply-update` (from the journal, not `previous`), then
+  `nothomealone restore <snapshot>` if the new release had started, else a
+  start and the same health check.
+- **The switch:** the marker `/etc/nothomealone/update-from-ui-off` (root,
+  0644). Without it the installer copies the rule into
+  `/etc/polkit-1/rules.d/`; with it, it leaves the rule out, so an upgrade
+  keeps "off". Verify checks the marker itself, and the app reads it on each
+  request, so neither needs a restart.
+- **polkit:** the installer installs `polkitd` (apt) or `polkit` (dnf) when
+  it is missing; under `--apply-update` it only warns.
+- **Sandboxes:** verify (`nothomealone-update.service`) has
+  `CapabilityBoundingSet=CAP_DAC_READ_SEARCH`, `PrivateNetwork=yes`,
+  `IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`, the app unit's
+  Protect\* and `SystemCallFilter` set, and starts apply with `OnSuccess=`,
+  so it needs no D-Bus. Apply (`nothomealone-update-apply.service`) has
+  `CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH`,
+  `ProtectSystem=strict` with `ReadWritePaths=` for the install's paths
+  only, and `IPAddressAllow=localhost`. The installer's exposure limits: 1.5
+  for verify, 3.0 for apply.
+
 ### The release check
 
 ([0020](decisions/0020-release-check.md))

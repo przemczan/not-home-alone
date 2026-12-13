@@ -66,8 +66,9 @@ jobs:
       - run: pnpm test
       - name: Check the pinned release signing keys
         run: node scripts/release/keys.ts
+      # REPOSITORY in each tarball names where updates from Settings look for releases.
       - name: Build the tarballs
-        run: pnpm release:build
+        run: pnpm release:build --repository "$GITHUB_REPOSITORY"
       - name: Add the OpenAPI files and install.sh, and write SHA256SUMS
         run: pnpm release:assemble --repository "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

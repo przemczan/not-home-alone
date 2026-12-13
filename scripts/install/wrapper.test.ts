@@ -1,7 +1,7 @@
 // The CLI wrapper, /usr/local/bin/nothomealone (deploy/bin/nothomealone), run in a fake root with
 // the harness's shims: which commands it runs as the service user, how, and what backup-target and
 // restore change on the host.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -214,7 +214,15 @@ describe("the CLI wrapper's help and refusals", () => {
       const sandbox = installedHost();
       const ran = wrapper(sandbox, args);
       expect(ran.status).toBe(2);
-      for (const command of ["setup-link", "reset-admin", "backup", "backup-target", "restore"]) {
+      for (const command of [
+        "setup-link",
+        "reset-admin",
+        "backup",
+        "backup-target",
+        "restore",
+        "update-from-ui",
+        "update-recover",
+      ]) {
         expect(ran.stdout).toContain(`  ${command}`);
       }
     },
@@ -232,17 +240,19 @@ describe("the CLI wrapper's help and refusals", () => {
     },
   );
 
-  it.each([["setup-link"], ["backup-target", TARGET], ["restore", "/srv/archive.tar"]])(
-    "refuses %s to anyone but root, running nothing",
-    (...args) => {
-      const sandbox = installedHost();
-      makeFolder(sandbox, TARGET);
-      const ran = wrapper(sandbox, args, { SHIM_UID: "1000", ...ownDisk(sandbox) });
-      expect(ran.status).toBe(1);
-      expect(ran.stderr).toContain("run it as root");
-      expect(shimLog(sandbox)).toEqual(["id -u"]);
-    },
-  );
+  it.each([
+    ["setup-link"],
+    ["backup-target", TARGET],
+    ["restore", "/srv/archive.tar"],
+    ["update-recover"],
+  ])("refuses %s to anyone but root, running nothing", (...args) => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, TARGET);
+    const ran = wrapper(sandbox, args, { SHIM_UID: "1000", ...ownDisk(sandbox) });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("run it as root");
+    expect(shimLog(sandbox)).toEqual(["id -u"]);
+  });
 });
 
 describe("backup-target <folder>", () => {
@@ -422,6 +432,162 @@ describe("restore", () => {
     const ran = wrapper(sandbox, ["restore", join(sandbox.work, "missing.tar")]);
     expect(ran.status).toBe(1);
     expect(ran.stderr).toContain("there is no");
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+});
+
+const MARKER = "/etc/nothomealone/update-from-ui-off";
+const RULE = "/etc/polkit-1/rules.d/50-nothomealone-update.rules";
+const RULE_SOURCE = "/usr/lib/nothomealone/50-nothomealone-update.rules";
+const HELPER_MAIN = "/usr/lib/nothomealone/helper/main.js";
+const RULE_TEXT = "polkit.addRule(function (action, subject) {});\n";
+
+/** An installed host with the helper and its rule, as the installer leaves it. */
+function hostWithHelper(): Sandbox {
+  const sandbox = installedHost();
+  for (const [path, text] of [
+    [RULE_SOURCE, RULE_TEXT],
+    [RULE, RULE_TEXT],
+    [HELPER_MAIN, "// stand-in\n"],
+  ] as const) {
+    mkdirSync(join(sandbox.root, path, ".."), { recursive: true });
+    writeFileSync(join(sandbox.root, path), text);
+  }
+  return sandbox;
+}
+
+function present(sandbox: Sandbox, path: string): boolean {
+  return existsSync(join(sandbox.root, path));
+}
+
+describe("update-from-ui", () => {
+  it("prints on while the rule is in place", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("on\n");
+  });
+
+  it("off writes the marker, root's 0644, and removes the rule", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui", "off"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("Updates from Settings are off.\n");
+    expect(present(sandbox, RULE)).toBe(false);
+    expect(statSync(join(sandbox.root, MARKER)).mode & 0o777).toBe(0o644);
+    expect(ownerOf(sandbox, MARKER)).toBe("root:root");
+    expect(present(sandbox, RULE_SOURCE)).toBe(true);
+    expect(wrapper(sandbox, ["update-from-ui"]).stdout).toBe("off\n");
+  });
+
+  it("off twice leaves it off", () => {
+    const sandbox = hostWithHelper();
+    wrapper(sandbox, ["update-from-ui", "off"]);
+    expect(wrapper(sandbox, ["update-from-ui", "off"]).status).toBe(0);
+    expect(present(sandbox, MARKER)).toBe(true);
+    expect(present(sandbox, RULE)).toBe(false);
+  });
+
+  it("on removes the marker and puts the installer's rule back, root's 0644", () => {
+    const sandbox = hostWithHelper();
+    wrapper(sandbox, ["update-from-ui", "off"]);
+    const ran = wrapper(sandbox, ["update-from-ui", "on"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("Updates from Settings are on.\n");
+    expect(present(sandbox, MARKER)).toBe(false);
+    expect(readFileSync(join(sandbox.root, RULE), "utf8")).toBe(RULE_TEXT);
+    expect(statSync(join(sandbox.root, RULE)).mode & 0o777).toBe(0o644);
+    expect(ownerOf(sandbox, RULE)).toBe("root:root");
+    expect(wrapper(sandbox, ["update-from-ui"]).stdout).toBe("on\n");
+  });
+
+  it("says how to put back a rule that is missing", () => {
+    const sandbox = hostWithHelper();
+    rmSync(join(sandbox.root, RULE));
+    expect(wrapper(sandbox, ["update-from-ui"]).stdout).toContain(
+      "off: the polkit rule /etc/polkit-1/rules.d/50-nothomealone-update.rules is missing",
+    );
+  });
+
+  it("on refuses without the installer's copy of the rule, changing nothing", () => {
+    const sandbox = hostWithHelper();
+    wrapper(sandbox, ["update-from-ui", "off"]);
+    rmSync(join(sandbox.root, RULE_SOURCE));
+    const ran = wrapper(sandbox, ["update-from-ui", "on"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`there is no ${RULE_SOURCE}`);
+    expect(present(sandbox, MARKER)).toBe(true);
+    expect(present(sandbox, RULE)).toBe(false);
+  });
+
+  it.each([[["yes"]], [["on", "off"]]])("refuses %j with the usage exit code", (args) => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui", ...args]);
+    expect(ran.status).toBe(2);
+    expect(ran.stderr).toContain("update-from-ui takes on, off or nothing.");
+    expect(present(sandbox, RULE)).toBe(true);
+  });
+
+  it("refuses anyone but root, changing nothing", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui", "off"], { SHIM_UID: "1000" });
+    expect(ran.status).toBe(1);
+    expect(present(sandbox, RULE)).toBe(true);
+    expect(present(sandbox, MARKER)).toBe(false);
+  });
+});
+
+describe("update-recover", () => {
+  it("runs the helper's recover with the release's Node, as root", () => {
+    const sandbox = hostWithHelper();
+    answer(sandbox, "node", 'echo "nothing to recover"');
+    const ran = wrapper(sandbox, ["update-recover"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("nothing to recover\n");
+    expect(callsOf(sandbox, "systemctl")).toEqual([
+      "systemctl is-active -- nothomealone-update.service",
+      "systemctl is-active -- nothomealone-update-apply.service",
+    ]);
+    expect(callsOf(sandbox, "node")).toEqual([
+      `node ${join(sandbox.root, NODE)} --disable-proto=delete ${HELPER_MAIN} recover`,
+    ]);
+  });
+
+  it("exits with the helper's status", () => {
+    const sandbox = hostWithHelper();
+    answer(sandbox, "node", "exit 1");
+    expect(wrapper(sandbox, ["update-recover"]).status).toBe(1);
+  });
+
+  it.each([
+    ["nothomealone-update.service", "active"],
+    ["nothomealone-update-apply.service", "activating"],
+    ["nothomealone-update-apply.service", "deactivating"],
+  ])("refuses while %s is %s, running nothing", (unit, state) => {
+    const sandbox = hostWithHelper();
+    answer(
+      sandbox,
+      "systemctl",
+      `[[ "\${1:-}" == is-active && "\${3:-}" == ${unit} ]] && { echo ${state}; exit 3; }`,
+    );
+    const ran = wrapper(sandbox, ["update-recover"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`${unit} is ${state}: wait for the update to end`);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
+  it("refuses on a host without the helper", () => {
+    const sandbox = installedHost();
+    const ran = wrapper(sandbox, ["update-recover"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`there is no ${HELPER_MAIN}`);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
+  it("refuses arguments with the usage exit code", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-recover", "--force"]);
+    expect(ran.status).toBe(2);
     expect(callsOf(sandbox, "node")).toEqual([]);
   });
 });

@@ -2,13 +2,18 @@ import { parseArgs } from "node:util";
 import { architectures, isArchitecture, type Architecture } from "./architecture.ts";
 
 export const BUILD_USAGE =
-  "Usage: node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release]";
+  "Usage: node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release] [--repository owner/name]";
 
 export interface BuildArguments {
   /** Each architecture once, in the order given. */
   readonly architectures: readonly Architecture[];
   readonly version: string;
   readonly out: string;
+  /**
+   * The GitHub repository the release is published in, `owner/name`, written to its REPOSITORY
+   * file; null for a local build, whose install can't update from Settings.
+   */
+  readonly repository: string | null;
 }
 
 export class ArgumentsError extends Error {
@@ -18,10 +23,25 @@ export class ArgumentsError extends Error {
 /** A release's version: `X.Y.Z`, or a prerelease such as `1.0.0-rc.1`. */
 export const RELEASE_VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
-/** Reads build-tarball.ts's arguments; throws an {@link ArgumentsError} saying what is wrong. */
+/** A GitHub repository, `owner/name`, as `GITHUB_REPOSITORY` gives it. */
+const REPOSITORY = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/[A-Za-z0-9._-]+$/;
+
+export function isRepository(repository: string): boolean {
+  const name = repository.slice(repository.indexOf("/") + 1);
+  return REPOSITORY.test(repository) && name !== "." && name !== "..";
+}
+
+/**
+ * Reads build-tarball.ts's arguments; throws an {@link ArgumentsError} saying what is wrong. The
+ * repository defaults to `GITHUB_REPOSITORY`'s, given as `defaults.repository`.
+ */
 export function parseBuildArguments(
   args: readonly string[],
-  defaults: { readonly version: string; readonly out: string },
+  defaults: {
+    readonly version: string;
+    readonly out: string;
+    readonly repository?: string | undefined;
+  },
 ): BuildArguments {
   let values;
   try {
@@ -31,6 +51,7 @@ export function parseBuildArguments(
         arch: { type: "string", multiple: true },
         version: { type: "string" },
         out: { type: "string" },
+        repository: { type: "string" },
       },
       strict: true,
       allowPositionals: false,
@@ -53,5 +74,9 @@ export function parseBuildArguments(
   }
   const out = values.out ?? defaults.out;
   if (out === "") throw new ArgumentsError("--out must name a folder.");
-  return { architectures: [...new Set(given.filter(isArchitecture))], version, out };
+  const repository = values.repository ?? defaults.repository ?? null;
+  if (repository !== null && !isRepository(repository)) {
+    throw new ArgumentsError(`"${repository}" is not a repository such as owner/name.`);
+  }
+  return { architectures: [...new Set(given.filter(isArchitecture))], version, out, repository };
 }
