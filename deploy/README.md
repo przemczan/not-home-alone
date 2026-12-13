@@ -75,3 +75,28 @@ link, valid for 1 hour, to set a new password and enrol a new authenticator app.
 disabled admin. Both commands write their own entry in the audit log, by "server command". In a
 development checkout, `pnpm setup-link` and `pnpm reset-admin <username>` run them after
 `pnpm build`.
+
+## Backups
+
+The server takes a snapshot of the database and the files every day at 03:00 in the family's time
+zone, in `/var/lib/nothomealone/backups/`. To take one now, run the same `systemd-run` command with
+`dist/cli.js backup`. It prints the new snapshot's folder, and exits 1 with the reason when the
+snapshot fails or another backup is running.
+
+To also copy each daily snapshot off the server as one `.tar` archive, set a target folder on a
+disk other than the data folder's, such as a USB disk or a NAS share. Run as root:
+
+```sh
+TARGET=/mnt/backup-disk/nothomealone
+# 1. Mount the disk (an /etc/fstab line, so it comes back after a reboot), then:
+install -d -m 0700 -o nothomealone -g nothomealone "$TARGET"
+# 2. The unit's ProtectSystem=strict makes every other path read-only to the service.
+install -d /etc/systemd/system/nothomealone.service.d
+printf '[Service]\nReadWritePaths=%s\n' "$TARGET" > /etc/systemd/system/nothomealone.service.d/backup-target.conf
+systemctl daemon-reload && systemctl restart nothomealone
+```
+
+Then run the `systemd-run` command with `dist/cli.js backup-target "$TARGET"`. It refuses a folder
+that doesn't exist, isn't writable by the service user, or is on the data folder's own disk, and
+stores the folder in the database only. `dist/cli.js backup-target` alone prints the target, or
+`not set`; `dist/cli.js backup-target --clear` unsets it. In a development checkout, `pnpm backup` and `pnpm backup-target <folder>` run them after `pnpm build`.

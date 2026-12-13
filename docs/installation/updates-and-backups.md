@@ -103,6 +103,31 @@ server. Then the Settings screens, the alerts to admins and restore.
   ([0008](decisions/0008-secret-key-in-archives.md)).
 - Snapshots and archives belong to the service user, mode 0600, folders 0700.
 
+### As built
+
+- **Run time:** 03:00 in the family's time zone, once per local day; a start
+  after 03:00 that missed the day catches up 5 minutes later.
+- **Snapshot folders:** `backups/<kind>-<UTC timestamp>/`, kind `daily`,
+  `manual` (`nothomealone backup`) or `pre-update`, such as
+  `daily-20261213T020000000Z/`, holding `nothomealone.sqlite` and `files/`.
+  One is built in `.incoming-<name>/` and renamed once whole.
+- **Kept:** daily and manual snapshots share one pool of the newest 7, so
+  backups by hand never keep more than 7 on the data volume, each taking the
+  oldest one's place; pre-update ones keep their own newest 3. `pre-migration-*.sqlite` files are the migration's own,
+  never touched.
+- **Archives:** `nothomealone-<UTC timestamp>.tar` (the snapshot's
+  timestamp), written as `.tar.partial` and renamed once whole. Entries:
+  `backup.json` (format 1, release, takenAt, kind), `nothomealone.sqlite`,
+  `files/<id>` and `secret.key`. Other files in the folder are never touched.
+- **Target:** stored in the database alone, also in the container, where the
+  same command sets the mounted folder. The install-script wrapper must do the
+  root steps first: mount the disk, `chown` the folder to the service user
+  with mode 0700, and add a drop-in with `ReadWritePaths=<folder>` (the unit
+  has `ProtectSystem=strict`), then `daemon-reload` and restart
+  ([deploy/README.md](../../deploy/README.md#backups)).
+- **Lock:** one backup runs at a time, across the server and the command;
+  while a snapshot is taken, the storage port unlinks no file.
+
 ### Settings › Backups
 
 ([0015](decisions/0015-backups-screen.md)), for admins:

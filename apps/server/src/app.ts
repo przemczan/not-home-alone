@@ -21,6 +21,11 @@ import {
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
 import { AuditRetention } from "./platform/audit/audit-retention.ts";
+import {
+  BackupService,
+  DailyBackupTimer,
+  type DailyBackupTimerTiming,
+} from "./platform/backups/index.ts";
 import { HourlyChores } from "./platform/hourly-chores.ts";
 import { createSecuritySettingsHandlers } from "./platform/security/security-settings-routes.ts";
 import { systemClock, type Clock } from "./platform/clock.ts";
@@ -64,6 +69,7 @@ import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
 import { FamilySettings } from "./platform/family-settings.ts";
 import { createFamilySettingsHandlers } from "./platform/family-settings-routes.ts";
+import { dataPaths } from "./platform/paths.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
 import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
@@ -113,6 +119,8 @@ export interface AppDependencies {
   readonly modules: readonly ModuleFactory[];
   /** How often live-updates sockets are pinged and their sessions checked; shorter in tests. */
   readonly liveUpdatesTiming?: LiveUpdatesTiming;
+  /** When the daily backup catches up and retries; tests shorten it. */
+  readonly dailyBackupTiming?: DailyBackupTimerTiming;
   /** Told when a session ends, such as on sign-out; one of its own when left out. */
   readonly sessionEnded?: SessionEndedHook;
   readonly clock?: Clock;
@@ -339,12 +347,37 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       },
       webPush.orphansChore,
       { name: "free space", run: () => freeSpaceWatch.check() },
+      // Unlinks held back by a backup the `backup` command took, which can't tell this process.
+      { name: "pending file unlinks", run: () => deps.files.unlinkPending() },
     ],
     logger: deps.logger,
   });
   hourlyChores.start();
+  const backups = new BackupService({
+    database: deps.db,
+    files: deps.files,
+    paths: dataPaths(config.dataDir),
+    dataFolder: config.dataDir,
+    secretKey: deps.secretKey,
+    release: deps.release,
+    freeSpaceWatch,
+    delivery: notifications.delivery,
+    clock,
+    logger: deps.logger,
+    holder: "server",
+  });
+  const dailyBackupTimer = new DailyBackupTimer({
+    backups,
+    timeZone: () => familySettings.current().timeZone,
+    clock,
+    logger: deps.logger,
+    ...(deps.dailyBackupTiming === undefined ? {} : { timing: deps.dailyBackupTiming }),
+  });
+  dailyBackupTimer.start();
   app.addHook("onClose", async () => {
     hourlyChores.stop();
+    // Before the caller closes the file storage and the database, which a running backup uses.
+    await dailyBackupTimer.stop();
     await startedNotifications().reminderTimer.stop();
   });
   registerRequestOriginCheck(app, { origin });

@@ -163,13 +163,18 @@ export async function buildTestApp(
     ...(options.avatarProcessor === undefined ? {} : { avatarProcessor: options.avatarProcessor }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
   });
-  // As the server commands run: their own accounts module on the same database.
+  // As the server commands run: their own accounts module on the same database, and the storage's
+  // own data folder for backups.
+  const commandsDataFolder = "dataDir" in storage ? storage.dataDir : config.dataDir;
   const serverCommands = createServerCommands({
     database,
     familyId,
     clock: options.clock ?? systemClock,
     origin: instanceOrigin(config),
     files,
+    dataFolder: commandsDataFolder,
+    paths: dataPaths(commandsDataFolder),
+    release: options.release ?? "0.0.0-test",
     secretKey,
     defaultLanguage: config.defaultLanguage,
     pushSender,

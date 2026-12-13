@@ -6,6 +6,8 @@ import { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { silentLogger, migrationsFolder } from "../../test-support/test-app.ts";
+import { BackupLock } from "../backups/backup-lock.ts";
+import { systemClock } from "../clock.ts";
 import { migrate } from "../database/migrate.ts";
 import { openDatabase, type Database } from "../database/open.ts";
 import { ensureInstanceFamily } from "../family.ts";
@@ -255,6 +257,44 @@ describe("the snapshot hold", () => {
     await vi.waitFor(async () => {
       expect(await exists(join(paths.files, next.id))).toBe(false);
     });
+  });
+});
+
+describe("the backup lock", () => {
+  it("keeps pending files while another process's backup is in phase snapshot, not in phase copy", async () => {
+    const { database, files, familyId } = openStorage();
+    const stored = await files.store(bytes("milk"), detailsFor(familyId));
+    const filePath = join(paths.files, stored.id);
+    const lock = BackupLock.take({
+      database,
+      clock: systemClock,
+      holder: "command",
+      phase: "snapshot",
+    });
+
+    try {
+      files.deleteFile(familyId, stored.id);
+      await files.unlinkPending();
+      expect(await exists(filePath)).toBe(true);
+      expect(rowCount(database, "file_deletions")).toBe(1);
+
+      lock.setPhase("copy");
+      await files.unlinkPending();
+      expect(await exists(filePath)).toBe(false);
+
+      lock.setPhase("snapshot");
+      const next = await files.store(bytes("eggs"), detailsFor(familyId));
+      files.deleteFile(familyId, next.id);
+      await files.unlinkPending();
+      expect(await exists(join(paths.files, next.id))).toBe(true);
+
+      lock.release();
+      await files.unlinkPending();
+      expect(await exists(join(paths.files, next.id))).toBe(false);
+      expect(rowCount(database, "file_deletions")).toBe(0);
+    } finally {
+      lock.release();
+    }
   });
 });
 

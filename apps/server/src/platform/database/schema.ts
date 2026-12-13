@@ -418,3 +418,78 @@ export const notificationQuietHours = sqliteTable(
     ),
   ],
 );
+
+/**
+ * The folder off the server that the daily backup copies an archive to
+ * (docs/installation/updates-and-backups.md#backups), set by the `backup-target` command. One row
+ * for the instance; no row means not set.
+ */
+export const backupTarget = sqliteTable(
+  "backup_target",
+  {
+    /** Always 1: the instance has one target. */
+    id: integer("id").primaryKey(),
+    /** An absolute path. */
+    folder: text("folder").notNull(),
+    /** The folder's `st_dev` when it was set, so a later unmounted disk reads as not mounted. */
+    device: integer("device").notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [check("backup_target_single_row_check", sql`${table.id} = 1`)],
+);
+
+/**
+ * The backups' last results, which the daily alerts and Settings › Backups read
+ * (docs/installation/decisions/0016-backup-alerts.md). One row for the instance; no row means no
+ * backup ran yet.
+ */
+export const backupStatus = sqliteTable(
+  "backup_status",
+  {
+    /** Always 1: the instance has one status. */
+    id: integer("id").primaryKey(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    lastSnapshotAt: integer("last_snapshot_at", { mode: "timestamp_ms" }),
+    lastSnapshotKind: text("last_snapshot_kind", { enum: ["daily", "manual", "pre-update"] }),
+    lastSnapshotOutcome: text("last_snapshot_outcome", { enum: ["ok", "failed"] }),
+    /** Why the last snapshot failed, for the admin; null when it succeeded. */
+    lastSnapshotReason: text("last_snapshot_reason"),
+    /** The last snapshot's size: the database copy and the files it links. */
+    lastSnapshotBytes: integer("last_snapshot_bytes"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    lastArchiveAt: integer("last_archive_at", { mode: "timestamp_ms" }),
+    lastArchiveOutcome: text("last_archive_outcome", { enum: ["ok", "failed", "skipped"] }),
+    /** A `backup-failed` context, or another reason, when the last archive failed or was skipped. */
+    lastArchiveReason: text("last_archive_reason"),
+    /** The last day the daily backup ran, `YYYY-MM-DD` in the family's time zone. */
+    lastDailyDay: text("last_daily_day"),
+    /** Whether the last daily backup failed, so the next success sends `backups-work-again`. */
+    dailyFailing: integer("daily_failing", { mode: "boolean" }).notNull().default(false),
+    /** The last day `backup-failed` was sent for, so a day alerts once. */
+    alertedDay: text("alerted_day"),
+  },
+  (table) => [check("backup_status_single_row_check", sql`${table.id} = 1`)],
+);
+
+/**
+ * The lock a backup runs under, across the server and the `backup` command
+ * (docs/architecture/decisions/0017-write-once-storage-port.md): one run at a time, and while its
+ * phase is `snapshot`, the storage port unlinks nothing. A lock past `held_until` is a dead run's.
+ */
+export const backupLock = sqliteTable(
+  "backup_lock",
+  {
+    /** Always 1: one backup at a time. */
+    id: integer("id").primaryKey(),
+    /** Who holds it, such as `server:1234` or `command:5678`, for the log. */
+    holder: text("holder").notNull(),
+    phase: text("phase", { enum: ["snapshot", "copy"] }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`; the holder renews it while it runs. */
+    heldUntil: integer("held_until", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("backup_lock_single_row_check", sql`${table.id} = 1`),
+    check("backup_lock_phase_check", sql`${table.phase} IN ('snapshot', 'copy')`),
+  ],
+);

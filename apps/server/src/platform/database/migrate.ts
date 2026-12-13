@@ -1,6 +1,7 @@
 import { closeSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { fileTimestamp } from "../backups/layout.ts";
 import type { Logger } from "../logger.ts";
 import type { DataPaths } from "../paths.ts";
 import { openDatabase, type Database, type Sqlite } from "./open.ts";
@@ -151,11 +152,6 @@ function deleteOlderSnapshots(backupsFolder: string, keep: string): void {
     const file = join(backupsFolder, name);
     if (SNAPSHOT_PATTERN.test(name) && file !== keep) rmSync(file, { force: true });
   }
-}
-
-/** `20261212T143500123Z`: UTC, sortable, and safe in a file name. */
-function fileTimestamp(at: Date): string {
-  return at.toISOString().replaceAll(/[-:.]/g, "");
 }
 
 export interface PrepareDatabaseOptions {

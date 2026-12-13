@@ -68,6 +68,7 @@ describe("migrate", () => {
         "0018_free_space_alerts",
         "0019_push_subscriptions",
         "0020_notification_settings",
+        "0021_backups",
       ],
       snapshot: undefined,
     });
@@ -120,6 +121,7 @@ describe("migrate", () => {
       "0018_free_space_alerts",
       "0019_push_subscriptions",
       "0020_notification_settings",
+      "0021_backups",
     ]);
     database.sqlite.close();
   });
