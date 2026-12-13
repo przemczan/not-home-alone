@@ -252,10 +252,29 @@ private items. Only admins do this to a Parent.
 
 ### Removing a member
 
-[0014](decisions/0014-leaving-and-removing.md): private items and private
-files are deleted; shared items, chat messages with their files, and history
-stay under the member's display name marked **removed**. Sessions, sign-in
-methods, invitations and set-up links end.
+[0014](decisions/0014-leaving-and-removing.md):
+
+- **Who:** a Parent deletes their own account in Account › Profile, unless
+  they are the last admin (`last-admin`); a Child can't. A Parent removes a
+  Child, and an admin anyone else, another admin too, in the member's page.
+  Both need a recent sign-in and ask to confirm.
+- **What is deleted:** private items and private files, through each module's
+  member-removed handler ([modules 0012](../modules/decisions/0012-removed-member-handler.md)),
+  called on every module, switched off or not, in the removal's transaction;
+  the avatar, permissions set for the member, and unfinished uploads. Files
+  leave the disk only after the transaction commits, so a failed removal
+  deletes nothing.
+- **What stays:** shared items, chat messages with their files, and history,
+  shown under the member's display name marked **removed**. The member's row
+  stays with only their display name, role and colour; `GET /members` still
+  answers them, with the state `removed`, and the members list hides them.
+- **What ends:** sessions at once (their open screens sign out), the password,
+  second factors, recovery codes, passkeys, SSO links, set-up links, and the
+  open invitations they made. Their username is free again; signing in with it
+  fails like an unknown username, and every `/members/{id}` route answers
+  404.
+- **Audit:** one `member.removed` entry, by `self` when the member left or
+  `manager` when they were removed; earlier entries stay.
 
 ## Audit log
 

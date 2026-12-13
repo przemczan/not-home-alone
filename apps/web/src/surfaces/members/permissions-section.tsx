@@ -14,8 +14,9 @@ import {
   useSetMemberPermissions,
   type PermissionChanges,
 } from "../../api/member-permissions.ts";
+import { SectionGroup } from "../../shell/action-section.tsx";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { actionError, SectionGroup } from "./member-section-parts.tsx";
+import { actionError } from "./member-section-parts.tsx";
 import type { MemberSectionProps } from "./member-sections.tsx";
 
 function isPermission(value: string): value is Permission {

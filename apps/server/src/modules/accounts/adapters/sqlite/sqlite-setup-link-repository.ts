@@ -41,6 +41,13 @@ export class SqliteSetupLinkRepository implements SetupLinkRepository {
       .run();
   }
 
+  removeAllForMember(familyId: string, memberId: string): void {
+    this.#db
+      .delete(setupLinks)
+      .where(and(eq(setupLinks.familyId, familyId), eq(setupLinks.memberId, memberId)))
+      .run();
+  }
+
   markUsed(familyId: string, linkId: string, now: Date): boolean {
     const result = this.#db
       .update(setupLinks)

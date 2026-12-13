@@ -40,6 +40,13 @@ export class SqliteSsoFlowRepository implements SsoFlowRepository {
     return result.changes === 1;
   }
 
+  removeAllForMember(familyId: string, memberId: string): void {
+    this.#db
+      .delete(ssoFlows)
+      .where(and(eq(ssoFlows.familyId, familyId), eq(ssoFlows.memberId, memberId)))
+      .run();
+  }
+
   removeEnded(familyId: string, now: Date): number {
     return this.#db
       .delete(ssoFlows)

@@ -364,6 +364,49 @@ describe("switched off", () => {
   });
 });
 
+describe("a removed member", () => {
+  it("leaves the lists and items they made or bought, still naming them, shown as removed", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, child, calls.addItem(list.id, "milk")));
+    await created(call(family, parent, calls.tick(milk.id)), 200);
+    await created(call(family, parent, calls.addItem(list.id, "bread")));
+    const before = await created<ShoppingListDetails>(
+      call(family, admin, calls.getList(list.id)),
+      200,
+    );
+
+    for (const member of [parent, child]) {
+      const removed = await call(family, admin, {
+        method: "DELETE",
+        url: `/api/v1/members/${member.member.id}`,
+      });
+      expect(removed.statusCode, removed.body).toBe(204);
+    }
+
+    const after = await created<ShoppingListDetails>(
+      call(family, admin, calls.getList(list.id)),
+      200,
+    );
+    expect(after).toEqual(before);
+    expect(after.list.ownerId).toBe(parent.member.id);
+    expect(after.items.find((item) => item.id === milk.id)).toMatchObject({
+      addedBy: child.member.id,
+      boughtBy: parent.member.id,
+    });
+    const members = await created<{ members: { id: string; state: string }[] }>(
+      call(family, admin, { method: "GET", url: "/api/v1/members" }),
+      200,
+    );
+    for (const member of [parent, child]) {
+      expect(members.members.find((each) => each.id === member.member.id)?.state).toBe("removed");
+    }
+  });
+});
+
 describe("another family's rows", () => {
   it("are never listed, and answer not-found by id", async () => {
     const family = await shoppingFamily();

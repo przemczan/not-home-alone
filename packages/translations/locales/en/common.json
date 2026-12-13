@@ -1,5 +1,6 @@
 {
   "appName": "NotHomeAlone",
+  "removedMember": "{{name}} (removed)",
   "home": {
     "welcome": "Welcome to NotHomeAlone"
   },

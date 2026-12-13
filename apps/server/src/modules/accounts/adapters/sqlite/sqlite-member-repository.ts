@@ -19,7 +19,7 @@ export class SqliteMemberRepository implements MemberRepository {
     const row = this.#db
       .select()
       .from(members)
-      .where(and(eq(members.familyId, familyId), eq(members.id, memberId)))
+      .where(and(inFamily(familyId), eq(members.id, memberId)))
       .get();
     return row === undefined ? undefined : toMember(row);
   }
@@ -28,7 +28,7 @@ export class SqliteMemberRepository implements MemberRepository {
     const row = this.#db
       .select()
       .from(members)
-      .where(and(eq(members.familyId, familyId), eq(members.username, username)))
+      .where(and(inFamily(familyId), eq(members.username, username)))
       .get();
     return row === undefined ? undefined : toMember(row);
   }
@@ -57,9 +57,7 @@ export class SqliteMemberRepository implements MemberRepository {
     const row = this.#db
       .select({ admins: count() })
       .from(members)
-      .where(
-        and(eq(members.familyId, familyId), eq(members.isAdmin, true), isNull(members.disabledAt)),
-      )
+      .where(and(inFamily(familyId), eq(members.isAdmin, true), isNull(members.disabledAt)))
       .get();
     return row?.admins ?? 0;
   }
@@ -154,6 +152,21 @@ export class SqliteMemberRepository implements MemberRepository {
     this.#update(familyId, memberId, { avatarFileId: fileId });
   }
 
+  markRemoved(familyId: string, memberId: string, username: string, removedAt: Date): void {
+    this.#update(familyId, memberId, {
+      username,
+      isAdmin: false,
+      passwordHash: null,
+      passwordChangeRequired: false,
+      email: null,
+      language: null,
+      webauthnUserId: null,
+      ...birthdayColumns(null),
+      avatarFileId: null,
+      removedAt,
+    });
+  }
+
   #update(familyId: string, memberId: string, values: Partial<typeof members.$inferInsert>): void {
     this.#db
       .update(members)
@@ -161,6 +174,11 @@ export class SqliteMemberRepository implements MemberRepository {
       .where(and(eq(members.familyId, familyId), eq(members.id, memberId)))
       .run();
   }
+}
+
+/** The family's members who haven't been removed. */
+function inFamily(familyId: string) {
+  return and(eq(members.familyId, familyId), isNull(members.removedAt));
 }
 
 function toMember(row: MemberRow): Member {

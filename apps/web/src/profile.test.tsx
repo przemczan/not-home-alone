@@ -9,7 +9,7 @@ import {
 } from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+import { problem, renderApp, signedInAs, signedOut, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 beforeEach(() => {
   // Only the clock: "Turns N" counts from today, and the user events still run on real timers.
@@ -340,6 +340,55 @@ describe("the own profile page", () => {
       expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
     });
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+});
+
+describe("deleting the own account", () => {
+  it("deletes a Parent's account once confirmed, then signs this device out", async () => {
+    let deleted = false;
+    const { calls, user, router, queryClient } = await openOwnProfile({
+      "GET /api/v1/session": () => (deleted ? signedOut() : asPiotr()),
+      "DELETE /api/v1/account": () => {
+        deleted = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    expect(screen.getByRole("heading", { name: "Delete account" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Delete my account" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete your account?" });
+    expect(dialog).toHaveTextContent("Shared items, chat messages and history stay");
+    await user.click(within(dialog).getByRole("button", { name: "Delete my account" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/sign-in");
+    });
+    expect(queryClient.getQueryData(["session"])).toEqual(signedOut());
+    expect(queryClient.getQueryData(["members"])).toBeUndefined();
+    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([
+      "/api/v1/account",
+    ]);
+  });
+
+  it("says the last admin can't leave", async () => {
+    const { user } = await openOwnProfile({
+      "DELETE /api/v1/account": () => problem(problemTypes.lastAdmin, 409),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Delete my account" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete your account?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete my account" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You're the family's last admin, so you can't delete your account. Make another Parent an admin first.",
+    );
+  });
+
+  it("isn't there for a Child", async () => {
+    await openOwnProfile({ "GET /api/v1/session": asOla }, profileOf(ola));
+
+    expect(screen.queryByRole("heading", { name: "Delete account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete my account" })).toBeNull();
   });
 });
 

@@ -42,30 +42,32 @@ export function MembersPage() {
       {members.isSuccess ? (
         <Card padding="none">
           <ul aria-label={t("members.title")} className="m-0 flex list-none flex-col p-0">
-            {members.data.members.map((member) => (
-              <li key={member.id} className="border-b border-solid border-border last:border-b-0">
-                {/* The whole row is the link to the member's page. */}
-                <Link
-                  to="/members/$memberId"
-                  params={{ memberId: member.id }}
-                  className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
-                >
-                  {/* The name beside it says who it is; the avatar is decoration here. */}
-                  <span aria-hidden="true" className="grid flex-none">
-                    <Avatar
-                      name={member.displayName}
-                      color={member.colour}
-                      {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1 type-body font-semibold break-words">
-                    {member.displayName}
-                  </span>
-                  <MemberBadges member={member} />
-                  <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
-                </Link>
-              </li>
-            ))}
+            {members.data.members
+              .filter((member) => member.state !== "removed")
+              .map((member) => (
+                <li key={member.id} className="border-b border-solid border-border last:border-b-0">
+                  {/* The whole row is the link to the member's page. */}
+                  <Link
+                    to="/members/$memberId"
+                    params={{ memberId: member.id }}
+                    className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+                  >
+                    {/* The name beside it says who it is; the avatar is decoration here. */}
+                    <span aria-hidden="true" className="grid flex-none">
+                      <Avatar
+                        name={member.displayName}
+                        color={member.colour}
+                        {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1 type-body font-semibold break-words">
+                      {member.displayName}
+                    </span>
+                    <MemberBadges member={member} />
+                    <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
+                  </Link>
+                </li>
+              ))}
           </ul>
         </Card>
       ) : null}

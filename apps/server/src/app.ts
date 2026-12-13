@@ -66,6 +66,7 @@ import {
 import { TusUploads, UPLOAD_CREATION_LIMIT } from "./platform/storage/uploads/tus-uploads.ts";
 import {
   createModulesPlatform,
+  MemberRemoval,
   type ModuleFactory,
   type ModulePlatform,
 } from "./platform/modules/index.ts";
@@ -190,6 +191,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     familyProfile: familySettings,
     files: deps.files,
     modulePermissions: modules.permissions,
+    memberData: new MemberRemoval({
+      registry: modules.registry,
+      db: deps.db.db,
+      files: deps.files,
+      permissions: modules.permissions,
+      logger: deps.logger,
+    }),
     secretKey: deps.secretKey,
     ssoProtocol: deps.ssoProtocol,
     // A local test provider listens on loopback without TLS; never in production.

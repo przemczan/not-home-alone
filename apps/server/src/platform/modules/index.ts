@@ -25,6 +25,7 @@ export type {
   NewFileDetails,
   StoredFile,
 } from "../storage/file-storage.ts";
+export { MemberRemoval } from "./member-removal.ts";
 export { MemberPermissionChanged } from "./member-permission-changed.ts";
 export {
   ModulePermissions,

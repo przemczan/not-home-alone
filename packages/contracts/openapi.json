@@ -2227,8 +2227,8 @@
                           },
                           "state": {
                             "type": "string",
-                            "enum": ["active", "setup-pending", "disabled"],
-                            "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                            "enum": ["active", "setup-pending", "disabled", "removed"],
+                            "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                           },
                           "colour": {
                             "type": "string",
@@ -2426,8 +2426,8 @@
                         },
                         "state": {
                           "type": "string",
-                          "enum": ["active", "setup-pending", "disabled"],
-                          "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                          "enum": ["active", "setup-pending", "disabled", "removed"],
+                          "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                         },
                         "colour": {
                           "type": "string",
@@ -7541,8 +7541,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -7726,8 +7726,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -7883,6 +7883,118 @@
               }
             }
           },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}": {
+      "delete": {
+        "operationId": "removeMember",
+        "description": "Removes the member from the family: a Parent removes a Child, an admin anyone else, never themselves. Their private items and files are deleted; shared items and history stay under their display name, marked removed. Their sessions, sign-in methods, set-up links and open invitations end, and their username is free again. Removing the last admin is `last-admin`; a member removed already is `member-not-found`.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The member is removed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account": {
+      "delete": {
+        "operationId": "deleteOwnAccount",
+        "description": "Deletes the caller's own account, as removing a member does, and clears the session cookie. Only a Parent may; a Child is `forbidden`, and the last admin is `last-admin`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "responses": {
+          "204": { "description": "The account is deleted and the caller signed out." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
@@ -8407,8 +8519,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -8657,8 +8769,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -8863,8 +8975,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -9061,8 +9173,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -9235,8 +9347,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -9425,8 +9537,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -9678,8 +9790,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -9890,8 +10002,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -10078,8 +10190,8 @@
                     },
                     "state": {
                       "type": "string",
-                      "enum": ["active", "setup-pending", "disabled"],
-                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
                     },
                     "colour": {
                       "type": "string",
@@ -11228,6 +11340,7 @@
                 "member.admin-unmarked",
                 "member.disabled",
                 "member.enabled",
+                "member.removed",
                 "member.sessions-ended",
                 "member.profile-changed",
                 "member.email-changed",
@@ -12824,6 +12937,95 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.enabled entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "by": {
+                                    "type": "string",
+                                    "enum": ["self", "manager"],
+                                    "description": "`self` when the member deleted their own account, `manager` when a Parent or an admin removed them."
+                                  },
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  },
+                                  "filesRemoved": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many of the member's private files were deleted, their avatar included."
+                                  }
+                                },
+                                "required": ["by", "sessionsEnded", "filesRemoved"],
+                                "additionalProperties": false,
+                                "description": "The member left or was removed: their private items and files are deleted, and their sessions and sign-in methods ended."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.removed entry."
                           },
                           {
                             "type": "object",
@@ -16395,6 +16597,95 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.enabled entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "by": {
+                                    "type": "string",
+                                    "enum": ["self", "manager"],
+                                    "description": "`self` when the member deleted their own account, `manager` when a Parent or an admin removed them."
+                                  },
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  },
+                                  "filesRemoved": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many of the member's private files were deleted, their avatar included."
+                                  }
+                                },
+                                "required": ["by", "sessionsEnded", "filesRemoved"],
+                                "additionalProperties": false,
+                                "description": "The member left or was removed: their private items and files are deleted, and their sessions and sign-in methods ended."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.removed entry."
                           },
                           {
                             "type": "object",

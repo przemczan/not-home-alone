@@ -1,6 +1,7 @@
 import {
   createAccountsModule,
   type IssuedSetupLink,
+  type MemberDataRemover,
   type ModulePermissionsPort,
   type PasswordHasher,
 } from "./modules/accounts/index.ts";
@@ -22,6 +23,12 @@ const noModulePermissions: ModulePermissionsPort = {
   },
   setFor: () => {
     throw new Error("Server commands don't change members' module permissions");
+  },
+};
+
+const noMemberDataRemover: MemberDataRemover = {
+  remove: () => {
+    throw new Error("Server commands don't remove members");
   },
 };
 
@@ -66,6 +73,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     familyProfile: new FamilySettings({ db: database.db, familyId }),
     files: dependencies.files,
     modulePermissions: noModulePermissions,
+    memberData: noMemberDataRemover,
     secretKey: dependencies.secretKey,
     ...(dependencies.passwordHasher === undefined
       ? {}

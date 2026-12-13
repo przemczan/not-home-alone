@@ -11,6 +11,7 @@ import type { EndMemberSessions } from "../../application/end-member-sessions.ts
 import type { InspectInvitation } from "../../application/inspect-invitation.ts";
 import type { IssueMemberSetupLink } from "../../application/issue-member-setup-link.ts";
 import type { ListInvitations } from "../../application/list-invitations.ts";
+import type { LeaveFamily, RemoveMember } from "../../application/remove-member.ts";
 import type { ReplaceOneTimePassword } from "../../application/replace-one-time-password.ts";
 import type { RevokeInvitation } from "../../application/revoke-invitation.ts";
 import type { SignedIn } from "../../application/session-starter.ts";
@@ -36,6 +37,8 @@ export interface MembersServices {
   readonly setAdmin: SetAdmin;
   readonly setMemberDisabled: SetMemberDisabled;
   readonly endMemberSessions: EndMemberSessions;
+  readonly removeMember: RemoveMember;
+  readonly leaveFamily: LeaveFamily;
   readonly signInMethods: SignInMethodCounter;
 }
 
@@ -170,6 +173,25 @@ export function createMembersHandlers(
           auditOriginOf(context),
         );
         return { status: 200, body: { count } };
+      }),
+    ),
+
+    ...handle(memberManagementRoutes.removeMember, ({ params }, context) =>
+      answeringProblems(async () => {
+        await services.removeMember.execute(
+          signedInCaller(context),
+          params.memberId,
+          auditOriginOf(context),
+        );
+        return { status: 204 };
+      }),
+    ),
+
+    ...handle(memberManagementRoutes.deleteOwnAccount, (_input, context) =>
+      answeringProblems(async () => {
+        await services.leaveFamily.execute(signedInCaller(context), auditOriginOf(context));
+        context.sessionCookie.clear();
+        return { status: 204 };
       }),
     ),
 

@@ -72,6 +72,7 @@ import {
   StartSetupPasskey,
 } from "./application/passkeys.ts";
 import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
+import { LeaveFamily, MemberRemover, RemoveMember } from "./application/remove-member.ts";
 import { ReplaceOneTimePassword } from "./application/replace-one-time-password.ts";
 import { ResetAdmin } from "./application/reset-admin.ts";
 import { ResolveSession } from "./application/resolve-session.ts";
@@ -110,6 +111,7 @@ import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/ses
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
+import type { MemberDataRemover } from "./ports/member-data-remover.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasskeyVerifier } from "./ports/passkey-verifier.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
@@ -143,6 +145,8 @@ export interface AccountsModuleDependencies {
   readonly familyProfile: FamilyProfile;
   /** Members' permissions on modules, which the platform keeps; accounts decides who sets them. */
   readonly modulePermissions: ModulePermissionsPort;
+  /** Removes a removed member's data the platform and the modules keep, in the removal's transaction. */
+  readonly memberData: MemberDataRemover;
   /**
    * The instance's secret key (docs/installation/decisions/0008-secret-key-in-archives.md), which
    * seals second factors' secrets and keys recovery codes' HMACs.
@@ -257,6 +261,22 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
           .length,
     },
   ]);
+
+  const memberRemover = new MemberRemover({
+    members,
+    sessions,
+    keeper,
+    ssoLinks,
+    ssoFlows: ssoFlowRepository,
+    links,
+    invitations,
+    avatarFiles,
+    memberData: dependencies.memberData,
+    notifier,
+    transactions,
+    clock,
+    audit,
+  });
 
   const starter = new SessionStarter({ sessions, tokens, clock, lifetimes });
   const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
@@ -405,6 +425,8 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
     }),
+    leaveFamily: new LeaveFamily({ remover: memberRemover, members }),
+    removeMember: new RemoveMember({ remover: memberRemover, members }),
     readProfile: new ReadProfile(members),
     updateProfile: new UpdateProfile({ members, transactions, clock, audit }),
     changeEmail: new ChangeEmail({ members, transactions, clock, audit }),

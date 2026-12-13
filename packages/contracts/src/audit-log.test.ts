@@ -36,6 +36,7 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "member.admin-unmarked": { recoveryCodesDeleted: true },
   "member.disabled": { sessionsEnded: 2 },
   "member.enabled": {},
+  "member.removed": { by: "manager", sessionsEnded: 1, filesRemoved: 2 },
   "member.sessions-ended": { count: 1 },
   "member.profile-changed": {
     fields: ["username", "colour"],

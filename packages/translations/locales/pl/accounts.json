@@ -142,7 +142,8 @@
     "state": {
       "active": "Aktywne",
       "setup-pending": "Czeka na konfigurację",
-      "disabled": "Wyłączone"
+      "disabled": "Wyłączone",
+      "removed": "Usunięte"
     },
     "confirm": {
       "cancel": "Anuluj",
@@ -306,6 +307,16 @@
       "confirmTitle": "Odłączyć {{name}} od konta: {{displayName}}?",
       "confirmBody": "Ta osoba ({{displayName}}) nie zaloguje się już tym kontem.",
       "done": "Odłączono {{name}} od konta: {{displayName}}."
+    },
+    "remove": {
+      "title": "Usunięcie z rodziny",
+      "rowTitle": "Usuń członka",
+      "description": "Usuwa prywatne pozycje i pliki tej osoby, jej zdjęcie i sposoby logowania oraz wylogowuje ją ze wszystkich urządzeń. Wspólne pozycje i historia zostają pod jej nazwą, oznaczone jako usunięte.",
+      "action": "Usuń członka",
+      "confirmTitle": "Usunąć osobę {{displayName}} z rodziny?",
+      "confirmBody": "Prywatne pozycje i pliki, zdjęcie, uprawnienia i sposoby logowania tej osoby zostaną usunięte, a ona sama od razu wylogowana ze wszystkich urządzeń. Wspólne pozycje, wiadomości na czacie i historia zostaną pod jej wyświetlaną nazwą, oznaczone jako usunięte. Tego nie można cofnąć.",
+      "confirm": "Usuń członka",
+      "done": "Usunięto osobę {{displayName}} z rodziny."
     }
   },
   "join": {
@@ -373,7 +384,8 @@
         "profile-changed": "Zmieniono profil",
         "email-changed": "Zmieniono e-mail",
         "avatar-changed": "Zmieniono zdjęcie",
-        "permissions-changed": "Zmieniono uprawnienia"
+        "permissions-changed": "Zmieniono uprawnienia",
+        "removed": "Usunięto członka"
       },
       "password": {
         "one-time-set": "Ustawiono hasło jednorazowe",
@@ -529,7 +541,19 @@
       "otherSessionsEnded_many": "Zakończono {{count}} innych sesji.",
       "otherSessionsEnded_other": "Zakończono {{count}} innej sesji.",
       "withPasskey": "Kluczem dostępu.",
-      "recoveryCodesDeleted": "Usunięto kody odzyskiwania tej osoby, bo logowanie nie wymaga już od niej drugiego kroku."
+      "recoveryCodesDeleted": "Usunięto kody odzyskiwania tej osoby, bo logowanie nie wymaga już od niej drugiego kroku.",
+      "memberRemoved": {
+        "self": "Usunięto własne konto.",
+        "manager": "Usunięto z rodziny.",
+        "sessionsEnded_one": "Zakończono {{count}} sesję.",
+        "sessionsEnded_few": "Zakończono {{count}} sesje.",
+        "sessionsEnded_many": "Zakończono {{count}} sesji.",
+        "sessionsEnded_other": "Zakończono {{count}} sesji.",
+        "filesRemoved_one": "Usunięto {{count}} prywatny plik.",
+        "filesRemoved_few": "Usunięto {{count}} prywatne pliki.",
+        "filesRemoved_many": "Usunięto {{count}} prywatnych plików.",
+        "filesRemoved_other": "Usunięto {{count}} prywatnego pliku."
+      }
     },
     "today": "Dziś",
     "yesterday": "Wczoraj",
@@ -639,6 +663,18 @@
     "errors": {
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie.",
       "forbidden": "Nie możesz zmienić profilu tego członka."
+    },
+    "deleteAccount": {
+      "title": "Usunięcie konta",
+      "rowTitle": "Usuń moje konto",
+      "description": "Usuwa Twoje prywatne pozycje i pliki, zdjęcie i sposoby logowania oraz wylogowuje Cię ze wszystkich urządzeń. Wspólne pozycje i historia zostają pod Twoją nazwą, oznaczone jako usunięte.",
+      "action": "Usuń moje konto",
+      "confirmTitle": "Usunąć konto?",
+      "confirmBody": "Twoje prywatne pozycje i pliki, zdjęcie, uprawnienia i sposoby logowania zostaną usunięte, a Ty wylogujesz się ze wszystkich urządzeń, także z tego. Wspólne pozycje, wiadomości na czacie i historia zostaną pod Twoją wyświetlaną nazwą, oznaczone jako usunięte. Tego nie można cofnąć.",
+      "confirm": "Usuń moje konto",
+      "lastAdmin": "Jesteś ostatnim administratorem rodziny, więc nie możesz usunąć konta. Najpierw nadaj te uprawnienia innemu Rodzicowi.",
+      "confirmNeeded": "Potwierdź hasło, aby usunąć konto.",
+      "forbidden": "Tylko Rodzic może usunąć własne konto."
     }
   },
   "secondFactor": {

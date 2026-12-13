@@ -26,6 +26,7 @@ import {
   useTickShoppingItem,
 } from "../../api/shopping-list.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { memberName } from "../../shell/member-name.ts";
 import { listsPath } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
 
@@ -230,7 +231,7 @@ function Items({
 
   function nameOf(memberId: string): string {
     const member = members.data?.members.find((candidate) => candidate.id === memberId);
-    return member?.displayName ?? t("list.unknownMember");
+    return member === undefined ? t("list.unknownMember") : memberName(member, t);
   }
 
   return (

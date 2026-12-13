@@ -62,6 +62,7 @@ describe("migrate", () => {
         "0012_second_factors",
         "0013_sso",
         "0014_passkeys",
+        "0015_members_removed_at",
       ],
       snapshot: undefined,
     });
@@ -102,6 +103,7 @@ describe("migrate", () => {
       "0012_second_factors",
       "0013_sso",
       "0014_passkeys",
+      "0015_members_removed_at",
     ]);
     database.sqlite.close();
   });

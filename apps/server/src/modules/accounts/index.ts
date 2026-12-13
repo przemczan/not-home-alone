@@ -11,6 +11,7 @@ export { AdminAlreadyExists, NotAnAdmin } from "./domain/errors.ts";
 export type { Member, Role } from "./domain/member.ts";
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
+export type { MemberDataRemover } from "./ports/member-data-remover.ts";
 export type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 export {
   PasskeySignCountWentBackError,

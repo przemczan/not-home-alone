@@ -8,6 +8,8 @@ export interface SetupLinkRepository {
    * `first-admin` links.
    */
   removeUnused(familyId: string, memberId: string | null): void;
+  /** Deletes every link of the member's, used or not, as when they are removed. */
+  removeAllForMember(familyId: string, memberId: string): void;
   /**
    * Marks the link used if it is still unused and unexpired at `now`; false when it isn't, as
    * when another request used it first.

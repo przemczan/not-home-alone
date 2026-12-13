@@ -44,7 +44,10 @@ export function MemberPage({
     );
   }
   if (!members.isSuccess || viewer === undefined) return backLink;
-  const member = members.data.members.find((candidate) => candidate.id === memberId);
+  // A removed member's page is gone, as the server answers for their every route.
+  const member = members.data.members.find(
+    (candidate) => candidate.id === memberId && candidate.state !== "removed",
+  );
   if (member === undefined) {
     return (
       <div className="flex min-w-0 flex-col gap-4">

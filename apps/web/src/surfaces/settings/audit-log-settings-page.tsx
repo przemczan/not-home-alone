@@ -22,6 +22,7 @@ import { useAuditLog, type AuditLogFilters } from "../../api/audit-log.ts";
 import { useMembers } from "../../api/members.ts";
 import { useChangeSecuritySettings, useSecuritySettings } from "../../api/security-settings.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
+import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { AuditEntriesList } from "../../shell/audit-entries-list.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
@@ -118,8 +119,9 @@ function AuditEvents({ surfaces }: { readonly surfaces: readonly WebSurface[] })
   }
 
   const memberList = members.data?.members ?? [];
-  function memberName(memberId: string): string | undefined {
-    return memberList.find((member) => member.id === memberId)?.displayName;
+  function nameOf(memberId: string): string | undefined {
+    const member = memberList.find((candidate) => candidate.id === memberId);
+    return member === undefined ? undefined : memberName(member, t);
   }
   function moduleName(key: string): string {
     const surface = surfaces.find((candidate) => candidate.key === key);
@@ -172,7 +174,7 @@ function AuditEvents({ surfaces }: { readonly surfaces: readonly WebSurface[] })
             value={fields.memberId}
             options={[
               { value: "", label: t("settings.auditLog.filters.anyMember") },
-              ...memberList.map((member) => ({ value: member.id, label: member.displayName })),
+              ...memberList.map((member) => ({ value: member.id, label: memberName(member, t) })),
             ]}
             onChange={(memberId) => {
               change({ memberId });
@@ -228,7 +230,7 @@ function AuditEvents({ surfaces }: { readonly surfaces: readonly WebSurface[] })
           query={log}
           emptyTitle={t(filtered ? "settings.auditLog.emptyFiltered" : "settings.auditLog.empty")}
           loadFailed={t("settings.auditLog.loadFailed")}
-          memberName={memberName}
+          memberName={nameOf}
           moduleName={moduleName}
         />
       </div>

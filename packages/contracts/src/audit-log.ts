@@ -31,6 +31,7 @@ export const auditEventTypes = [
   "member.admin-unmarked",
   "member.disabled",
   "member.enabled",
+  "member.removed",
   "member.sessions-ended",
   "member.profile-changed",
   "member.email-changed",
@@ -368,6 +369,23 @@ export const auditEventSchemas = {
     .strictObject({ sessionsEnded: sessionsEndedSchema })
     .describe("The member disabled, which ends every session of theirs."),
   "member.enabled": noDetails,
+  "member.removed": z
+    .strictObject({
+      by: z
+        .enum(["self", "manager"])
+        .describe(
+          "`self` when the member deleted their own account, `manager` when a Parent or an admin removed them.",
+        ),
+      sessionsEnded: sessionsEndedSchema,
+      filesRemoved: z
+        .number()
+        .int()
+        .nonnegative()
+        .describe("How many of the member's private files were deleted, their avatar included."),
+    })
+    .describe(
+      "The member left or was removed: their private items and files are deleted, and their sessions and sign-in methods ended.",
+    ),
   "member.sessions-ended": z
     .strictObject({
       count: z.number().int().nonnegative().describe("How many sessions ended."),

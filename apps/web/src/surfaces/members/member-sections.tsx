@@ -1,25 +1,23 @@
 import type { IssuedSetupLink, Member, SignedInMember } from "@nothomealone/contracts";
-import {
-  Alert,
-  Button,
-  Dialog,
-  PasswordInput,
-  useToast,
-  type ButtonProps,
-} from "@nothomealone/design-system";
-import { useId, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
+import { PasswordInput, useToast } from "@nothomealone/design-system";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useId, useState, type ComponentType, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useEndMemberSessions,
   useIssueMemberSetupLink,
+  useRemoveMember,
   useSetMemberAdmin,
   useSetMemberDisabled,
   useSetOneTimePassword,
 } from "../../api/member-management.ts";
+import { membersQueryKey } from "../../api/members.ts";
+import { ConfirmedAction, SectionGroup } from "../../shell/action-section.tsx";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { actionError, SectionGroup } from "./member-section-parts.tsx";
+import { actionError } from "./member-section-parts.tsx";
 import { mayManage, mayManageProfile, mayMarkAdmin } from "./permissions.ts";
 import { PermissionsSection } from "./permissions-section.tsx";
 import { ProfileSection } from "./profile-section.tsx";
@@ -59,6 +57,8 @@ export const memberSections: readonly MemberSection[] = [
   { key: "sso-links", shows: mayManage, Component: SsoLinksSection },
   { key: "access", shows: mayManage, Component: AccessSection },
   { key: "admin", shows: mayMarkAdmin, Component: AdminSection },
+  // Last: it ends the member, and with them every section above.
+  { key: "remove", shows: mayManage, Component: RemoveSection },
 ];
 
 /** The sections the viewer sees for the member. */
@@ -103,110 +103,12 @@ function AdminSection({ viewer, member }: MemberSectionProps) {
   );
 }
 
-interface ActionProps {
-  /** What the action does, as the row's heading. */
-  readonly title: string;
-  readonly description: string;
-  /** The button that opens the confirmation. */
-  readonly action: string;
-  readonly variant?: ButtonProps["variant"];
-  readonly confirmTitle: string;
-  readonly confirmBody: string;
-  readonly confirmAction: string;
-  readonly danger?: boolean;
-  readonly pending: boolean;
-  /** Why it failed, shown under the row once the confirmation closes. */
-  readonly error: string | undefined;
-  /** Opening the confirmation clears the last error. */
-  readonly onOpen: () => void;
-  /**
-   * What confirming does: runs the action, given the function that closes the confirmation; or a
-   * form in the confirmation, by its id, which its confirm button submits.
-   */
-  readonly confirm:
-    | { readonly run: (close: () => void) => void }
-    | { readonly formId: string; readonly renderForm: (close: () => void) => ReactNode };
-}
-
-/** One action on the member: a row with its button, which asks to confirm before it runs. */
-function ConfirmedAction({
-  title,
-  description,
-  action,
-  variant = "secondary",
-  confirmTitle,
-  confirmBody,
-  confirmAction,
-  danger = false,
-  pending,
-  error,
-  onOpen,
-  confirm,
-}: ActionProps) {
+function RemoveSection({ member }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
-  const [confirming, setConfirming] = useState(false);
-
-  function close() {
-    setConfirming(false);
-  }
-
   return (
-    <div className="flex min-w-0 flex-col gap-3 border-b border-solid border-border px-4 py-4 last:border-b-0">
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
-          <h3 className="m-0 type-body font-semibold text-fg-1">{title}</h3>
-          <p className="m-0 type-body-sm text-fg-2">{description}</p>
-        </div>
-        <Button
-          variant={variant}
-          loading={pending && !confirming}
-          onClick={() => {
-            onOpen();
-            setConfirming(true);
-          }}
-        >
-          {action}
-        </Button>
-      </div>
-      {error === undefined || confirming ? null : <Alert tone="danger">{error}</Alert>}
-      <Dialog
-        open={confirming}
-        {...(danger ? { tone: "danger" } : {})}
-        title={confirmTitle}
-        description={confirmBody}
-        closeLabel={t("members.confirm.close")}
-        onClose={close}
-        actions={
-          <>
-            <Button variant="secondary" onClick={close}>
-              {t("members.confirm.cancel")}
-            </Button>
-            {"run" in confirm ? (
-              <Button
-                variant={danger ? "danger" : "primary"}
-                loading={pending}
-                onClick={() => {
-                  confirm.run(close);
-                }}
-              >
-                {confirmAction}
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                form={confirm.formId}
-                variant={danger ? "danger" : "primary"}
-                loading={pending}
-              >
-                {confirmAction}
-              </Button>
-            )}
-          </>
-        }
-      >
-        {"renderForm" in confirm ? confirm.renderForm(close) : null}
-      </Dialog>
-    </div>
+    <SectionGroup title={t("member.remove.title")}>
+      <RemoveAction member={member} />
+    </SectionGroup>
   );
 }
 
@@ -427,6 +329,46 @@ function AdminAction({ member, self }: { readonly member: Member; readonly self:
               toast.show({ tone: "success", title: t(`${words}.done`, { displayName }) });
             },
             onSettled: close,
+          });
+        },
+      }}
+    />
+  );
+}
+
+function RemoveAction({ member }: { readonly member: Member }) {
+  const { t } = useTranslation("accounts");
+  const toast = useToast();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const remove = useRemoveMember(member.id);
+  const { displayName } = member;
+  return (
+    <ConfirmedAction
+      title={t("member.remove.rowTitle")}
+      description={t("member.remove.description")}
+      action={t("member.remove.action")}
+      variant="danger-ghost"
+      confirmTitle={t("member.remove.confirmTitle", { displayName })}
+      confirmBody={t("member.remove.confirmBody", { displayName })}
+      confirmAction={t("member.remove.confirm")}
+      danger
+      pending={remove.isPending}
+      error={actionError(remove.error, t)}
+      onOpen={() => {
+        remove.reset();
+      }}
+      confirm={{
+        run: (close) => {
+          remove.mutate(undefined, {
+            onSuccess: () => {
+              toast.show({ tone: "success", title: t("member.remove.done", { displayName }) });
+              // Off their page first, which would say they are no longer in the family.
+              void navigate({ to: "/members" }).then(() =>
+                queryClient.invalidateQueries({ queryKey: membersQueryKey }),
+              );
+            },
+            onError: close,
           });
         },
       }}

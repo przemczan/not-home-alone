@@ -262,6 +262,48 @@ describe("Settings › Audit log", () => {
     expect(row.getByText("For: Ben")).toBeVisible();
   });
 
+  it("describes a member removed, under their name marked removed", async () => {
+    const entries: AuditEntry[] = [
+      {
+        ...entryBase,
+        id: "r1",
+        at: "2026-12-12T10:30:00.000Z",
+        type: "member.removed",
+        targetMemberId: benId,
+        details: { by: "manager", sessionsEnded: 2, filesRemoved: 1 },
+      },
+      {
+        ...entryBase,
+        id: "r0",
+        at: "2026-12-12T10:00:00.000Z",
+        type: "member.removed",
+        actor: { kind: "member", memberId: benId },
+        targetMemberId: benId,
+        details: { by: "self", sessionsEnded: 1, filesRemoved: 0 },
+      },
+    ];
+    const removedBen = { ...members.members[1], username: `removed:${benId}`, state: "removed" };
+    adminApi({
+      "GET /api/v1/members": () => ({ members: [members.members[0], removedBen] }),
+      [`GET ${url}`]: () => ({ entries, nextCursor: null }),
+    });
+    renderApp("/settings/audit-log", [shoppingList]);
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const [byManager, bySelf] = within(today).getAllByText("Member removed").map(itemOf);
+    const removed = within(byManager!);
+    expect(
+      removed.getByText("Removed from the family. 2 sessions ended. 1 private file deleted."),
+    ).toBeVisible();
+    expect(removed.getByText("By: Anna")).toBeVisible();
+    expect(await removed.findByText("For: Ben (removed)")).toBeVisible();
+    const left = within(bySelf!);
+    expect(
+      left.getByText("They deleted their own account. 1 session ended. 0 private files deleted."),
+    ).toBeVisible();
+    expect(left.getByText("By: Ben (removed)")).toBeVisible();
+  });
+
   it("asks the server again with each filter, From and To as whole local days", async () => {
     const calls = adminApi();
     const { user } = renderApp("/settings/audit-log");

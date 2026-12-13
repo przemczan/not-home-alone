@@ -142,7 +142,8 @@
     "state": {
       "active": "Active",
       "setup-pending": "Set-up pending",
-      "disabled": "Disabled"
+      "disabled": "Disabled",
+      "removed": "Removed"
     },
     "confirm": {
       "cancel": "Cancel",
@@ -302,6 +303,16 @@
       "confirmTitle": "Unlink {{name}} from {{displayName}}?",
       "confirmBody": "{{displayName}} can no longer sign in with it.",
       "done": "{{name}} unlinked from {{displayName}}."
+    },
+    "remove": {
+      "title": "Remove from the family",
+      "rowTitle": "Remove member",
+      "description": "Deletes their private items and files, photo and sign-in methods, and signs them out everywhere. Shared items and history stay under their name, marked removed.",
+      "action": "Remove member",
+      "confirmTitle": "Remove {{displayName}} from the family?",
+      "confirmBody": "{{displayName}}'s private items and files, photo, permissions and sign-in methods are deleted, and they're signed out everywhere at once. Shared items, chat messages and history stay under their display name, marked removed. This can't be undone.",
+      "confirm": "Remove member",
+      "done": "{{displayName}} is removed from the family."
     }
   },
   "join": {
@@ -369,7 +380,8 @@
         "profile-changed": "Profile changed",
         "email-changed": "Email changed",
         "avatar-changed": "Photo changed",
-        "permissions-changed": "Permissions changed"
+        "permissions-changed": "Permissions changed",
+        "removed": "Member removed"
       },
       "password": {
         "one-time-set": "One-time password set",
@@ -517,7 +529,15 @@
       "otherSessionsEnded_one": "{{count}} other session ended.",
       "otherSessionsEnded_other": "{{count}} other sessions ended.",
       "withPasskey": "With a passkey.",
-      "recoveryCodesDeleted": "Their recovery codes were deleted, as signing in no longer asks them for a second step."
+      "recoveryCodesDeleted": "Their recovery codes were deleted, as signing in no longer asks them for a second step.",
+      "memberRemoved": {
+        "self": "They deleted their own account.",
+        "manager": "Removed from the family.",
+        "sessionsEnded_one": "{{count}} session ended.",
+        "sessionsEnded_other": "{{count}} sessions ended.",
+        "filesRemoved_one": "{{count}} private file deleted.",
+        "filesRemoved_other": "{{count}} private files deleted."
+      }
     },
     "today": "Today",
     "yesterday": "Yesterday",
@@ -623,6 +643,18 @@
     "errors": {
       "invalid": "The server refused these values. Check them and try again.",
       "forbidden": "You can't change this member's profile."
+    },
+    "deleteAccount": {
+      "title": "Delete account",
+      "rowTitle": "Delete my account",
+      "description": "Deletes your private items and files, photo and sign-in methods, and signs you out everywhere. Shared items and history stay under your name, marked removed.",
+      "action": "Delete my account",
+      "confirmTitle": "Delete your account?",
+      "confirmBody": "Your private items and files, photo, permissions and sign-in methods are deleted, and you're signed out everywhere, on this device too. Shared items, chat messages and history stay under your display name, marked removed. This can't be undone.",
+      "confirm": "Delete my account",
+      "lastAdmin": "You're the family's last admin, so you can't delete your account. Make another Parent an admin first.",
+      "confirmNeeded": "Confirm your password to delete your account.",
+      "forbidden": "Only a Parent can delete their own account."
     }
   },
   "secondFactor": {

@@ -9,6 +9,8 @@ export interface InvitationRepository {
   listOpen(familyId: string, now: Date): Invitation[];
   /** Revokes the invitation if it is still open at `now`; false when it isn't. */
   revoke(familyId: string, invitationId: string, now: Date): boolean;
+  /** Revokes every invitation the member made that is still open at `now`; answers how many. */
+  revokeOpenCreatedBy(familyId: string, memberId: string, now: Date): number;
   /**
    * Marks the invitation used by the new member if it is still open at `now`; false when it isn't,
    * as when another request used it first.

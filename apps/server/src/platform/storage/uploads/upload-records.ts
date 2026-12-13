@@ -98,6 +98,29 @@ export class UploadRecords {
     for (const { id } of expired) if (!keep.has(id)) this.remove(id);
   }
 
+  /**
+   * Removes every upload of the member's, finished or not; answers the incoming files of the
+   * unfinished ones, to discard. A finished upload's file stays: the module that uses it deletes it.
+   */
+  removeAllOfMember(memberId: string): readonly string[] {
+    const unfinished = this.#db
+      .select({ incomingId: uploads.incomingId })
+      .from(uploads)
+      .where(
+        and(
+          eq(uploads.familyId, this.#familyId),
+          eq(uploads.memberId, memberId),
+          isNull(uploads.fileId),
+        ),
+      )
+      .all();
+    this.#db
+      .delete(uploads)
+      .where(and(eq(uploads.familyId, this.#familyId), eq(uploads.memberId, memberId)))
+      .run();
+    return unfinished.map((upload) => upload.incomingId);
+  }
+
   /** Removes every unfinished upload; answers how many there were. */
   removeUnfinished(): number {
     return this.#db

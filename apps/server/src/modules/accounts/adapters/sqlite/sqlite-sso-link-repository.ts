@@ -89,6 +89,13 @@ export class SqliteSsoLinkRepository implements SsoLinkRepository {
       .where(and(eq(ssoLinks.familyId, familyId), eq(ssoLinks.id, linkId)))
       .run();
   }
+
+  removeAllForMember(familyId: string, memberId: string): number {
+    return this.#db
+      .delete(ssoLinks)
+      .where(and(eq(ssoLinks.familyId, familyId), eq(ssoLinks.memberId, memberId)))
+      .run().changes;
+  }
 }
 
 function isIdentityViolation(error: unknown): boolean {

@@ -57,6 +57,8 @@ function iconOf(entry: AuditEntry): IconName {
       return "user";
     case "member.email-changed":
       return "mail";
+    case "member.removed":
+      return "user-x";
     case "member.permissions-changed":
       return "layout-dashboard";
     case "admin.reset":
@@ -321,6 +323,12 @@ function detailsOf(
     }
     case "member.email-changed":
       return t(`audit.details.emailChange.${entry.details.change}`);
+    case "member.removed":
+      return [
+        t(`audit.details.memberRemoved.${entry.details.by}`),
+        t("audit.details.memberRemoved.sessionsEnded", { count: entry.details.sessionsEnded }),
+        t("audit.details.memberRemoved.filesRemoved", { count: entry.details.filesRemoved }),
+      ].join(" ");
     case "member.avatar-changed":
       return t(`audit.details.avatarChange.${entry.details.change}`);
     case "member.permissions-changed":

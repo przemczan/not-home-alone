@@ -6,6 +6,7 @@ const stateTones = {
   active: "success",
   "setup-pending": "warning",
   disabled: "danger",
+  removed: "neutral",
 } as const satisfies Record<MemberState, BadgeProps["tone"]>;
 
 /** The member's role, admin mark and whether they can sign in. */

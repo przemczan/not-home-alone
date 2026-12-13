@@ -52,6 +52,19 @@ const kuba: Member = {
   birthday: null,
 };
 
+/** Left the family: only their display name and colour stay, under a placeholder username. */
+const ewa: Member = {
+  id: "4a0d8152-7e6d-4f9e-8a2b-4d5e6f708193",
+  username: "removed:4a0d8152-7e6d-4f9e-8a2b-4d5e6f708193",
+  displayName: "Ewa",
+  role: "child",
+  isAdmin: false,
+  state: "removed",
+  colour: "green",
+  avatarUrl: null,
+  birthday: null,
+};
+
 const asAnna = () => signedInAs({ id: anna.id, displayName: "Anna", isAdmin: true });
 const asPiotr = () =>
   signedInAs({ id: piotr.id, username: "piotr", displayName: "Piotr", isAdmin: false });
@@ -113,6 +126,15 @@ describe("Members", () => {
     await user.click(within(list).getByRole("link", { name: /Kuba/ }));
     expect(await screen.findByRole("heading", { name: "Kuba", level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe(`/members/${kuba.id}`);
+  });
+
+  it("leaves out members who left or were removed", async () => {
+    familyApi({ "GET /api/v1/members": () => ({ members: [anna, piotr, ola, kuba, ewa] }) });
+    renderApp("/members");
+
+    const list = await screen.findByRole("list", { name: "Members" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).queryByText("Ewa")).toBeNull();
   });
 
   it("shows no invitations to a Parent who isn't an admin", async () => {
@@ -197,6 +219,7 @@ const allActions = [
   "Make admin",
   "Remove admin",
   "Stop being admin",
+  "Remove member",
 ];
 
 function shownActions(): string[] {
@@ -224,6 +247,7 @@ describe("a member's page", () => {
       "Set one-time password",
       "End all sessions",
       "Disable",
+      "Remove member",
     ]);
     expect(screen.queryByRole("heading", { name: "Admin" })).toBeNull();
 
@@ -243,6 +267,7 @@ describe("a member's page", () => {
       "End all sessions",
       "Disable",
       "Make admin",
+      "Remove member",
     ]);
 
     await router.navigate({ to: "/members/$memberId", params: { memberId: kuba.id } });
@@ -252,6 +277,7 @@ describe("a member's page", () => {
       "Set one-time password",
       "End all sessions",
       "Enable",
+      "Remove member",
     ]);
   });
 
@@ -371,6 +397,48 @@ describe("a member's page", () => {
     expect(await within(notifications).findByText("Ended 2 sessions.")).toBeVisible();
   });
 
+  it("removes a member once confirmed, then goes back to the members without them", async () => {
+    let members = [anna, piotr, ola, kuba];
+    const calls = familyApi({
+      "GET /api/v1/session": asPiotr,
+      "GET /api/v1/members": () => ({ members }),
+      [`DELETE /api/v1/members/${ola.id}`]: () => {
+        members = [anna, piotr, { ...ola, username: `removed:${ola.id}`, state: "removed" }, kuba];
+        return new Response(null, { status: 204 });
+      },
+    });
+    const { user, router } = renderApp(`/members/${ola.id}`);
+
+    expect(await screen.findByRole("heading", { name: "Remove from the family" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Remove member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Remove Ola from the family?" });
+    expect(dialog).toHaveTextContent("Shared items, chat messages and history stay");
+    await user.click(within(dialog).getByRole("button", { name: "Remove member" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Ola is removed from the family.")).toBeVisible();
+    expect(router.state.location.pathname).toBe("/members");
+    const list = await screen.findByRole("list", { name: "Members" });
+    await waitFor(() => {
+      expect(within(list).queryByText("Ola")).toBeNull();
+    });
+    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([
+      `/api/v1/members/${ola.id}`,
+    ]);
+  });
+
+  it("offers no removal to a Parent who isn't an admin on another Parent, nor on themselves", async () => {
+    familyApi({ "GET /api/v1/session": asPiotr });
+    const { router } = renderApp(`/members/${anna.id}`);
+
+    expect(await screen.findByRole("heading", { name: "Anna", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Remove from the family" })).toBeNull();
+
+    await router.navigate({ to: "/members/$memberId", params: { memberId: piotr.id } });
+    expect(await screen.findByRole("heading", { name: "Piotr", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Remove member" })).toBeNull();
+  });
+
   it("says the family needs an admin when the last one would go", async () => {
     familyApi({
       [`PUT /api/v1/members/${anna.id}/admin`]: () => problem(problemTypes.lastAdmin, 409),
@@ -404,6 +472,16 @@ describe("a member's page", () => {
       "Confirm your password to make this change.",
     );
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ isAdmin: true });
+  });
+
+  it("says a removed member is no longer there", async () => {
+    familyApi({ "GET /api/v1/members": () => ({ members: [anna, piotr, ola, kuba, ewa] }) });
+    renderApp(`/members/${ewa.id}`);
+
+    expect(
+      await screen.findByText("There is no such member. They may have been removed."),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Ewa", level: 1 })).toBeNull();
   });
 
   it("says when there is no such member", async () => {

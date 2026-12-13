@@ -168,6 +168,27 @@ export class ModulePermissions {
     return this.listFor(member);
   }
 
+  /**
+   * Deletes the permissions set for a member being removed, in the removal's open transaction;
+   * call {@link forget} once it commits.
+   */
+  deleteForMember(memberId: string): void {
+    this.#db
+      .delete(memberModulePermissions)
+      .where(
+        and(
+          eq(memberModulePermissions.familyId, this.#familyId),
+          eq(memberModulePermissions.memberId, memberId),
+        ),
+      )
+      .run();
+  }
+
+  /** Forgets the permissions set for a removed member, whose rows are gone. */
+  forget(memberId: string): void {
+    this.#overrides.delete(memberId);
+  }
+
   #roleDefault(member: PermissionHolder, moduleKey: string): Permission {
     return this.#registry.get(moduleKey)?.roleDefaults[member.role] ?? "none";
   }

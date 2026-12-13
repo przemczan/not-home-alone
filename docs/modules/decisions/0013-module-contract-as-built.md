@@ -38,7 +38,7 @@ publisher (`ModulePlatform`), and it answers the `ModuleDefinition`.
 | `roleDefaults`: edit, view or none for Parent and Child | filled |
 | `routes`: each route's contract with its handler, from `moduleRoute` | filled |
 | `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
-| `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled, never called yet |
+| `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` never called yet |
 | `notificationTypes`, `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
@@ -138,12 +138,16 @@ failed request's error, stay in `common`.
    events ([live-updates 0003](../../live-updates/decisions/0003-permission-filter.md))
    come with the first private items, the shopping list's private lists in
    part 6.
-7. **The data handlers exist, but nothing calls them yet.** Removing a member
-   comes in part 4. The admin's "delete this module's data" action is in no
-   part of the build plan yet. Module tables point at `members` with foreign
-   keys, so removal must keep the removed member's row, marked removed, which
-   [accounts 0014](../../accounts-and-access/decisions/0014-leaving-and-removing.md)
-   already implies.
+7. **`deleteData` exists, but nothing calls it yet.** The admin's "delete this
+   module's data" action is in no part of the build plan yet. `memberRemoved`
+   is called: when a member leaves or is removed
+   ([accounts 0014](../../accounts-and-access/decisions/0014-leaving-and-removing.md)),
+   `MemberRemoval` (`platform/modules/member-removal.ts`) calls every
+   registered module's handler, switched off or not, in the removal's
+   transaction, then deletes the member's permissions and uploads and records
+   the files the handlers name for deletion; they are unlinked after the
+   commit. Module tables point at `members` with foreign keys, so removal
+   keeps the removed member's row, cleared and marked removed.
 8. **Switches are audited from the handler, not from the event.** Switching
    publishes a `ModuleSwitched` domain event, but the audit log
    ([accounts 0015](../../accounts-and-access/decisions/0015-audit-log.md))

@@ -250,11 +250,11 @@ const setupSecondFactorSchema = z
     "The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link.",
   );
 
-export const memberStates = ["active", "setup-pending", "disabled"] as const;
+export const memberStates = ["active", "setup-pending", "disabled", "removed"] as const;
 export const memberStateSchema = z
   .enum(memberStates)
   .describe(
-    "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin.",
+    "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared.",
   );
 export type MemberState = z.infer<typeof memberStateSchema>;
 

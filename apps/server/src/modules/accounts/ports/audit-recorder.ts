@@ -40,6 +40,9 @@ interface SsoProviderDetails {
   readonly name: string;
 }
 
+/** Who removed a member: they themselves, leaving, or a Parent or an admin who manages them. */
+export type MemberRemovedBy = "self" | "manager";
+
 /** The profile fields a `member.profile-changed` entry names; never the email, which has its own. */
 export type ProfileField = "displayName" | "username" | "language" | "colour" | "birthday";
 
@@ -117,6 +120,15 @@ export type AccountsAuditEvent =
     }
   | { readonly type: "member.disabled"; readonly details: { readonly sessionsEnded: number } }
   | { readonly type: "member.enabled"; readonly details: NoDetails }
+  | {
+      readonly type: "member.removed";
+      readonly details: {
+        /** Whether the member deleted their own account or someone who manages them removed them. */
+        readonly by: MemberRemovedBy;
+        readonly sessionsEnded: number;
+        readonly filesRemoved: number;
+      };
+    }
   | { readonly type: "member.sessions-ended"; readonly details: { readonly count: number } }
   | {
       readonly type: "member.profile-changed";

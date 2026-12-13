@@ -91,6 +91,27 @@ export const memberManagementRoutes = {
         .describe("The sessions ended."),
     },
   }),
+  removeMember: defineRoute({
+    method: "delete",
+    path: "/api/v1/members/:memberId",
+    operationId: "removeMember",
+    description:
+      "Removes the member from the family: a Parent removes a Child, an admin anyone else, never themselves. Their private items and files are deleted; shared items and history stay under their display name, marked removed. Their sessions, sign-in methods, set-up links and open invitations end, and their username is free again. Removing the last admin is `last-admin`; a member removed already is `member-not-found`.",
+    access: "parent",
+    recentSignIn: true,
+    request: { params: memberParamsSchema },
+    responses: { 204: noContent("The member is removed.") },
+  }),
+  deleteOwnAccount: defineRoute({
+    method: "delete",
+    path: "/api/v1/account",
+    operationId: "deleteOwnAccount",
+    description:
+      "Deletes the caller's own account, as removing a member does, and clears the session cookie. Only a Parent may; a Child is `forbidden`, and the last admin is `last-admin`.",
+    access: "member",
+    recentSignIn: true,
+    responses: { 204: noContent("The account is deleted and the caller signed out.") },
+  }),
   replaceOneTimePassword: defineRoute({
     method: "post",
     path: "/api/v1/account/one-time-password/replace",

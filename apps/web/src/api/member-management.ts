@@ -64,6 +64,23 @@ export function useEndMemberSessions(memberId: string) {
   });
 }
 
+/**
+ * Removes the member from the family. Needs a recent sign-in. The members are asked again by
+ * whoever calls it, once off the member's page, which would say they are no longer there.
+ */
+export function useRemoveMember(memberId: string) {
+  return useMutation({
+    mutationFn: () => callRoute(memberManagementRoutes.removeMember, { params: { memberId } }),
+  });
+}
+
+/** Deletes the member's own account, which signs this device out too. Needs a recent sign-in. */
+export function useDeleteOwnAccount() {
+  return useMutation({
+    mutationFn: () => callRoute(memberManagementRoutes.deleteOwnAccount),
+  });
+}
+
 /** Replaces the one-time password the member signed in with by their own new one. */
 export function useReplaceOneTimePassword() {
   const queryClient = useQueryClient();

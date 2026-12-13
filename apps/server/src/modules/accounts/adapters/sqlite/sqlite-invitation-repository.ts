@@ -56,6 +56,20 @@ export class SqliteInvitationRepository implements InvitationRepository {
     return result.changes === 1;
   }
 
+  revokeOpenCreatedBy(familyId: string, memberId: string, now: Date): number {
+    return this.#db
+      .update(invitations)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(invitations.familyId, familyId),
+          eq(invitations.createdBy, memberId),
+          ...openAt(now),
+        ),
+      )
+      .run().changes;
+  }
+
   markUsed(familyId: string, invitationId: string, memberId: string, now: Date): boolean {
     const result = this.#db
       .update(invitations)

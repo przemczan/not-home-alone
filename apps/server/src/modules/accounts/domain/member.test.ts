@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   mayAdd,
   mayInvite,
+  mayLeave,
   mayManage,
   mayMarkAdmin,
+  mayRemove,
   memberState,
   newMember,
+  normalizeUsername,
+  removedUsername,
   type ManagedMember,
   type Member,
   type MemberManager,
@@ -109,7 +113,62 @@ describe("memberState", () => {
     expect(memberState(member, { password: false, others: 1 })).toBe("active");
   });
 
-  it("starts a new member with no password change required and not disabled", () => {
-    expect(member).toMatchObject({ passwordChangeRequired: false, disabledAt: null });
+  it("starts a new member with no password change required, not disabled and not removed", () => {
+    expect(member).toMatchObject({
+      passwordChangeRequired: false,
+      disabledAt: null,
+      removedAt: null,
+    });
+  });
+
+  it("is removed once removed, whatever else holds", () => {
+    const removed = { ...member, removedAt: new Date(0), disabledAt: new Date(0) };
+    expect(memberState(removed, { password: true, others: 1 })).toBe("removed");
+  });
+});
+
+describe("mayLeave", () => {
+  it("lets a Parent leave, but not a Child", () => {
+    expect(mayLeave({ role: "parent", removedAt: null })).toBe(true);
+    expect(mayLeave({ role: "child", removedAt: null })).toBe(false);
+  });
+
+  it("refuses a member removed already", () => {
+    expect(mayLeave({ role: "parent", removedAt: new Date(0) })).toBe(false);
+  });
+});
+
+function present(target: ManagedMember) {
+  return { ...target, removedAt: null };
+}
+
+describe("mayRemove", () => {
+  it("lets a Parent remove a Child, but not a Parent", () => {
+    expect(mayRemove(parent, present(anotherChild))).toBe(true);
+    expect(mayRemove(parent, present(anotherParent))).toBe(false);
+  });
+
+  it("lets an admin remove anyone else, another admin too", () => {
+    expect(mayRemove(admin, present(anotherChild))).toBe(true);
+    expect(mayRemove(admin, present(anotherParent))).toBe(true);
+    expect(mayRemove(admin, present(anotherAdmin))).toBe(true);
+  });
+
+  it("refuses a Child, and anyone removing themselves", () => {
+    expect(mayRemove(child, present(anotherChild))).toBe(false);
+    expect(mayRemove(admin, present({ id: admin.memberId, role: "parent" }))).toBe(false);
+  });
+
+  it("refuses a member removed already", () => {
+    expect(mayRemove(admin, { ...anotherChild, removedAt: new Date(0) })).toBe(false);
+  });
+});
+
+describe("removedUsername", () => {
+  it("is unique per member and breaks the username rules, so no one signs in with it", () => {
+    expect(removedUsername("a")).not.toBe(removedUsername("b"));
+    expect(() => normalizeUsername(removedUsername("member-1"))).toThrow(
+      "A username has 3–32 letters",
+    );
   });
 });

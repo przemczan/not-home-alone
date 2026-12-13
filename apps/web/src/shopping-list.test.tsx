@@ -187,6 +187,35 @@ describe("the list screen", () => {
     expect(within(after[1]!).getByText("Bought by Anna")).toBeVisible();
   });
 
+  it("marks who left the family as removed", async () => {
+    const cleo: Member = {
+      id: GONE,
+      username: `removed:${GONE}`,
+      displayName: "Cleo",
+      role: "child",
+      isAdmin: false,
+      state: "removed",
+      colour: "blue",
+      avatarUrl: null,
+      birthday: null,
+    };
+    stubApi({
+      ...platform(),
+      "GET /api/v1/members": () => ({ members: [...members, cleo] }),
+      [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
+        list: list(),
+        items: [milk({ boughtBy: GONE, boughtAt: AT }), bread],
+      }),
+    });
+    renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    const rows = within(await screen.findByRole("list", { name: "Items" })).getAllByRole(
+      "listitem",
+    );
+    expect(await within(rows[0]!).findByText("Bought by Cleo (removed)")).toBeVisible();
+    expect(within(rows[1]!).getByText("Added by Cleo (removed)")).toBeVisible();
+  });
+
   it("renames the list and adds an item with Enter", async () => {
     let name = "Groceries";
     let items: ShoppingItem[] = [];

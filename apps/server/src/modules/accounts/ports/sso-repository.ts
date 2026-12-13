@@ -33,6 +33,8 @@ export interface SsoLinkRepository {
   add(link: SsoLink): void;
   markUsed(familyId: string, linkId: string, usedAt: Date): void;
   remove(familyId: string, linkId: string): void;
+  /** Removes every link of the member's; answers how many. */
+  removeAllForMember(familyId: string, memberId: string): number;
 }
 
 /** The identity is linked to a member already: (issuer, subject) is unique on the instance. */
@@ -49,6 +51,8 @@ export interface SsoFlowRepository {
    * another request used it first.
    */
   use(familyId: string, flowId: string, now: Date): boolean;
+  /** Removes the member's flows, linking a provider or confirming a sign-in. */
+  removeAllForMember(familyId: string, memberId: string): void;
   /** Removes the flows used or expired by `now`; answers how many. */
   removeEnded(familyId: string, now: Date): number;
 }

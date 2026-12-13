@@ -51,6 +51,11 @@ export const members = sqliteTable(
     birthdayYear: integer("birthday_year"),
     /** The avatar photo; a file deleted from under it leaves the member with their initials. */
     avatarFileId: text("avatar_file_id").references(() => files.id, { onDelete: "set null" }),
+    /**
+     * When the member left or was removed (docs/accounts-and-access/decisions/0014-leaving-and-removing.md);
+     * null while they are in the family. The row stays, cleared, so shared items keep their name.
+     */
+    removedAt: integer("removed_at", { mode: "timestamp_ms" }),
   },
   (table) => [
     index("members_family_idx").on(table.familyId, table.createdAt),

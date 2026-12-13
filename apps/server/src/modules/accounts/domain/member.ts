@@ -34,13 +34,20 @@ export interface Member {
   readonly birthday: Birthday | null;
   /** The stored file of the member's avatar photo; null shows their initials in their colour. */
   readonly avatarFileId: string | null;
+  /**
+   * When the member left or was removed; null while they are in the family. A removed member keeps
+   * only their display name and colour, so shared items and history still name them
+   * (docs/accounts-and-access/decisions/0014-leaving-and-removing.md).
+   */
+  readonly removedAt: Date | null;
 }
 
-/** Whether the member can sign in, as the family sees it. */
-export type MemberState = "active" | "setup-pending" | "disabled";
+/** Whether the member can sign in, as the family sees it; a removed member never can. */
+export type MemberState = "active" | "setup-pending" | "disabled" | "removed";
 
 /** Set-up pending until they have a way of signing in: a password or any other method. */
 export function memberState(member: Member, signInMethods: SignInMethodCount): MemberState {
+  if (member.removedAt !== null) return "removed";
   if (member.disabledAt !== null) return "disabled";
   return signInMethods.password || signInMethods.others > 0 ? "active" : "setup-pending";
 }
@@ -80,6 +87,7 @@ export function newMember(
     | "language"
     | "birthday"
     | "avatarFileId"
+    | "removedAt"
   > & {
     readonly username: string;
     readonly displayName: string;
@@ -98,7 +106,16 @@ export function newMember(
     language: null,
     birthday: null,
     avatarFileId: null,
+    removedAt: null,
   };
+}
+
+/**
+ * The username a removed member's row keeps: unique, as the column needs, and outside the username
+ * rules, so no one signs in with it or sees it as taken, and the old username is free again.
+ */
+export function removedUsername(memberId: string): string {
+  return `removed:${memberId}`;
 }
 
 /** Who adds a member directly. */
@@ -135,6 +152,28 @@ export function mayAdd(adder: MemberAdder, role: Role): boolean {
 export function mayManage(actor: MemberManager, target: ManagedMember): boolean {
   if (actor.role !== "parent" || actor.memberId === target.id) return false;
   return target.role === "child" || actor.isAdmin;
+}
+
+/** The member acted on, who may have been removed already. */
+export interface RemovableMember extends ManagedMember {
+  readonly removedAt: Date | null;
+}
+
+/**
+ * docs/accounts-and-access/decisions/0014-leaving-and-removing.md: a Parent may delete their own
+ * account; a Child can't. Whether they are the last admin is the use case's to check.
+ */
+export function mayLeave(member: Pick<RemovableMember, "role" | "removedAt">): boolean {
+  return member.role === "parent" && member.removedAt === null;
+}
+
+/**
+ * docs/accounts-and-access/decisions/0014-leaving-and-removing.md: whoever manages a member removes
+ * them, a Parent a Child and an admin anyone else, never themselves; a member removed already is
+ * gone.
+ */
+export function mayRemove(actor: MemberManager, target: RemovableMember): boolean {
+  return target.removedAt === null && mayManage(actor, target);
 }
 
 /** docs/accounts-and-access/decisions/0010-several-admins.md: an admin marks or unmarks a Parent. */

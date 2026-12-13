@@ -6,13 +6,21 @@ export type ProfileUpdate = Partial<
   Pick<Member, "displayName" | "username" | "language" | "colour" | "birthday">
 >;
 
-/** The family's members; every call names the family it reads or changes. */
+/**
+ * The family's members; every call names the family it reads or changes. A removed member
+ * (docs/accounts-and-access/decisions/0014-leaving-and-removing.md) is found by `list` alone, so
+ * shared items keep their name; every other read answers them as no member.
+ */
 export interface MemberRepository {
   findById(familyId: string, memberId: string): Member | undefined;
   findByUsername(familyId: string, username: string): Member | undefined;
+  /** Every member, removed ones too. */
   list(familyId: string): Member[];
   adminExists(familyId: string): boolean;
-  /** How many enabled members are admins: a disabled admin keeps the mark but counts for none. */
+  /**
+   * How many enabled members are admins: a disabled admin keeps the mark but counts for none, and a
+   * removed one has lost it.
+   */
   countAdmins(familyId: string): number;
   /** Throws `UsernameTaken` when the username is in use anywhere on the instance. */
   add(member: Member): void;
@@ -38,4 +46,10 @@ export interface MemberRepository {
   setEmail(familyId: string, memberId: string, email: string | null): void;
   /** The stored file of the member's avatar photo, or null for their initials. */
   setAvatarFileId(familyId: string, memberId: string, fileId: string | null): void;
+  /**
+   * Marks the member removed as of `removedAt`, keeping only their display name, role and colour:
+   * their password, email, language, birthday, avatar, admin mark and passkey user handle go, and
+   * their username becomes `username`, a placeholder that frees the old one.
+   */
+  markRemoved(familyId: string, memberId: string, username: string, removedAt: Date): void;
 }
