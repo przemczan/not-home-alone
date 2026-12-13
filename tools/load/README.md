@@ -4,8 +4,9 @@ A scripted family's load on a NotHomeAlone instance, and the memory baseline bui
 
 - `src/family-load.ts` puts a family's load on an instance at any address: a local server, the
   baseline's container or a real Raspberry Pi. On its first run it seeds the empty instance through
-  the public API only: the first admin's set-up, the members (2 Parents, the rest Children) with
-  their own set-up links, and shared lists with items. Then each member signs in, keeps sockets
+  the public API only: the first admin's set-up with the authenticator app an admin must have (the
+  tool keeps its setup key and works out the codes the admin signs in with), the members (2
+  Parents, the rest Children) with their own set-up links, and shared lists with items. Then each member signs in, keeps sockets
   open on `/api/v1/events`, adds, ticks and unticks items at random, and refetches the affected
   list on every event, as the web app does. It reports writes per second, events received, missed
   and replayed, reconnects, and p50/p95 from a write to its event.
@@ -74,7 +75,7 @@ a trial run; its figures don't count.
 | `load-<step>.json` | the load tool's report for each step with load                                          |
 | `figures.json`     | the six figures per step, worked out from the samples                                   |
 | `figures.txt`      | the run's console output, figures last                                                  |
-| `family.json`      | the seeded family's members, passwords and lists                                        |
+| `family.json`      | the seeded family's members, passwords and lists, and the admin's setup key             |
 | `journal.log`      | the unit's journal                                                                      |
 | `unit.txt`         | `systemctl cat nothomealone`: the unit as run, with its drop-in                         |
 

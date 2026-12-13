@@ -32,6 +32,23 @@
     "sharedDevice": {
       "label": "To jest wspólne urządzenie",
       "hint": "Wylogujemy Cię po godzinie bez używania i najpóźniej po 12 godzinach. Zaznacz to na komputerze, z którego korzystają też inni."
+    },
+    "secondFactor": {
+      "title": "Wpisz kod",
+      "totpIntro": "Otwórz aplikację uwierzytelniającą i wpisz 6-cyfrowy kod, który pokazuje dla NotHomeAlone.",
+      "recoveryCodeIntro": "Wpisz jeden z zapisanych kodów odzyskiwania. Każdy działa raz.",
+      "codeLabel": "Kod uwierzytelniający",
+      "codeRequired": "Wpisz 6 cyfr, które pokazuje aplikacja.",
+      "wrongCode": "Ten kod jest nieprawidłowy lub wygasł. Wpisz kod, który aplikacja pokazuje teraz.",
+      "recoveryCodeLabel": "Kod odzyskiwania",
+      "recoveryCodeHint": "Na przykład abcde-12345.",
+      "recoveryCodeRequired": "Wpisz kod odzyskiwania.",
+      "wrongRecoveryCode": "Ten kod odzyskiwania jest nieprawidłowy albo został już użyty.",
+      "submit": "Sprawdź",
+      "useRecoveryCode": "Użyj kodu odzyskiwania",
+      "useTotp": "Użyj aplikacji uwierzytelniającej",
+      "cancel": "Zacznij od nowa",
+      "expired": "Logowanie trwało za długo albo było za dużo błędnych kodów. Wpisz hasło ponownie."
     }
   },
   "setup": {
@@ -50,7 +67,7 @@
     },
     "firstAdmin": {
       "title": "Skonfiguruj NotHomeAlone",
-      "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem nazwiesz rodzinę i sprawdzisz jej strefę czasową.",
+      "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem dodasz aplikację uwierzytelniającą, nazwiesz rodzinę i sprawdzisz jej strefę czasową.",
       "submit": "Załóż konto"
     },
     "family": {
@@ -73,8 +90,13 @@
     },
     "adminReset": {
       "title": "Ustaw nowe hasło",
-      "intro": "Twoje konto administratora {{username}} zostało zresetowane na serwerze. Wybierz nowe hasło, aby znów się zalogować.",
+      "intro": "Twoje konto administratora {{username}} zostało zresetowane na serwerze. Wybierz nowe hasło i dodaj aplikację uwierzytelniającą, aby znów się zalogować.",
       "submit": "Ustaw hasło"
+    },
+    "authenticator": {
+      "title": "Dodaj aplikację uwierzytelniającą",
+      "intro": "Jako administrator potwierdzasz każde logowanie kodem z aplikacji uwierzytelniającej w telefonie, na przykład Aegis, Google Authenticator albo 1Password. Zeskanuj nią kod QR, a potem wpisz kod, który pokaże.",
+      "starting": "Przygotowujemy Twój kod QR…"
     }
   },
   "members": {
@@ -282,7 +304,8 @@
         "failed": "Nieudane logowanie",
         "confirmed": "Potwierdzenie hasła",
         "rate-limited": "Logowanie wstrzymane przez limit",
-        "account-locked": "Zablokowanie konta"
+        "account-locked": "Zablokowanie konta",
+        "second-factor-failed": "Błędny kod logowania"
       },
       "sign-out": "Wylogowanie",
       "setup-link": {
@@ -317,10 +340,21 @@
       },
       "password": {
         "one-time-set": "Ustawiono hasło jednorazowe",
-        "changed": "Zmieniono hasło"
+        "changed": "Zmieniono hasło",
+        "removed": "Hasło usunięte"
       },
       "admin": {
         "reset": "Reset administratora"
+      },
+      "second-factor": {
+        "added": "Dodano aplikację uwierzytelniającą",
+        "removed": "Usunięto aplikację uwierzytelniającą"
+      },
+      "recovery-codes": {
+        "generated": "Utworzono kody odzyskiwania"
+      },
+      "recovery-code": {
+        "used": "Użyto kodu odzyskiwania"
       }
     },
     "areas": {
@@ -333,7 +367,10 @@
       "invitation": "Wszystkie zdarzenia zaproszeń",
       "member": "Wszystkie zmiany członków",
       "password": "Wszystkie zmiany haseł",
-      "admin": "Wszystkie resety administratorów"
+      "admin": "Wszystkie resety administratorów",
+      "second-factor": "Wszystkie zmiany aplikacji uwierzytelniających",
+      "recovery-codes": "Wszystkie nowe kody odzyskiwania",
+      "recovery-code": "Wszystkie użyte kody odzyskiwania"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -422,7 +459,32 @@
         "sessionsEnded_few": "Zakończono {{count}} sesje.",
         "sessionsEnded_many": "Zakończono {{count}} sesji.",
         "sessionsEnded_other": "Zakończono {{count}} sesji."
-      }
+      },
+      "secondFactorFailed": {
+        "totp": "Kodem z aplikacji uwierzytelniającej.",
+        "recovery-code": "Kodem odzyskiwania.",
+        "voided": "Za dużo błędnych kodów: logowanie zaczyna się od nowa od hasła."
+      },
+      "signedInWith": {
+        "totp": "Potwierdzone aplikacją uwierzytelniającą.",
+        "recovery-code": "Potwierdzone kodem odzyskiwania."
+      },
+      "passwordChanged": {
+        "one-time-password-replaced": "Zastąpiono hasło jednorazowe.",
+        "changed": "Zmienione w metodach logowania."
+      },
+      "recoveryCodesGenerated": {
+        "first-second-factor": "Z pierwszą aplikacją uwierzytelniającą.",
+        "regenerated": "W miejsce starych."
+      },
+      "recoveryCodesLeft_one": "Został {{count}} kod.",
+      "recoveryCodesLeft_few": "Zostały {{count}} kody.",
+      "recoveryCodesLeft_many": "Zostało {{count}} kodów.",
+      "recoveryCodesLeft_other": "Zostało {{count}} kodu.",
+      "otherSessionsEnded_one": "Zakończono {{count}} inną sesję.",
+      "otherSessionsEnded_few": "Zakończono {{count}} inne sesje.",
+      "otherSessionsEnded_many": "Zakończono {{count}} innych sesji.",
+      "otherSessionsEnded_other": "Zakończono {{count}} innej sesji."
     },
     "today": "Dziś",
     "yesterday": "Wczoraj",
@@ -525,6 +587,99 @@
     "errors": {
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie.",
       "forbidden": "Nie możesz zmienić profilu tego członka."
+    }
+  },
+  "secondFactor": {
+    "qrCodeAlt": "Kod QR dla aplikacji uwierzytelniającej",
+    "qrCodeHint": "Zeskanuj go aplikacją uwierzytelniającą. Nie da się zeskanować? Wpisz zamiast tego klucz konfiguracji.",
+    "setupKey": "Klucz konfiguracji",
+    "copySetupKey": "Kopiuj klucz konfiguracji",
+    "copied": "Skopiowano",
+    "copySetupKeyFailed": "Nie udało się skopiować klucza. Zaznacz go i skopiuj samodzielnie.",
+    "codeLabel": "Kod z aplikacji",
+    "codeHint": "6 cyfr, które aplikacja pokazuje dla NotHomeAlone.",
+    "codeRequired": "Wpisz 6 cyfr, które pokazuje aplikacja.",
+    "wrongCode": "Ten kod jest nieprawidłowy. Sprawdź, czy czas w telefonie jest dobry, i wpisz kod, który aplikacja pokazuje teraz.",
+    "expired": "Ten kod QR wygasł. Zeskanuj nowy i wpisz jego kod.",
+    "digit": "Cyfra {{position}} z {{length}}"
+  },
+  "recoveryCodes": {
+    "title": "Kody odzyskiwania",
+    "intro": "Jeśli zgubisz telefon, zaloguj się jednym z tych kodów zamiast kodu z aplikacji. Każdy działa raz. Przechowuj je w bezpiecznym miejscu: widać je tylko teraz.",
+    "listLabel": "Twoje kody odzyskiwania",
+    "copy": "Kopiuj kody",
+    "copied": "Skopiowano kody odzyskiwania.",
+    "copyFailed": "Nie udało się skopiować kodów. Zaznacz je i skopiuj samodzielnie albo je pobierz.",
+    "download": "Pobierz jako plik tekstowy",
+    "fileHeading": "Kody odzyskiwania NotHomeAlone",
+    "fileNote": "Każdy kod raz loguje Cię zamiast kodu z aplikacji uwierzytelniającej.",
+    "saved": "Moje kody odzyskiwania są zapisane"
+  },
+  "signInMethods": {
+    "title": "Metody logowania",
+    "intro": "Jak się logujesz i drugi krok, który potwierdza, że to Ty.",
+    "loadFailed": "Nie udało się wczytać Twoich metod logowania. Spróbuj ponownie.",
+    "confirmNeeded": "Potwierdź hasło, aby wprowadzić tę zmianę.",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "done": "Gotowe",
+    "password": {
+      "title": "Hasło",
+      "body": "Logujesz się nazwą użytkownika i hasłem.",
+      "none": "Nie masz hasła.",
+      "change": "Zmień hasło",
+      "set": "Ustaw hasło",
+      "newLabel": "Nowe hasło",
+      "othersSignedOut": "Twoje pozostałe urządzenia zostaną wylogowane.",
+      "save": "Zapisz hasło",
+      "changed": "Hasło zmienione",
+      "remove": "Usuń hasło",
+      "onlyMethod": "Hasło to Twój jedyny sposób logowania, więc nie można go usunąć.",
+      "removeDialog": {
+        "title": "Usunąć hasło?",
+        "body": "Nie zalogujesz się już hasłem."
+      },
+      "removed": "Hasło usunięte"
+    },
+    "authenticatorApps": {
+      "title": "Aplikacje uwierzytelniające",
+      "body": "Aplikacja w telefonie, która co 30 sekund pokazuje nowy 6-cyfrowy kod. Po haśle wpisujesz ten kod, aby się zalogować.",
+      "add": "Dodaj aplikację uwierzytelniającą",
+      "addTitle": "Nowa aplikacja uwierzytelniająca",
+      "nameLabel": "Nazwa",
+      "nameHint": "Aby odróżnić swoje aplikacje, na przykład „Telefon”. Najwyżej {{max}} znaków.",
+      "nameInvalid": "Wpisz nazwę o długości do {{max}} znaków.",
+      "defaultName": "Aplikacja uwierzytelniająca",
+      "save": "Dodaj aplikację",
+      "added": "Dodano aplikację uwierzytelniającą",
+      "expired": "Ten kod QR wygasł. Zacznij od nowa, aby dostać nowy.",
+      "restart": "Zacznij od nowa",
+      "addedAt": "Dodano {{moment}}",
+      "lastUsedAt": "ostatnio użyta {{moment}}",
+      "neverUsed": "jeszcze nieużyta",
+      "remove": "Usuń",
+      "removeNamed": "Usuń {{name}}",
+      "removed": "Usunięto aplikację uwierzytelniającą",
+      "lastForAdmin": "Jako administrator musisz mieć co najmniej jedną aplikację uwierzytelniającą. Dodaj inną, zanim usuniesz tę.",
+      "removeDialog": {
+        "title": "Usunąć {{name}}?",
+        "body": "Jej kody nie będą Cię już logować.",
+        "lastBody": "Jej kody nie będą Cię już logować. To Twoja ostatnia, więc przestaną działać też kody odzyskiwania, a do logowania wystarczy samo hasło."
+      }
+    },
+    "recoveryCodes": {
+      "left_one": "Został {{count}} z {{total}} kodów odzyskiwania.",
+      "left_few": "Zostały {{count}} z {{total}} kodów odzyskiwania.",
+      "left_many": "Zostało {{count}} z {{total}} kodów odzyskiwania.",
+      "left_other": "Zostało {{count}} z {{total}} kodów odzyskiwania.",
+      "none": "Kody odzyskiwania dostaniesz z pierwszą aplikacją uwierzytelniającą.",
+      "runningOut": "Kończą Ci się kody odzyskiwania. Utwórz nowe i je zapisz.",
+      "regenerate": "Utwórz nowe kody",
+      "regenerateDialog": {
+        "title": "Utworzyć nowe kody odzyskiwania?",
+        "body": "Stare kody odzyskiwania od razu przestaną działać. Zapisz nowe w bezpiecznym miejscu.",
+        "confirm": "Utwórz nowe kody"
+      }
     }
   }
 }

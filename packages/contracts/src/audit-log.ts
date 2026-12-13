@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
+import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
@@ -13,6 +14,7 @@ import { defineRoute } from "./route.ts";
 export const auditEventTypes = [
   "sign-in.succeeded",
   "sign-in.failed",
+  "sign-in.second-factor-failed",
   "sign-in.confirmed",
   "sign-in.rate-limited",
   "sign-in.account-locked",
@@ -35,6 +37,11 @@ export const auditEventTypes = [
   "member.permissions-changed",
   "password.one-time-set",
   "password.changed",
+  "password.removed",
+  "second-factor.added",
+  "second-factor.removed",
+  "recovery-codes.generated",
+  "recovery-code.used",
   "module.switched",
   "settings.changed",
   "admin.reset",
@@ -54,6 +61,9 @@ export const auditEventAreas = [
   "invitation",
   "member",
   "password",
+  "second-factor",
+  "recovery-codes",
+  "recovery-code",
   "module",
   "settings",
   "admin",
@@ -83,7 +93,7 @@ const setupLinkPurposeSchema = z
     "What the set-up link sets up: the first admin, a member added beforehand, or an admin reset by the server's `reset-admin` command.",
   );
 
-/** What `reset-admin` resets; the second factor joins with the second-factor build. */
+/** What `reset-admin` resets: the password, and the second factors once the admin has any. */
 export const adminResetParts = ["password", "second-factor"] as const;
 export type AdminResetPart = (typeof adminResetParts)[number];
 
@@ -142,6 +152,19 @@ const sessionIdSchema = z.string().describe("The session's id.");
 
 const sharedDeviceSchema = z.boolean().describe("Whether the session is on a shared device.");
 
+const secondFactorMethodSchema = z
+  .enum(secondFactorMethods)
+  .describe(
+    "How the member answered the second-factor step: an authenticator app or a recovery code.",
+  );
+
+const secondFactorDetails = z
+  .strictObject({
+    secondFactorId: z.string().describe("The second factor's id."),
+    kind: z.enum(secondFactorKinds).describe("The kind of second factor."),
+  })
+  .describe("The second factor, never its secret.");
+
 function settingChange<const Setting extends string, Values extends z.ZodObject>(
   setting: Setting,
   values: Values,
@@ -173,9 +196,23 @@ const settingsChangedDetails = z
 /** Each event type's details, as a strict object: a field not listed here is refused. */
 export const auditEventSchemas = {
   "sign-in.succeeded": z
-    .strictObject({ sessionId: sessionIdSchema, sharedDevice: sharedDeviceSchema })
+    .strictObject({
+      sessionId: sessionIdSchema,
+      sharedDevice: sharedDeviceSchema,
+      secondFactor: secondFactorMethodSchema
+        .optional()
+        .describe("The second factor the sign-in was proved with, when the member has one."),
+    })
     .describe("The session the sign-in started."),
   "sign-in.failed": noDetails,
+  "sign-in.second-factor-failed": z
+    .strictObject({
+      method: secondFactorMethodSchema,
+      challengeVoided: z
+        .boolean()
+        .describe("This was the 5th wrong code: the member starts again with their password."),
+    })
+    .describe("A wrong second-factor code at sign-in, never the code."),
   "sign-in.confirmed": noDetails,
   "sign-in.rate-limited": z
     .strictObject({
@@ -300,10 +337,34 @@ export const auditEventSchemas = {
   "password.changed": z
     .strictObject({
       reason: z
-        .literal("one-time-password-replaced")
-        .describe("The member replaced the one-time password they signed in with."),
+        .enum(["one-time-password-replaced", "changed"])
+        .describe(
+          "The member replaced the one-time password they signed in with, or changed their password in Account › Sign-in methods.",
+        ),
+      sessionsEnded: sessionsEndedSchema
+        .optional()
+        .describe("How many other sessions of the member ended with it."),
     })
     .describe("How the member changed their password, never the password."),
+  "password.removed": noDetails,
+  "second-factor.added": secondFactorDetails,
+  "second-factor.removed": secondFactorDetails,
+  "recovery-codes.generated": z
+    .strictObject({
+      reason: z
+        .enum(["first-second-factor", "regenerated"])
+        .describe("They came with the member's first second factor, or replaced the old ones."),
+    })
+    .describe("The member's 10 recovery codes were made, never the codes."),
+  "recovery-code.used": z
+    .strictObject({
+      remaining: z
+        .number()
+        .int()
+        .nonnegative()
+        .describe("How many unused codes the member has left."),
+    })
+    .describe("A recovery code proved a sign-in, never the code."),
   "module.switched": z
     .strictObject({
       module: moduleKeySchema,

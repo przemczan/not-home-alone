@@ -12,4 +12,3 @@ export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
 export type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 export type { PasswordHasher } from "./ports/password-hasher.ts";
-export type { SecondFactorResetter } from "./ports/second-factor-resetter.ts";

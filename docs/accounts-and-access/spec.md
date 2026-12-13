@@ -25,6 +25,31 @@ integration sessions. Each fact links its ADR.
   required for admins (authenticator app or passkey, plus 10 recovery codes),
   optional for everyone else. A passkey always asks for user verification, so
   it signs in on its own and meets the admin's rule.
+  - **Authenticator app:** RFC 6238 codes (SHA-1, 6 digits, 30 s), a code of
+    the step before or after accepted too. A code works once: never for a step
+    at or before the last one used. The secret is sealed with the instance's
+    secret key ([installation 0008](../installation/decisions/0008-secret-key-in-archives.md)).
+    Adding one shows a QR code and a setup key for 15 minutes; the first code
+    confirms it.
+  - **Recovery codes:** 10, `xxxxx-xxxxx` in base32, shown once, with the
+    member's first second factor; each works once, kept only as an HMAC under
+    the secret key. The member may replace all 10 at any time. A member who
+    isn't an admin and removes their last second factor loses their codes too.
+  - **At sign-in:** a member with a second factor gets a 5-minute challenge
+    after their password (cookie `__Host-nha_challenge`), answered with the
+    app's code or a recovery code. The 5th wrong code voids it, and every
+    wrong code counts toward the sign-in limits. The session starts only then,
+    on the kind of device the password step asked for.
+  - **Admins** ([0005](decisions/0005-first-admin.md)): the first admin's and
+    a reset admin's set-up link enrols an authenticator app before it is used.
+    A member marked admin without a second factor acts as a Parent, and admin
+    actions answer `second-factor-enrolment-required`, until they add one. An
+    admin's last second factor can't be removed. `reset-admin` removes the
+    admin's second factors and recovery codes with their password.
+- **Account › Sign-in methods** ([0001](decisions/0001-sign-in-methods.md)):
+  the member's own password, second factors and recovery codes. Every change
+  needs a recent sign-in. A new password follows the rules and must differ;
+  it ends the member's other sessions and renews this one's token.
 - **Mobile app** ([0016](decisions/0016-mobile-app-sign-in.md)): signs in
   through the system browser with PKCE, gets a one-time code through a verified app
   link (single use, about 60 s) and swaps it for its bearer token

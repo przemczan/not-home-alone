@@ -79,7 +79,8 @@ interface Story {
 }
 
 /**
- * At t0 the admin and a parent are set up (the admin signs in again to add the parent); at t1 the
+ * At t0 the admin and a parent are set up, the admin with their authenticator app and recovery
+ * codes (the admin signs in again to add the parent); at t1 the
  * parent and an unknown username fail to sign in; at t2 the parent signs in, fails a confirmation,
  * and signs out.
  */
@@ -125,7 +126,7 @@ describe("GET /api/v1/audit-log", () => {
         .map((entry) => entry.id)
         .toSorted(),
     );
-    expect(entries).toHaveLength(11);
+    expect(entries).toHaveLength(13);
     expect(entries[0]?.at).toBe(t2.toISOString());
     expect(entries.at(-1)?.at).toBe(t0.toISOString());
     const times = entries.map((entry) => entry.at);
@@ -191,6 +192,8 @@ describe("GET /api/v1/audit-log", () => {
     const adminEntries = (await page(admin, { memberId: admin.member.id })).entries;
     expect(kinds(adminEntries).toSorted()).toEqual(
       [
+        `second-factor.added succeeded ${admin.member.id}`,
+        `recovery-codes.generated succeeded ${admin.member.id}`,
         `setup-link.used succeeded ${admin.member.id}`,
         `sign-in.succeeded succeeded ${admin.member.id}`,
         `member.added succeeded ${parent.member.id}`,
@@ -218,11 +221,11 @@ describe("GET /api/v1/audit-log", () => {
     expect(between.entries).toHaveLength(2);
     expect(between.entries.every((entry) => entry.at === t1.toISOString())).toBe(true);
     expect((await page(admin, { from: t2.toISOString() })).entries).toHaveLength(3);
-    expect((await page(admin, { to: t1.toISOString() })).entries).toHaveLength(6);
+    expect((await page(admin, { to: t1.toISOString() })).entries).toHaveLength(8);
     expect(
       (await page(admin, { from: t0.toISOString(), to: new Date(t0.getTime() + 1).toISOString() }))
         .entries,
-    ).toHaveLength(6);
+    ).toHaveLength(8);
   });
 
   it("narrows each filter by the others", async () => {

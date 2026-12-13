@@ -13,6 +13,7 @@ import { ensureInstanceFamily } from "./platform/family.ts";
 import { createLogger, type Logger } from "./platform/logger.ts";
 import { dataPaths, ensureDataFolders } from "./platform/paths.ts";
 import { readRelease, type ReleaseFiles } from "./platform/release.ts";
+import { loadSecretKey } from "./platform/secret-key.ts";
 import { LocalDiskFileStorage } from "./platform/storage/local-disk-file-storage.ts";
 import { notifyReady } from "./platform/systemd-notify.ts";
 
@@ -48,7 +49,7 @@ export interface ServerHandle {
 }
 
 /**
- * Starts the server: config, logger, data folders, database (snapshot and migrations, before
+ * Starts the server: config, logger, data folders, the secret key, database (snapshot and migrations, before
  * listening), the instance's family, the file storage's start sweep, the app, then listens and
  * reports ready. Throws, after logging why, when any step fails; a {@link ConfigError} is thrown
  * before there is a logger.
@@ -65,6 +66,7 @@ export async function startServer(
   try {
     const paths = dataPaths(config.dataDir);
     ensureDataFolders(paths);
+    const secretKey = loadSecretKey({ environment, dataDir: config.dataDir });
     database = prepareDatabase(paths, {
       migrationsFolder: options.migrationsFolder ?? defaultMigrationsFolder,
       logger,
@@ -81,6 +83,7 @@ export async function startServer(
       events: new DomainEventBus(logger),
       files,
       modules,
+      secretKey,
       ...(webRoot === undefined ? {} : { webRoot }),
     });
     await app.listen({ host: config.listenHost, port: config.listenPort });

@@ -2,11 +2,11 @@
 // now and then adds an item or ticks or unticks one; every screen refetches the list an event names.
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ShoppingItem, ShoppingListDetails } from "@nothomealone/contracts";
-import { ApiSession } from "./api.ts";
+import type { ApiSession } from "./api.ts";
 import type { LoadProfile } from "./arguments.ts";
 import { LiveSocket } from "./live-socket.ts";
 import { eventKey, Recorder, type LoadReport } from "./recorder.ts";
-import type { Credentials, Family } from "./seed.ts";
+import { signedIn, type Credentials, type Family } from "./seed.ts";
 import { chooseAction, fellBehind, jitteredDelaySeconds, pick, type Random } from "./stats.ts";
 
 export interface LoadRun {
@@ -50,10 +50,8 @@ class Member {
   }
 }
 
-async function signIn(run: LoadRun, credentials: Credentials): Promise<ApiSession> {
-  const session = new ApiSession(run.baseUrl, run.origin);
-  await session.signIn(credentials.username, credentials.password);
-  return session;
+function signIn(run: LoadRun, credentials: Credentials): Promise<ApiSession> {
+  return signedIn(credentials, run.baseUrl, run.origin);
 }
 
 async function refetch(member: Member, listId: string, recorder: Recorder): Promise<void> {

@@ -15,7 +15,9 @@ export type RouteAccess = Pick<
  * Why the caller may not call a route with this access, as the problem to answer, or undefined when
  * they may: 401 `sign-in-required` when signed out, 403 `password-change-required` until a one-time
  * password is replaced, 403 `forbidden` without the role, and 403 `recent-sign-in-required` when
- * the route needs a sign-in within the last 10 minutes.
+ * the route needs a sign-in within the last 10 minutes. An admin route refuses a member marked admin
+ * who has no second factor yet with 403 `second-factor-enrolment-required`, so they learn what
+ * lets them.
  */
 export function accessRefusal(
   route: RouteAccess,
@@ -26,7 +28,7 @@ export function accessRefusal(
   if (caller === null) return signInRequired();
   const passwordChange = passwordChangeRefusal(route, caller);
   if (passwordChange !== undefined) return passwordChange;
-  if (!hasRole(route.access, caller)) return new HttpProblem(403, problemTypes.forbidden);
+  if (!hasRole(route.access, caller)) return roleRefusal(route.access, caller);
   return recentSignInRefusal(route, caller, now);
 }
 
@@ -68,6 +70,16 @@ export function recentSignInRefusal(
     return new HttpProblem(403, problemTypes.recentSignInRequired);
   }
   return undefined;
+}
+
+function roleRefusal(
+  access: Exclude<RouteAccess["access"], "public">,
+  caller: Caller,
+): HttpProblem {
+  if (caller.secondFactorEnrolmentRequired && hasRole(access, { ...caller, isAdmin: true })) {
+    return new HttpProblem(403, problemTypes.secondFactorEnrolmentRequired);
+  }
+  return new HttpProblem(403, problemTypes.forbidden);
 }
 
 function hasRole(access: Exclude<RouteAccess["access"], "public">, caller: Caller): boolean {

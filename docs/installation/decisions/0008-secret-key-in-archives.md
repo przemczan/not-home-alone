@@ -20,6 +20,16 @@ and its archives go to a folder off the server ([0007](0007-backups.md)).
   and the install's last message say so.
 - Archives belong to the service user, mode 0600.
 
+## Note, 2026-12-13: the key before the install script
+
+The second-factor build reads the key from `$CREDENTIALS_DIRECTORY/secret.key`
+when systemd gives it, else from `<DATA_DIR>/secret.key`, which the server
+makes once (32 random bytes, mode 0600) when neither exists; the server
+commands read it the same way. Any other length refuses to start. The unit
+has no `LoadCredential=` until the install script makes the credential file
+([deploy/README.md](../../../deploy/README.md#the-secret-key)), so a hand
+install keeps its key in the data folder.
+
 ## Reasons
 
 - Families lose a separately kept key; an archive that restores alone is what

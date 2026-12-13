@@ -15,6 +15,7 @@ const signedIn: Session = {
     colour: "teal",
     avatarUrl: null,
     passwordChangeRequired: false,
+    secondFactorEnrolmentRequired: false,
   },
   sharedDevice: false,
   recentSignInUntil: "2026-12-12T10:00:00.000Z",
@@ -23,14 +24,14 @@ const signedIn: Session = {
 
 describe("guardRedirect", () => {
   it("leads every page to set-up while the first admin is missing", () => {
-    const session: Session = { signedIn: false, needsSetup: true };
+    const session: Session = { signedIn: false, needsSetup: true, secondFactorPending: null };
     expect(guardRedirect(session, "/", "/")).toEqual({ to: "/setup" });
     expect(guardRedirect(session, "/sign-in", "/sign-in")).toEqual({ to: "/setup" });
     expect(guardRedirect(session, "/setup", "/setup")).toBeUndefined();
   });
 
   it("leads a signed-out caller to sign-in, coming back to the page", () => {
-    const session: Session = { signedIn: false, needsSetup: false };
+    const session: Session = { signedIn: false, needsSetup: false, secondFactorPending: null };
     expect(guardRedirect(session, "/members", "/members?tab=1")).toEqual({
       to: "/sign-in",
       next: "/members?tab=1",

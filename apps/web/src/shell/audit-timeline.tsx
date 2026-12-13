@@ -61,6 +61,11 @@ function iconOf(entry: AuditEntry): IconName {
       return "layout-dashboard";
     case "admin.reset":
       return "shield";
+    case "second-factor.added":
+    case "second-factor.removed":
+    case "recovery-codes.generated":
+    case "recovery-code.used":
+      return "key-round";
     default:
       return "log-in";
   }
@@ -309,8 +314,32 @@ function detailsOf(
           )
           .join("; "),
       });
-    case "sign-in.succeeded":
-      return entry.details.sharedDevice ? t("audit.details.signedInOnSharedDevice") : undefined;
+    case "sign-in.succeeded": {
+      const lines = [
+        entry.details.secondFactor === undefined
+          ? undefined
+          : t(`audit.details.signedInWith.${entry.details.secondFactor}`),
+        entry.details.sharedDevice ? t("audit.details.signedInOnSharedDevice") : undefined,
+      ].filter((line) => line !== undefined);
+      return lines.length === 0 ? undefined : lines.join(" ");
+    }
+    case "sign-in.second-factor-failed": {
+      const how = t(`audit.details.secondFactorFailed.${entry.details.method}`);
+      return entry.details.challengeVoided
+        ? `${how} ${t("audit.details.secondFactorFailed.voided")}`
+        : how;
+    }
+    case "password.changed": {
+      const how = t(`audit.details.passwordChanged.${entry.details.reason}`);
+      const { sessionsEnded } = entry.details;
+      return sessionsEnded === undefined
+        ? how
+        : `${how} ${t("audit.details.otherSessionsEnded", { count: sessionsEnded })}`;
+    }
+    case "recovery-codes.generated":
+      return t(`audit.details.recoveryCodesGenerated.${entry.details.reason}`);
+    case "recovery-code.used":
+      return t("audit.details.recoveryCodesLeft", { count: entry.details.remaining });
     default:
       return undefined;
   }

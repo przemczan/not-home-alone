@@ -2,17 +2,18 @@ import { problemTypes, type ModuleEntry } from "@nothomealone/contracts";
 import { Alert, Card, PageHeader, Switch } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useModules, useSwitchModule } from "../../api/modules.ts";
-import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { NotAvailable } from "../../shell/module-gate.tsx";
+import { AdminGate } from "../../shell/admin-gate.tsx";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { SettingsSections } from "./settings-sections.tsx";
 
 /** Settings › Modules: an admin switches each module on or off for the whole family. */
 export function ModulesSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
-  const session = useSession();
-  const isAdmin = session.data?.signedIn === true && session.data.member.isAdmin;
-  return isAdmin ? <ModuleSwitches surfaces={surfaces} /> : <NotAvailable />;
+  return (
+    <AdminGate>
+      <ModuleSwitches surfaces={surfaces} />
+    </AdminGate>
+  );
 }
 
 function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {

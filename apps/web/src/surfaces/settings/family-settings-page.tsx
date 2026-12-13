@@ -8,9 +8,8 @@ import { Alert, Button, Card, Input, PageHeader, Select } from "@nothomealone/de
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeFamilySettings, useFamilySettings } from "../../api/family-settings.ts";
-import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { NotAvailable } from "../../shell/module-gate.tsx";
+import { AdminGate } from "../../shell/admin-gate.tsx";
 import { timeZoneOptions } from "../../shell/time-zones.ts";
 import { SettingsSections } from "./settings-sections.tsx";
 
@@ -19,9 +18,11 @@ import { SettingsSections } from "./settings-sections.tsx";
  * (accounts decision 0021).
  */
 export function FamilySettingsPage() {
-  const session = useSession();
-  const isAdmin = session.data?.signedIn === true && session.data.member.isAdmin;
-  return isAdmin ? <FamilySettings /> : <NotAvailable />;
+  return (
+    <AdminGate>
+      <FamilySettings />
+    </AdminGate>
+  );
 }
 
 function FamilySettings() {

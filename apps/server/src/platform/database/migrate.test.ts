@@ -59,6 +59,7 @@ describe("migrate", () => {
         "0009_member_profiles",
         "0010_family_settings",
         "0011_member_module_permissions",
+        "0012_second_factors",
       ],
       snapshot: undefined,
     });
@@ -73,6 +74,9 @@ describe("migrate", () => {
         "security_settings",
         "invitations",
         "member_module_permissions",
+        "second_factors",
+        "recovery_codes",
+        "sign_in_challenges",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -89,6 +93,7 @@ describe("migrate", () => {
       "0009_member_profiles",
       "0010_family_settings",
       "0011_member_module_permissions",
+      "0012_second_factors",
     ]);
     database.sqlite.close();
   });

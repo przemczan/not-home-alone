@@ -68,6 +68,21 @@ export const problemTypes = {
    * the versions the server speaks; an app tells the member to update it.
    */
   apiVersionRetired: "/problems/api-version-retired",
+  /**
+   * A second-factor code was refused; `reasons` holds why, from `secondFactorFailures`. At sign-in
+   * it is 401, and the 5th wrong code voids the challenge, answering `sign-in-required` instead; at
+   * enrolment it is 422.
+   */
+  secondFactorFailed: "/problems/second-factor-failed",
+  /** An admin's last second factor can't be removed. */
+  lastSecondFactor: "/problems/last-second-factor",
+  /** A member's last way of signing in can't be removed. */
+  lastSignInMethod: "/problems/last-sign-in-method",
+  /**
+   * The member is marked admin but has no second factor, so may not act as an admin until they
+   * add one in Account › Sign-in methods.
+   */
+  secondFactorEnrolmentRequired: "/problems/second-factor-enrolment-required",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

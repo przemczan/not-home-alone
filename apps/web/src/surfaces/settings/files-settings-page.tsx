@@ -10,17 +10,18 @@ import { Alert, Button, Card, Input, PageHeader } from "@nothomealone/design-sys
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeFileSettings, useFileSettings } from "../../api/file-settings.ts";
-import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { NotAvailable } from "../../shell/module-gate.tsx";
+import { AdminGate } from "../../shell/admin-gate.tsx";
 import { SettingsSections } from "./settings-sections.tsx";
 import { formatSize, parseSize, sizeInputValue, type SizeUnit } from "../../shell/units.ts";
 
 /** Settings › Files: an admin sets the largest file and the free space uploads must leave. */
 export function FilesSettingsPage() {
-  const session = useSession();
-  const isAdmin = session.data?.signedIn === true && session.data.member.isAdmin;
-  return isAdmin ? <FilesSettings /> : <NotAvailable />;
+  return (
+    <AdminGate>
+      <FilesSettings />
+    </AdminGate>
+  );
 }
 
 function FilesSettings() {

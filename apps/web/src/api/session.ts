@@ -1,4 +1,11 @@
-import { accountsRoutes, type Session, type SignedInSession } from "@nothomealone/contracts";
+import {
+  accountsRoutes,
+  type SecondFactorAnswer,
+  type SecondFactorPending,
+  type Session,
+  type SignedInSession,
+  type SignInResult,
+} from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { callRoute } from "./client.ts";
 import { instanceQueryKey } from "./instance.ts";
@@ -38,11 +45,50 @@ export interface Credentials {
   readonly sharedDevice: boolean;
 }
 
+/**
+ * Keeps the sign-in waiting for its second factor in the signed-out session, as the server answers
+ * it after a reload too; null when there is none (cancelled, or voided by too many wrong codes).
+ */
+export function rememberSecondFactorPending(
+  queryClient: QueryClient,
+  pending: SecondFactorPending | null,
+): void {
+  const session = queryClient.getQueryData<Session>(sessionQueryKey);
+  if (session?.signedIn === true) return;
+  rememberSession(queryClient, {
+    signedIn: false,
+    needsSetup: session?.needsSetup ?? false,
+    secondFactorPending: pending,
+  });
+}
+
+/**
+ * Signs in with a password. A member with a second factor isn't signed in yet: the signed-out
+ * session then holds the challenge, which `useVerifySecondFactor` finishes.
+ */
 export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (credentials: Credentials) =>
       callRoute(accountsRoutes.signIn, { body: credentials }),
+    onSuccess: (result: SignInResult) => {
+      if (result.signedIn) rememberSession(queryClient, result);
+      else {
+        rememberSecondFactorPending(queryClient, {
+          methods: result.methods,
+          expiresAt: result.expiresAt,
+        });
+      }
+    },
+  });
+}
+
+/** Finishes a sign-in waiting for its second factor, with an app's code or a recovery code. */
+export function useVerifySecondFactor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (answer: SecondFactorAnswer) =>
+      callRoute(accountsRoutes.verifySecondFactor, { body: answer }),
     onSuccess: (session: SignedInSession) => {
       rememberSession(queryClient, session);
     },

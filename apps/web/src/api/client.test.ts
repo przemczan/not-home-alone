@@ -46,7 +46,9 @@ describe("callRoute", () => {
   });
 
   it("marks every request as the app's own", async () => {
-    const fetchMock = stubFetch(Response.json({ signedIn: false, needsSetup: false }));
+    const fetchMock = stubFetch(
+      Response.json({ signedIn: false, needsSetup: false, secondFactorPending: null }),
+    );
     await callRoute(accountsRoutes.signOut);
     const [, init] = fetchMock.mock.calls[0] ?? [];
     expect(new Headers(init?.headers).get("X-NHA-Request")).toBe("1");

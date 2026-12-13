@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { apiHeaders, firstAdmin, ORIGIN, type Credentials } from "./instance.ts";
+import { apiHeaders, ORIGIN, withFirstAdmin, type Credentials } from "./instance.ts";
+import { totpCodeWithoutWaiting } from "./totp.ts";
 
 export interface FamilyMember {
   readonly role: "parent" | "child";
@@ -68,14 +69,68 @@ export async function signedInMember(
   }
 }
 
+/** Fewer recovery codes left than this, and the first admin makes new ones. */
+const FEWEST_RECOVERY_CODES = 3;
+
+/**
+ * The first admin, signed in through both steps: their password, then a code of their
+ * authenticator app. Each code's time step works once, and the server takes at most the next
+ * one, so a sign-in that finds no step left in its 30 seconds uses a recovery code instead, rather
+ * than wait; when few are left, the fresh sign-in makes new ones.
+ */
 async function signedInAdmin(browser: Browser): Promise<BrowserContext> {
   const context = await browser.newContext({ baseURL: ORIGIN });
-  const response = await context.request.post("/api/v1/session", {
-    headers: apiHeaders,
-    data: firstAdmin(),
+  await withFirstAdmin(async (admin) => {
+    const challenged = await context.request.post("/api/v1/session", {
+      headers: apiHeaders,
+      data: { username: admin.username, password: admin.password },
+    });
+    expect(challenged.status(), "signing the first admin in").toBe(200);
+    expect(await challenged.json(), "the first admin's code step").toMatchObject({
+      secondFactorRequired: true,
+    });
+
+    const totp = totpCodeWithoutWaiting(admin.setupKey, admin.lastUsedStep);
+    const [recoveryCode, ...otherCodes] = admin.recoveryCodes;
+    if (totp === null && recoveryCode === undefined) {
+      throw new Error("The first admin has no recovery code left");
+    }
+    const verified = await context.request.post("/api/v1/session/second-factor", {
+      headers: apiHeaders,
+      data:
+        totp === null
+          ? { method: "recovery-code", code: recoveryCode }
+          : { method: "totp", code: totp.code },
+    });
+    expect(verified.status(), "the first admin's second factor").toBe(200);
+    if (totp !== null) return { admin: { ...admin, lastUsedStep: totp.step }, result: undefined };
+    if (otherCodes.length >= FEWEST_RECOVERY_CODES) {
+      return { admin: { ...admin, recoveryCodes: otherCodes }, result: undefined };
+    }
+
+    const renewed = await context.request.post("/api/v1/account/recovery-codes", {
+      headers: apiHeaders,
+    });
+    expect(renewed.status(), "making the first admin new recovery codes").toBe(200);
+    return {
+      admin: { ...admin, recoveryCodes: recoveryCodesOf(await renewed.json()) },
+      result: undefined,
+    };
   });
-  expect(response.status(), "signing the first admin in").toBe(200);
   return context;
+}
+
+function recoveryCodesOf(answer: unknown): readonly string[] {
+  if (
+    typeof answer === "object" &&
+    answer !== null &&
+    "recoveryCodes" in answer &&
+    Array.isArray(answer.recoveryCodes) &&
+    answer.recoveryCodes.every((code) => typeof code === "string")
+  ) {
+    return answer.recoveryCodes;
+  }
+  throw new Error("The answer has no recovery codes");
 }
 
 async function addMember(

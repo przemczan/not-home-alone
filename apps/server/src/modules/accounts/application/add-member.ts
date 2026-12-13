@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { NotAllowed } from "../domain/errors.ts";
 import { mayAdd, newMember, type Member, type Role } from "../domain/member.ts";
 import { nextColour } from "../domain/profile.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
-import { assertRecentSignIn, type Actor } from "./actor.ts";
+import { assertAllowed, assertRecentSignIn, type Actor } from "./actor.ts";
 import type { IssuedSetupLink } from "./issue-first-admin-setup-link.ts";
 import type { MemberSetupLinks } from "./member-setup-links.ts";
 
@@ -47,7 +46,7 @@ export class AddMember {
   }
 
   execute(actor: Actor, details: NewMemberDetails, origin: AuditOrigin): AddedMember {
-    if (!mayAdd(actor, details.role)) throw new NotAllowed();
+    assertAllowed(actor, (acting) => mayAdd(acting, details.role));
     const now = this.#clock.now();
     assertRecentSignIn(actor, now);
 

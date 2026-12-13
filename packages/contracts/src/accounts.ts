@@ -7,6 +7,14 @@ import {
 } from "./family-settings.ts";
 import { languageSchema } from "./platform.ts";
 import { defineRoute } from "./route.ts";
+import {
+  recoveryCodesSchema,
+  secondFactorAnswerSchema,
+  secondFactorPendingSchema,
+  secondFactorRequiredSchema,
+  totpCodeSchema,
+  totpEnrolmentSchema,
+} from "./sign-in-methods.ts";
 
 /** docs/accounts-and-access/decisions/0001-sign-in-methods.md: 3–32 of `a-z 0-9 . _ -`, any case in. */
 export const USERNAME_MIN_LENGTH = 3;
@@ -141,6 +149,11 @@ export const signedInMemberSchema = z
       .describe(
         "The member signed in with a one-time password and must set a new one before anything else.",
       ),
+    secondFactorEnrolmentRequired: z
+      .boolean()
+      .describe(
+        "The member is marked admin but has no second factor: they act as a Parent until they add one.",
+      ),
   })
   .describe("The signed-in member.");
 
@@ -168,6 +181,11 @@ export const signedOutSessionSchema = z
     needsSetup: z
       .boolean()
       .describe("No admin exists yet: the instance waits for its first admin's set-up link."),
+    secondFactorPending: secondFactorPendingSchema
+      .nullable()
+      .describe(
+        "A sign-in of this browser waits for its second factor, so a reload keeps the code step; null otherwise.",
+      ),
   })
   .describe("The caller is not signed in.");
 
@@ -177,6 +195,38 @@ export const sessionSchema = z
 
 export type Session = z.infer<typeof sessionSchema>;
 export type SignedInSession = z.infer<typeof signedInSessionSchema>;
+export type SignedOutSession = z.infer<typeof signedOutSessionSchema>;
+
+export const signInResultSchema = z
+  .discriminatedUnion("signedIn", [signedInSessionSchema, secondFactorRequiredSchema])
+  .describe("The member is signed in, or the sign-in waits for their second factor.");
+export type SignInResult = z.infer<typeof signInResultSchema>;
+
+export const completedSetupSchema = signedInSessionSchema
+  .extend({
+    recoveryCodes: recoveryCodesSchema
+      .nullable()
+      .describe(
+        "The admin's 10 recovery codes, shown only this once, when the link set up their second factor; null otherwise.",
+      ),
+  })
+  .describe("The member is set up and signed in.");
+export type CompletedSetup = z.infer<typeof completedSetupSchema>;
+
+const setupSecondFactorSchema = z
+  .strictObject({
+    enrolmentToken: z
+      .string()
+      .min(1)
+      .max(1024)
+      .describe(
+        "The enrolment token `startSetupSecondFactor` or `checkSetupSecondFactor` answered.",
+      ),
+    code: totpCodeSchema,
+  })
+  .describe(
+    "The authenticator app the admin enrols, and its code; required for a first-admin or admin-reset link.",
+  );
 
 export const memberStates = ["active", "setup-pending", "disabled"] as const;
 export const memberStateSchema = z
@@ -282,7 +332,7 @@ export const accountsRoutes = {
     path: "/api/v1/session",
     operationId: "signIn",
     description:
-      "Signs in with a username and password and sets the session cookie, which lasts as long as the session's at-most limit. Every failure is the same `sign-in-failed`.",
+      "Signs in with a username and password and sets the session cookie, which lasts as long as the session's at-most limit. A member with a second factor gets the challenge cookie instead, for 5 minutes, and finishes with `verifySecondFactor`. Every failure is the same `sign-in-failed`.",
     access: "public",
     request: {
       body: z
@@ -298,6 +348,16 @@ export const accountsRoutes = {
         })
         .describe("The member's credentials."),
     },
+    responses: { 200: signInResultSchema },
+  }),
+  verifySecondFactor: defineRoute({
+    method: "post",
+    path: "/api/v1/session/second-factor",
+    operationId: "verifySecondFactor",
+    description:
+      "Finishes a sign-in that waits for its second factor, from the challenge cookie, with an authenticator app's code or an unused recovery code, and sets the session cookie. A wrong, replayed or expired code is `second-factor-failed`. The 5th wrong code voids the challenge, and it, like no live challenge, is `sign-in-required`.",
+    access: "public",
+    request: { body: secondFactorAnswerSchema },
     responses: { 200: signedInSessionSchema },
   }),
   signOut: defineRoute({
@@ -354,12 +414,43 @@ export const accountsRoutes = {
           timeZone: timeZoneSchema
             .optional()
             .describe("The family's time zone, which the first admin confirms."),
+          secondFactor: setupSecondFactorSchema.optional(),
         })
         .describe(
-          "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family.",
+          "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app.",
         ),
     },
-    responses: { 200: signedInSessionSchema },
+    responses: { 200: completedSetupSchema },
+  }),
+  startSetupSecondFactor: defineRoute({
+    method: "post",
+    path: "/api/v1/setup/second-factor/start",
+    operationId: "startSetupSecondFactor",
+    description:
+      "Starts the authenticator app a first-admin or admin-reset link enrols: answers its QR code, setup key and enrolment token, tied to the link, for 15 minutes. Any other link is `setup-link-invalid`.",
+    access: "public",
+    request: {
+      body: z.strictObject({ token: setupTokenSchema }).describe("The set-up link."),
+    },
+    responses: { 200: totpEnrolmentSchema },
+  }),
+  checkSetupSecondFactor: defineRoute({
+    method: "post",
+    path: "/api/v1/setup/second-factor/check",
+    operationId: "checkSetupSecondFactor",
+    description:
+      "Checks the authenticator app's first code before set-up goes on, without using the link. Answers the enrolment token to complete set-up with, which then takes the same code however long the rest of set-up takes. A wrong code or an expired enrolment is `second-factor-failed`.",
+    access: "public",
+    request: {
+      body: z
+        .strictObject({ token: setupTokenSchema, ...setupSecondFactorSchema.shape })
+        .describe("The set-up link, the enrolment and its code."),
+    },
+    responses: {
+      200: z
+        .strictObject({ enrolmentToken: setupSecondFactorSchema.shape.enrolmentToken })
+        .describe("The code is right."),
+    },
   }),
   listMembers: defineRoute({
     method: "get",

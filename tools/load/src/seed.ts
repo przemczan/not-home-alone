@@ -1,5 +1,5 @@
 // Seeds a family on an instance through its public API alone: the first admin from the set-up link
-// the server's `setup-link` command prints, members the admin adds (Task 3's flow), each setting
+// the server's `setup-link` command prints, with the authenticator app an admin must have, members the admin adds (Task 3's flow), each setting
 // their password from their own link, and shared lists with items (Task 6's routes).
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -8,8 +8,14 @@ import { dirname } from "node:path";
 import { roleSchema, type Role } from "@nothomealone/contracts";
 import { z } from "zod";
 import { ApiSession, setupTokenOf } from "./api.ts";
+import { authenticatorApp } from "./totp.ts";
 
-const credentialsSchema = z.object({ username: z.string(), password: z.string() });
+const credentialsSchema = z.object({
+  username: z.string(),
+  password: z.string(),
+  /** The admin's authenticator app's setup key, from which the tool works out their codes. */
+  setupKey: z.string().optional(),
+});
 
 /** What was seeded, kept between runs so later runs sign in rather than seed again. */
 const familySchema = z.object({
@@ -57,20 +63,43 @@ async function seedAdmin(needs: FamilyNeeds): Promise<Family> {
       `${needs.familyFile} doesn't exist: give --setup-link with the first admin's set-up link to seed the instance`,
     );
   }
-  const admin = { username: "admin", password: newPassword() };
-  await new ApiSession(needs.baseUrl, needs.origin).completeSetup(setupTokenOf(needs.setupLink), {
+  const token = setupTokenOf(needs.setupLink);
+  const session = new ApiSession(needs.baseUrl, needs.origin);
+  const details = await session.inspectSetupLink(token);
+  if (details.purpose !== "first-admin") {
+    throw new Error(`${needs.setupLink} is not the first admin's set-up link`);
+  }
+  // The first admin adds an authenticator app at set-up: its setup key is kept to sign in with.
+  const enrolment = await session.startSetupSecondFactor(token);
+  const { code } = await authenticatorApp(enrolment.setupKey).nextCode();
+  const admin = { username: "admin", password: newPassword(), setupKey: enrolment.setupKey };
+  await session.completeSetup(token, {
     username: admin.username,
     displayName: "Admin",
     password: admin.password,
+    // The family's time zone, which the first admin confirms: the server's own, as set-up offers.
+    timeZone: details.serverTimeZone,
+    secondFactor: { enrolmentToken: enrolment.enrolmentToken, code },
   });
   return { baseUrl: needs.baseUrl, admin, members: [], listIds: [] };
 }
 
-/** Signs the admin in afresh, which also counts as the recent sign-in adding members needs. */
-async function adminSession(family: Family, needs: FamilyNeeds): Promise<ApiSession> {
-  const session = new ApiSession(needs.baseUrl, needs.origin);
-  await session.signIn(family.admin.username, family.admin.password);
+/** Signs a member in: with a code of their authenticator app after the password when they have one. */
+export async function signedIn(
+  credentials: Credentials,
+  baseUrl: string,
+  origin: string,
+): Promise<ApiSession> {
+  const session = new ApiSession(baseUrl, origin);
+  const app =
+    credentials.setupKey === undefined ? undefined : authenticatorApp(credentials.setupKey);
+  await session.signIn(credentials.username, credentials.password, app);
   return session;
+}
+
+/** Signs the admin in afresh, which also counts as the recent sign-in adding members needs. */
+function adminSession(family: Family, needs: FamilyNeeds): Promise<ApiSession> {
+  return signedIn(family.admin, needs.baseUrl, needs.origin);
 }
 
 async function addMember(

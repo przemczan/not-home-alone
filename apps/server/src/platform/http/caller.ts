@@ -6,8 +6,14 @@ export interface Caller {
   readonly memberId: string;
   readonly familyId: string;
   readonly role: "parent" | "child";
-  /** Only a Parent may be an admin. */
+  /**
+   * Only a Parent may be an admin, and only with a second factor: a member marked admin without one
+   * is false here, with {@link Caller.secondFactorEnrolmentRequired}
+   * (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md).
+   */
   readonly isAdmin: boolean;
+  /** The member is marked admin but has no second factor yet, so acts as a Parent until they add one. */
+  readonly secondFactorEnrolmentRequired: boolean;
   readonly sessionId: string;
   /** Whether the session is on a shared device, with the shorter lifetimes. */
   readonly sharedDevice: boolean;

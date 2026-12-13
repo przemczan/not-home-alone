@@ -22,10 +22,15 @@ export type SessionAnswer = (
   session: { readonly sharedDevice: boolean; readonly recentSignInUntil: Date },
 ) => SignedInSession;
 
+/**
+ * @param secondFactorEnrolmentRequired - the member is marked admin but has no second factor, so
+ *   acts as a Parent until they add one.
+ */
 export function signedInSession(
   member: Member,
   session: { readonly sharedDevice: boolean; readonly recentSignInUntil: Date },
   family: FamilyDetails,
+  secondFactorEnrolmentRequired: boolean,
 ): SignedInSession {
   return {
     signedIn: true,
@@ -39,6 +44,7 @@ export function signedInSession(
       colour: member.colour,
       avatarUrl: avatarUrlOf(member),
       passwordChangeRequired: member.passwordChangeRequired,
+      secondFactorEnrolmentRequired,
     },
     sharedDevice: session.sharedDevice,
     recentSignInUntil: session.recentSignInUntil.toISOString(),

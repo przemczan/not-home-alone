@@ -23,15 +23,31 @@ systemd-run --pipe --wait --quiet --uid=nothomealone --gid=nothomealone --proper
   /opt/nothomealone/current/node/bin/node dist/cli.js setup-link
 ```
 
-The last command prints the first admin's one-time set-up link. The service runs the release's own
-Node, `/opt/nothomealone/current/node/bin/node`, never the system's.
+The last command prints the first admin's one-time set-up link, which also enrols the admin's
+authenticator app. The service runs the release's own Node, `/opt/nothomealone/current/node/bin/node`,
+never the system's.
+
+## The secret key
+
+The server seals second factors' secrets and keys recovery codes with one secret,
+`/var/lib/nothomealone/secret.key`: 32 random bytes the server makes on its first start, readable by
+the service user alone. The server commands read the same file. When systemd hands the service a
+credential named `secret.key` (`$CREDENTIALS_DIRECTORY/secret.key`), that one is read instead. A key
+of any other length stops the server from starting. Without the key, every member's second factor
+and recovery codes are lost: copy it along with the data folder, and keep the copy as private as
+the data.
+
+The unit doesn't give it with `LoadCredential=` yet. The install script (part 12) makes
+`/etc/nothomealone/credentials/secret.key` and adds the line; until then the file the line names
+doesn't exist, and systemd would refuse to start the service. The server commands, run with
+`systemd-run` as above, get no credential either, so both read the key in the data folder.
 
 ## Resetting a locked-out admin
 
 When an admin can't sign in and no other admin can help, run the same `systemd-run` command with
 `dist/cli.js reset-admin <username>` in place of `dist/cli.js setup-link`. It clears the admin's
-password, ends every session they have, and prints a one-time link, valid for
-1 hour, to set a new password. It refuses an unknown username, a member who isn't an admin and a
+password, second factors and recovery codes, ends every session they have, and prints a one-time
+link, valid for 1 hour, to set a new password and enrol a new authenticator app. It refuses an unknown username, a member who isn't an admin and a
 disabled admin. Both commands write their own entry in the audit log, by "server command". In a
 development checkout, `pnpm setup-link` and `pnpm reset-admin <username>` run them after
 `pnpm build`.

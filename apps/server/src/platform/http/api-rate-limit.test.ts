@@ -2,10 +2,14 @@ import { problemMediaType, problemTypes } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  challengeCookieHeader,
+  challengeTokenOf,
   MEMBER_PASSWORD,
   sessionCookieHeader,
   sessionTokenOf,
+  setupSecondFactor,
   setupTokenOf,
+  startSetupTotp,
 } from "../../../test/support/members.ts";
 import { FakeClock } from "../../test-support/fake-clock.ts";
 import { FakePasswordHasher } from "../../test-support/fake-password-hasher.ts";
@@ -47,26 +51,37 @@ function expectLimited(response: InjectResponse, retryAfter = "60"): void {
 
 /** Two sessions of the first admin, each signed in from an address of its own. */
 async function twoSessions(): Promise<[string, string]> {
+  const token = setupTokenOf(server.issueFirstAdminSetupLink().url);
+  const enrolment = await startSetupTotp(server, token, "198.51.100.1");
   const setUp = await server.app.inject({
     method: "POST",
     url: "/api/v1/setup",
     headers: apiHeaders,
     remoteAddress: "198.51.100.1",
     payload: {
-      token: setupTokenOf(server.issueFirstAdminSetupLink().url),
+      token,
       username: "ola",
       displayName: "Ola",
       timeZone: "Europe/Warsaw",
       password: MEMBER_PASSWORD,
+      secondFactor: setupSecondFactor(enrolment, clock),
     },
   });
   expect(setUp.statusCode, setUp.body).toBe(200);
-  const signedIn = await server.app.inject({
+  const [recoveryCode] = setUp.json<{ recoveryCodes: string[] }>().recoveryCodes;
+  const challenged = await server.app.inject({
     method: "POST",
     url: "/api/v1/session",
     headers: apiHeaders,
     remoteAddress: "198.51.100.2",
     payload: { username: "ola", password: MEMBER_PASSWORD },
+  });
+  const signedIn = await server.app.inject({
+    method: "POST",
+    url: "/api/v1/session/second-factor",
+    headers: { ...apiHeaders, cookie: challengeCookieHeader(challengeTokenOf(challenged) ?? "") },
+    remoteAddress: "198.51.100.2",
+    payload: { method: "recovery-code", code: recoveryCode },
   });
   expect(signedIn.statusCode, signedIn.body).toBe(200);
   return [

@@ -109,7 +109,7 @@ async function signedIn(cookie: string): Promise<boolean> {
 }
 
 async function parent(username: string): Promise<SignedInTestMember> {
-  return family.makeSignedInMember({ role: "parent", isAdmin: true, username });
+  return family.makeSignedInMember({ role: "parent", username });
 }
 
 describe("a shared device", () => {

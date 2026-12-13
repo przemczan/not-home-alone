@@ -23,7 +23,8 @@
     "label": "Konto: {{name}}",
     "profile": "Profil",
     "signIns": "Historia logowania",
-    "sessions": "Sesje"
+    "sessions": "Sesje",
+    "signInMethods": "Metody logowania"
   },
   "theme": {
     "label": "Motyw",
@@ -208,7 +209,8 @@
     "busy": "Serwer jest zajęty. Spróbuj ponownie za chwilę.",
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
     "moduleSwitchedOff": "Ten moduł jest wyłączony.",
-    "modulePermissionTooLow": "Nie masz do tego uprawnień."
+    "modulePermissionTooLow": "Nie masz do tego uprawnień.",
+    "secondFactorEnrolmentRequired": "Dodaj aplikację uwierzytelniającą w Koncie › Metody logowania, aby działać jako administrator."
   },
   "passwordReveal": {
     "show": "Pokaż hasło",
@@ -228,5 +230,10 @@
     "blue": "Niebieski",
     "violet": "Fioletowy",
     "pink": "Różowy"
+  },
+  "secondFactorPrompt": {
+    "title": "Dodaj aplikację uwierzytelniającą",
+    "body": "Jako administrator potrzebujesz aplikacji uwierzytelniającej jako drugiego kroku logowania. Dopóki jej nie dodasz, działasz jak Rodzic.",
+    "action": "Dodaj aplikację uwierzytelniającą"
   }
 }

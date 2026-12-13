@@ -204,7 +204,11 @@ describe("the family in the session's answer", () => {
     for (const cookie of [undefined, sessionCookieHeader("made-up")]) {
       const response = await getSession(cookie);
       expect(response.statusCode, response.body).toBe(200);
-      expect(response.json()).toEqual({ signedIn: false, needsSetup: false });
+      expect(response.json()).toEqual({
+        signedIn: false,
+        needsSetup: false,
+        secondFactorPending: null,
+      });
       expect(response.body).not.toContain("family");
       expect(response.body).not.toContain(validChange.name);
     }

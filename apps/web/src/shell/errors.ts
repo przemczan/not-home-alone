@@ -18,6 +18,8 @@ export function commonErrorKey(error: unknown): string {
       return "errors.moduleSwitchedOff";
     case problemTypes.modulePermissionTooLow:
       return "errors.modulePermissionTooLow";
+    case problemTypes.secondFactorEnrolmentRequired:
+      return "errors.secondFactorEnrolmentRequired";
     default:
       return "errors.generic";
   }

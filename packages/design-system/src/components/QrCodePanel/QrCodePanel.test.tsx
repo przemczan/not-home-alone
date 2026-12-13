@@ -37,4 +37,17 @@ describe("QrCodePanel", () => {
     await user.click(screen.getByRole("button", { name: "Copy setup key" }));
     expect(await navigator.clipboard.readText()).toBe("JBSWY3DPEHPK3PXP");
   });
+
+  it("names the copy button in the screen's language", () => {
+    render(
+      <QrCodePanel
+        qrCode={qrCode}
+        alt="Kod QR"
+        setupKey="JBSWY3DPEHPK3PXP"
+        setupKeyLabel="Klucz konfiguracji"
+        copyMessages={{ copy: () => "Kopiuj klucz", copied: "Skopiowano", failed: null }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Kopiuj klucz" })).toBeTruthy();
+  });
 });

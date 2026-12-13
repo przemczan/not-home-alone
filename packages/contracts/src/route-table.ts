@@ -2,6 +2,7 @@ import { accountsRoutes } from "./accounts.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-settings.ts";
 import { sessionsRoutes } from "./sessions.ts";
+import { signInMethodsRoutes } from "./sign-in-methods.ts";
 import { familySettingsRoutes } from "./family-settings.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
 import { filesRoutes } from "./files.ts";
@@ -20,6 +21,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(platformRoutes),
   ...Object.values(accountsRoutes),
   ...Object.values(sessionsRoutes),
+  ...Object.values(signInMethodsRoutes),
   ...Object.values(invitationsRoutes),
   ...Object.values(memberManagementRoutes),
   ...Object.values(memberPermissionsRoutes),

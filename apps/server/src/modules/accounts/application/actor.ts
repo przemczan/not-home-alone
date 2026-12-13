@@ -1,4 +1,10 @@
-import { MemberNotFound, NotAllowed, RecentSignInRequired } from "../domain/errors.ts";
+import {
+  MemberNotFound,
+  NotAllowed,
+  RecentSignInRequired,
+  SecondFactorEnrolmentRequired,
+  type AccountsError,
+} from "../domain/errors.ts";
 import type { ManagedMember, Member, MemberManager, Role } from "../domain/member.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 
@@ -9,6 +15,34 @@ export interface Actor {
   readonly role: Role;
   readonly isAdmin: boolean;
   readonly recentSignInUntil: Date;
+  /**
+   * The member is marked admin but has no second factor, so `isAdmin` is false until they add one
+   * (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md); false when left out.
+   */
+  readonly secondFactorEnrolmentRequired?: boolean;
+}
+
+/**
+ * The error for an action `rule` refuses the actor: `SecondFactorEnrolmentRequired` when they are
+ * marked admin and the rule would let an admin, so they learn what lets them; `NotAllowed` otherwise.
+ */
+export function refusalOf(actor: Actor, rule: (actor: Actor) => boolean): AccountsError {
+  if (actor.secondFactorEnrolmentRequired === true && rule({ ...actor, isAdmin: true })) {
+    return new SecondFactorEnrolmentRequired();
+  }
+  return new NotAllowed();
+}
+
+/** Throws {@link refusalOf} when `rule` refuses the actor. */
+export function assertAllowed(actor: Actor, rule: (actor: Actor) => boolean): void {
+  if (!rule(actor)) throw refusalOf(actor, rule);
+}
+
+/** The actor's own member; a session that outlived its member answers `MemberNotFound`. */
+export function ownMember(members: MemberRepository, actor: Actor): Member {
+  const member = members.findById(actor.familyId, actor.memberId);
+  if (member === undefined) throw new MemberNotFound();
+  return member;
 }
 
 /**
@@ -32,6 +66,6 @@ export function memberToManage(
 ): Member {
   const member = members.findById(actor.familyId, memberId);
   if (member === undefined) throw new MemberNotFound();
-  if (!rule(actor, member)) throw new NotAllowed();
+  assertAllowed(actor, (acting) => rule(acting, member));
   return member;
 }

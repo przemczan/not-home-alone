@@ -8,8 +8,7 @@ import { Alert, Button, Input, PageHeader } from "@nothomealone/design-system";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeSecuritySettings, useSecuritySettings } from "../../api/security-settings.ts";
-import { useSession } from "../../api/session.ts";
-import { NotAvailable } from "../../shell/module-gate.tsx";
+import { AdminGate } from "../../shell/admin-gate.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
 import { SessionLifetimesGroup } from "./session-lifetimes-group.tsx";
 import { SettingsGroup } from "./settings-group.tsx";
@@ -20,9 +19,11 @@ import { SettingsSections } from "./settings-sections.tsx";
  * failed sign-ins, then the session lifetimes; sign-in providers join them later.
  */
 export function SignInSettingsPage() {
-  const session = useSession();
-  const isAdmin = session.data?.signedIn === true && session.data.member.isAdmin;
-  return isAdmin ? <SignInSettings /> : <NotAvailable />;
+  return (
+    <AdminGate>
+      <SignInSettings />
+    </AdminGate>
+  );
 }
 
 function SignInSettings() {

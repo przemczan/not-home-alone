@@ -396,6 +396,10 @@
                             "passwordChangeRequired": {
                               "type": "boolean",
                               "description": "The member signed in with a one-time password and must set a new one before anything else."
+                            },
+                            "secondFactorEnrolmentRequired": {
+                              "type": "boolean",
+                              "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
                             }
                           },
                           "required": [
@@ -407,7 +411,8 @@
                             "language",
                             "colour",
                             "avatarUrl",
-                            "passwordChangeRequired"
+                            "passwordChangeRequired",
+                            "secondFactorEnrolmentRequired"
                           ],
                           "additionalProperties": false,
                           "description": "The signed-in member."
@@ -460,9 +465,39 @@
                         "needsSetup": {
                           "type": "boolean",
                           "description": "No admin exists yet: the instance waits for its first admin's set-up link."
+                        },
+                        "secondFactorPending": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "methods": {
+                                  "minItems": 1,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": ["totp", "recovery-code"],
+                                    "description": "A way to answer the second-factor step: an authenticator app's code or a recovery code."
+                                  },
+                                  "description": "The ways the member may answer it."
+                                },
+                                "expiresAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                  "description": "When the challenge ends; the member then starts again with their password."
+                                }
+                              },
+                              "required": ["methods", "expiresAt"],
+                              "additionalProperties": false,
+                              "description": "The sign-in waits for the member's second factor."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "A sign-in of this browser waits for its second factor, so a reload keeps the code step; null otherwise."
                         }
                       },
-                      "required": ["signedIn", "needsSetup"],
+                      "required": ["signedIn", "needsSetup", "secondFactorPending"],
                       "additionalProperties": false,
                       "description": "The caller is not signed in."
                     }
@@ -514,7 +549,7 @@
       },
       "post": {
         "operationId": "signIn",
-        "description": "Signs in with a username and password and sets the session cookie, which lasts as long as the session's at-most limit. Every failure is the same `sign-in-failed`.",
+        "description": "Signs in with a username and password and sets the session cookie, which lasts as long as the session's at-most limit. A member with a second factor gets the challenge cookie instead, for 5 minutes, and finishes with `verifySecondFactor`. Every failure is the same `sign-in-failed`.",
         "x-access": "public",
         "requestBody": {
           "required": true,
@@ -544,6 +579,378 @@
                 "required": ["username", "password"],
                 "additionalProperties": false,
                 "description": "The member's credentials."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The member is signed in, or the sign-in waits for their second factor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "signedIn": {
+                          "type": "boolean",
+                          "const": true,
+                          "description": "Always `true`: the caller is signed in."
+                        },
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member's id."
+                            },
+                            "username": {
+                              "type": "string",
+                              "description": "The member's username, in lowercase."
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The name the family sees."
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["parent", "child"],
+                              "description": "A member's role: a Parent or a Child."
+                            },
+                            "isAdmin": {
+                              "type": "boolean",
+                              "description": "Whether the member is an admin; only a Parent may be one."
+                            },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["pl", "en"],
+                                  "description": "A UI language, as an ISO 639-1 code."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The member's language; null means the instance's default language."
+                            },
+                            "colour": {
+                              "type": "string",
+                              "enum": [
+                                "red",
+                                "orange",
+                                "yellow",
+                                "green",
+                                "teal",
+                                "blue",
+                                "violet",
+                                "pink"
+                              ],
+                              "description": "The member's colour, on their avatar and, later, their calendar events."
+                            },
+                            "avatarUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                            },
+                            "passwordChangeRequired": {
+                              "type": "boolean",
+                              "description": "The member signed in with a one-time password and must set a new one before anything else."
+                            },
+                            "secondFactorEnrolmentRequired": {
+                              "type": "boolean",
+                              "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "displayName",
+                            "role",
+                            "isAdmin",
+                            "language",
+                            "colour",
+                            "avatarUrl",
+                            "passwordChangeRequired",
+                            "secondFactorEnrolmentRequired"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The signed-in member."
+                        },
+                        "sharedDevice": {
+                          "type": "boolean",
+                          "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                        },
+                        "recentSignInUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                        },
+                        "family": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                              "type": ["string", "null"]
+                            },
+                            "timeZone": {
+                              "type": "string",
+                              "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                            }
+                          },
+                          "required": ["name", "timeZone"],
+                          "additionalProperties": false,
+                          "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
+                        }
+                      },
+                      "required": [
+                        "signedIn",
+                        "member",
+                        "sharedDevice",
+                        "recentSignInUntil",
+                        "family"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The caller is signed in."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "signedIn": {
+                          "type": "boolean",
+                          "const": false,
+                          "description": "Always `false`: the sign-in waits for its second factor."
+                        },
+                        "secondFactorRequired": {
+                          "type": "boolean",
+                          "const": true,
+                          "description": "Always `true`."
+                        },
+                        "methods": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["totp", "recovery-code"],
+                            "description": "A way to answer the second-factor step: an authenticator app's code or a recovery code."
+                          },
+                          "description": "The ways the member may answer it."
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the challenge ends; the member then starts again with their password."
+                        }
+                      },
+                      "required": ["signedIn", "secondFactorRequired", "methods", "expiresAt"],
+                      "additionalProperties": false,
+                      "description": "The password was right and the member has a second factor: the challenge cookie is set, and `POST /api/v1/session/second-factor` finishes the sign-in."
+                    }
+                  ],
+                  "description": "The member is signed in, or the sign-in waits for their second factor."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "signOut",
+        "description": "Ends the caller's session, if any, and clears the session cookie.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "The caller is not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": false,
+                      "description": "Always `false`: the caller is not signed in."
+                    },
+                    "needsSetup": {
+                      "type": "boolean",
+                      "description": "No admin exists yet: the instance waits for its first admin's set-up link."
+                    },
+                    "secondFactorPending": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "methods": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["totp", "recovery-code"],
+                                "description": "A way to answer the second-factor step: an authenticator app's code or a recovery code."
+                              },
+                              "description": "The ways the member may answer it."
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When the challenge ends; the member then starts again with their password."
+                            }
+                          },
+                          "required": ["methods", "expiresAt"],
+                          "additionalProperties": false,
+                          "description": "The sign-in waits for the member's second factor."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "A sign-in of this browser waits for its second factor, so a reload keeps the code step; null otherwise."
+                    }
+                  },
+                  "required": ["signedIn", "needsSetup", "secondFactorPending"],
+                  "additionalProperties": false,
+                  "description": "The caller is not signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/second-factor": {
+      "post": {
+        "operationId": "verifySecondFactor",
+        "description": "Finishes a sign-in that waits for its second factor, from the challenge cookie, with an authenticator app's code or an unused recovery code, and sets the session cookie. A wrong, replayed or expired code is `second-factor-failed`. The 5th wrong code voids the challenge, and it, like no live challenge, is `sign-in-required`.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "How the member proves the sign-in a second time.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "const": "totp",
+                        "description": "An authenticator app's code."
+                      },
+                      "code": {
+                        "type": "string",
+                        "pattern": "^\\d{6}$",
+                        "description": "The 6-digit code the authenticator app shows now."
+                      }
+                    },
+                    "required": ["method", "code"],
+                    "additionalProperties": false,
+                    "description": "An authenticator app's code."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "const": "recovery-code",
+                        "description": "A recovery code."
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32,
+                        "description": "One of the member's recovery codes, as `xxxxx-xxxxx`, in any case, with or without the hyphen."
+                      }
+                    },
+                    "required": ["method", "code"],
+                    "additionalProperties": false,
+                    "description": "A recovery code, which then can't be used again."
+                  }
+                ],
+                "description": "How the member proves the sign-in a second time."
               }
             }
           }
@@ -625,6 +1032,10 @@
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        },
+                        "secondFactorEnrolmentRequired": {
+                          "type": "boolean",
+                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
                         }
                       },
                       "required": [
@@ -636,7 +1047,8 @@
                         "language",
                         "colour",
                         "avatarUrl",
-                        "passwordChangeRequired"
+                        "passwordChangeRequired",
+                        "secondFactorEnrolmentRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -671,75 +1083,6 @@
                   "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
                   "additionalProperties": false,
                   "description": "The caller is signed in."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "signOut",
-        "description": "Ends the caller's session, if any, and clears the session cookie.",
-        "x-access": "public",
-        "responses": {
-          "200": {
-            "description": "The caller is not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "signedIn": {
-                      "type": "boolean",
-                      "const": false,
-                      "description": "Always `false`: the caller is not signed in."
-                    },
-                    "needsSetup": {
-                      "type": "boolean",
-                      "description": "No admin exists yet: the instance waits for its first admin's set-up link."
-                    }
-                  },
-                  "required": ["signedIn", "needsSetup"],
-                  "additionalProperties": false,
-                  "description": "The caller is not signed in."
                 }
               }
             }
@@ -889,6 +1232,10 @@
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        },
+                        "secondFactorEnrolmentRequired": {
+                          "type": "boolean",
+                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
                         }
                       },
                       "required": [
@@ -900,7 +1247,8 @@
                         "language",
                         "colour",
                         "avatarUrl",
-                        "passwordChangeRequired"
+                        "passwordChangeRequired",
+                        "secondFactorEnrolmentRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -1146,7 +1494,7 @@
         "x-access": "public",
         "requestBody": {
           "required": true,
-          "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family.",
+          "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app.",
           "content": {
             "application/json": {
               "schema": {
@@ -1187,18 +1535,37 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "secondFactor": {
+                    "type": "object",
+                    "properties": {
+                      "enrolmentToken": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "The enrolment token `startSetupSecondFactor` or `checkSetupSecondFactor` answered."
+                      },
+                      "code": {
+                        "type": "string",
+                        "pattern": "^\\d{6}$",
+                        "description": "The 6-digit code the authenticator app shows now."
+                      }
+                    },
+                    "required": ["enrolmentToken", "code"],
+                    "additionalProperties": false,
+                    "description": "The authenticator app the admin enrols, and its code; required for a first-admin or admin-reset link."
                   }
                 },
                 "required": ["token", "password"],
                 "additionalProperties": false,
-                "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family."
+                "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app."
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The caller is signed in.",
+            "description": "The member is set up and signed in.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1273,6 +1640,10 @@
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        },
+                        "secondFactorEnrolmentRequired": {
+                          "type": "boolean",
+                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
                         }
                       },
                       "required": [
@@ -1284,7 +1655,8 @@
                         "language",
                         "colour",
                         "avatarUrl",
-                        "passwordChangeRequired"
+                        "passwordChangeRequired",
+                        "secondFactorEnrolmentRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -1314,11 +1686,238 @@
                       "required": ["name", "timeZone"],
                       "additionalProperties": false,
                       "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
+                    },
+                    "recoveryCodes": {
+                      "anyOf": [
+                        {
+                          "minItems": 10,
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": { "type": "string" },
+                          "description": "The member's 10 new recovery codes, shown only this once; each works once."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The admin's 10 recovery codes, shown only this once, when the link set up their second factor; null otherwise."
                     }
                   },
-                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
+                  "required": [
+                    "signedIn",
+                    "member",
+                    "sharedDevice",
+                    "recentSignInUntil",
+                    "family",
+                    "recoveryCodes"
+                  ],
                   "additionalProperties": false,
-                  "description": "The caller is signed in."
+                  "description": "The member is set up and signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup/second-factor/start": {
+      "post": {
+        "operationId": "startSetupSecondFactor",
+        "description": "Starts the authenticator app a first-admin or admin-reset link enrols: answers its QR code, setup key and enrolment token, tied to the link, for 15 minutes. Any other link is `setup-link-invalid`.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The set-up link.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the set-up link."
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false,
+                "description": "The set-up link."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A new authenticator app's secret, to scan and confirm with its first code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enrolmentToken": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024,
+                      "description": "The enrolment token `start` answered, which holds the new secret sealed."
+                    },
+                    "qrCode": {
+                      "type": "string",
+                      "format": "starts_with",
+                      "pattern": "^data:image\\/svg\\+xml.*",
+                      "description": "The QR code the authenticator app scans, as an SVG data URL."
+                    },
+                    "setupKey": {
+                      "type": "string",
+                      "description": "The same secret as base32 text, for an app that can't scan the QR code."
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the enrolment ends, 15 minutes after it starts, if no code confirms it."
+                    }
+                  },
+                  "required": ["enrolmentToken", "qrCode", "setupKey", "expiresAt"],
+                  "additionalProperties": false,
+                  "description": "A new authenticator app's secret, to scan and confirm with its first code."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup/second-factor/check": {
+      "post": {
+        "operationId": "checkSetupSecondFactor",
+        "description": "Checks the authenticator app's first code before set-up goes on, without using the link. Answers the enrolment token to complete set-up with, which then takes the same code however long the rest of set-up takes. A wrong code or an expired enrolment is `second-factor-failed`.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The set-up link, the enrolment and its code.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the set-up link."
+                  },
+                  "enrolmentToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024,
+                    "description": "The enrolment token `startSetupSecondFactor` or `checkSetupSecondFactor` answered."
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "description": "The 6-digit code the authenticator app shows now."
+                  }
+                },
+                "required": ["token", "enrolmentToken", "code"],
+                "additionalProperties": false,
+                "description": "The set-up link, the enrolment and its code."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The code is right.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enrolmentToken": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024,
+                      "description": "The enrolment token `startSetupSecondFactor` or `checkSetupSecondFactor` answered."
+                    }
+                  },
+                  "required": ["enrolmentToken"],
+                  "additionalProperties": false,
+                  "description": "The code is right."
                 }
               }
             }
@@ -1979,6 +2578,628 @@
         }
       }
     },
+    "/api/v1/account/sign-in-methods": {
+      "get": {
+        "operationId": "getOwnSignInMethods",
+        "description": "Answers the caller's ways of signing in, their second factors and how many recovery codes are left.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "How the member signs in, and their second factors.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "methods": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "password",
+                                "description": "A password."
+                              }
+                            },
+                            "required": ["kind"],
+                            "additionalProperties": false,
+                            "description": "The member signs in with a password."
+                          }
+                        ],
+                        "description": "A way the member signs in."
+                      },
+                      "description": "The member's ways of signing in; the last one can't be removed."
+                    },
+                    "secondFactors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The second factor's id."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["totp", "passkey"],
+                            "description": "The kind of second factor: an authenticator app (`totp`), or later a passkey."
+                          },
+                          "name": { "type": "string", "description": "The member's name for it." },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the member added it."
+                          },
+                          "lastUsedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it last proved a sign-in; null if never."
+                          }
+                        },
+                        "required": ["id", "kind", "name", "createdAt", "lastUsedAt"],
+                        "additionalProperties": false,
+                        "description": "One of the member's second factors."
+                      },
+                      "description": "The member's second factors, oldest first."
+                    },
+                    "recoveryCodesLeft": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of the member's recovery codes are still unused."
+                    },
+                    "secondFactorRequired": {
+                      "type": "boolean",
+                      "description": "The member is an admin, who must keep a second factor: the last can't be removed."
+                    }
+                  },
+                  "required": [
+                    "methods",
+                    "secondFactors",
+                    "recoveryCodesLeft",
+                    "secondFactorRequired"
+                  ],
+                  "additionalProperties": false,
+                  "description": "How the member signs in, and their second factors."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/second-factors/totp/start": {
+      "post": {
+        "operationId": "startOwnTotpEnrolment",
+        "description": "Starts adding an authenticator app: answers a new secret as a QR code and a setup key, and the enrolment token that `addOwnTotp` confirms within 15 minutes.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "responses": {
+          "200": {
+            "description": "A new authenticator app's secret, to scan and confirm with its first code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enrolmentToken": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024,
+                      "description": "The enrolment token `start` answered, which holds the new secret sealed."
+                    },
+                    "qrCode": {
+                      "type": "string",
+                      "format": "starts_with",
+                      "pattern": "^data:image\\/svg\\+xml.*",
+                      "description": "The QR code the authenticator app scans, as an SVG data URL."
+                    },
+                    "setupKey": {
+                      "type": "string",
+                      "description": "The same secret as base32 text, for an app that can't scan the QR code."
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the enrolment ends, 15 minutes after it starts, if no code confirms it."
+                    }
+                  },
+                  "required": ["enrolmentToken", "qrCode", "setupKey", "expiresAt"],
+                  "additionalProperties": false,
+                  "description": "A new authenticator app's secret, to scan and confirm with its first code."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/second-factors/totp": {
+      "post": {
+        "operationId": "addOwnTotp",
+        "description": "Adds the authenticator app once its first code is right. The member's first second factor also creates their 10 recovery codes, answered only this once. A wrong code or an expired enrolment is `second-factor-failed`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The enrolment, its first code, and the member's name for the app.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enrolmentToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024,
+                    "description": "The enrolment token `start` answered, which holds the new secret sealed."
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "description": "The 6-digit code the authenticator app shows now."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The member's name for the authenticator app, 1–60 characters, such as the app's."
+                  }
+                },
+                "required": ["enrolmentToken", "code", "name"],
+                "additionalProperties": false,
+                "description": "The enrolment, its first code, and the member's name for the app."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The second factor added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "secondFactor": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The second factor's id."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": ["totp", "passkey"],
+                          "description": "The kind of second factor: an authenticator app (`totp`), or later a passkey."
+                        },
+                        "name": { "type": "string", "description": "The member's name for it." },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the member added it."
+                        },
+                        "lastUsedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "When it last proved a sign-in; null if never."
+                        }
+                      },
+                      "required": ["id", "kind", "name", "createdAt", "lastUsedAt"],
+                      "additionalProperties": false,
+                      "description": "One of the member's second factors."
+                    },
+                    "recoveryCodes": {
+                      "anyOf": [
+                        {
+                          "minItems": 10,
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": { "type": "string" },
+                          "description": "The member's 10 new recovery codes, shown only this once; each works once."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "With the member's first second factor, their 10 recovery codes, shown only this once; null otherwise."
+                    }
+                  },
+                  "required": ["secondFactor", "recoveryCodes"],
+                  "additionalProperties": false,
+                  "description": "The second factor added."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/second-factors/{secondFactorId}": {
+      "delete": {
+        "operationId": "removeOwnSecondFactor",
+        "description": "Removes one of the caller's second factors. An admin's last one is `last-second-factor`; when anyone else removes their last one, their recovery codes go too.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "secondFactorId",
+            "in": "path",
+            "description": "The second factor's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The second factor's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The second factor is removed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/recovery-codes": {
+      "post": {
+        "operationId": "regenerateOwnRecoveryCodes",
+        "description": "Replaces all the caller's recovery codes with 10 new ones, answered only this once. A member with no second factor has none, and is `forbidden`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "responses": {
+          "200": {
+            "description": "The new recovery codes; the old ones no longer work.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recoveryCodes": {
+                      "minItems": 10,
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": { "type": "string" },
+                      "description": "The member's 10 new recovery codes, shown only this once; each works once."
+                    }
+                  },
+                  "required": ["recoveryCodes"],
+                  "additionalProperties": false,
+                  "description": "The new recovery codes; the old ones no longer work."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/password": {
+      "put": {
+        "operationId": "changeOwnPassword",
+        "description": "Sets the caller's password, which must follow the password rules and differ from the old one. Ends the caller's other sessions and renews this one's cookie.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The member's new password.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The new password."
+                  }
+                },
+                "required": ["password"],
+                "additionalProperties": false,
+                "description": "The member's new password."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The password is changed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeOwnPassword",
+        "description": "Removes the caller's password. While it is their only way of signing in, it is `last-sign-in-method`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "responses": {
+          "204": { "description": "The password is removed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitations": {
       "post": {
         "operationId": "createInvitation",
@@ -2503,6 +3724,10 @@
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        },
+                        "secondFactorEnrolmentRequired": {
+                          "type": "boolean",
+                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
                         }
                       },
                       "required": [
@@ -2514,7 +3739,8 @@
                         "language",
                         "colour",
                         "avatarUrl",
-                        "passwordChangeRequired"
+                        "passwordChangeRequired",
+                        "secondFactorEnrolmentRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -3324,6 +4550,10 @@
                         "passwordChangeRequired": {
                           "type": "boolean",
                           "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        },
+                        "secondFactorEnrolmentRequired": {
+                          "type": "boolean",
+                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
                         }
                       },
                       "required": [
@@ -3335,7 +4565,8 @@
                         "language",
                         "colour",
                         "avatarUrl",
-                        "passwordChangeRequired"
+                        "passwordChangeRequired",
+                        "secondFactorEnrolmentRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -6498,6 +7729,7 @@
               "enum": [
                 "sign-in.succeeded",
                 "sign-in.failed",
+                "sign-in.second-factor-failed",
                 "sign-in.confirmed",
                 "sign-in.rate-limited",
                 "sign-in.account-locked",
@@ -6520,6 +7752,11 @@
                 "member.permissions-changed",
                 "password.one-time-set",
                 "password.changed",
+                "password.removed",
+                "second-factor.added",
+                "second-factor.removed",
+                "recovery-codes.generated",
+                "recovery-code.used",
                 "module.switched",
                 "settings.changed",
                 "admin.reset"
@@ -6543,6 +7780,9 @@
                 "invitation",
                 "member",
                 "password",
+                "second-factor",
+                "recovery-codes",
+                "recovery-code",
                 "module",
                 "settings",
                 "admin"
@@ -6678,6 +7918,11 @@
                                   "sharedDevice": {
                                     "type": "boolean",
                                     "description": "Whether the session is on a shared device."
+                                  },
+                                  "secondFactor": {
+                                    "description": "The second factor the sign-in was proved with, when the member has one.",
+                                    "type": "string",
+                                    "enum": ["totp", "recovery-code"]
                                   }
                                 },
                                 "required": ["sessionId", "sharedDevice"],
@@ -6768,6 +8013,87 @@
                             ],
                             "additionalProperties": false,
                             "description": "A sign-in.failed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sign-in.second-factor-failed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "enum": ["totp", "recovery-code"],
+                                    "description": "How the member answered the second-factor step: an authenticator app or a recovery code."
+                                  },
+                                  "challengeVoided": {
+                                    "type": "boolean",
+                                    "description": "This was the 5th wrong code: the member starts again with their password."
+                                  }
+                                },
+                                "required": ["method", "challengeVoided"],
+                                "additionalProperties": false,
+                                "description": "A wrong second-factor code at sign-in, never the code."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sign-in.second-factor-failed entry."
                           },
                           {
                             "type": "object",
@@ -8520,8 +9846,14 @@
                                 "properties": {
                                   "reason": {
                                     "type": "string",
-                                    "const": "one-time-password-replaced",
-                                    "description": "The member replaced the one-time password they signed in with."
+                                    "enum": ["one-time-password-replaced", "changed"],
+                                    "description": "The member replaced the one-time password they signed in with, or changed their password in Account › Sign-in methods."
+                                  },
+                                  "sessionsEnded": {
+                                    "description": "How many other sessions of the member ended with it.",
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   }
                                 },
                                 "required": ["reason"],
@@ -8542,6 +9874,393 @@
                             ],
                             "additionalProperties": false,
                             "description": "A password.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "password.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A password.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "second-factor.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "secondFactorId": {
+                                    "type": "string",
+                                    "description": "The second factor's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["totp", "passkey"],
+                                    "description": "The kind of second factor."
+                                  }
+                                },
+                                "required": ["secondFactorId", "kind"],
+                                "additionalProperties": false,
+                                "description": "The second factor, never its secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A second-factor.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "second-factor.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "secondFactorId": {
+                                    "type": "string",
+                                    "description": "The second factor's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["totp", "passkey"],
+                                    "description": "The kind of second factor."
+                                  }
+                                },
+                                "required": ["secondFactorId", "kind"],
+                                "additionalProperties": false,
+                                "description": "The second factor, never its secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A second-factor.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "recovery-codes.generated",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "type": "string",
+                                    "enum": ["first-second-factor", "regenerated"],
+                                    "description": "They came with the member's first second factor, or replaced the old ones."
+                                  }
+                                },
+                                "required": ["reason"],
+                                "additionalProperties": false,
+                                "description": "The member's 10 recovery codes were made, never the codes."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A recovery-codes.generated entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "recovery-code.used",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "remaining": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many unused codes the member has left."
+                                  }
+                                },
+                                "required": ["remaining"],
+                                "additionalProperties": false,
+                                "description": "A recovery code proved a sign-in, never the code."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A recovery-code.used entry."
                           },
                           {
                             "type": "object",
@@ -9206,6 +10925,11 @@
                                   "sharedDevice": {
                                     "type": "boolean",
                                     "description": "Whether the session is on a shared device."
+                                  },
+                                  "secondFactor": {
+                                    "description": "The second factor the sign-in was proved with, when the member has one.",
+                                    "type": "string",
+                                    "enum": ["totp", "recovery-code"]
                                   }
                                 },
                                 "required": ["sessionId", "sharedDevice"],
@@ -9296,6 +11020,87 @@
                             ],
                             "additionalProperties": false,
                             "description": "A sign-in.failed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "sign-in.second-factor-failed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "enum": ["totp", "recovery-code"],
+                                    "description": "How the member answered the second-factor step: an authenticator app or a recovery code."
+                                  },
+                                  "challengeVoided": {
+                                    "type": "boolean",
+                                    "description": "This was the 5th wrong code: the member starts again with their password."
+                                  }
+                                },
+                                "required": ["method", "challengeVoided"],
+                                "additionalProperties": false,
+                                "description": "A wrong second-factor code at sign-in, never the code."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A sign-in.second-factor-failed entry."
                           },
                           {
                             "type": "object",
@@ -11048,8 +12853,14 @@
                                 "properties": {
                                   "reason": {
                                     "type": "string",
-                                    "const": "one-time-password-replaced",
-                                    "description": "The member replaced the one-time password they signed in with."
+                                    "enum": ["one-time-password-replaced", "changed"],
+                                    "description": "The member replaced the one-time password they signed in with, or changed their password in Account › Sign-in methods."
+                                  },
+                                  "sessionsEnded": {
+                                    "description": "How many other sessions of the member ended with it.",
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   }
                                 },
                                 "required": ["reason"],
@@ -11070,6 +12881,393 @@
                             ],
                             "additionalProperties": false,
                             "description": "A password.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "password.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A password.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "second-factor.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "secondFactorId": {
+                                    "type": "string",
+                                    "description": "The second factor's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["totp", "passkey"],
+                                    "description": "The kind of second factor."
+                                  }
+                                },
+                                "required": ["secondFactorId", "kind"],
+                                "additionalProperties": false,
+                                "description": "The second factor, never its secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A second-factor.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "second-factor.removed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "secondFactorId": {
+                                    "type": "string",
+                                    "description": "The second factor's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["totp", "passkey"],
+                                    "description": "The kind of second factor."
+                                  }
+                                },
+                                "required": ["secondFactorId", "kind"],
+                                "additionalProperties": false,
+                                "description": "The second factor, never its secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A second-factor.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "recovery-codes.generated",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "type": "string",
+                                    "enum": ["first-second-factor", "regenerated"],
+                                    "description": "They came with the member's first second factor, or replaced the old ones."
+                                  }
+                                },
+                                "required": ["reason"],
+                                "additionalProperties": false,
+                                "description": "The member's 10 recovery codes were made, never the codes."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A recovery-codes.generated entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "recovery-code.used",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "remaining": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many unused codes the member has left."
+                                  }
+                                },
+                                "required": ["remaining"],
+                                "additionalProperties": false,
+                                "description": "A recovery code proved a sign-in, never the code."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A recovery-code.used entry."
                           },
                           {
                             "type": "object",

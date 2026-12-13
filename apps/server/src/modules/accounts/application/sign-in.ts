@@ -3,14 +3,21 @@ import { normalizeUsername, type Member } from "../domain/member.ts";
 import type { AuditRecorder } from "../ports/audit-recorder.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import { PasswordHashingBusy, type PasswordHasher } from "../ports/password-hasher.ts";
+import type { SignInChallenges, StartedChallenge } from "./second-factor-sign-in.ts";
 import type { SessionStart, SessionStarter, SignedIn } from "./session-starter.ts";
 import type { SignInAttempt, SignInAttempts } from "./sign-in-attempts.ts";
+
+/** A sign-in's outcome: a session, or a challenge for the member's second factor. */
+export type SignInOutcome =
+  | { readonly kind: "signed-in"; readonly signedIn: SignedIn }
+  | ({ readonly kind: "second-factor-required" } & StartedChallenge);
 
 export interface SignInDependencies {
   readonly members: MemberRepository;
   readonly hasher: PasswordHasher;
   readonly starter: SessionStarter;
   readonly attempts: SignInAttempts;
+  readonly challenges: SignInChallenges;
   readonly audit: AuditRecorder;
 }
 
@@ -18,13 +25,16 @@ export interface SignInDependencies {
  * Signs a member in with their username and password, within the sign-in limits. An unknown
  * username, a wrong password, a member without a password and a disabled member all fail the same
  * way, after the same work: a password check. Each outcome is an audit entry, never with the
- * username typed.
+ * username typed. A member with a second factor gets a challenge instead of a session
+ * (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md), which
+ * `VerifySecondFactor` finishes; their sign-in is recorded then.
  */
 export class SignIn {
   readonly #members: MemberRepository;
   readonly #hasher: PasswordHasher;
   readonly #starter: SessionStarter;
   readonly #attempts: SignInAttempts;
+  readonly #challenges: SignInChallenges;
   readonly #audit: AuditRecorder;
 
   constructor(dependencies: SignInDependencies) {
@@ -32,6 +42,7 @@ export class SignIn {
     this.#hasher = dependencies.hasher;
     this.#starter = dependencies.starter;
     this.#attempts = dependencies.attempts;
+    this.#challenges = dependencies.challenges;
     this.#audit = dependencies.audit;
   }
 
@@ -39,7 +50,7 @@ export class SignIn {
     familyId: string,
     credentials: { readonly username: string; readonly password: string },
     start: SessionStart,
-  ): Promise<SignedIn> {
+  ): Promise<SignInOutcome> {
     const { username, password } = credentials;
     const { origin } = start;
     const member = this.#find(familyId, username);
@@ -56,6 +67,12 @@ export class SignIn {
     if (!(await this.#hasher.verify(member.passwordHash, password))) throw this.#failed(attempt);
     await this.#rehashIfOutdated(member, member.passwordHash, password);
     this.#attempts.succeeded(attempt);
+    if (this.#challenges.isRequiredFor(member)) {
+      return {
+        kind: "second-factor-required",
+        ...this.#challenges.start(member, start.sharedDevice),
+      };
+    }
     const signedIn = this.#starter.start(member, start);
     this.#audit.record({
       type: "sign-in.succeeded",
@@ -65,7 +82,7 @@ export class SignIn {
       outcome: "succeeded",
       origin,
     });
-    return signedIn;
+    return { kind: "signed-in", signedIn };
   }
 
   /** Counts and records the failure; answers the error to throw. */

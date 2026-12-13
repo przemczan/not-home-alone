@@ -7,8 +7,3 @@ export interface SecondFactorResetter {
   /** Answers whether the member had a second factor to reset. */
   resetFor(familyId: string, memberId: string): boolean;
 }
-
-/** Until second factors exist, no member has one to reset; the second-factor build replaces it. */
-export const noSecondFactors: SecondFactorResetter = {
-  resetFor: () => false,
-};

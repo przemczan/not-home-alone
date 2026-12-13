@@ -1,7 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
-import { FAMILY_NAME, ORIGIN, printSetupLink, saveFirstAdmin } from "./support/instance.ts";
+import {
+  FAMILY_NAME,
+  ORIGIN,
+  printSetupLink,
+  saveFirstAdmin,
+  withFirstAdmin,
+  type FirstAdmin,
+} from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import { goTo } from "./support/navigation.ts";
+import {
+  enterCode,
+  expectQrCode,
+  readSetupKey,
+  saveRecoveryCodes,
+} from "./support/second-factor.ts";
+import { nextTotpCode } from "./support/totp.ts";
 
 /** Signs the member out from their avatar menu. */
 async function signOut(page: Page, displayName: string): Promise<void> {
@@ -10,7 +24,8 @@ async function signOut(page: Page, displayName: string): Promise<void> {
 }
 
 // The instance's first admin can be made only once, so this journey runs once, before all the
-// others (the `journey` project in playwright.config.ts), and keeps the admin's credentials for them.
+// others (the `journey` project in playwright.config.ts), and keeps the admin's credentials, their
+// authenticator app's setup key and their recovery codes for them.
 test("the first admin sets up the instance, adds a Child, who signs in and out on their own", async ({
   browser,
   page,
@@ -27,28 +42,75 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
   const setupLink = printSetupLink();
   expect(setupLink).toMatch(/^http:\/\/localhost:8471\/setup#[\w-]{43}$/);
 
-  const admin = { username: "mama", password: "przepis-na-pierogi-babci" };
-  await test.step("the first admin sets up their account from the link", async () => {
+  const credentials = { username: "mama", password: "przepis-na-pierogi-babci" };
+  let admin: FirstAdmin | undefined;
+  await test.step("the first admin sets up their account, an authenticator app and the family from the link", async () => {
     await page.goto(setupLink);
     await expect(page.getByRole("heading", { name: "Skonfiguruj NotHomeAlone" })).toBeVisible();
     // The token is read, then cleared from the address, so it isn't left in the history.
     await expect(page).toHaveURL(`${ORIGIN}/setup`);
+    await expect(page.getByText("Krok 1 z 3")).toBeVisible();
     await expectTouchFriendly(page);
-    await page.getByLabel("Nazwa użytkownika").fill(admin.username);
+    await page.getByLabel("Nazwa użytkownika").fill(credentials.username);
     await page.getByLabel("Nazwa wyświetlana").fill("Mama");
-    await page.getByLabel("Hasło", { exact: true }).fill(admin.password);
+    await page.getByLabel("Hasło", { exact: true }).fill(credentials.password);
+    await page.getByRole("button", { name: "Dalej" }).click();
+
+    // An admin proves each sign-in with an authenticator app, so set-up adds one first.
+    await expect(
+      page.getByRole("heading", { name: "Dodaj aplikację uwierzytelniającą" }),
+    ).toBeVisible();
+    await expect(page.getByText("Krok 2 z 3")).toBeVisible();
+    await expectQrCode(page);
+    await expect(page.getByRole("button", { name: "Kopiuj klucz konfiguracji" })).toBeVisible();
+    await expectTouchFriendly(page);
+    const setupKey = await readSetupKey(page);
+    // A wrong code is said on this step, before the family's.
+    await enterCode(page, "Kod z aplikacji", "000000");
+    await page.getByRole("button", { name: "Dalej" }).click();
+    await expect(page.getByText(/^Ten kod jest nieprawidłowy\./)).toBeVisible();
+    const { code, step } = await nextTotpCode(setupKey, null);
+    await enterCode(page, "Kod z aplikacji", code);
     await page.getByRole("button", { name: "Dalej" }).click();
 
     await expect(page.getByRole("heading", { name: "Twoja rodzina" })).toBeVisible();
+    await expect(page.getByText("Krok 3 z 3")).toBeVisible();
     await expectTouchFriendly(page);
     // The server's own zone is offered; the run environment's is whatever its host's is.
     await expect(page.getByLabel("Strefa czasowa")).not.toHaveValue("");
     await page.getByLabel("Nazwa rodziny").fill(FAMILY_NAME);
     await page.getByRole("button", { name: "Załóż konto" }).click();
+
+    // The recovery codes are shown once, and the admin goes on only once they say they saved them.
+    await expect(page.getByRole("heading", { name: "Kody odzyskiwania" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Kopiuj kody" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pobierz jako plik tekstowy" })).toBeVisible();
+    await expectTouchFriendly(page);
+    const recoveryCodes = await saveRecoveryCodes(page, "Dalej");
     await expect(page.getByRole("button", { name: "Konto: Mama" })).toBeVisible();
     await expect(page.getByRole("banner")).toContainText(FAMILY_NAME);
+    admin = { ...credentials, setupKey, recoveryCodes, lastUsedStep: step };
   });
+  if (admin === undefined) throw new Error("Set-up made no admin");
   saveFirstAdmin(admin);
+
+  await test.step("the admin signs out and in again, with a code from their app", async () => {
+    await signOut(page, "Mama");
+    await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
+    await page.getByLabel("Nazwa użytkownika").fill(credentials.username);
+    await page.getByLabel("Hasło", { exact: true }).fill(credentials.password);
+    await page.getByRole("button", { name: "Zaloguj się" }).click();
+
+    await expect(page.getByRole("heading", { name: "Wpisz kod" })).toBeVisible();
+    await expectTouchFriendly(page);
+    await withFirstAdmin(async (kept) => {
+      const { code, step } = await nextTotpCode(kept.setupKey, kept.lastUsedStep);
+      await enterCode(page, "Kod uwierzytelniający", code);
+      await page.getByRole("button", { name: "Sprawdź" }).click();
+      await expect(page.getByRole("button", { name: "Konto: Mama" })).toBeVisible();
+      return { admin: { ...kept, lastUsedStep: step }, result: undefined };
+    });
+  });
 
   await test.step("the set-up link works once, and no other is printed", async () => {
     const stranger = await browser.newContext();

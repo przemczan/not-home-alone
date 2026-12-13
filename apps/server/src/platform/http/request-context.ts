@@ -1,7 +1,14 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from "fastify";
 import type { AuditOrigin } from "../audit/audit-entry.ts";
 import type { Caller, CallerResolver } from "./caller.ts";
-import { clearSessionCookie, sessionTokenOf, setSessionCookie } from "./session-cookie.ts";
+import {
+  challengeTokenOf,
+  clearChallengeCookie,
+  clearSessionCookie,
+  sessionTokenOf,
+  setChallengeCookie,
+  setSessionCookie,
+} from "./session-cookie.ts";
 
 /** A longer user agent is cut, so no client fills the audit log with one header. */
 export const USER_AGENT_MAX_LENGTH = 512;
@@ -10,6 +17,14 @@ export const USER_AGENT_MAX_LENGTH = 512;
 export interface SessionCookie {
   /** @param maxAgeSeconds - the longest the session may last; the server may end it sooner. */
   set(token: string, maxAgeSeconds: number): void;
+  clear(): void;
+}
+
+/** Reads, sets or clears the cookie of a sign-in waiting for its second factor. */
+export interface ChallengeCookie {
+  /** The request's challenge token, or undefined without one. */
+  readonly token: string | undefined;
+  set(token: string): void;
   clear(): void;
 }
 
@@ -24,6 +39,7 @@ export interface RequestContext {
   /** The client's `User-Agent`, at most {@link USER_AGENT_MAX_LENGTH} characters; null with none. */
   readonly userAgent: string | null;
   readonly sessionCookie: SessionCookie;
+  readonly challengeCookie: ChallengeCookie;
   /** The request's logger, which tags each line with the request's id. */
   readonly log: FastifyBaseLogger;
 }
@@ -58,6 +74,15 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
         },
         clear: () => {
           clearSessionCookie(reply);
+        },
+      },
+      challengeCookie: {
+        token: request.url.startsWith("/api/") ? challengeTokenOf(request) : undefined,
+        set: (challengeToken) => {
+          setChallengeCookie(reply, challengeToken);
+        },
+        clear: () => {
+          clearChallengeCookie(reply);
         },
       },
       log: caller === null ? request.log : request.log.child({ memberId: caller.memberId }),

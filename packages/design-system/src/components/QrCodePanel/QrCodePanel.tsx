@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
-import { CopyField, type CopyOutcome } from "../CopyField/index.ts";
+import { CopyField, type CopyFieldMessages, type CopyOutcome } from "../CopyField/index.ts";
 
 export interface QrCodePanelProps {
   /** The QR code as an image URL, such as the SVG data URL the server draws; never fetched from another origin. */
@@ -18,6 +18,11 @@ export interface QrCodePanelProps {
   description?: React.ReactNode;
   /** Called after each copy of the setup key. */
   onCopy?: (outcome: CopyOutcome) => void;
+  /**
+   * The setup key's CopyField words in the screen's language.
+   * @defaultValue English
+   */
+  copyMessages?: CopyFieldMessages;
   /** Classes for the wrapper. */
   className?: string;
 }
@@ -37,6 +42,7 @@ export function QrCodePanel({
   setupKeyLabel = "Setup key",
   description,
   onCopy,
+  copyMessages,
   className,
 }: QrCodePanelProps) {
   return (
@@ -51,6 +57,7 @@ export function QrCodePanel({
         label={setupKeyLabel}
         value={setupKey}
         {...(onCopy === undefined ? {} : { onCopy })}
+        {...(copyMessages === undefined ? {} : { messages: copyMessages })}
       />
     </div>
   );

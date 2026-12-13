@@ -5,6 +5,7 @@ import { ConfigError, instanceOrigin, loadConfig } from "./platform/config.ts";
 import { prepareDatabase } from "./platform/database/migrate.ts";
 import { ensureInstanceFamily } from "./platform/family.ts";
 import { dataPaths, ensureDataFolders } from "./platform/paths.ts";
+import { loadSecretKey, SecretKeyError } from "./platform/secret-key.ts";
 import { LocalDiskFileStorage } from "./platform/storage/local-disk-file-storage.ts";
 import { defaultMigrationsFolder } from "./main.ts";
 import { createServerCommands, type ServerCommands } from "./server-commands.ts";
@@ -43,6 +44,7 @@ function run(args: readonly string[]): number {
   );
   const paths = dataPaths(config.dataDir);
   ensureDataFolders(paths);
+  const secretKey = loadSecretKey({ environment: process.env, dataDir: config.dataDir });
   const database = prepareDatabase(paths, { migrationsFolder: defaultMigrationsFolder, logger });
   try {
     const commands = createServerCommands({
@@ -51,6 +53,7 @@ function run(args: readonly string[]): number {
       clock: systemClock,
       origin: instanceOrigin(config),
       files: new LocalDiskFileStorage({ database, paths, logger }),
+      secretKey,
     });
     const link = command(commands);
     process.stdout.write(`${link.url}\n`);
@@ -67,6 +70,7 @@ function run(args: readonly string[]): number {
 try {
   process.exitCode = run(process.argv.slice(2));
 } catch (error) {
-  process.stderr.write(`${error instanceof ConfigError ? error.message : String(error)}\n`);
+  const known = error instanceof ConfigError || error instanceof SecretKeyError;
+  process.stderr.write(`${known ? error.message : String(error)}\n`);
   process.exitCode = 1;
 }

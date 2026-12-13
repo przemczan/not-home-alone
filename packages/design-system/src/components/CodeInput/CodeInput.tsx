@@ -3,7 +3,7 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
 const boxClasses = [
-  "h-control-lg w-11 min-w-0 rounded-control border border-solid border-border-control bg-surface p-0 text-center",
+  "h-control-lg w-11 shrink-0 rounded-control border border-solid border-border-control bg-surface p-0 text-center",
   "type-section-title tabular-nums text-fg-1 shadow-control outline-none",
   "transition duration-fast ease-out focus:border-border-focus focus:shadow-focus",
   "aria-invalid:border-danger aria-invalid:focus:border-danger",
@@ -22,9 +22,9 @@ export interface CodeInputProps {
   /** Names the group when there is no visible `label`. */
   "aria-label"?: string;
   /** Helper text under the boxes, linked with `aria-describedby`. */
-  hint?: string;
+  hint?: string | undefined;
   /** Error message: turns the borders red, replaces the hint and sets `aria-invalid`. */
-  error?: string;
+  error?: string | undefined;
   /**
    * How many digits the code has.
    * @defaultValue 6
@@ -37,6 +37,11 @@ export interface CodeInputProps {
    * @defaultValue false
    */
   focusOnMount?: boolean;
+  /**
+   * Each box's name, for a screen in another language.
+   * @defaultValue "Digit 2 of 6"
+   */
+  digitLabel?: (position: number, length: number) => string;
   /** Classes for the wrapper. */
   className?: string;
   /** The first box, for a Dialog's `initialFocus`. */
@@ -44,6 +49,9 @@ export interface CodeInputProps {
 }
 
 const digitsOf = (text: string): string => text.replaceAll(/\D/g, "");
+
+const englishDigitLabel = (position: number, length: number): string =>
+  `Digit ${position} of ${length}`;
 
 /**
  * A one-time code as a row of single-digit boxes, such as the 6 digits of an authenticator app.
@@ -65,6 +73,7 @@ export function CodeInput({
   length = 6,
   disabled = false,
   focusOnMount = false,
+  digitLabel = englishDigitLabel,
   className,
   ref,
 }: CodeInputProps) {
@@ -157,7 +166,14 @@ export function CodeInput({
           {label}
         </span>
       )}
-      <div className="flex gap-2">
+      {/* The boxes keep their 44px touch target (w-11); on a narrow screen the gaps between them
+          shrink from gap-2's 8px. */}
+      <div
+        className="flex max-w-(--nha-code-w) justify-between gap-0.5"
+        style={{
+          "--nha-code-w": `calc(${String(length * 11 + (length - 1) * 2)} * var(--spacing))`,
+        }}
+      >
         {Array.from({ length }, (_, index) => (
           <input
             // The boxes are positions, never reordered.
@@ -166,7 +182,7 @@ export function CodeInput({
             type="text"
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}
-            aria-label={`Digit ${index + 1} of ${length}`}
+            aria-label={digitLabel(index + 1, length)}
             aria-invalid={error === undefined ? undefined : true}
             aria-describedby={message === undefined ? undefined : messageId}
             disabled={disabled}

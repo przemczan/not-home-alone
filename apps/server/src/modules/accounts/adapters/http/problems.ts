@@ -9,13 +9,19 @@ import {
   InvitationInvalid,
   InvitationNotFound,
   LastAdmin,
+  LastSecondFactor,
+  LastSignInMethod,
   MemberNotFound,
   ModuleNotFound,
   NotAllowed,
   PasswordRejected,
   RecentSignInRequired,
+  SecondFactorEnrolmentRequired,
+  SecondFactorFailed,
+  SecondFactorNotFound,
   SessionNotFound,
   SetupLinkInvalid,
+  SignInChallengeInvalid,
   SignInFailed,
   SignInThrottled,
   UsernameTaken,
@@ -70,7 +76,34 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof InvalidMemberDetails) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
-  if (error instanceof SessionNotFound) return new HttpProblem(404, problemTypes.notFound);
+  if (error instanceof SessionNotFound || error instanceof SecondFactorNotFound) {
+    return new HttpProblem(404, problemTypes.notFound);
+  }
+  if (error instanceof SecondFactorFailed) {
+    return new HttpProblem(error.duringSignIn ? 401 : 422, problemTypes.secondFactorFailed, {
+      reasons: [error.reason],
+    });
+  }
+  if (error instanceof SignInChallengeInvalid) {
+    return new HttpProblem(401, problemTypes.signInRequired, {
+      detail: "The sign-in waiting for a code has ended. Sign in with your password again.",
+    });
+  }
+  if (error instanceof LastSecondFactor) {
+    return new HttpProblem(409, problemTypes.lastSecondFactor, {
+      detail: "An admin keeps at least one second factor. Add another before removing this one.",
+    });
+  }
+  if (error instanceof LastSignInMethod) {
+    return new HttpProblem(409, problemTypes.lastSignInMethod, {
+      detail: "This is your only way of signing in. Add another before removing it.",
+    });
+  }
+  if (error instanceof SecondFactorEnrolmentRequired) {
+    return new HttpProblem(403, problemTypes.secondFactorEnrolmentRequired, {
+      detail: "Add a second factor in Account › Sign-in methods to act as an admin.",
+    });
+  }
   if (error instanceof NotAllowed) return new HttpProblem(403, problemTypes.forbidden);
   if (error instanceof RecentSignInRequired) {
     return new HttpProblem(403, problemTypes.recentSignInRequired);

@@ -7,14 +7,22 @@ import type { FileStorage } from "../../platform/storage/file-storage.ts";
 import { Argon2PasswordHasher } from "./adapters/crypto/argon2-password-hasher.ts";
 import { RandomTokenGenerator } from "./adapters/crypto/random-token-generator.ts";
 import {
+  SecretKeyRecoveryCodeHasher,
+  SecretKeySealer,
+} from "./adapters/crypto/secret-key-crypto.ts";
+import { SvgQrCodeRenderer } from "./adapters/crypto/svg-qr-code-renderer.ts";
+import {
   createAccountsHandlers,
   sessionCallerResolver,
 } from "./adapters/http/accounts-handlers.ts";
 import { SharpAvatarProcessor } from "./adapters/images/sharp-avatar-processor.ts";
 import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-repository.ts";
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
+import { SqliteRecoveryCodeRepository } from "./adapters/sqlite/sqlite-recovery-code-repository.ts";
+import { SqliteSecondFactorRepository } from "./adapters/sqlite/sqlite-second-factor-repository.ts";
 import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
+import { SqliteSignInChallengeRepository } from "./adapters/sqlite/sqlite-sign-in-challenge-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { StorageAvatarFiles } from "./adapters/storage/storage-avatar-files.ts";
 import { AcceptInvitation } from "./application/accept-invitation.ts";
@@ -37,20 +45,35 @@ import { ListSessions } from "./application/list-sessions.ts";
 import { ReadProfile } from "./application/read-profile.ts";
 import { GetMemberPermissions, SetMemberPermissions } from "./application/member-permissions.ts";
 import { MemberSetupLinks } from "./application/member-setup-links.ts";
+import { ChangePassword, RemovePassword } from "./application/own-password.ts";
+import {
+  AddTotp,
+  ListSignInMethods,
+  RegenerateRecoveryCodes,
+  RemoveSecondFactor,
+  StartTotpEnrolment,
+} from "./application/own-second-factors.ts";
 import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
 import { ReplaceOneTimePassword } from "./application/replace-one-time-password.ts";
 import { ResetAdmin } from "./application/reset-admin.ts";
 import { ResolveSession } from "./application/resolve-session.ts";
 import { RevokeInvitation } from "./application/revoke-invitation.ts";
+import { SecondFactorKeeper } from "./application/second-factor-keeper.ts";
+import { SignInChallenges, VerifySecondFactor } from "./application/second-factor-sign-in.ts";
 import { SessionStarter } from "./application/session-starter.ts";
 import { SessionStatus } from "./application/session-status.ts";
 import { SetAdmin } from "./application/set-admin.ts";
 import { SetMemberDisabled } from "./application/set-member-disabled.ts";
 import { SetOneTimePassword } from "./application/set-one-time-password.ts";
+import {
+  CheckSetupSecondFactor,
+  StartSetupSecondFactor,
+} from "./application/setup-second-factor.ts";
 import { SignIn } from "./application/sign-in.ts";
 import { SignInAttempts } from "./application/sign-in-attempts.ts";
 import { SignInThrottle } from "./application/sign-in-throttle.ts";
 import { SignOut } from "./application/sign-out.ts";
+import { TotpEnrolments } from "./application/totp-enrolment.ts";
 import { UpdateProfile } from "./application/update-profile.ts";
 import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
@@ -58,7 +81,6 @@ import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
-import { noSecondFactors, type SecondFactorResetter } from "./ports/second-factor-resetter.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
 
 export interface AccountsModuleDependencies {
@@ -84,8 +106,11 @@ export interface AccountsModuleDependencies {
   readonly familyProfile: FamilyProfile;
   /** Members' permissions on modules, which the platform keeps; accounts decides who sets them. */
   readonly modulePermissions: ModulePermissionsPort;
-  /** What removes an admin's second factor on `reset-admin`; none exist yet. */
-  readonly secondFactors?: SecondFactorResetter;
+  /**
+   * The instance's secret key (docs/installation/decisions/0008-secret-key-in-archives.md), which
+   * seals second factors' secrets and keys recovery codes' HMACs.
+   */
+  readonly secretKey: Uint8Array;
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -101,6 +126,8 @@ export interface AccountsModule {
   readonly listMembers: ListMembers;
   /** Sweeps the sessions that ended; the server runs it every hour. */
   readonly removeEndedSessions: RemoveEndedSessions;
+  /** Sweeps the sign-ins that waited for a second factor too long; the server runs it every hour. */
+  readonly signInChallenges: SignInChallenges;
 }
 
 /** The composition root of accounts: members, sessions and set-up links. */
@@ -119,6 +146,29 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   // Its deletions run on the connection accounts' transactions run on, so they are part of them.
   const avatarFiles = new StorageAvatarFiles(dependencies.files, database.db);
   const avatarProcessor = dependencies.avatarProcessor ?? new SharpAvatarProcessor();
+  const factors = new SqliteSecondFactorRepository(database.db);
+  const codes = new SqliteRecoveryCodeRepository(database.db);
+  const challengeRepository = new SqliteSignInChallengeRepository(database.db);
+  const codeHasher = new SecretKeyRecoveryCodeHasher(dependencies.secretKey);
+  const keeper = new SecondFactorKeeper({
+    factors,
+    codes,
+    challenges: challengeRepository,
+    totpSecrets: new SecretKeySealer(dependencies.secretKey, "totp-secret"),
+    codeHasher,
+    audit,
+  });
+  const enrolments = new TotpEnrolments({
+    sealer: new SecretKeySealer(dependencies.secretKey, "enrolment"),
+    qrCodes: new SvgQrCodeRenderer(),
+    clock,
+  });
+  const signInChallenges = new SignInChallenges({
+    challenges: challengeRepository,
+    factors,
+    tokens,
+    clock,
+  });
 
   const starter = new SessionStarter({ sessions, tokens, clock, lifetimes });
   const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
@@ -139,7 +189,22 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     audit,
   );
   const services = {
-    signIn: new SignIn({ members, hasher, starter, attempts, audit }),
+    signIn: new SignIn({ members, hasher, starter, attempts, challenges: signInChallenges, audit }),
+    verifySecondFactor: new VerifySecondFactor({
+      challenges: signInChallenges,
+      challengeRepository,
+      members,
+      factors,
+      codes,
+      codeHasher,
+      keeper,
+      starter,
+      attempts,
+      transactions,
+      clock,
+      audit,
+    }),
+    signInChallenges,
     signOut: new SignOut(sessions, notifier, audit),
     confirmSignIn: new ConfirmSignIn({
       members,
@@ -154,7 +219,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     listSessions: new ListSessions({ sessions, clock, lifetimes }),
     endSession: new EndSession({ sessions, notifier, audit }),
     endAllSessions: new EndAllSessions({ sessions, notifier, audit }),
-    sessionStatus: new SessionStatus(members),
+    sessionStatus: new SessionStatus(members, factors),
     inspectSetupLink,
     completeSetup: new CompleteSetup({
       inspect: inspectSetupLink,
@@ -168,7 +233,15 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
       family: familyProfile,
+      enrolments,
+      keeper,
     }),
+    startSetupSecondFactor: new StartSetupSecondFactor({
+      inspect: inspectSetupLink,
+      enrolments,
+      family: familyProfile,
+    }),
+    checkSetupSecondFactor: new CheckSetupSecondFactor({ inspect: inspectSetupLink, enrolments }),
     familyProfile,
     listMembers,
     addMember: new AddMember({ members, setupLinks, transactions, clock, audit }),
@@ -248,12 +321,35 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
     }),
+    listSignInMethods: new ListSignInMethods({ members, factors, codes }),
+    startTotpEnrolment: new StartTotpEnrolment({ members, enrolments, clock }),
+    addTotp: new AddTotp({ members, keeper, enrolments, transactions, clock }),
+    removeSecondFactor: new RemoveSecondFactor({ members, factors, keeper, transactions, clock }),
+    regenerateRecoveryCodes: new RegenerateRecoveryCodes({
+      members,
+      factors,
+      keeper,
+      transactions,
+      clock,
+    }),
+    changePassword: new ChangePassword({
+      members,
+      sessions,
+      notifier,
+      hasher,
+      tokens,
+      transactions,
+      clock,
+      audit,
+      lifetimes,
+    }),
+    removePassword: new RemovePassword({ members, transactions, clock, audit }),
   };
 
   return {
     handlers: createAccountsHandlers(services, clock),
     callers: sessionCallerResolver(
-      new ResolveSession({ sessions, members, tokens, notifier, clock, lifetimes }),
+      new ResolveSession({ sessions, members, factors, tokens, notifier, clock, lifetimes }),
     ),
     issueFirstAdminSetupLink: new IssueFirstAdminSetupLink({
       members,
@@ -268,7 +364,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       members,
       sessions,
       links,
-      secondFactors: dependencies.secondFactors ?? noSecondFactors,
+      secondFactors: keeper,
       notifier,
       tokens,
       transactions,
@@ -278,5 +374,6 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     }),
     listMembers,
     removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),
+    signInChallenges,
   };
 }

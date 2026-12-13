@@ -4,6 +4,8 @@ import { newDevice, signedInFamily, signedInMember } from "./support/family.ts";
 import { apiHeaders, FAMILY_NAME, ORIGIN, printAdminResetLink } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import { goTo } from "./support/navigation.ts";
+import { enterCode, readSetupKey, saveRecoveryCodes } from "./support/second-factor.ts";
+import { nextTotpCode } from "./support/totp.ts";
 
 // Renaming the family changes every page's header on the shared instance, so this file runs in a
 // project of its own (the `family` project in playwright.config.ts) and gives the name back.
@@ -69,15 +71,23 @@ test("`pnpm reset-admin` signs a locked-out admin out, and its link sets a new p
     await expect(lockedOut.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
   });
 
-  await test.step("the link sets a new password and signs the admin in", async () => {
+  await test.step("the link sets a new password and an authenticator app, and signs the admin in", async () => {
     const deviceContext = await newDevice(browser);
     const device = await deviceContext.newPage();
     await device.goto(resetLink);
     await expect(device.getByRole("heading", { name: "Ustaw nowe hasło" })).toBeVisible();
     await expect(device).toHaveURL(`${ORIGIN}/setup`);
     await expectTouchFriendly(device);
+    await expect(device.getByText("Krok 1 z 2")).toBeVisible();
     await device.getByLabel("Hasło", { exact: true }).fill(`e2e ${randomUUID()}`);
+    await device.getByRole("button", { name: "Dalej" }).click();
+    await expect(
+      device.getByRole("heading", { name: "Dodaj aplikację uwierzytelniającą" }),
+    ).toBeVisible();
+    const { code } = await nextTotpCode(await readSetupKey(device), null);
+    await enterCode(device, "Kod z aplikacji", code);
     await device.getByRole("button", { name: "Ustaw hasło" }).click();
+    await saveRecoveryCodes(device, "Dalej");
     await expect(
       device.getByRole("button", { name: `Konto: ${credentials.username}` }),
     ).toBeVisible();

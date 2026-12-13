@@ -1,9 +1,8 @@
-import { NotAllowed } from "../domain/errors.ts";
 import type { Invitation } from "../domain/invitation.ts";
 import { mayInvite } from "../domain/member.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
-import type { Actor } from "./actor.ts";
+import { assertAllowed, type Actor } from "./actor.ts";
 
 /** The family's open invitations, newest first, for an admin. */
 export class ListInvitations {
@@ -16,7 +15,7 @@ export class ListInvitations {
   }
 
   execute(actor: Actor): Invitation[] {
-    if (!mayInvite(actor)) throw new NotAllowed();
+    assertAllowed(actor, mayInvite);
     return this.#invitations.listOpen(actor.familyId, this.#clock.now());
   }
 }

@@ -1,4 +1,9 @@
-import { problemMediaType, type Family, type Session } from "@nothomealone/contracts";
+import {
+  problemMediaType,
+  type Family,
+  type SecondFactorPending,
+  type Session,
+} from "@nothomealone/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
@@ -25,7 +30,10 @@ type Handler = (call: ApiCall) => unknown;
 /** The fake server's routes, by method and path, e.g. `"POST /api/v1/session"`. */
 export type ApiRoutes = Readonly<Record<string, Handler>>;
 
-export const signedOut = (needsSetup = false): Session => ({ signedIn: false, needsSetup });
+export const signedOut = (
+  needsSetup = false,
+  secondFactorPending: SecondFactorPending | null = null,
+): Session => ({ signedIn: false, needsSetup, secondFactorPending });
 
 export const signedInAs = (
   member: Partial<Extract<Session, { signedIn: true }>["member"]> = {},
@@ -42,6 +50,7 @@ export const signedInAs = (
     colour: "teal",
     avatarUrl: null,
     passwordChangeRequired: false,
+    secondFactorEnrolmentRequired: false,
     ...member,
   },
   sharedDevice: false,

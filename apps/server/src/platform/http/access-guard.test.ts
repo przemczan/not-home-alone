@@ -17,8 +17,15 @@ function caller(role: Caller["role"], isAdmin: boolean, recentSignInUntil = rece
     sharedDevice: false,
     recentSignInUntil,
     passwordChangeRequired: false,
+    secondFactorEnrolmentRequired: false,
   };
 }
+
+/** A Parent marked admin who has no second factor yet, so acts as a Parent. */
+const unenrolledAdmin: Caller = {
+  ...caller("parent", false),
+  secondFactorEnrolmentRequired: true,
+};
 
 const callers = {
   "signed out": null,
@@ -63,6 +70,14 @@ describe("accessRefusal", () => {
       `403 ${problemTypes.recentSignInRequired}`,
     );
     expect(decision(route, caller("child", false, new Date(now.getTime() + 1)))).toBe("allowed");
+  });
+
+  it("refuses an admin without a second factor only the admin routes, saying they must enrol", () => {
+    expect(decision({ access: "admin" }, unenrolledAdmin)).toBe(
+      `403 ${problemTypes.secondFactorEnrolmentRequired}`,
+    );
+    expect(decision({ access: "parent" }, unenrolledAdmin)).toBe("allowed");
+    expect(decision({ access: "member" }, unenrolledAdmin)).toBe("allowed");
   });
 
   it("ignores how long ago the caller signed in when the route doesn't ask", () => {

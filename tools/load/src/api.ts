@@ -4,15 +4,20 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   accountsRoutes,
+  problemTypes,
   shoppingListRoutes,
   type AddedMember,
+  type CompletedSetup,
   type Role,
+  type SetupLinkDetails,
   type ShoppingItem,
   type ShoppingList,
   type ShoppingListDetails,
   type SignedInSession,
+  type TotpEnrolment,
 } from "@nothomealone/contracts";
 import type { z } from "zod";
+import type { AuthenticatorApp } from "./totp.ts";
 
 export class ApiError extends Error {
   override readonly name = "ApiError";
@@ -93,16 +98,66 @@ export class ApiSession {
     fields: {
       readonly username?: string;
       readonly displayName?: string;
+      readonly timeZone?: string;
       readonly password: string;
+      readonly secondFactor?: { readonly enrolmentToken: string; readonly code: string };
     },
-  ): Promise<SignedInSession> {
+  ): Promise<CompletedSetup> {
     const route = accountsRoutes.completeSetup;
     return this.call({ ...route, answer: route.responses[200], body: { token, ...fields } });
   }
 
-  signIn(username: string, password: string): Promise<SignedInSession> {
+  /** What a set-up link sets up, without using it. */
+  inspectSetupLink(token: string): Promise<SetupLinkDetails> {
+    const route = accountsRoutes.inspectSetupLink;
+    return this.call({ ...route, answer: route.responses[200], body: { token } });
+  }
+
+  /** Starts the authenticator app a first-admin link enrols: its setup key and enrolment token. */
+  startSetupSecondFactor(token: string): Promise<TotpEnrolment> {
+    const route = accountsRoutes.startSetupSecondFactor;
+    return this.call({ ...route, answer: route.responses[200], body: { token } });
+  }
+
+  /**
+   * Signs in with a password, then, for a member with a second factor, a code of their
+   * authenticator app; without the app, such a member can't be signed in.
+   */
+  async signIn(
+    username: string,
+    password: string,
+    app?: AuthenticatorApp,
+  ): Promise<SignedInSession> {
     const route = accountsRoutes.signIn;
-    return this.call({ ...route, answer: route.responses[200], body: { username, password } });
+    const result = await this.call({
+      ...route,
+      answer: route.responses[200],
+      body: { username, password },
+    });
+    if (result.signedIn) return result;
+    if (app === undefined) {
+      throw new Error(
+        `${username} needs a second factor to sign in, and the load tool has no app for them`,
+      );
+    }
+    try {
+      return await this.#verifyTotp((await app.nextCode()).code);
+    } catch (error) {
+      // Another run may have used this step already: a code of a later one is taken.
+      if (!(error instanceof ApiError && error.message.includes(problemTypes.secondFactorFailed))) {
+        throw error;
+      }
+      return this.#verifyTotp(await app.codeAfterRefusal());
+    }
+  }
+
+  #verifyTotp(code: string): Promise<SignedInSession> {
+    const route = accountsRoutes.verifySecondFactor;
+    return this.call({
+      ...route,
+      answer: route.responses[200],
+      body: { method: "totp", code },
+    });
   }
 
   addMember(username: string, displayName: string, role: Role): Promise<AddedMember> {

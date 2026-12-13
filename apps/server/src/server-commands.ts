@@ -3,7 +3,6 @@ import {
   type IssuedSetupLink,
   type ModulePermissionsPort,
   type PasswordHasher,
-  type SecondFactorResetter,
 } from "./modules/accounts/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import type { Clock } from "./platform/clock.ts";
@@ -38,8 +37,8 @@ export interface ServerCommandsDependencies {
   /** The command stores no file; the port is there for the module's avatars. */
   readonly files: FileStorage;
   readonly passwordHasher?: PasswordHasher;
-  /** What removes an admin's second factor on `reset-admin`; none exist yet. */
-  readonly secondFactors?: SecondFactorResetter;
+  /** The instance's secret key, loaded as the running server loads it. */
+  readonly secretKey: Uint8Array;
 }
 
 /**
@@ -67,12 +66,10 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     familyProfile: new FamilySettings({ db: database.db, familyId }),
     files: dependencies.files,
     modulePermissions: noModulePermissions,
+    secretKey: dependencies.secretKey,
     ...(dependencies.passwordHasher === undefined
       ? {}
       : { passwordHasher: dependencies.passwordHasher }),
-    ...(dependencies.secondFactors === undefined
-      ? {}
-      : { secondFactors: dependencies.secondFactors }),
   });
   return {
     setupLink: () => accounts.issueFirstAdminSetupLink.execute(familyId, SERVER_COMMAND_ORIGIN),

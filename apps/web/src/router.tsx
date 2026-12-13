@@ -16,6 +16,7 @@ import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
 import { ProfilePage } from "./surfaces/account/profile-page.tsx";
 import { SessionsPage } from "./surfaces/account/sessions-page.tsx";
 import { SignInHistoryPage } from "./surfaces/account/sign-in-history-page.tsx";
+import { SignInMethodsPage } from "./surfaces/account/sign-in-methods/sign-in-methods-page.tsx";
 import { HomePage } from "./surfaces/home/home-page.tsx";
 import { JoinPage } from "./surfaces/join/join-page.tsx";
 import { MemberPage } from "./surfaces/members/member-page.tsx";
@@ -115,6 +116,11 @@ function createRouteTree(
     path: "/account/sessions",
     component: SessionsPage,
   });
+  const signInMethodsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account/sign-in-methods",
+    component: SignInMethodsPage,
+  });
   const newPasswordRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/account/new-password",
@@ -145,6 +151,7 @@ function createRouteTree(
     profileRoute,
     signInHistoryRoute,
     sessionsRoute,
+    signInMethodsRoute,
     newPasswordRoute,
   ] as const;
   // The tree is typed by the platform's routes alone, so links to them stay checked at build time;

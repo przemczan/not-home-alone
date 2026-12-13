@@ -3,6 +3,7 @@ import {
   FAMILY_NAME_MAX_LENGTH,
   familyNameSchema,
   problemTypes,
+  totpCodeSchema,
   usernameSchema,
   type SetupLinkDetails,
 } from "@nothomealone/contracts";
@@ -11,10 +12,22 @@ import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useCompleteSetup, useSetupLink } from "../../api/setup.ts";
+import {
+  useCheckSetupSecondFactor,
+  useCompleteSetup,
+  useSetupLink,
+  useSetupSecondFactor,
+  type SetupSecondFactor,
+} from "../../api/setup.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useTokenFromAddress } from "../../shell/fragment-token.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
+import { RecoveryCodes } from "../../shell/second-factor/recovery-codes.tsx";
+import {
+  secondFactorFailureOf,
+  TotpCodeInput,
+  TotpQrCode,
+} from "../../shell/second-factor/totp-fields.tsx";
 import { SignedOutCard } from "../../shell/signed-out-card.tsx";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
 import { timeZoneOptions } from "../../shell/time-zones.ts";
@@ -29,11 +42,33 @@ export function SetupPage() {
   return <SetupWithLink key={token} token={token} />;
 }
 
+/** An admin's recovery codes after set-up, with the family they belong to. */
+interface SavedSetup {
+  readonly recoveryCodes: readonly string[];
+  readonly familyName: string | null;
+}
+
 function SetupWithLink({ token }: { readonly token: string }) {
   const { t } = useTranslation("accounts");
+  const navigate = useNavigate();
   const link = useSetupLink(token);
   const [linkUsedUp, setLinkUsedUp] = useState(false);
+  // Shown only this once: before the link's own state, which a refetch now answers as used.
+  const [saved, setSaved] = useState<SavedSetup | undefined>(undefined);
 
+  if (saved !== undefined) {
+    return (
+      <SignedOutCard title={t("recoveryCodes.title")} familyName={saved.familyName ?? undefined}>
+        <RecoveryCodes
+          codes={saved.recoveryCodes}
+          continueLabel={t("setup.continue")}
+          onContinue={() => {
+            void navigate({ to: "/", replace: true });
+          }}
+        />
+      </SignedOutCard>
+    );
+  }
   if (linkUsedUp || problemTypeOf(link.error) === problemTypes.setupLinkInvalid) {
     return <Message title={t("setup.invalid.title")} body={t("setup.invalid.body")} />;
   }
@@ -51,12 +86,16 @@ function SetupWithLink({ token }: { readonly token: string }) {
       </SignedOutCard>
     );
   }
+  const details = link.data;
   return (
     <SetupForm
       token={token}
-      details={link.data}
+      details={details}
       onLinkUsedUp={() => {
         setLinkUsedUp(true);
+      }}
+      onRecoveryCodes={(recoveryCodes) => {
+        setSaved({ recoveryCodes, familyName: details.familyName });
       }}
     />
   );
@@ -70,31 +109,46 @@ interface SetupFormProps {
   readonly token: string;
   readonly details: SetupLinkDetails;
   readonly onLinkUsedUp: () => void;
+  /** An admin's set-up is done: their recovery codes, to show this once. */
+  readonly onRecoveryCodes: (recoveryCodes: readonly string[]) => void;
 }
 
 /**
- * A step of setting up: the first admin's account (username, name and password), the family's
- * name and time zone, or only a password for a member added beforehand or a reset admin.
+ * A step of setting up: the first admin's account (username, name and password), an admin's
+ * authenticator app, the family's name and time zone, or only a password for a member added
+ * beforehand or a reset admin.
  */
-type SetupStep = "account" | "family" | "password";
+type SetupStep = "account" | "authenticator" | "family" | "password";
 
 /**
- * The steps a link goes through, in order; the last one sends the set-up. A later step, such as
- * the admin's second factor, goes in before the family's.
+ * The steps a link goes through, in order; the last one sends the set-up. An admin adds their
+ * authenticator app before anything else of the family's.
  */
-function stepsOf(details: SetupLinkDetails): readonly [SetupStep, ...SetupStep[]] {
-  return details.purpose === "first-admin" ? ["account", "family"] : ["password"];
-}
+const stepsByPurpose = {
+  "first-admin": ["account", "authenticator", "family"],
+  "admin-reset": ["password", "authenticator"],
+  member: ["password"],
+} as const satisfies Record<SetupLinkDetails["purpose"], readonly [SetupStep, ...SetupStep[]]>;
 
-function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
+function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormProps) {
   const { t } = useTranslation("accounts");
   const navigate = useNavigate();
   const completeSetup = useCompleteSetup();
+  const checkSecondFactor = useCheckSetupSecondFactor();
   const revealLabels = usePasswordRevealLabels();
-  const steps = stepsOf(details);
+  const steps: readonly [SetupStep, ...SetupStep[]] = stepsByPurpose[details.purpose];
   const [stepIndex, setStepIndex] = useState(0);
   const step = steps[stepIndex] ?? steps[0];
   const lastStep = stepIndex === steps.length - 1;
+  const authenticatorStep = steps.indexOf("authenticator");
+  // Started once the member reaches it, so its 15 minutes don't run out on the account step.
+  const enrolment = useSetupSecondFactor(
+    token,
+    authenticatorStep !== -1 && stepIndex >= authenticatorStep,
+  );
+  const [code, setCode] = useState("");
+  // The code the server checked, with the enrolment token to set up with.
+  const [confirmed, setConfirmed] = useState<SetupSecondFactor | undefined>(undefined);
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -112,6 +166,7 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
 
   const stepValid: Record<SetupStep, boolean> = {
     account: usernameValid && displayNameValid && lengthRejection === undefined,
+    authenticator: enrolment.isSuccess && totpCodeSchema.safeParse(code).success,
     family: familyNameValid && timeZone !== "",
     password: lengthRejection === undefined,
   };
@@ -119,10 +174,19 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
   function goTo(index: number) {
     setStepIndex(index);
     completeSetup.reset();
+    checkSecondFactor.reset();
   }
 
-  function send() {
+  /** Back to a fresh authenticator app, as the one started has expired. */
+  function restartEnrolment() {
+    setCode("");
+    setConfirmed(undefined);
+    void enrolment.refetch();
+  }
+
+  function send(secondFactor: SetupSecondFactor | undefined) {
     const trimmedFamilyName = familyName.trim();
+    const withSecondFactor = secondFactor === undefined ? {} : { secondFactor };
     completeSetup.mutate(
       details.purpose === "first-admin"
         ? {
@@ -132,15 +196,22 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
             password,
             ...(trimmedFamilyName === "" ? {} : { familyName: trimmedFamilyName }),
             timeZone,
+            ...withSecondFactor,
           }
-        : { token, password },
+        : { token, password, ...withSecondFactor },
       {
-        onSuccess: () => {
-          void navigate({ to: "/", replace: true });
+        onSuccess: (completed) => {
+          if (completed.recoveryCodes === null) void navigate({ to: "/", replace: true });
+          else onRecoveryCodes(completed.recoveryCodes);
         },
         onError: (error) => {
           const type = problemTypeOf(error);
           if (type === problemTypes.setupLinkInvalid) onLinkUsedUp();
+          // The authenticator app's enrolment ran out: the member scans a new one.
+          if (type === problemTypes.secondFactorFailed && authenticatorStep !== -1) {
+            restartEnrolment();
+            setStepIndex(authenticatorStep);
+          }
           // The account's own fields say what the server refused, so the member goes back to them.
           if (type === problemTypes.usernameTaken || type === problemTypes.passwordRejected) {
             const passwordStep = steps.findIndex(
@@ -153,12 +224,41 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
     );
   }
 
+  /** Goes on from a step whose fields are valid: to the next step, or sends the set-up. */
+  function goOn(secondFactor: SetupSecondFactor | undefined) {
+    if (lastStep) send(secondFactor);
+    else goTo(stepIndex + 1);
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setCheckedSteps((checked) => new Set([...checked, step]));
+    // The authenticator app couldn't be started: Continue tries again.
+    if (step === "authenticator" && enrolment.isError) {
+      void enrolment.refetch();
+      return;
+    }
     if (!stepValid[step]) return;
-    if (lastStep) send();
-    else goTo(stepIndex + 1);
+    if (step !== "authenticator" || !enrolment.isSuccess || confirmed?.code === code) {
+      goOn(confirmed);
+      return;
+    }
+    // The code is checked before going on, so a wrong one is said here, not at the end.
+    checkSecondFactor.mutate(
+      { token, enrolmentToken: enrolment.data.enrolmentToken, code },
+      {
+        onSuccess: (answer) => {
+          const secondFactor = { enrolmentToken: answer.enrolmentToken, code };
+          setConfirmed(secondFactor);
+          goOn(secondFactor);
+        },
+        onError: (error) => {
+          if (problemTypeOf(error) === problemTypes.setupLinkInvalid) onLinkUsedUp();
+          else if (secondFactorFailureOf(error) === "enrolment-expired") restartEnrolment();
+          else setCode("");
+        },
+      },
+    );
   }
 
   const checked = checkedSteps.has(step);
@@ -172,12 +272,29 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
       : rejections.length > 0
         ? rejections.map((reason) => t(`passwordRejected.${reason}`)).join(" ")
         : undefined;
+  const secondFactorFailure =
+    secondFactorFailureOf(checkSecondFactor.error) ?? secondFactorFailureOf(error);
+  const codeError =
+    secondFactorFailure === "enrolment-expired"
+      ? t("secondFactor.expired")
+      : secondFactorFailure === "wrong-code"
+        ? t("secondFactor.wrongCode")
+        : checked && !totpCodeSchema.safeParse(code).success
+          ? t("secondFactor.codeRequired")
+          : undefined;
+  const otherError =
+    checkSecondFactor.error !== null && secondFactorFailure === undefined
+      ? checkSecondFactor.error
+      : enrolment.isError && step === "authenticator"
+        ? enrolment.error
+        : error;
   const formError =
-    error === null ||
+    otherError === null ||
     errorType === problemTypes.usernameTaken ||
-    errorType === problemTypes.passwordRejected
+    errorType === problemTypes.passwordRejected ||
+    errorType === problemTypes.secondFactorFailed
       ? undefined
-      : t(commonErrorKey(error), { ns: "common" });
+      : t(commonErrorKey(otherError), { ns: "common" });
 
   const passwordField = (
     <PasswordInput
@@ -225,6 +342,28 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
         </>
       );
     }
+    if (step === "authenticator") {
+      if (!enrolment.isSuccess) {
+        return enrolment.isError ? null : (
+          <p className="m-0 type-body text-fg-2">{t("setup.authenticator.starting")}</p>
+        );
+      }
+      return (
+        <>
+          <TotpQrCode enrolment={enrolment.data} />
+          <TotpCodeInput
+            label={t("secondFactor.codeLabel")}
+            hint={t("secondFactor.codeHint")}
+            value={code}
+            onChange={(value) => {
+              setCode(value);
+              checkSecondFactor.reset();
+            }}
+            error={codeError}
+          />
+        </>
+      );
+    }
     if (step === "family") {
       return (
         <>
@@ -259,6 +398,9 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
 
   const heading = headingOf(details, step, t);
 
+  if (problemTypeOf(enrolment.error) === problemTypes.setupLinkInvalid) {
+    return <Message title={t("setup.invalid.title")} body={t("setup.invalid.body")} />;
+  }
   return (
     <SignedOutCard
       title={heading.title}
@@ -278,7 +420,7 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
           variant="accent"
           size="lg"
           fullWidth
-          loading={completeSetup.isPending}
+          loading={completeSetup.isPending || checkSecondFactor.isPending}
         >
           {lastStep ? t(submitLabelKeys[details.purpose]) : t("setup.continue")}
         </Button>
@@ -287,7 +429,7 @@ function SetupForm({ token, details, onLinkUsedUp }: SetupFormProps) {
             variant="secondary"
             size="lg"
             fullWidth
-            disabled={completeSetup.isPending}
+            disabled={completeSetup.isPending || checkSecondFactor.isPending}
             onClick={() => {
               goTo(stepIndex - 1);
             }}
@@ -306,6 +448,9 @@ function headingOf(
   step: SetupStep,
   t: TFunction<"accounts">,
 ): { readonly title: string; readonly description: string } {
+  if (step === "authenticator") {
+    return { title: t("setup.authenticator.title"), description: t("setup.authenticator.intro") };
+  }
   if (details.purpose === "first-admin") {
     return step === "family"
       ? { title: t("setup.family.title"), description: t("setup.family.intro") }

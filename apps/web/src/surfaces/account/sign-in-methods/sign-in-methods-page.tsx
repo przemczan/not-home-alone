@@ -1,0 +1,36 @@
+import type { SignInMethods } from "@nothomealone/contracts";
+import { Alert, PageHeader } from "@nothomealone/design-system";
+import type { ComponentType } from "react";
+import { useTranslation } from "react-i18next";
+import { useOwnSignInMethods } from "../../../api/sign-in-methods.ts";
+import { AuthenticatorAppsSection } from "./authenticator-apps-section.tsx";
+import { PasswordSection } from "./password-section.tsx";
+import { RecoveryCodesSection } from "./recovery-codes-section.tsx";
+
+/** A section of the page, given the member's methods; passkeys and SSO sign-ins add their own. */
+export type SignInMethodsSection = ComponentType<{ readonly methods: SignInMethods }>;
+
+/** The page's sections, in order: the ways of signing in, then the second factors. */
+const sections: readonly (readonly [key: string, Section: SignInMethodsSection])[] = [
+  ["password", PasswordSection],
+  ["authenticator-apps", AuthenticatorAppsSection],
+  ["recovery-codes", RecoveryCodesSection],
+];
+
+/**
+ * Account › Sign-in methods: how the member signs in and their second factors. Every change asks
+ * for their password first when they haven't signed in recently (the shell's confirm dialog).
+ */
+export function SignInMethodsPage() {
+  const { t } = useTranslation("accounts");
+  const methods = useOwnSignInMethods();
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title={t("signInMethods.title")} description={t("signInMethods.intro")} />
+      {methods.isError ? <Alert tone="danger">{t("signInMethods.loadFailed")}</Alert> : null}
+      {methods.isSuccess
+        ? sections.map(([key, Section]) => <Section key={key} methods={methods.data} />)
+        : null}
+    </div>
+  );
+}

@@ -33,6 +33,11 @@ describe("CodeInput", () => {
     expect(box(2).getAttribute("autocomplete")).toBe("off");
   });
 
+  it("names each box in the screen's language", () => {
+    render(<Controlled digitLabel={(position, length) => `Cyfra ${position} z ${length}`} />);
+    expect(screen.getByRole("textbox", { name: "Cyfra 3 z 6" })).toBeTruthy();
+  });
+
   it("moves to the next box while typing, skips non-digits and reports the whole code once complete", async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn<(value: string) => void>();

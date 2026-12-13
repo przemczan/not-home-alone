@@ -32,6 +32,23 @@
     "sharedDevice": {
       "label": "This is a shared device",
       "hint": "You're signed out after 1 hour unused and 12 hours at most. Choose this on a computer others use too."
+    },
+    "secondFactor": {
+      "title": "Enter your code",
+      "totpIntro": "Open your authenticator app and enter the 6-digit code it shows for NotHomeAlone.",
+      "recoveryCodeIntro": "Enter one of the recovery codes you saved. Each works once.",
+      "codeLabel": "Authenticator code",
+      "codeRequired": "Enter the 6 digits your app shows.",
+      "wrongCode": "That code is wrong or has expired. Enter the code your app shows now.",
+      "recoveryCodeLabel": "Recovery code",
+      "recoveryCodeHint": "Such as abcde-12345.",
+      "recoveryCodeRequired": "Enter a recovery code.",
+      "wrongRecoveryCode": "That recovery code is wrong or was used already.",
+      "submit": "Verify",
+      "useRecoveryCode": "Use a recovery code",
+      "useTotp": "Use your authenticator app",
+      "cancel": "Start over",
+      "expired": "Signing in took too long or had too many wrong codes. Enter your password again."
     }
   },
   "setup": {
@@ -50,7 +67,7 @@
     },
     "firstAdmin": {
       "title": "Set up NotHomeAlone",
-      "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you name your family and check its time zone.",
+      "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you add an authenticator app, name your family and check its time zone.",
       "submit": "Create account"
     },
     "family": {
@@ -73,8 +90,13 @@
     },
     "adminReset": {
       "title": "Set a new password",
-      "intro": "Your admin account {{username}} was reset on the server. Choose a new password to sign in again.",
+      "intro": "Your admin account {{username}} was reset on the server. Choose a new password, then add an authenticator app, to sign in again.",
       "submit": "Set password"
+    },
+    "authenticator": {
+      "title": "Add an authenticator app",
+      "intro": "As an admin, you prove each sign-in with a code from an authenticator app on your phone, such as Aegis, Google Authenticator or 1Password. Scan the QR code with it, then enter the code it shows.",
+      "starting": "Preparing your QR code…"
     }
   },
   "members": {
@@ -278,7 +300,8 @@
         "failed": "Failed sign-in",
         "confirmed": "Password confirmed",
         "rate-limited": "Sign-in held back by a limit",
-        "account-locked": "Account locked"
+        "account-locked": "Account locked",
+        "second-factor-failed": "Wrong sign-in code"
       },
       "sign-out": "Sign-out",
       "setup-link": {
@@ -313,10 +336,21 @@
       },
       "password": {
         "one-time-set": "One-time password set",
-        "changed": "Password changed"
+        "changed": "Password changed",
+        "removed": "Password removed"
       },
       "admin": {
         "reset": "Admin reset"
+      },
+      "second-factor": {
+        "added": "Authenticator app added",
+        "removed": "Authenticator app removed"
+      },
+      "recovery-codes": {
+        "generated": "Recovery codes made"
+      },
+      "recovery-code": {
+        "used": "Recovery code used"
       }
     },
     "areas": {
@@ -329,7 +363,10 @@
       "invitation": "All invitation events",
       "member": "All member changes",
       "password": "All password changes",
-      "admin": "All admin resets"
+      "admin": "All admin resets",
+      "second-factor": "All authenticator app changes",
+      "recovery-codes": "All new recovery codes",
+      "recovery-code": "All recovery codes used"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -414,7 +451,28 @@
         },
         "sessionsEnded_one": "{{count}} session ended.",
         "sessionsEnded_other": "{{count}} sessions ended."
-      }
+      },
+      "secondFactorFailed": {
+        "totp": "With an authenticator app's code.",
+        "recovery-code": "With a recovery code.",
+        "voided": "Too many wrong codes: the sign-in starts again with the password."
+      },
+      "signedInWith": {
+        "totp": "Proved with an authenticator app.",
+        "recovery-code": "Proved with a recovery code."
+      },
+      "passwordChanged": {
+        "one-time-password-replaced": "Replaced the one-time password.",
+        "changed": "Changed in sign-in methods."
+      },
+      "recoveryCodesGenerated": {
+        "first-second-factor": "With the first authenticator app.",
+        "regenerated": "In place of the old ones."
+      },
+      "recoveryCodesLeft_one": "{{count}} code left.",
+      "recoveryCodesLeft_other": "{{count}} codes left.",
+      "otherSessionsEnded_one": "{{count}} other session ended.",
+      "otherSessionsEnded_other": "{{count}} other sessions ended."
     },
     "today": "Today",
     "yesterday": "Yesterday",
@@ -513,6 +571,97 @@
     "errors": {
       "invalid": "The server refused these values. Check them and try again.",
       "forbidden": "You can't change this member's profile."
+    }
+  },
+  "secondFactor": {
+    "qrCodeAlt": "QR code for your authenticator app",
+    "qrCodeHint": "Scan this with your authenticator app. Can't scan it? Enter the setup key instead.",
+    "setupKey": "Setup key",
+    "copySetupKey": "Copy setup key",
+    "copied": "Copied",
+    "copySetupKeyFailed": "Couldn't copy the setup key. Select it and copy it yourself.",
+    "codeLabel": "Code from the app",
+    "codeHint": "The 6 digits the app shows for NotHomeAlone.",
+    "codeRequired": "Enter the 6 digits the app shows.",
+    "wrongCode": "That code is wrong. Check that the app's time is right and enter the code it shows now.",
+    "expired": "That QR code expired. Scan the new one and enter its code.",
+    "digit": "Digit {{position}} of {{length}}"
+  },
+  "recoveryCodes": {
+    "title": "Recovery codes",
+    "intro": "If you lose your phone, sign in with one of these codes instead of a code from the app. Each works once. Keep them somewhere safe: they're shown only now.",
+    "listLabel": "Your recovery codes",
+    "copy": "Copy codes",
+    "copied": "Copied the recovery codes.",
+    "copyFailed": "Couldn't copy the codes. Select them and copy them yourself, or download them.",
+    "download": "Download as text file",
+    "fileHeading": "NotHomeAlone recovery codes",
+    "fileNote": "Each code signs you in once, instead of a code from your authenticator app.",
+    "saved": "I saved my recovery codes"
+  },
+  "signInMethods": {
+    "title": "Sign-in methods",
+    "intro": "How you sign in, and the second step that proves it's you.",
+    "loadFailed": "Couldn't load your sign-in methods. Try again.",
+    "confirmNeeded": "Confirm your password to make this change.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "done": "Done",
+    "password": {
+      "title": "Password",
+      "body": "You sign in with your username and password.",
+      "none": "You have no password.",
+      "change": "Change password",
+      "set": "Set password",
+      "newLabel": "New password",
+      "othersSignedOut": "Your other devices are signed out.",
+      "save": "Save password",
+      "changed": "Password changed",
+      "remove": "Remove password",
+      "onlyMethod": "Your password is your only way of signing in, so it can't be removed.",
+      "removeDialog": {
+        "title": "Remove your password?",
+        "body": "You can no longer sign in with your password."
+      },
+      "removed": "Password removed"
+    },
+    "authenticatorApps": {
+      "title": "Authenticator apps",
+      "body": "An app on your phone that shows a new 6-digit code every 30 seconds. After your password, you enter its code to sign in.",
+      "add": "Add authenticator app",
+      "addTitle": "New authenticator app",
+      "nameLabel": "Name",
+      "nameHint": "So you can tell your apps apart, such as \"Phone\". Up to {{max}} characters.",
+      "nameInvalid": "Enter a name of up to {{max}} characters.",
+      "defaultName": "Authenticator app",
+      "save": "Add app",
+      "added": "Authenticator app added",
+      "expired": "This QR code expired. Start again to get a new one.",
+      "restart": "Start again",
+      "addedAt": "Added {{moment}}",
+      "lastUsedAt": "last used {{moment}}",
+      "neverUsed": "never used",
+      "remove": "Remove",
+      "removeNamed": "Remove {{name}}",
+      "removed": "Authenticator app removed",
+      "lastForAdmin": "As an admin, you must keep at least one authenticator app. Add another before removing this one.",
+      "removeDialog": {
+        "title": "Remove {{name}}?",
+        "body": "Its codes no longer sign you in.",
+        "lastBody": "Its codes no longer sign you in. It's your last one, so your recovery codes stop working too, and signing in needs only your password."
+      }
+    },
+    "recoveryCodes": {
+      "left_one": "{{count}} of {{total}} recovery codes left.",
+      "left_other": "{{count}} of {{total}} recovery codes left.",
+      "none": "You get recovery codes with your first authenticator app.",
+      "runningOut": "You're running out of recovery codes. Make new ones and save them.",
+      "regenerate": "Make new codes",
+      "regenerateDialog": {
+        "title": "Make new recovery codes?",
+        "body": "Your old recovery codes stop working at once. Save the new ones somewhere safe.",
+        "confirm": "Make new codes"
+      }
     }
   }
 }

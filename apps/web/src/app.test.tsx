@@ -1,9 +1,15 @@
-import { problemTypes, type AddedMember, type SetupLinkDetails } from "@nothomealone/contracts";
+import {
+  problemTypes,
+  type AddedMember,
+  type SetupLinkDetails,
+  type TotpEnrolment,
+} from "@nothomealone/contracts";
 import { THEME_STORAGE_KEY } from "@nothomealone/design-system";
 import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
-import { problem, renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
+import { problem, renderApp, signedInAs, signedOut, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -200,49 +206,104 @@ describe("the header", () => {
   });
 });
 
+async function enterCode(user: UserEvent, code: string) {
+  await user.click(screen.getByRole("textbox", { name: "Digit 1 of 6" }));
+  await user.keyboard(code);
+}
+
+async function fillAccountStep(user: UserEvent) {
+  await user.type(await screen.findByLabelText("Username"), "anna");
+  await user.type(screen.getByLabelText("Display name"), "Anna");
+  await user.type(screen.getByLabelText("Password"), "correct horse battery");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+}
+
+async function addAuthenticator(user: UserEvent) {
+  expect(await screen.findByRole("heading", { name: "Add an authenticator app" })).toBeVisible();
+  await enterCode(user, "123456");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+}
+
 describe("the set-up page", () => {
   const firstAdminLink: SetupLinkDetails = {
     purpose: "first-admin",
     familyName: null,
     serverTimeZone: "Europe/Warsaw",
   };
+  const resetLink: SetupLinkDetails = {
+    purpose: "admin-reset",
+    familyName: "Kowalscy",
+    username: "anna",
+    displayName: "Anna",
+    role: "parent",
+  };
 
-  it("takes the token off the address and sets up the first admin, then the family", async () => {
+  const enrolment: TotpEnrolment = {
+    enrolmentToken: "started-enrolment",
+    qrCode: "data:image/svg+xml;base64,PHN2Zy8+",
+    setupKey: "JBSWY3DPEHPK3PXP",
+    expiresAt: "2026-12-12T10:15:00.000Z",
+  };
+  const recoveryCodes = Array.from({ length: 10 }, (_, index) => `code${String(index)}-abcde`);
+
+  /** The set-up's authenticator app: started, and its first code checked. */
+  const authenticatorRoutes: ApiRoutes = {
+    "POST /api/v1/setup/second-factor/start": () => enrolment,
+    "POST /api/v1/setup/second-factor/check": () => ({ enrolmentToken: "checked-enrolment" }),
+  };
+
+  it("takes the token off the address and sets up the first admin, their app, then the family", async () => {
     window.history.replaceState(null, "", "/setup#first-token");
     let session = signedOut(true);
     const calls = stubApi({
       "GET /api/v1/session": () => session,
       "POST /api/v1/setup-links/inspect": () => firstAdminLink,
+      ...authenticatorRoutes,
       "POST /api/v1/setup": () => {
         session = signedInAs({}, { name: "Kowalscy", timeZone: "Europe/Warsaw" });
-        return session;
+        return { ...session, recoveryCodes };
       },
     });
     const { router, user } = renderApp("/setup");
 
     expect(await screen.findByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
-    expect(screen.getByText("Step 1 of 2")).toBeVisible();
+    expect(screen.getByText("Step 1 of 3")).toBeVisible();
     expect(window.location.hash).toBe("");
     expect(window.location.pathname).toBe("/setup");
     expect(calls.find((call) => call.path === "/api/v1/setup-links/inspect")?.body).toEqual({
       token: "first-token",
     });
+    // The authenticator app's 15 minutes start only once the member reaches it.
+    expect(calls.some((call) => call.path === "/api/v1/setup/second-factor/start")).toBe(false);
 
-    await user.type(screen.getByLabelText("Username"), "anna");
-    await user.type(screen.getByLabelText("Display name"), "Anna");
-    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await fillAccountStep(user);
+
+    expect(await screen.findByRole("heading", { name: "Add an authenticator app" })).toBeVisible();
+    expect(screen.getByText("Step 2 of 3")).toBeVisible();
+    expect(
+      await screen.findByRole("img", { name: "QR code for your authenticator app" }),
+    ).toHaveAttribute("src", enrolment.qrCode);
+    expect(screen.getByText("JBSWY3DPEHPK3PXP")).toBeVisible();
+    expect(screen.getByRole("group", { name: "Code from the app" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Enter the 6 digits the app shows.")).toBeVisible();
+    await enterCode(user, "123456");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(await screen.findByRole("heading", { name: "Your family" })).toBeVisible();
-    expect(screen.getByText("Step 2 of 2")).toBeVisible();
+    expect(screen.getByText("Step 3 of 3")).toBeVisible();
+    expect(calls.find((call) => call.path === "/api/v1/setup/second-factor/check")?.body).toEqual({
+      token: "first-token",
+      enrolmentToken: "started-enrolment",
+      code: "123456",
+    });
     expect(calls.some((call) => call.path === "/api/v1/setup")).toBe(false);
     // The server's time zone is offered.
     expect(screen.getByLabelText("Time zone")).toHaveValue("Europe/Warsaw");
     await user.type(screen.getByLabelText("Family name"), "  Kowalscy ");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
-    expect(router.state.location.pathname).toBe("/");
+    expect(await screen.findByRole("heading", { name: "Recovery codes" })).toBeVisible();
     expect(calls.find((call) => call.path === "/api/v1/setup")?.body).toEqual({
       token: "first-token",
       username: "anna",
@@ -250,9 +311,85 @@ describe("the set-up page", () => {
       password: "correct horse battery",
       familyName: "Kowalscy",
       timeZone: "Europe/Warsaw",
+      secondFactor: { enrolmentToken: "checked-enrolment", code: "123456" },
     });
+    const list = screen.getByRole("list", { name: "Your recovery codes" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(recoveryCodes);
+    // The member goes on only once they say they saved the codes.
+    const goOn = screen.getByRole("button", { name: "Continue" });
+    expect(goOn).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "I saved my recovery codes" }));
+    expect(goOn).toBeEnabled();
+    await user.click(goOn);
+
+    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
     // The header shows the family's name.
     expect(within(screen.getByRole("banner")).getByText("Kowalscy")).toBeVisible();
+  });
+
+  it("copies and downloads the recovery codes", async () => {
+    window.history.replaceState(null, "", "/setup#reset-token");
+    // jsdom has no object URLs.
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:codes");
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static override createObjectURL = createObjectURL;
+        static override revokeObjectURL = vi.fn<(url: string) => void>();
+      },
+    );
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    stubApi({
+      "GET /api/v1/session": () => signedOut(),
+      "POST /api/v1/setup-links/inspect": () => resetLink,
+      ...authenticatorRoutes,
+      "POST /api/v1/setup": () => ({ ...signedInAs(), recoveryCodes }),
+    });
+    const { user } = renderApp("/setup");
+
+    await user.type(await screen.findByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: "Add an authenticator app" });
+    await enterCode(user, "123456");
+    await user.click(screen.getByRole("button", { name: "Set password" }));
+    expect(await screen.findByRole("heading", { name: "Recovery codes" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Copy codes" }));
+    expect(await navigator.clipboard.readText()).toBe(recoveryCodes.join("\n"));
+    await user.click(screen.getByRole("button", { name: "Download as text file" }));
+    expect(clicked).toHaveBeenCalledOnce();
+    const text = await createObjectURL.mock.calls[0]?.[0].text();
+    expect(text).toContain(recoveryCodes.join("\n"));
+    clicked.mockRestore();
+  });
+
+  it("says when the authenticator app's code is wrong, and stays on its step", async () => {
+    window.history.replaceState(null, "", "/setup#first-token");
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedOut(true),
+      "POST /api/v1/setup-links/inspect": () => firstAdminLink,
+      ...authenticatorRoutes,
+      "POST /api/v1/setup/second-factor/check": () =>
+        problem(problemTypes.secondFactorFailed, 422, { reasons: ["wrong-code"] }),
+    });
+    const { user } = renderApp("/setup");
+
+    await fillAccountStep(user);
+    await addAuthenticator(user);
+
+    expect(
+      await screen.findByText(
+        "That code is wrong. Check that the app's time is right and enter the code it shows now.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Add an authenticator app" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Digit 1 of 6" })).toHaveValue("");
+    expect(calls.some((call) => call.path === "/api/v1/setup")).toBe(false);
   });
 
   it("leaves the family name out when none is given, and sends the time zone chosen", async () => {
@@ -261,37 +398,45 @@ describe("the set-up page", () => {
     const calls = stubApi({
       "GET /api/v1/session": () => session,
       "POST /api/v1/setup-links/inspect": () => ({ ...firstAdminLink, serverTimeZone: "UTC" }),
+      ...authenticatorRoutes,
       "POST /api/v1/setup": () => {
         session = signedInAs();
-        return session;
+        return { ...session, recoveryCodes };
       },
     });
     const { user } = renderApp("/setup");
 
-    await user.type(await screen.findByLabelText("Username"), "anna");
-    await user.type(screen.getByLabelText("Display name"), "Anna");
-    await user.type(screen.getByLabelText("Password"), "correct horse battery");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await fillAccountStep(user);
+    await addAuthenticator(user);
 
     const timeZone = await screen.findByLabelText("Time zone");
     expect(timeZone).toHaveValue("UTC");
-    // Back keeps what was typed.
+    // Back keeps what was typed, and the code already checked.
     await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(await screen.findByRole("button", { name: "Back" }));
     expect(await screen.findByLabelText("Username")).toHaveValue("anna");
     await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
 
     await user.selectOptions(await screen.findByLabelText("Time zone"), "America/New_York");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Recovery codes" })).toBeVisible();
+    expect(calls.filter((call) => call.path === "/api/v1/setup/second-factor/check")).toHaveLength(
+      1,
+    );
     expect(calls.find((call) => call.path === "/api/v1/setup")?.body).toEqual({
       token: "first-token",
       username: "anna",
       displayName: "Anna",
       password: "correct horse battery",
       timeZone: "America/New_York",
+      secondFactor: { enrolmentToken: "checked-enrolment", code: "123456" },
     });
+    await user.click(screen.getByRole("checkbox", { name: "I saved my recovery codes" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     // Without a family name, the header shows the product's.
+    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
     expect(within(screen.getByRole("banner")).getByText("NotHomeAlone")).toBeVisible();
   });
 
@@ -300,35 +445,29 @@ describe("the set-up page", () => {
     stubApi({
       "GET /api/v1/session": () => signedOut(true),
       "POST /api/v1/setup-links/inspect": () => firstAdminLink,
+      ...authenticatorRoutes,
       "POST /api/v1/setup": () => problem(problemTypes.usernameTaken, 409),
     });
     const { user } = renderApp("/setup");
 
-    await user.type(await screen.findByLabelText("Username"), "anna");
-    await user.type(screen.getByLabelText("Display name"), "Anna");
-    await user.type(screen.getByLabelText("Password"), "correct horse battery");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await fillAccountStep(user);
+    await addAuthenticator(user);
     await user.click(await screen.findByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("That username is taken. Choose another.")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
   });
 
-  it("asks a reset admin for a new password", async () => {
+  it("asks a reset admin for a new password and an authenticator app", async () => {
     window.history.replaceState(null, "", "/setup#reset-token");
     let session = signedOut();
     const calls = stubApi({
       "GET /api/v1/session": () => session,
-      "POST /api/v1/setup-links/inspect": () => ({
-        purpose: "admin-reset",
-        familyName: "Kowalscy",
-        username: "anna",
-        displayName: "Anna",
-        role: "parent",
-      }),
+      "POST /api/v1/setup-links/inspect": () => resetLink,
+      ...authenticatorRoutes,
       "POST /api/v1/setup": () => {
         session = signedInAs();
-        return session;
+        return { ...session, recoveryCodes };
       },
     });
     const { user } = renderApp("/setup");
@@ -337,15 +476,19 @@ describe("the set-up page", () => {
     expect(screen.getByText(/Your admin account anna was reset on the server\./)).toBeVisible();
     expect(screen.getByText("Family: Kowalscy")).toBeVisible();
     expect(screen.queryByLabelText("Username")).toBeNull();
-    expect(screen.queryByText(/^Step /)).toBeNull();
+    expect(screen.getByText("Step 1 of 2")).toBeVisible();
 
     await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("heading", { name: "Add an authenticator app" })).toBeVisible();
+    await enterCode(user, "654321");
     await user.click(screen.getByRole("button", { name: "Set password" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Recovery codes" })).toBeVisible();
     expect(calls.find((call) => call.path === "/api/v1/setup")?.body).toEqual({
       token: "reset-token",
       password: "correct horse battery",
+      secondFactor: { enrolmentToken: "checked-enrolment", code: "654321" },
     });
   });
 

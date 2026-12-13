@@ -5,35 +5,22 @@ import { auditEntries, auditRows } from "../test/support/audit.ts";
 import {
   makeFamily,
   MEMBER_PASSWORD,
-  sessionCookieHeader,
-  sessionTokenOf,
+  setupSecondFactor,
   setupTokenOf,
+  startSetupTotp,
   type Family,
   type SignedInTestMember,
 } from "../test/support/members.ts";
-import { NotAnAdmin, type SecondFactorResetter } from "./modules/accounts/index.ts";
+import { NotAnAdmin } from "./modules/accounts/index.ts";
 import { apiHeaders } from "./test-support/test-app.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const NEW_PASSWORD = "a brand new password for ola";
 
-/** A second-factor resetter that remembers whom it reset, answering `hadOne` for each. */
-class SpySecondFactors implements SecondFactorResetter {
-  readonly calls: { familyId: string; memberId: string }[] = [];
-  hadOne = false;
-
-  resetFor(familyId: string, memberId: string): boolean {
-    this.calls.push({ familyId, memberId });
-    return this.hadOne;
-  }
-}
-
 let family: Family;
-let secondFactors: SpySecondFactors;
 
 beforeEach(async () => {
-  secondFactors = new SpySecondFactors();
-  family = await makeFamily({ secondFactors });
+  family = await makeFamily();
 });
 afterEach(async () => {
   await family.close();
@@ -58,12 +45,24 @@ function expectProblem(response: LightMyRequestResponse, status: number, type: P
 const signIn = (username: string, password: string) =>
   post("/api/v1/session", { username, password });
 
-function sessionCountOf(memberId: string): number {
+function countOf(table: string, memberId: string): number {
   return (
     family.database.sqlite
-      .prepare<[string], { n: number }>("SELECT count(*) AS n FROM sessions WHERE member_id = ?")
+      .prepare<[string], { n: number }>(`SELECT count(*) AS n FROM ${table} WHERE member_id = ?`)
       .get(memberId)?.n ?? 0
   );
+}
+
+const sessionCountOf = (memberId: string): number => countOf("sessions", memberId);
+
+/** Sets up through an admin's link, enrolling the authenticator app it asks for. */
+async function setUpAdmin(token: string, details: object): Promise<LightMyRequestResponse> {
+  const enrolment = await startSetupTotp(family, token, family.nextAddress());
+  return post("/api/v1/setup", {
+    token,
+    ...details,
+    secondFactor: setupSecondFactor(enrolment, family.clock),
+  });
 }
 
 async function makeAdmin(): Promise<SignedInTestMember> {
@@ -93,6 +92,8 @@ describe("reset-admin", () => {
         "SELECT id, password_hash FROM members",
         "SELECT * FROM setup_links",
         "SELECT id FROM sessions",
+        "SELECT id FROM second_factors",
+        "SELECT id FROM recovery_codes",
       ].map((query) => family.database.sqlite.prepare(query).all());
     const before = state();
     const entries = auditRows(family).length;
@@ -101,7 +102,6 @@ describe("reset-admin", () => {
 
     expect(state()).toEqual(before);
     expect(auditRows(family)).toHaveLength(entries);
-    expect(secondFactors.calls).toEqual([]);
     expect(sessionCountOf(admin.member.id)).toBeGreaterThan(0);
   });
 
@@ -121,13 +121,13 @@ describe("reset-admin", () => {
 
   it("ends every session the admin had", async () => {
     const admin = await makeAdmin();
-    const other = sessionTokenOf(await signIn("ola", MEMBER_PASSWORD)) ?? "";
+    const other = await family.signInWithTotp("ola", admin.secondFactor?.setupKey ?? "");
     expect(sessionCountOf(admin.member.id)).toBe(2);
 
     family.resetAdmin("ola");
 
     expect(sessionCountOf(admin.member.id)).toBe(0);
-    for (const cookie of [admin.cookie, sessionCookieHeader(other)]) {
+    for (const cookie of [admin.cookie, other.cookie]) {
       const members = await family.app.inject({
         method: "GET",
         url: "/api/v1/members",
@@ -159,25 +159,31 @@ describe("reset-admin", () => {
     ).toEqual([{ purpose: "admin-reset" }]);
   });
 
-  it("resets the admin's second factor through the resetter", async () => {
+  it("removes the admin's second factors, recovery codes and sign-ins waiting for a code", async () => {
     const admin = await makeAdmin();
-    family.resetAdmin("ola");
-    expect(secondFactors.calls).toEqual([{ familyId: family.familyId, memberId: admin.member.id }]);
-    expect(auditEntries(family, "admin.reset")[0]?.details).toMatchObject({ reset: ["password"] });
-  });
+    await signIn("ola", MEMBER_PASSWORD);
+    expect(countOf("sign_in_challenges", admin.member.id)).toBe(1);
 
-  it("names the second factor among what was reset when the admin had one", async () => {
-    await makeAdmin();
-    secondFactors.hadOne = true;
     family.resetAdmin("ola");
+
+    for (const table of ["second_factors", "recovery_codes", "sign_in_challenges"]) {
+      expect(countOf(table, admin.member.id), table).toBe(0);
+    }
     expect(auditEntries(family, "admin.reset")[0]?.details).toMatchObject({
       reset: ["password", "second-factor"],
     });
   });
 
+  it("names only the password when a second reset finds no second factor left", async () => {
+    await makeAdmin();
+    family.resetAdmin("ola");
+    family.resetAdmin("ola");
+    expect(auditEntries(family, "admin.reset")[1]?.details).toMatchObject({ reset: ["password"] });
+  });
+
   it("records one admin.reset entry by the server command, naming the admin", async () => {
     const admin = await makeAdmin();
-    await signIn("ola", MEMBER_PASSWORD);
+    await family.signInWithTotp("ola", admin.secondFactor?.setupKey ?? "");
     const sessions = sessionCountOf(admin.member.id);
     const before = auditEntries(family).length;
 
@@ -188,7 +194,7 @@ describe("reset-admin", () => {
     expect(after.at(-1)).toEqual({
       id: expect.any(String),
       type: "admin.reset",
-      details: { reset: ["password"], sessionsEnded: sessions },
+      details: { reset: ["password", "second-factor"], sessionsEnded: sessions },
       at: family.clock.now().toISOString(),
       actor: { kind: "server-command", memberId: null },
       targetMemberId: admin.member.id,
@@ -220,6 +226,17 @@ describe("reset-admin", () => {
     );
   });
 
+  it("refuses to set the admin up again without a new authenticator app", async () => {
+    await makeAdmin();
+    const token = setupTokenOf(family.resetAdmin("ola").url);
+    expectProblem(
+      await post("/api/v1/setup", { token, password: NEW_PASSWORD }),
+      400,
+      problemTypes.validationFailed,
+    );
+    expect((await post("/api/v1/setup-links/inspect", { token })).statusCode).toBe(200);
+  });
+
   it("issues a link where the admin sets a new password once, recorded as used for admin-reset", async () => {
     const admin = await makeAdmin();
     const token = setupTokenOf(family.resetAdmin("ola").url);
@@ -232,11 +249,12 @@ describe("reset-admin", () => {
       role: "parent",
     });
 
-    const setUp = await post("/api/v1/setup", { token, password: NEW_PASSWORD });
+    const setUp = await setUpAdmin(token, { password: NEW_PASSWORD });
     expect(setUp.statusCode, setUp.body).toBe(200);
     expect(setUp.json()).toMatchObject({
       signedIn: true,
       member: { id: admin.member.id, username: "ola", isAdmin: true },
+      recoveryCodes: expect.any(Array),
     });
     expect(auditEntries(family, "setup-link.used").at(-1)).toMatchObject({
       details: { purpose: "admin-reset" },
@@ -245,7 +263,9 @@ describe("reset-admin", () => {
       outcome: "succeeded",
     });
 
-    expect((await signIn("ola", NEW_PASSWORD)).statusCode).toBe(200);
+    expect((await signIn("ola", NEW_PASSWORD)).json()).toMatchObject({
+      secondFactorRequired: true,
+    });
     expectProblem(await signIn("ola", MEMBER_PASSWORD), 401, problemTypes.signInFailed);
     expectProblem(
       await post("/api/v1/setup", { token, password: "yet another password here" }),
@@ -279,8 +299,7 @@ describe("setup-link", () => {
 
   it("sets up the first admin with the family's name and time zone, recorded as used for first-admin", async () => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
-    const setUp = await post("/api/v1/setup", {
-      token,
+    const setUp = await setUpAdmin(token, {
       username: "ola",
       displayName: "Ola",
       familyName: "  Kowalscy ",
@@ -302,8 +321,7 @@ describe("setup-link", () => {
 
   it("sets up a family with no name when the first admin gives none", async () => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
-    const setUp = await post("/api/v1/setup", {
-      token,
+    const setUp = await setUpAdmin(token, {
       username: "ola",
       displayName: "Ola",
       familyName: "   ",
@@ -322,8 +340,7 @@ describe("setup-link", () => {
     ["a name of 61 characters", { timeZone: "UTC", familyName: "x".repeat(61) }],
   ])("refuses a first admin giving %s, keeping the link usable", async (_case, extra) => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
-    const setUp = await post("/api/v1/setup", {
-      token,
+    const setUp = await setUpAdmin(token, {
       username: "ola",
       displayName: "Ola",
       password: MEMBER_PASSWORD,
@@ -341,8 +358,7 @@ describe("the server commands' audit entries", () => {
   it("never hold a link's token, its URL or a password", async () => {
     const firstLink = family.issueFirstAdminSetupLink().url;
     const firstToken = setupTokenOf(firstLink);
-    const setUp = await post("/api/v1/setup", {
-      token: firstToken,
+    const setUp = await setUpAdmin(firstToken, {
       username: "ola",
       displayName: "Ola",
       timeZone: "Europe/Warsaw",
@@ -352,12 +368,18 @@ describe("the server commands' audit entries", () => {
     const unusedResetLink = family.resetAdmin("ola").url;
     const resetLink = family.resetAdmin("ola").url;
     const resetToken = setupTokenOf(resetLink);
-    const reset = await post("/api/v1/setup", { token: resetToken, password: NEW_PASSWORD });
+    const reset = await setUpAdmin(resetToken, { password: NEW_PASSWORD });
     expect(reset.statusCode, reset.body).toBe(200);
 
     const entries = auditEntries(family);
     expect(new Set(entries.map((entry) => entry.type))).toEqual(
-      new Set(["setup-link.issued", "setup-link.used", "admin.reset"]),
+      new Set([
+        "setup-link.issued",
+        "setup-link.used",
+        "second-factor.added",
+        "recovery-codes.generated",
+        "admin.reset",
+      ]),
     );
     const secrets = [
       firstLink,

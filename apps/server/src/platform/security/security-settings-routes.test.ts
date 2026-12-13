@@ -227,11 +227,13 @@ describe("PUT /api/v1/settings/security", () => {
     expect(old.length).toBeGreaterThan(0);
     family.clock.advance({ days: 40 });
     // A fresh sign-in, for the recent sign-in the change needs.
-    const signedIn = await signIn(admin.member.username, MEMBER_PASSWORD, "203.0.113.71");
-    const token = signedIn.cookies.find((cookie) => cookie.name === "__Host-nha_session")?.value;
+    const signedIn = await family.signInWithTotp(
+      admin.member.username,
+      admin.secondFactor?.setupKey ?? "",
+    );
     const response = await putSettings(
       { ...DEFAULT_SECURITY_SETTINGS, auditRetentionDays: 30 },
-      `__Host-nha_session=${token ?? ""}`,
+      signedIn.cookie,
     );
     expect(response.statusCode, response.body).toBe(200);
     const left = auditEntries(family).map((entry) => entry.id);

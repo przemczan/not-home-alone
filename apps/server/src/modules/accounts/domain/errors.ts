@@ -115,6 +115,51 @@ export class AvatarUnusable extends AccountsError {
   }
 }
 
+/**
+ * Why a second-factor code was refused, as the contracts' `secondFactorFailures` name them: a code
+ * wrong, used already or of another time, or an enrolment that expired or was never this member's.
+ */
+export type SecondFactorFailure = "wrong-code" | "enrolment-expired";
+
+/** A sign-in's code, or an enrolment's first code, was refused. */
+export class SecondFactorFailed extends AccountsError {
+  override readonly name = "SecondFactorFailed";
+  readonly reason: SecondFactorFailure;
+  /** Whether it was a sign-in's code (401) rather than an enrolment's (422). */
+  readonly duringSignIn: boolean;
+
+  constructor(reason: SecondFactorFailure, options: { readonly duringSignIn: boolean }) {
+    super(`The code is refused: ${reason}`);
+    this.reason = reason;
+    this.duringSignIn = options.duringSignIn;
+  }
+}
+
+/** No live sign-in challenge: none, expired, used, or void after 5 wrong codes. */
+export class SignInChallengeInvalid extends AccountsError {
+  override readonly name = "SignInChallengeInvalid";
+}
+
+/** An admin's last second factor can't be removed (0003). */
+export class LastSecondFactor extends AccountsError {
+  override readonly name = "LastSecondFactor";
+}
+
+/** A member's last sign-in method can't be removed (0001). */
+export class LastSignInMethod extends AccountsError {
+  override readonly name = "LastSignInMethod";
+}
+
+/** A member marked admin acts as an admin only once they have a second factor (0003). */
+export class SecondFactorEnrolmentRequired extends AccountsError {
+  override readonly name = "SecondFactorEnrolmentRequired";
+}
+
+/** No second factor of the caller has this id. */
+export class SecondFactorNotFound extends AccountsError {
+  override readonly name = "SecondFactorNotFound";
+}
+
 /** A permission was given for a module the instance doesn't have. */
 export class ModuleNotFound extends AccountsError {
   override readonly name = "ModuleNotFound";

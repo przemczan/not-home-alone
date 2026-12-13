@@ -2,12 +2,17 @@ import { problemMediaType, problemTypes, type ProblemType } from "@nothomealone/
 import type { LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  challengeCookieHeader,
+  challengeTokenOf,
+  currentTotpCode,
   makeFamily,
   MEMBER_PASSWORD,
   sessionCookieHeader,
   sessionTokenOf,
+  setupSecondFactor,
   setupTokenOf,
   sha256,
+  startSetupTotp,
   type Family,
   type SignedInTestMember,
 } from "../../../../../test/support/members.ts";
@@ -17,6 +22,7 @@ import {
   lastAuditEntry,
   TEST_USER_AGENT,
 } from "../../../../../test/support/audit.ts";
+import { systemClock, type Clock } from "../../../../platform/clock.ts";
 import { loadConfig } from "../../../../platform/config.ts";
 import { SESSION_COOKIE } from "../../../../platform/http/session-cookie.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
@@ -97,6 +103,15 @@ async function signIn(
   return post("/api/v1/session", { username, password }, { remoteAddress });
 }
 
+/** The `secondFactor` an admin's set-up link asks for, as the admin's authenticator app answers. */
+async function adminSecondFactor(
+  token: string,
+  testApp: Pick<TestApp, "app"> = family,
+  clock: Clock = family.clock,
+): Promise<{ enrolmentToken: string; code: string }> {
+  return setupSecondFactor(await startSetupTotp(testApp, token, family.nextAddress()), clock);
+}
+
 /** Adds a member as `by`, answering the added member and their set-up link's token. */
 async function addMember(
   by: SignedInTestMember,
@@ -120,10 +135,14 @@ describe("GET /api/v1/session", () => {
   it("answers signed out, waiting for set-up, until an admin exists", async () => {
     const before = await get("/api/v1/session");
     expect(before.statusCode).toBe(200);
-    expect(before.json()).toEqual({ signedIn: false, needsSetup: true });
+    expect(before.json()).toEqual({ signedIn: false, needsSetup: true, secondFactorPending: null });
 
     await family.makeSignedInMember({ role: "parent", isAdmin: true });
-    expect((await get("/api/v1/session")).json()).toEqual({ signedIn: false, needsSetup: false });
+    expect((await get("/api/v1/session")).json()).toEqual({
+      signedIn: false,
+      needsSetup: false,
+      secondFactorPending: null,
+    });
   });
 
   it("answers the signed-in member and until when their sign-in counts as recent", async () => {
@@ -146,6 +165,7 @@ describe("GET /api/v1/session", () => {
         colour: "red",
         avatarUrl: null,
         passwordChangeRequired: false,
+        secondFactorEnrolmentRequired: false,
       },
       sharedDevice: false,
       recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
@@ -156,7 +176,11 @@ describe("GET /api/v1/session", () => {
   it("answers signed out for an unknown token", async () => {
     await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const response = await get("/api/v1/session", { cookie: sessionCookieHeader("made-up") });
-    expect(response.json()).toEqual({ signedIn: false, needsSetup: false });
+    expect(response.json()).toEqual({
+      signedIn: false,
+      needsSetup: false,
+      secondFactorPending: null,
+    });
   });
 });
 
@@ -181,11 +205,19 @@ describe("the first admin's set-up", () => {
       displayName: "  Ola  ",
       timeZone: "Europe/Warsaw",
       password: MEMBER_PASSWORD,
+      secondFactor: await adminSecondFactor(token),
     });
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json()).toMatchObject({
       signedIn: true,
-      member: { username: "ola.k", displayName: "Ola", role: "parent", isAdmin: true },
+      member: {
+        username: "ola.k",
+        displayName: "Ola",
+        role: "parent",
+        isAdmin: true,
+        secondFactorEnrolmentRequired: false,
+      },
+      recoveryCodes: expect.any(Array),
     });
     const sessionToken = sessionTokenOf(response);
     expect(sessionToken).toBeDefined();
@@ -193,7 +225,11 @@ describe("the first admin's set-up", () => {
       cookie: sessionCookieHeader(sessionToken ?? ""),
     });
     expect(session.json()).toMatchObject({ signedIn: true, member: { username: "ola.k" } });
-    expect((await get("/api/v1/session")).json()).toEqual({ signedIn: false, needsSetup: false });
+    expect((await get("/api/v1/session")).json()).toEqual({
+      signedIn: false,
+      needsSetup: false,
+      secondFactorPending: null,
+    });
   });
 
   it("stores the link's token only as its SHA-256", () => {
@@ -214,6 +250,7 @@ describe("the first admin's set-up", () => {
       displayName: "Ola",
       timeZone: "Europe/Warsaw",
       password: MEMBER_PASSWORD,
+      secondFactor: await adminSecondFactor(token),
     };
     expect((await post("/api/v1/setup", details)).statusCode).toBe(200);
 
@@ -307,7 +344,13 @@ describe("the first admin's set-up", () => {
 
   it("refuses a password the rules don't allow, with each reason, and keeps the link usable", async () => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
-    const details = { token, username: "ola", displayName: "Ola", timeZone: "Europe/Warsaw" };
+    const details = {
+      token,
+      username: "ola",
+      displayName: "Ola",
+      timeZone: "Europe/Warsaw",
+      secondFactor: await adminSecondFactor(token),
+    };
 
     const short = await post("/api/v1/setup", { ...details, password: "short" });
     expectProblem(short, 422, problemTypes.passwordRejected);
@@ -348,17 +391,29 @@ describe("the setup-link server command's link", () => {
     });
     const link = server.issueFirstAdminSetupLink();
     expect(link.url).toMatch(/^https:\/\/home\.example\.org\/setup#[A-Za-z0-9_-]{43}$/);
+    const token = setupTokenOf(link.url);
+    const enrolment = await server.app.inject({
+      method: "POST",
+      url: "/api/v1/setup/second-factor/start",
+      headers: { ...apiHeaders, origin: "https://home.example.org" },
+      payload: { token },
+    });
+    expect(enrolment.statusCode, enrolment.body).toBe(200);
 
     const response = await server.app.inject({
       method: "POST",
       url: "/api/v1/setup",
       headers: { ...apiHeaders, origin: "https://home.example.org" },
       payload: {
-        token: setupTokenOf(link.url),
+        token,
         username: "ola",
         displayName: "Ola",
         timeZone: "Europe/Warsaw",
         password: MEMBER_PASSWORD,
+        secondFactor: setupSecondFactor(
+          enrolment.json<{ enrolmentToken: string; setupKey: string }>(),
+          systemClock,
+        ),
       },
     });
     expect(response.statusCode, response.body).toBe(200);
@@ -369,16 +424,18 @@ describe("the setup-link server command's link", () => {
 
   it("stores the first admin's password as argon2id with the real hasher", async () => {
     server = await buildTestApp();
+    const token = setupTokenOf(server.issueFirstAdminSetupLink().url);
     const response = await server.app.inject({
       method: "POST",
       url: "/api/v1/setup",
       headers: apiHeaders,
       payload: {
-        token: setupTokenOf(server.issueFirstAdminSetupLink().url),
+        token,
         username: "ola",
         displayName: "Ola",
         timeZone: "Europe/Warsaw",
         password: MEMBER_PASSWORD,
+        secondFactor: await adminSecondFactor(token, server, systemClock),
       },
     });
     expect(response.statusCode, response.body).toBe(200);
@@ -399,14 +456,10 @@ describe("the setup-link server command's link", () => {
 
 describe("POST /api/v1/session (sign-in)", () => {
   it("signs in with the username in any case and sets the session cookie", async () => {
-    const admin = await family.makeSignedInMember({
-      role: "parent",
-      isAdmin: true,
-      username: "ola",
-    });
+    const parent = await family.makeSignedInMember({ role: "parent", username: "ola" });
     const response = await signIn("OLA", MEMBER_PASSWORD);
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ signedIn: true, member: { id: admin.member.id } });
+    expect(response.json()).toMatchObject({ signedIn: true, member: { id: parent.member.id } });
     expect(sessionTokenOf(response)).toBeDefined();
   });
 
@@ -473,18 +526,21 @@ describe("POST /api/v1/session (sign-in)", () => {
     }
     const server = await buildTestApp({ passwordHasher: new BusyHasher() });
     try {
-      await server.app.inject({
+      const token = setupTokenOf(server.issueFirstAdminSetupLink().url);
+      const setUp = await server.app.inject({
         method: "POST",
         url: "/api/v1/setup",
         headers: apiHeaders,
         payload: {
-          token: setupTokenOf(server.issueFirstAdminSetupLink().url),
+          token,
           username: "ola",
           displayName: "Ola",
           timeZone: "Europe/Warsaw",
           password: MEMBER_PASSWORD,
+          secondFactor: await adminSecondFactor(token, server, systemClock),
         },
       });
+      expect(setUp.statusCode, setUp.body).toBe(200);
       const response = await server.app.inject({
         method: "POST",
         url: "/api/v1/session",
@@ -500,23 +556,19 @@ describe("POST /api/v1/session (sign-in)", () => {
   });
 
   it("ends the session the browser had before", async () => {
-    const admin = await family.makeSignedInMember({
-      role: "parent",
-      isAdmin: true,
-      username: "ola",
-    });
+    const parent = await family.makeSignedInMember({ role: "parent", username: "ola" });
     const ended: string[] = [];
     family.sessionEnded.onSessionEnded((id) => ended.push(id));
-    const before = sessionIdOf(admin.token);
+    const before = sessionIdOf(parent.token);
 
     const response = await post(
       "/api/v1/session",
       { username: "ola", password: MEMBER_PASSWORD },
-      { cookie: admin.cookie },
+      { cookie: parent.cookie },
     );
     expect(response.statusCode).toBe(200);
     expect(ended).toEqual([before]);
-    expect((await get("/api/v1/session", { cookie: admin.cookie })).json()).toMatchObject({
+    expect((await get("/api/v1/session", { cookie: parent.cookie })).json()).toMatchObject({
       signedIn: false,
     });
   });
@@ -524,7 +576,7 @@ describe("POST /api/v1/session (sign-in)", () => {
 
 describe("the session cookie", () => {
   it("is __Host-nha_session: Secure, HttpOnly, SameSite=Strict, Path=/, for 180 days", async () => {
-    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    await family.makeSignedInMember({ role: "parent", username: "ola" });
     const response = await signIn("ola", MEMBER_PASSWORD);
     const cookies = response.cookies.filter((cookie) => cookie.name === SESSION_COOKIE);
     expect(cookies).toHaveLength(1);
@@ -584,6 +636,7 @@ describe("the session cookie", () => {
     expect((await get("/api/v1/session", { cookie: admin.cookie })).json()).toEqual({
       signedIn: false,
       needsSetup: false,
+      secondFactorPending: null,
     });
   });
 });
@@ -883,7 +936,11 @@ describe("DELETE /api/v1/session (sign-out)", () => {
 
     const response = await send("DELETE", "/api/v1/session", undefined, { cookie: admin.cookie });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ signedIn: false, needsSetup: false });
+    expect(response.json()).toEqual({
+      signedIn: false,
+      needsSetup: false,
+      secondFactorPending: null,
+    });
     const cleared = response.cookies.find((cookie) => cookie.name === SESSION_COOKIE);
     expect(cleared).toMatchObject({ value: "", maxAge: 0, path: "/", secure: true });
 
@@ -899,7 +956,11 @@ describe("DELETE /api/v1/session (sign-out)", () => {
   it("answers signed out without a session too", async () => {
     const response = await send("DELETE", "/api/v1/session");
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ signedIn: false, needsSetup: true });
+    expect(response.json()).toEqual({
+      signedIn: false,
+      needsSetup: true,
+      secondFactorPending: null,
+    });
   });
 });
 
@@ -1016,11 +1077,7 @@ describe("the audit log of accounts", () => {
   });
 
   it("records a sign-in with who, whom, the outcome, the time, the address and the user agent", async () => {
-    const admin = await family.makeSignedInMember({
-      role: "parent",
-      isAdmin: true,
-      username: "ola",
-    });
+    const parent = await family.makeSignedInMember({ role: "parent", username: "ola" });
     family.clock.advance({ minutes: 3 });
     const response = await post(
       "/api/v1/session",
@@ -1033,8 +1090,8 @@ describe("the audit log of accounts", () => {
       type: "sign-in.succeeded",
       details: { sessionId: sessionIdOf(sessionTokenOf(response) ?? ""), sharedDevice: false },
       at: now(),
-      actor: { kind: "member", memberId: admin.member.id },
-      targetMemberId: admin.member.id,
+      actor: { kind: "member", memberId: parent.member.id },
+      targetMemberId: parent.member.id,
       outcome: "succeeded",
       ip: "203.0.113.5",
       userAgent,
@@ -1204,11 +1261,26 @@ describe("the audit log of accounts", () => {
     const token = setupTokenOf(link.url);
     const response = await post(
       "/api/v1/setup",
-      { token, username: "ola", displayName: "Ola", timeZone: "UTC", password: MEMBER_PASSWORD },
+      {
+        token,
+        username: "ola",
+        displayName: "Ola",
+        timeZone: "UTC",
+        password: MEMBER_PASSWORD,
+        secondFactor: await adminSecondFactor(token),
+      },
       fromClient("203.0.113.12"),
     );
     expect(response.statusCode, response.body).toBe(200);
     const { member } = response.json<{ member: { id: string } }>();
+    const byMember = {
+      at: now(),
+      actor: { kind: "member", memberId: member.id },
+      targetMemberId: member.id,
+      outcome: "succeeded",
+      ip: "203.0.113.12",
+      userAgent,
+    };
     expect(auditEntries(family)).toEqual([
       {
         id: expect.any(String),
@@ -1227,20 +1299,27 @@ describe("the audit log of accounts", () => {
       },
       {
         id: expect.any(String),
+        type: "second-factor.added",
+        details: { secondFactorId: expect.any(String), kind: "totp" },
+        ...byMember,
+      },
+      {
+        id: expect.any(String),
+        type: "recovery-codes.generated",
+        details: { reason: "first-second-factor" },
+        ...byMember,
+      },
+      {
+        id: expect.any(String),
         type: "setup-link.used",
         details: { purpose: "first-admin" },
-        at: now(),
-        actor: { kind: "member", memberId: member.id },
-        targetMemberId: member.id,
-        outcome: "succeeded",
-        ip: "203.0.113.12",
-        userAgent,
+        ...byMember,
       },
     ]);
   });
 
   it("records no user agent when the client sends none", async () => {
-    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    await family.makeSignedInMember({ role: "parent", username: "ola" });
     await post(
       "/api/v1/session",
       { username: "ola", password: MEMBER_PASSWORD },
@@ -1249,21 +1328,25 @@ describe("the audit log of accounts", () => {
     expect(lastAuditEntry(family)).toMatchObject({ type: "sign-in.succeeded", userAgent: null });
   });
 
-  it("keeps no password, session token, set-up link or unknown username typed in any row", async () => {
+  it("keeps no password, session token, set-up link, second-factor secret or code, or unknown username typed in any row", async () => {
     const wrongPassword = "Wr0ng-and-secret-passw0rd";
     const unknownUsername = "typed-nobody-zq";
     const unknownPassword = "an0ther-secret-guess";
 
     const firstLink = family.issueFirstAdminSetupLink().url;
     const firstToken = setupTokenOf(firstLink);
+    const enrolment = await startSetupTotp(family, firstToken, family.nextAddress());
+    const setupCode = setupSecondFactor(enrolment, family.clock);
     const setUp = await post("/api/v1/setup", {
       token: firstToken,
       username: "ola",
       displayName: "Ola",
       timeZone: "Europe/Warsaw",
       password: MEMBER_PASSWORD,
+      secondFactor: setupCode,
     });
     expect(setUp.statusCode, setUp.body).toBe(200);
+    const { recoveryCodes } = setUp.json<{ recoveryCodes: string[] }>();
     const adminToken = sessionTokenOf(setUp) ?? "";
     const adminCookie = sessionCookieHeader(adminToken);
 
@@ -1281,8 +1364,22 @@ describe("the audit log of accounts", () => {
 
     expectProblem(await signIn("ola", wrongPassword), 401, problemTypes.signInFailed);
     expectProblem(await signIn(unknownUsername, unknownPassword), 401, problemTypes.signInFailed);
-    const signedIn = await signIn("ola", MEMBER_PASSWORD);
-    expect(signedIn.statusCode).toBe(200);
+    const challengeToken = challengeTokenOf(await signIn("ola", MEMBER_PASSWORD)) ?? "";
+    const challenge = { cookie: challengeCookieHeader(challengeToken) };
+    const wrongCode = setupCode.code === "000000" ? "111111" : "000000";
+    expectProblem(
+      await post("/api/v1/session/second-factor", { method: "totp", code: wrongCode }, challenge),
+      401,
+      problemTypes.secondFactorFailed,
+    );
+    family.clock.advance({ ms: 30_000 });
+    const signInCode = currentTotpCode(enrolment.setupKey, family.clock);
+    const signedIn = await post(
+      "/api/v1/session/second-factor",
+      { method: "totp", code: signInCode },
+      challenge,
+    );
+    expect(signedIn.statusCode, signedIn.body).toBe(200);
     const newToken = sessionTokenOf(signedIn) ?? "";
     const confirmed = await post(
       "/api/v1/session/confirm",
@@ -1299,12 +1396,22 @@ describe("the audit log of accounts", () => {
         "setup-link.used",
         "setup-link.issued",
         "sign-in.failed",
+        "sign-in.second-factor-failed",
         "sign-in.succeeded",
         "sign-in.confirmed",
         "sign-out",
+        "second-factor.added",
+        "recovery-codes.generated",
       ]),
     );
     const secrets = [
+      enrolment.setupKey,
+      enrolment.enrolmentToken,
+      setupCode.code,
+      signInCode,
+      wrongCode,
+      challengeToken,
+      ...recoveryCodes,
       MEMBER_PASSWORD,
       wrongPassword,
       unknownPassword,

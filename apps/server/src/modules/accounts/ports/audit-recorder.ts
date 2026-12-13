@@ -13,6 +13,13 @@ export type AdminResetPart = "password" | "second-factor";
 
 type Role = "parent" | "child";
 
+type SecondFactorMethod = "totp" | "recovery-code";
+
+interface SecondFactorDetails {
+  readonly secondFactorId: string;
+  readonly kind: "totp" | "passkey";
+}
+
 /** The profile fields a `member.profile-changed` entry names; never the email, which has its own. */
 export type ProfileField = "displayName" | "username" | "language" | "colour" | "birthday";
 
@@ -23,9 +30,17 @@ export type ProfileField = "displayName" | "username" | "language" | "colour" | 
 export type AccountsAuditEvent =
   | {
       readonly type: "sign-in.succeeded";
-      readonly details: { readonly sessionId: string; readonly sharedDevice: boolean };
+      readonly details: {
+        readonly sessionId: string;
+        readonly sharedDevice: boolean;
+        readonly secondFactor?: SecondFactorMethod;
+      };
     }
   | { readonly type: "sign-in.failed"; readonly details: NoDetails }
+  | {
+      readonly type: "sign-in.second-factor-failed";
+      readonly details: { readonly method: SecondFactorMethod; readonly challengeVoided: boolean };
+    }
   | { readonly type: "sign-in.confirmed"; readonly details: NoDetails }
   | {
       readonly type: "sign-in.rate-limited";
@@ -92,8 +107,19 @@ export type AccountsAuditEvent =
   | { readonly type: "password.one-time-set"; readonly details: { readonly sessionsEnded: number } }
   | {
       readonly type: "password.changed";
-      readonly details: { readonly reason: "one-time-password-replaced" };
+      readonly details: {
+        readonly reason: "one-time-password-replaced" | "changed";
+        readonly sessionsEnded?: number;
+      };
     }
+  | { readonly type: "password.removed"; readonly details: NoDetails }
+  | { readonly type: "second-factor.added"; readonly details: SecondFactorDetails }
+  | { readonly type: "second-factor.removed"; readonly details: SecondFactorDetails }
+  | {
+      readonly type: "recovery-codes.generated";
+      readonly details: { readonly reason: "first-second-factor" | "regenerated" };
+    }
+  | { readonly type: "recovery-code.used"; readonly details: { readonly remaining: number } }
   | {
       readonly type: "admin.reset";
       readonly details: { readonly reset: AdminResetPart[]; readonly sessionsEnded: number };

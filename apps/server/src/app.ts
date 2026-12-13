@@ -90,6 +90,11 @@ export interface AppDependencies {
   readonly files: FileStorage;
   /** The data volume's free space, which uploads keep the reserve of; the data folder's by default. */
   readonly freeSpace?: FreeSpace;
+  /**
+   * The instance's secret key (docs/installation/decisions/0008-secret-key-in-archives.md), which
+   * seals second factors' secrets.
+   */
+  readonly secretKey: Uint8Array;
   /** The switchable modules, as `src/modules.ts` lists them; tests pass their own. */
   readonly modules: readonly ModuleFactory[];
   /** How often live-updates sockets are pinged and their sessions checked; shorter in tests. */
@@ -173,6 +178,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     familyProfile: familySettings,
     files: deps.files,
     modulePermissions: modules.permissions,
+    secretKey: deps.secretKey,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
   });
@@ -188,6 +194,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         run: () => {
           const removed = accounts.removeEndedSessions.execute(deps.familyId);
           if (removed > 0) deps.logger.info({ removed }, "Removed sessions that ended");
+        },
+      },
+      {
+        name: "expired sign-in challenges",
+        run: () => {
+          accounts.signInChallenges.removeExpired(deps.familyId);
         },
       },
     ],

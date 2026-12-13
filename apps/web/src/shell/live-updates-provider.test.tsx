@@ -15,7 +15,11 @@ afterEach(() => {
 
 const OCCURRED_AT = "2026-12-12T10:00:00.000Z";
 
-const signedOut = (): Session => ({ signedIn: false, needsSetup: false });
+const signedOut = (): Session => ({
+  signedIn: false,
+  needsSetup: false,
+  secondFactorPending: null,
+});
 
 const signedInAs = (): Session => ({
   signedIn: true,
@@ -29,6 +33,7 @@ const signedInAs = (): Session => ({
     colour: "teal",
     avatarUrl: null,
     passwordChangeRequired: false,
+    secondFactorEnrolmentRequired: false,
   },
   sharedDevice: false,
   recentSignInUntil: OCCURRED_AT,

@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { NotAllowed } from "../domain/errors.ts";
 import {
   invitationExpiresAt,
   invitationUrl,
@@ -12,7 +11,7 @@ import type { Clock } from "../ports/clock.ts";
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
-import { assertRecentSignIn, type Actor } from "./actor.ts";
+import { assertAllowed, assertRecentSignIn, type Actor } from "./actor.ts";
 
 export interface CreatedInvitation {
   readonly invitation: Invitation;
@@ -54,7 +53,7 @@ export class CreateInvitation {
     details: { readonly role: Role; readonly lifetimeInDays: InvitationLifetimeInDays },
     origin: AuditOrigin,
   ): CreatedInvitation {
-    if (!mayInvite(actor)) throw new NotAllowed();
+    assertAllowed(actor, mayInvite);
     const now = this.#clock.now();
     assertRecentSignIn(actor, now);
     const token = this.#tokens.newToken();

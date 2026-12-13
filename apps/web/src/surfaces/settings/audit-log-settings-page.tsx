@@ -21,8 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useAuditLog, type AuditLogFilters } from "../../api/audit-log.ts";
 import { useMembers } from "../../api/members.ts";
 import { useChangeSecuritySettings, useSecuritySettings } from "../../api/security-settings.ts";
-import { useSession } from "../../api/session.ts";
-import { NotAvailable } from "../../shell/module-gate.tsx";
+import { AdminGate } from "../../shell/admin-gate.tsx";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { AuditEntriesList } from "../../shell/audit-entries-list.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
@@ -31,9 +30,11 @@ import { SettingsSections } from "./settings-sections.tsx";
 
 /** Settings › Audit log: an admin reads the security events, with filters, and sets how long they're kept. */
 export function AuditLogSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
-  const session = useSession();
-  const isAdmin = session.data?.signedIn === true && session.data.member.isAdmin;
-  return isAdmin ? <AuditLog surfaces={surfaces} /> : <NotAvailable />;
+  return (
+    <AdminGate>
+      <AuditLog surfaces={surfaces} />
+    </AdminGate>
+  );
 }
 
 function AuditLog({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {

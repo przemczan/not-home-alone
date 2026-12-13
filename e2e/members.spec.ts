@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { newDevice, signedInFamily, signedInMember } from "./support/family.ts";
 import { FAMILY_NAME, ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
+import { enterCode, readSetupKey, saveRecoveryCodes } from "./support/second-factor.ts";
+import { nextTotpCode } from "./support/totp.ts";
 
 const SIGN_IN_FAILED = "Nazwa użytkownika lub hasło są nieprawidłowe.";
 
@@ -109,7 +111,20 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
       await expect(row.getByText("Administrator", { exact: true })).toBeVisible();
     });
 
-    await test.step("the new admin sees the admin's Invitations section", async () => {
+    await test.step("the new admin acts as a Parent until they add an authenticator app", async () => {
+      await invitee.goto("/members");
+      await expect(invitee.getByRole("heading", { level: 1, name: "Osoby" })).toBeVisible();
+      await expect(invitee.getByRole("heading", { level: 2, name: "Zaproszenia" })).toHaveCount(0);
+      await invitee.getByRole("link", { name: "Dodaj aplikację uwierzytelniającą" }).click();
+      await expect(invitee).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
+      await invitee.getByRole("button", { name: "Dodaj aplikację uwierzytelniającą" }).click();
+      const { code } = await nextTotpCode(await readSetupKey(invitee), null);
+      await enterCode(invitee, "Kod z aplikacji", code);
+      await invitee.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
+      await saveRecoveryCodes(invitee, "Gotowe");
+    });
+
+    await test.step("with the app, the new admin sees the admin's Invitations section", async () => {
       await invitee.goto("/members");
       await expect(invitee.getByRole("heading", { level: 2, name: "Zaproszenia" })).toBeVisible();
     });

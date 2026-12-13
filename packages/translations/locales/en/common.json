@@ -23,7 +23,8 @@
     "label": "Account: {{name}}",
     "profile": "Profile",
     "signIns": "Sign-in history",
-    "sessions": "Sessions"
+    "sessions": "Sessions",
+    "signInMethods": "Sign-in methods"
   },
   "theme": {
     "label": "Theme",
@@ -208,7 +209,8 @@
     "busy": "The server is busy. Try again in a moment.",
     "generic": "Something went wrong. Try again.",
     "moduleSwitchedOff": "This module is switched off.",
-    "modulePermissionTooLow": "You don't have permission for this."
+    "modulePermissionTooLow": "You don't have permission for this.",
+    "secondFactorEnrolmentRequired": "Add an authenticator app in Account › Sign-in methods to act as an admin."
   },
   "passwordReveal": {
     "show": "Show password",
@@ -228,5 +230,10 @@
     "blue": "Blue",
     "violet": "Violet",
     "pink": "Pink"
+  },
+  "secondFactorPrompt": {
+    "title": "Add an authenticator app",
+    "body": "As an admin, you need an authenticator app as a second step when you sign in. Until you add one, you act as a Parent.",
+    "action": "Add authenticator app"
   }
 }

@@ -22,6 +22,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddMember, useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
+import { actsAsAdmin } from "../../shell/acts-as-admin.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { InvitationsSection } from "./invitations-section.tsx";
 import { MemberBadges } from "./member-badges.tsx";
@@ -77,7 +78,7 @@ export function MembersPage() {
 /** The roles a member may add: an admin a Parent or a Child, any other Parent only a Child. */
 export function rolesAddableBy(member: SignedInMember): readonly Role[] {
   if (member.role !== "parent") return [];
-  return member.isAdmin ? roles : ["child"];
+  return actsAsAdmin(member) ? roles : ["child"];
 }
 
 function AddMemberForm({ me }: { readonly me: SignedInMember }) {

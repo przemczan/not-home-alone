@@ -117,6 +117,83 @@ export const setupLinks = sqliteTable(
   ],
 );
 
+/**
+ * docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md: a member's second factors.
+ * `totp` now; a `passkey` comes with its own build and keeps its credential in columns of its own.
+ */
+export const secondFactors = sqliteTable(
+  "second_factors",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["totp", "passkey"] }).notNull(),
+    /** The member's name for it, such as the authenticator app's. */
+    name: text("name").notNull(),
+    /** A TOTP secret sealed with the instance's secret key; null for a passkey. */
+    secretSealed: blob("secret_sealed", { mode: "buffer" }),
+    /** The last TOTP time step a code was accepted for, so no code works twice. */
+    lastUsedStep: integer("last_used_step"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("second_factors_family_member_idx").on(table.familyId, table.memberId),
+    check("second_factors_kind_check", sql`${table.kind} IN ('totp', 'passkey')`),
+    check(
+      "second_factors_totp_secret_check",
+      sql`${table.kind} <> 'totp' OR ${table.secretSealed} IS NOT NULL`,
+    ),
+  ],
+);
+
+/** Ten single-use codes a member with a second factor signs in with when it is out of reach. */
+export const recoveryCodes = sqliteTable(
+  "recovery_codes",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** The HMAC-SHA256 of the code under a key derived from the secret key; never the code. */
+    codeHash: blob("code_hash", { mode: "buffer" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("recovery_codes_family_member_idx").on(table.familyId, table.memberId)],
+);
+
+/**
+ * A sign-in waiting for its second factor: the password was right, the code is still due. It lasts
+ * 5 minutes and is void after 5 wrong codes.
+ */
+export const signInChallenges = sqliteTable(
+  "sign_in_challenges",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** The SHA-256 of the challenge's token; the token itself is only in the browser's cookie. */
+    tokenHash: blob("token_hash", { mode: "buffer" }).notNull().unique(),
+    /** What the member picked at sign-in, which the session starts with. */
+    sharedDevice: integer("shared_device", { mode: "boolean" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+  },
+  (table) => [index("sign_in_challenges_family_member_idx").on(table.familyId, table.memberId)],
+);
+
 export const invitations = sqliteTable(
   "invitations",
   {

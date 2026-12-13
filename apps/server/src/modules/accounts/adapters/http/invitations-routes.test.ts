@@ -221,6 +221,7 @@ describe("accepting an invitation", () => {
         colour: "orange",
         avatarUrl: null,
         passwordChangeRequired: false,
+        secondFactorEnrolmentRequired: false,
       },
       sharedDevice: false,
       recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),

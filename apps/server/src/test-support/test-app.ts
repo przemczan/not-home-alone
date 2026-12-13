@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,7 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
 import { modules as instanceModules } from "../modules.ts";
-import type { IssuedSetupLink, SecondFactorResetter } from "../modules/accounts/index.ts";
+import type { IssuedSetupLink } from "../modules/accounts/index.ts";
 import { systemClock } from "../platform/clock.ts";
 import { instanceOrigin, loadConfig, type Config } from "../platform/config.ts";
 import { migrate } from "../platform/database/migrate.ts";
@@ -15,6 +16,7 @@ import { DomainEventBus } from "../platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../platform/family.ts";
 import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.ts";
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
+import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
 import { createServerCommands } from "../server-commands.ts";
@@ -104,8 +106,6 @@ export async function buildTestApp(
     readonly database?: Database;
     /** A storage of its own on a temporary data folder when left out; it stays open after `close()`. */
     readonly files?: FileStorage;
-    /** What the `reset-admin` command resets a second factor with; none exist when left out. */
-    readonly secondFactors?: SecondFactorResetter;
   } = {},
 ): Promise<TestApp> {
   const database = options.database ?? migratedDatabase();
@@ -116,6 +116,8 @@ export async function buildTestApp(
       ? await temporaryFileStorage(database)
       : { files: options.files, close: async () => undefined };
   const { files } = storage;
+  // The server and its commands share the instance's secret key, as they do from its file.
+  const secretKey = randomBytes(SECRET_KEY_BYTES);
   const app = await buildApp(config, {
     logger: silentLogger,
     db: database,
@@ -124,6 +126,7 @@ export async function buildTestApp(
     ...(options.apiVersions === undefined ? {} : { apiVersions: options.apiVersions }),
     events: options.events ?? new DomainEventBus(silentLogger),
     files,
+    secretKey,
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),
@@ -146,8 +149,8 @@ export async function buildTestApp(
     clock: options.clock ?? systemClock,
     origin: instanceOrigin(config),
     files,
+    secretKey,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
-    ...(options.secondFactors === undefined ? {} : { secondFactors: options.secondFactors }),
   });
   return {
     app,

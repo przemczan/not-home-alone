@@ -1,8 +1,10 @@
 import type { Member, SignedInMember } from "@nothomealone/contracts";
+import { actsAsAdmin } from "../../shell/acts-as-admin.ts";
 
 /*
  * The server's own rules (apps/server/src/modules/accounts/domain/member.ts), so a page offers only
- * what the server would allow. The server still checks every call.
+ * what the server would allow. The server still checks every call. An admin without a second
+ * factor acts as a Parent until they add one.
  */
 
 /**
@@ -11,7 +13,7 @@ import type { Member, SignedInMember } from "@nothomealone/contracts";
  */
 export function mayManage(viewer: SignedInMember, member: Member): boolean {
   if (viewer.role !== "parent" || viewer.id === member.id) return false;
-  return member.role === "child" || viewer.isAdmin;
+  return member.role === "child" || actsAsAdmin(viewer);
 }
 
 /**
@@ -24,10 +26,10 @@ export function mayManageProfile(viewer: SignedInMember, member: Member): boolea
 
 /** An admin marks or unmarks a Parent as admin, themselves too. */
 export function mayMarkAdmin(viewer: SignedInMember, member: Member): boolean {
-  return viewer.role === "parent" && viewer.isAdmin && member.role === "parent";
+  return viewer.role === "parent" && actsAsAdmin(viewer) && member.role === "parent";
 }
 
 /** Only an admin invites. */
 export function mayInvite(viewer: SignedInMember): boolean {
-  return viewer.role === "parent" && viewer.isAdmin;
+  return viewer.role === "parent" && actsAsAdmin(viewer);
 }

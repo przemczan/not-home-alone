@@ -13,6 +13,7 @@ import type { LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
 import { useInstance } from "../api/instance.ts";
 import { useModules } from "../api/modules.ts";
 import { useSession } from "../api/session.ts";
+import { SecondFactorBanner, settingsPathPrefix, signInMethodsPath } from "./admin-gate.tsx";
 import { AppHeader } from "./app-header.tsx";
 import { BottomBar } from "./bottom-bar.tsx";
 import { ConfirmSignInDialog } from "./confirm-sign-in-dialog.tsx";
@@ -132,7 +133,9 @@ interface SignedInFrameProps {
 function SignedInFrame({ member, familyName, surfaces, theme, children }: SignedInFrameProps) {
   const modules = useModules();
   const shown = modules.isSuccess ? visibleSurfaces(surfaces, modules.data.modules) : [];
+  // An admin without a second factor still finds Settings, where each page says to add one.
   const navigation = navigationFor(shown, member.isAdmin);
+  const pathname = useLocation({ select: (location) => location.pathname });
   const unreadCounts = useUnreadCounts(navigation.sideBar);
   // One main navigation at a time: two would give screen readers two "Main" landmarks.
   const wide = useMediaQuery(SIDE_BAR_QUERY);
@@ -146,7 +149,15 @@ function SignedInFrame({ member, familyName, surfaces, theme, children }: Signed
       <div className="flex flex-1 md:min-h-0">
         {wide && <SideBar destinations={navigation.sideBar} unreadCounts={unreadCounts} />}
         <main className="min-w-0 flex-1 pr-safe pb-safe-bottom-bar pl-safe md:overflow-y-auto md:pb-0">
-          <div className="p-4 pb-0 md:p-page lg:mx-auto lg:max-w-content">{children}</div>
+          <div className="p-4 pb-0 md:p-page lg:mx-auto lg:max-w-content">
+            {/* Sign-in methods and each Settings page say so themselves, in place of the banner. */}
+            {member.secondFactorEnrolmentRequired &&
+            pathname !== signInMethodsPath &&
+            !pathname.startsWith(settingsPathPrefix) ? (
+              <SecondFactorBanner />
+            ) : null}
+            {children}
+          </div>
         </main>
       </div>
       {!wide && <BottomBar navigation={navigation} unreadCounts={unreadCounts} />}

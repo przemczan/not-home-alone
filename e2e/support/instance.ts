@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { openSync, closeSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 export const PORT = 8471;
 
@@ -23,18 +24,21 @@ export function dataDirectory(): string {
   return directory;
 }
 
-/** Runs `pnpm setup-link` on the server's data folder, as the installer does, and answers its output. */
+/** Runs `pnpm setup-link` (the built server's CLI) on the server's data folder, as the installer does, and answers its output. */
 export function printSetupLink(): string {
   return runServerCommand(["setup-link"]);
 }
 
-/** Runs `pnpm reset-admin <username>` on the server's data folder and answers its output. */
+/** Runs `pnpm reset-admin <username>` (the built server's CLI) on the server's data folder and answers its output. */
 export function printAdminResetLink(username: string): string {
   return runServerCommand(["reset-admin", username]);
 }
 
+/** The built server's CLI, which `pnpm setup-link` and `pnpm reset-admin` run. */
+const serverCli = join(import.meta.dirname, "..", "..", "apps", "server", "dist", "cli.js");
+
 function runServerCommand(command: readonly string[]): string {
-  return execFileSync("pnpm", ["--silent", ...command], {
+  return execFileSync(process.execPath, [serverCli, ...command], {
     env: { ...process.env, DATA_DIR: dataDirectory(), PUBLIC_ORIGIN: ORIGIN, LOG_LEVEL: "warn" },
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -46,26 +50,78 @@ export interface Credentials {
   readonly password: string;
 }
 
-const firstAdminFile = (): string => join(dataDirectory(), "e2e-first-admin.json");
-
-/** Kept by the journey test, which makes the instance's one admin, for the tests after it. */
-export function saveFirstAdmin(credentials: Credentials): void {
-  writeFileSync(firstAdminFile(), JSON.stringify(credentials));
+/**
+ * The instance's first admin, as the journey test made them: their credentials, their authenticator
+ * app's setup key and the recovery codes they have left, and the last time step a code of their app
+ * signed in with, as the server refuses a code of that step or an earlier one again.
+ */
+export interface FirstAdmin extends Credentials {
+  readonly setupKey: string;
+  readonly recoveryCodes: readonly string[];
+  readonly lastUsedStep: number | null;
 }
 
-export function firstAdmin(): Credentials {
+const firstAdminFile = (): string => join(dataDirectory(), "e2e-first-admin.json");
+const firstAdminLock = (): string => join(dataDirectory(), "e2e-first-admin.lock");
+
+/** Kept by the journey test, which makes the instance's one admin, for the tests after it. */
+export function saveFirstAdmin(admin: FirstAdmin): void {
+  writeFileSync(firstAdminFile(), JSON.stringify(admin));
+}
+
+export function firstAdmin(): FirstAdmin {
   const saved: unknown = JSON.parse(readFileSync(firstAdminFile(), "utf8"));
-  if (!isCredentials(saved)) throw new Error("The journey test kept no first admin");
+  if (!isFirstAdmin(saved)) throw new Error("The journey test kept no first admin");
   return saved;
 }
 
-function isCredentials(value: unknown): value is Credentials {
+/** A lock held longer than this was left by a worker that stopped while holding it. */
+const STALE_LOCK_MS = 120_000;
+
+/**
+ * Runs `use` with the first admin as kept, alone among every worker, and keeps what it answers:
+ * each second-factor sign-in uses up a time step or a recovery code, which no other may use again.
+ */
+export async function withFirstAdmin<Result>(
+  use: (admin: FirstAdmin) => Promise<{ readonly admin: FirstAdmin; readonly result: Result }>,
+): Promise<Result> {
+  const lock = firstAdminLock();
+  for (;;) {
+    try {
+      closeSync(openSync(lock, "wx"));
+      break;
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) rmSync(lock, { force: true });
+      } catch {
+        // Released meanwhile.
+      }
+      await sleep(50);
+    }
+  }
+  try {
+    const { admin, result } = await use(firstAdmin());
+    saveFirstAdmin(admin);
+    return result;
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
+function isFirstAdmin(value: unknown): value is FirstAdmin {
   return (
     typeof value === "object" &&
     value !== null &&
     "username" in value &&
     typeof value.username === "string" &&
     "password" in value &&
-    typeof value.password === "string"
+    typeof value.password === "string" &&
+    "setupKey" in value &&
+    typeof value.setupKey === "string" &&
+    "recoveryCodes" in value &&
+    Array.isArray(value.recoveryCodes) &&
+    "lastUsedStep" in value &&
+    (value.lastUsedStep === null || typeof value.lastUsedStep === "number")
   );
 }

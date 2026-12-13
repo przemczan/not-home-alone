@@ -505,7 +505,17 @@ describe("PUT /api/v1/members/:memberId/admin", () => {
       birthday: null,
     });
     expect((await get("/api/v1/session", dad.cookie)).json()).toMatchObject({
-      member: { isAdmin: true },
+      member: { isAdmin: true, secondFactorEnrolmentRequired: true },
+    });
+    // Marked, but a Parent until they enrol a second factor.
+    expectProblem(
+      await get("/api/v1/invitations", dad.cookie),
+      403,
+      problemTypes.secondFactorEnrolmentRequired,
+    );
+    await family.enrolTotp(dad);
+    expect((await get("/api/v1/session", dad.cookie)).json()).toMatchObject({
+      member: { isAdmin: true, secondFactorEnrolmentRequired: false },
     });
     expect((await get("/api/v1/invitations", dad.cookie)).statusCode).toBe(200);
 

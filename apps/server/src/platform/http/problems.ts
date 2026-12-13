@@ -39,6 +39,10 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.tusVersionUnsupported]: "Unsupported tus version",
   [problemTypes.rangeNotSatisfiable]: "The range is not satisfiable",
   [problemTypes.apiVersionRetired]: "The API version is retired",
+  [problemTypes.secondFactorFailed]: "The code is not right",
+  [problemTypes.lastSecondFactor]: "An admin keeps at least one second factor",
+  [problemTypes.lastSignInMethod]: "A member keeps at least one way of signing in",
+  [problemTypes.secondFactorEnrolmentRequired]: "Add a second factor first",
 };
 
 export interface ProblemDetails {

@@ -1,8 +1,9 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import type { Role, SignedInMember } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
+import type { Clock } from "../../src/platform/clock.ts";
 import { SessionEndedHook } from "../../src/platform/http/caller.ts";
-import { SESSION_COOKIE } from "../../src/platform/http/session-cookie.ts";
+import { CHALLENGE_COOKIE, SESSION_COOKIE } from "../../src/platform/http/session-cookie.ts";
 import { FakeClock } from "../../src/test-support/fake-clock.ts";
 import { FakePasswordHasher } from "../../src/test-support/fake-password-hasher.ts";
 import { apiHeaders, buildTestApp, type TestApp } from "../../src/test-support/test-app.ts";
@@ -20,6 +21,16 @@ export interface SignedInTestMember {
   /** The session token, as the cookie holds it. */
   readonly token: string;
   readonly password: string;
+  /** The authenticator app the helpers enrolled for an admin; null for anyone else. */
+  readonly secondFactor: TestSecondFactor | null;
+}
+
+/** An authenticator app enrolled through the API, as the member's phone would hold it. */
+export interface TestSecondFactor {
+  /** The base32 secret, as the app shows the setup key. */
+  readonly setupKey: string;
+  /** The 10 recovery codes it came with, when it was the member's first. */
+  readonly recoveryCodes: readonly string[] | null;
 }
 
 export interface MemberOptions {
@@ -44,6 +55,16 @@ export interface Family extends TestApp {
    * than the route that marks one.
    */
   makeSignedInMember(options: MemberOptions): Promise<SignedInTestMember>;
+  /**
+   * Enrols an authenticator app for a signed-in member through Account › Sign-in methods, as an
+   * admin must have one to act as an admin; their sign-in must still be recent.
+   */
+  enrolTotp(member: SignedInTestMember): Promise<TestSecondFactor>;
+  /**
+   * Signs a member with an authenticator app in through both steps: password, then the app's code.
+   * The code's step is forgotten first, so a fake clock that stands still can sign in again.
+   */
+  signInWithTotp(username: string, setupKey: string): Promise<SignedInTestMember>;
   /** A new client address for `inject({ remoteAddress })`, so per-address limits don't add up. */
   nextAddress(): string;
 }
@@ -59,7 +80,6 @@ export type FamilyOptions = Pick<
   | "files"
   | "apiVersions"
   | "avatarProcessor"
-  | "secondFactors"
 >;
 
 /**
@@ -84,7 +104,7 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
   const { app } = testApp;
 
   let count = 0;
-  let admin: { readonly username: string } | undefined;
+  let admin: { readonly username: string; readonly setupKey: string } | undefined;
   const nextAddress = (): string => {
     count += 1;
     return `10.${String(Math.floor(count / 65_536) % 256)}.${String(Math.floor(count / 256) % 256)}.${String(count % 256)}`;
@@ -92,27 +112,93 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
 
   const firstAdmin = async (username: string, displayName: string): Promise<SignedInTestMember> => {
     const token = setupTokenOf(testApp.issueFirstAdminSetupLink().url);
+    const enrolment = await startSetupTotp(testApp, token, nextAddress());
     const response = await app.inject({
       method: "POST",
       url: "/api/v1/setup",
       headers: apiHeaders,
       remoteAddress: nextAddress(),
-      payload: { token, username, displayName, timeZone: "UTC", password: MEMBER_PASSWORD },
+      payload: {
+        token,
+        username,
+        displayName,
+        timeZone: "UTC",
+        password: MEMBER_PASSWORD,
+        secondFactor: setupSecondFactor(enrolment, clock),
+      },
     });
-    admin = { username };
-    return signedIn(response);
+    const made = signedIn(response);
+    const { recoveryCodes } = response.json<{ recoveryCodes: string[] }>();
+    admin = { username, setupKey: enrolment.setupKey };
+    return { ...made, secondFactor: { setupKey: enrolment.setupKey, recoveryCodes } };
+  };
+
+  const signInWithTotp = async (
+    username: string,
+    setupKey: string,
+  ): Promise<SignedInTestMember> => {
+    testApp.database.sqlite
+      .prepare(
+        "UPDATE second_factors SET last_used_step = NULL WHERE member_id = (SELECT id FROM members WHERE username = ?)",
+      )
+      .run(username);
+    const remoteAddress = nextAddress();
+    const challenged = await app.inject({
+      method: "POST",
+      url: "/api/v1/session",
+      headers: apiHeaders,
+      remoteAddress,
+      payload: { username, password: MEMBER_PASSWORD },
+    });
+    const challengeToken = challengeTokenOf(challenged);
+    if (challengeToken === undefined) {
+      throw new Error(
+        `Signing in asked for no code: ${String(challenged.statusCode)} ${challenged.body}`,
+      );
+    }
+    const verified = await app.inject({
+      method: "POST",
+      url: "/api/v1/session/second-factor",
+      headers: { ...apiHeaders, cookie: challengeCookieHeader(challengeToken) },
+      remoteAddress,
+      payload: { method: "totp", code: currentTotpCode(setupKey, clock) },
+    });
+    return { ...signedIn(verified), secondFactor: { setupKey, recoveryCodes: null } };
   };
 
   const adminCookie = async (): Promise<string> => {
     if (admin === undefined) return (await firstAdmin("founder", "Founder")).cookie;
-    const response = await app.inject({
+    return (await signInWithTotp(admin.username, admin.setupKey)).cookie;
+  };
+
+  const enrolTotp = async (member: SignedInTestMember): Promise<TestSecondFactor> => {
+    const headers = { ...apiHeaders, cookie: member.cookie };
+    const started = await app.inject({
       method: "POST",
-      url: "/api/v1/session",
-      headers: apiHeaders,
-      remoteAddress: nextAddress(),
-      payload: { username: admin.username, password: MEMBER_PASSWORD },
+      url: "/api/v1/account/second-factors/totp/start",
+      headers,
     });
-    return signedIn(response).cookie;
+    if (started.statusCode !== 200) {
+      throw new Error(
+        `Starting an enrolment failed: ${String(started.statusCode)} ${started.body}`,
+      );
+    }
+    const enrolment = started.json<SetupTotp>();
+    const added = await app.inject({
+      method: "POST",
+      url: "/api/v1/account/second-factors/totp",
+      headers,
+      payload: {
+        enrolmentToken: enrolment.enrolmentToken,
+        code: currentTotpCode(enrolment.setupKey, clock),
+        name: "Test phone",
+      },
+    });
+    if (added.statusCode !== 201) {
+      throw new Error(`Adding an authenticator failed: ${String(added.statusCode)} ${added.body}`);
+    }
+    const { recoveryCodes } = added.json<{ recoveryCodes: string[] | null }>();
+    return { setupKey: enrolment.setupKey, recoveryCodes };
   };
 
   const makeSignedInMember = async (options: MemberOptions): Promise<SignedInTestMember> => {
@@ -150,7 +236,11 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
         testApp.database.sqlite
           .prepare("UPDATE members SET is_admin = 1 WHERE id = ?")
           .run(made.member.id);
-        made = { ...made, member: { ...made.member, isAdmin: true } };
+        made = {
+          ...made,
+          member: { ...made.member, isAdmin: true },
+          secondFactor: await enrolTotp(made),
+        };
       }
     }
 
@@ -164,7 +254,86 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
     return made;
   };
 
-  return { ...testApp, clock, hasher, sessionEnded, makeSignedInMember, nextAddress };
+  return {
+    ...testApp,
+    clock,
+    hasher,
+    sessionEnded,
+    makeSignedInMember,
+    enrolTotp,
+    signInWithTotp,
+    nextAddress,
+  };
+}
+
+/** An authenticator app's enrolment, as the start routes answer it. */
+export interface SetupTotp {
+  readonly enrolmentToken: string;
+  readonly setupKey: string;
+}
+
+/** Starts the authenticator app an admin's set-up link enrols. */
+export async function startSetupTotp(
+  testApp: Pick<TestApp, "app">,
+  token: string,
+  remoteAddress: string,
+): Promise<SetupTotp> {
+  const response = await testApp.app.inject({
+    method: "POST",
+    url: "/api/v1/setup/second-factor/start",
+    headers: apiHeaders,
+    remoteAddress,
+    payload: { token },
+  });
+  if (response.statusCode !== 200) {
+    throw new Error(
+      `Starting the set-up's app failed: ${String(response.statusCode)} ${response.body}`,
+    );
+  }
+  return response.json<SetupTotp>();
+}
+
+/** The `secondFactor` an admin's set-up sends: the enrolment and the app's code of now. */
+export function setupSecondFactor(
+  enrolment: SetupTotp,
+  clock: Clock,
+): { enrolmentToken: string; code: string } {
+  return {
+    enrolmentToken: enrolment.enrolmentToken,
+    code: currentTotpCode(enrolment.setupKey, clock),
+  };
+}
+
+/**
+ * The code an authenticator app with this setup key shows at the clock's time: RFC 6238 with
+ * SHA-1, 6 digits and 30-second steps, written apart from the server's, as a phone's app is.
+ */
+export function currentTotpCode(setupKey: string, clock: Clock): string {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(clock.now().getTime() / 30_000)));
+  const mac = createHmac("sha1", base32Bytes(setupKey)).update(counter).digest();
+  const offset = (mac.at(-1) ?? 0) & 0x0f;
+  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+function base32Bytes(text: string): Buffer {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = Array.from(text.toUpperCase(), (character) =>
+    alphabet.indexOf(character).toString(2).padStart(5, "0"),
+  ).join("");
+  const bytes = bits.match(/.{8}/g) ?? [];
+  return Buffer.from(bytes.map((byte) => Number.parseInt(byte, 2)));
+}
+
+/** The challenge token an answer's `Set-Cookie` sets, or undefined when it sets none. */
+export function challengeTokenOf(response: InjectResponse): string | undefined {
+  const cookie = response.cookies.find((each) => each.name === CHALLENGE_COOKIE);
+  return cookie === undefined || cookie.value === "" ? undefined : cookie.value;
+}
+
+/** The `cookie` request header carrying a challenge token. */
+export function challengeCookieHeader(token: string): string {
+  return `${CHALLENGE_COOKIE}=${token}`;
 }
 
 /** The member an answer signs in, with the cookie it sets; throws when it signs no one in. */
@@ -175,7 +344,13 @@ function signedIn(response: InjectResponse): SignedInTestMember {
   const token = sessionTokenOf(response);
   if (token === undefined) throw new Error("Signing in set no session cookie");
   const { member } = response.json<{ member: SignedInMember }>();
-  return { member, cookie: sessionCookieHeader(token), token, password: MEMBER_PASSWORD };
+  return {
+    member,
+    cookie: sessionCookieHeader(token),
+    token,
+    password: MEMBER_PASSWORD,
+    secondFactor: null,
+  };
 }
 
 /** The session token an answer's `Set-Cookie` sets, or undefined when it sets none. */

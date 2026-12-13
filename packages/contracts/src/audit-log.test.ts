@@ -12,6 +12,7 @@ import {
 const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "sign-in.succeeded": { sessionId: "session-1", sharedDevice: true },
   "sign-in.failed": {},
+  "sign-in.second-factor-failed": { method: "totp", challengeVoided: false },
   "sign-in.confirmed": {},
   "sign-in.rate-limited": { limit: "address", retryAfterSeconds: 12 },
   "sign-in.account-locked": { lockedUntil: "2026-03-01T09:15:00.000Z" },
@@ -46,7 +47,12 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     changes: [{ module: "shopping-list", before: "edit", after: "none" }],
   },
   "password.one-time-set": { sessionsEnded: 0 },
-  "password.changed": { reason: "one-time-password-replaced" },
+  "password.changed": { reason: "changed", sessionsEnded: 2 },
+  "password.removed": {},
+  "second-factor.added": { secondFactorId: "factor-1", kind: "totp" },
+  "second-factor.removed": { secondFactorId: "factor-1", kind: "totp" },
+  "recovery-codes.generated": { reason: "first-second-factor" },
+  "recovery-code.used": { remaining: 9 },
   "module.switched": { module: "shopping-list", on: true },
   "settings.changed": {
     setting: "audit-retention",
