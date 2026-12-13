@@ -2,14 +2,19 @@ import { TASKS_MODULE_KEY, tasksEvents } from "@nothomealone/contracts";
 import {
   noFilesToRemove,
   type ModuleDefinition,
+  type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
 import { tasksRouteHandlers } from "./adapters/http/tasks-handlers.ts";
 import { LiveTaskChanges } from "./adapters/live-updates/live-task-changes.ts";
 import {
   PlatformTaskNotifications,
+  TASK_APPROVED,
   TASK_GIVEN,
-} from "./adapters/notifications/task-given-notifications.ts";
+  TASK_SENT_BACK,
+  TASK_WAITING_FOR_APPROVAL,
+} from "./adapters/notifications/task-notifications.ts";
+import { SqlitePointsRepository } from "./adapters/sqlite/sqlite-points-repository.ts";
 import {
   deleteMemberPrivateTasks,
   deleteTasksData,
@@ -17,13 +22,18 @@ import {
 } from "./adapters/sqlite/sqlite-task-repository.ts";
 import { SqliteSeriesRepository } from "./adapters/sqlite/sqlite-series-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AdjustPoints } from "./application/adjust-points.ts";
+import { ApproveTask } from "./application/approve-task.ts";
 import { ListAssignees } from "./application/assignees.ts";
 import { ChangeTask } from "./application/change-task.ts";
 import { CreateTask } from "./application/create-task.ts";
 import { DeleteTask } from "./application/delete-task.ts";
+import { GetPointsHistory } from "./application/get-points-history.ts";
 import { GetTask } from "./application/get-task.ts";
+import { ListPointsTotals } from "./application/list-points-totals.ts";
 import { ListTasks } from "./application/list-tasks.ts";
 import { MarkTaskDone } from "./application/mark-task-done.ts";
+import { SendBackTask } from "./application/send-back-task.ts";
 import { ShareTask } from "./application/share-task.ts";
 import { TickChecklistStep } from "./application/tick-checklist-step.ts";
 import { UndoTaskDone } from "./application/undo-task-done.ts";
@@ -33,14 +43,16 @@ import type { FamilyCalendar } from "./ports/family-calendar.ts";
 import type { Members } from "./ports/members.ts";
 
 /**
- * The composition root of tasks: shared and private tasks, giving them, their checklists and
- * recurring tasks (docs/tasks/spec.md).
+ * The composition root of tasks: shared and private tasks, giving them, their checklists,
+ * recurring tasks, approval and points (docs/tasks/spec.md).
  */
 export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
   const tasks = new SqliteTaskRepository(platform.database.db);
+  const points = new SqlitePointsRepository(platform.database.db);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
     list: () => platform.members.list(),
+    parents: () => platform.members.parents(),
     permissionOf: (member) => platform.members.permissionFor(member, TASKS_MODULE_KEY),
   };
   // Read on the connection the repositories share, so inside a change's transaction.
@@ -50,13 +62,30 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
   const writing = {
     tasks,
     series: new SqliteSeriesRepository(platform.database.db),
+    points,
     transactions: new SqliteTransactionRunner(platform.database.sqlite),
-    changes: new LiveTaskChanges(platform.liveEvents),
+    changes: new LiveTaskChanges(platform.liveEvents, members),
     notifications: new PlatformTaskNotifications(platform.notifications, platform.members),
     members,
     clock: platform.clock,
     calendar,
   };
+
+  /**
+   * A notification type of tasks, its texts under `notifications.<keyName>` of the module's
+   * translations. Each shows only while the member still sees its task: a private task is its
+   * owner's alone, even once it was given to them.
+   */
+  function notificationType(name: string, keyName: string): ModuleNotificationType {
+    return {
+      name,
+      titleKey: `notifications.${keyName}.title`,
+      bodyKey: `notifications.${keyName}.body`,
+      settingsLabelKey: `notifications.${keyName}.settingsLabel`,
+      audience: "members",
+      itemVisibleTo: (taskId, member) => tasks.visibleTo(taskId, member.memberId),
+    };
+  }
 
   return {
     key: TASKS_MODULE_KEY,
@@ -77,24 +106,25 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
         undoTaskDone: new UndoTaskDone(writing),
         tickChecklistStep: new TickChecklistStep(writing),
         untickChecklistStep: new UntickChecklistStep(writing),
+        approveTask: new ApproveTask(writing),
+        sendBackTask: new SendBackTask(writing),
+        listPointsTotals: new ListPointsTotals(points, members),
+        getPointsHistory: new GetPointsHistory(points),
+        adjustPoints: new AdjustPoints(writing),
       },
       members,
     ),
     eventTypes: tasksEvents,
     notificationTypes: [
-      {
-        name: TASK_GIVEN,
-        titleKey: "notifications.taskGiven.title",
-        bodyKey: "notifications.taskGiven.body",
-        settingsLabelKey: "notifications.taskGiven.settingsLabel",
-        audience: "members",
-        // A private task is its owner's alone, even once it was given to them.
-        itemVisibleTo: (taskId, member) => tasks.visibleTo(taskId, member.memberId),
-      },
+      notificationType(TASK_GIVEN, "taskGiven"),
+      notificationType(TASK_WAITING_FOR_APPROVAL, "taskWaitingForApproval"),
+      notificationType(TASK_APPROVED, "taskApproved"),
+      notificationType(TASK_SENT_BACK, "taskSentBack"),
     ],
     // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).
     // Those rows keep pointing at the member, so removal keeps the member's row, marked removed.
+    // Their points entries stay too, so a Parent still reads their history (tasks 0011).
     memberRemoved: ({ tx, familyId, memberId }) => {
       deleteMemberPrivateTasks(tx, familyId, memberId);
       return noFilesToRemove;

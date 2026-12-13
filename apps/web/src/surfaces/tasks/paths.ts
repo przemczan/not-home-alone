@@ -13,3 +13,6 @@ export const newTaskPath: string = `${tasksPath}/new`;
 export function taskPath(taskId: string): string {
   return `${tasksPath}/${encodeURIComponent(taskId)}`;
 }
+
+/** The points totals and history; a fixed path, so "points" is never read as a task's id. */
+export const pointsPath: string = `${tasksPath}/points`;

@@ -84,6 +84,10 @@ const task = (overrides: Partial<Task> = {}): Task => ({
   status: "open",
   doneBy: null,
   doneAt: null,
+  pointsMemberId: null,
+  approvedBy: null,
+  approvedAt: null,
+  sentBack: null,
   createdAt: AT,
   checklist: [],
   repeat: null,
@@ -435,6 +439,7 @@ describe("the task form", () => {
       dueTime: "16:00",
       checklist: [{ text: "Buy flour" }, { text: "Bake" }],
       repeat: null,
+      points: 0,
     });
   });
 

@@ -7,6 +7,19 @@ import type { Task } from "../domain/task.ts";
 export interface TaskNotifications {
   /** Tells the task's assignee that `giverId` gave it to them. A failing channel is never the caller's. */
   taskGiven(task: Pick<Task, "id" | "title">, assigneeId: string, giverId: string): Promise<void>;
+  /**
+   * Tells each of `parentIds` that `markerId` marked the task done and it waits for approval. A
+   * failing channel is never the caller's.
+   */
+  taskWaitingForApproval(
+    task: Pick<Task, "id" | "title" | "points">,
+    markerId: string,
+    parentIds: readonly string[],
+  ): Promise<void>;
+  /** Tells the member who gets the task's points that it was approved, and its points added. */
+  taskApproved(task: Pick<Task, "id" | "title" | "points">, memberId: string): Promise<void>;
+  /** Tells the member who would have got the task's points that it was sent back, and why. */
+  taskSentBack(task: Pick<Task, "id" | "title">, memberId: string, reason: string): Promise<void>;
   /** Takes back the member's notifications of the task, once it is given to someone else. */
   givenTaskTakenBack(taskId: string, memberId: string): void;
   /** Takes back every notification of the task, once it is deleted. */

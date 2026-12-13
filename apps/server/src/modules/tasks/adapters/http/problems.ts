@@ -4,18 +4,26 @@ import {
   AssigneeNotAllowed,
   ChecklistStepNotFound,
   DueTimeNeedsDate,
+  InvalidPointsAdjustment,
   InvalidRepeat,
   InvalidTaskCursor,
   InvalidTaskText,
+  MemberNotFound,
+  PrivateTaskPoints,
   TaskActionNotAllowed,
   TaskNotFound,
   TasksError,
+  TaskStateChanged,
 } from "../../domain/errors.ts";
 
 /** The problem answered for a tasks error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
   if (!(error instanceof TasksError)) return error;
-  if (error instanceof TaskNotFound || error instanceof ChecklistStepNotFound) {
+  if (
+    error instanceof TaskNotFound ||
+    error instanceof ChecklistStepNotFound ||
+    error instanceof MemberNotFound
+  ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
   if (error instanceof TaskActionNotAllowed) {
@@ -23,6 +31,17 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof AssigneeNotAllowed) {
     return new HttpProblem(422, problemTypes.assigneeNotAllowed, { detail: error.message });
+  }
+  if (error instanceof TaskStateChanged) {
+    return new HttpProblem(409, problemTypes.taskStateChanged, { detail: error.message });
+  }
+  // The schemas can't see whether the task is private, which a change keeps.
+  if (error instanceof PrivateTaskPoints) {
+    return new HttpProblem(422, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  // The schemas check the amount and reason first, so this answers only a rule they lack.
+  if (error instanceof InvalidPointsAdjustment) {
+    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
   // The schemas can't see the task's due date a change keeps, so this one is the domain's alone.
   if (error instanceof DueTimeNeedsDate) {

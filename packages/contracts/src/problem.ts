@@ -109,6 +109,11 @@ export const problemTypes = {
    * the task is private, so stays given to its owner. Answered with 422.
    */
   assigneeNotAllowed: "/problems/assignee-not-allowed",
+  /**
+   * The task isn't in the state the action needs: approving or sending back a task that isn't
+   * waiting for approval, undoing an open task, or changing a done task's points. Answered with 409.
+   */
+  taskStateChanged: "/problems/task-state-changed",
   /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
   backupBusy: "/problems/backup-busy",
   /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */

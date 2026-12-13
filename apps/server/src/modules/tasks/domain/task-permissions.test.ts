@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { markDone, newTask, type Task } from "./task.ts";
+import { approve, markDone, newTask, type NewTaskDetails, type Task } from "./task.ts";
 import {
+  mayAdjustPoints,
+  mayApprove,
   mayDelete,
   mayEdit,
   mayGive,
   mayMake,
   mayMarkDone,
+  mayReadPointsOf,
   maySee,
+  maySendBack,
+  maySetPoints,
   mayShare,
   mayTickSteps,
   mayUndoDone,
@@ -16,7 +21,7 @@ import {
 
 const at = new Date("2026-03-01T09:00:00.000Z");
 
-function task(details: { assigneeId?: string | null; private?: boolean } = {}): Task {
+function task(details: Partial<NewTaskDetails> = {}): Task {
   return newTask(
     { id: "task", familyId: "family", ownerId: "owner", stepId: () => "step" },
     { title: "Tidy up", ...details },
@@ -54,7 +59,11 @@ describe("seeing a task", () => {
     expect(mayGive(admin, own)).toBe(false);
     expect(mayShare(admin, own)).toBe(false);
     expect(mayMarkDone(admin, own)).toBe(false);
-    expect(mayUndoDone(admin, markDone(own, "owner", at).task)).toBe(false);
+    expect(
+      mayUndoDone(admin, markDone(own, { memberId: "owner", role: "child" }, "child", at).task),
+    ).toBe(false);
+    expect(mayApprove(admin, own)).toBe(false);
+    expect(maySendBack(admin, own)).toBe(false);
     expect(mayTickSteps(admin, own)).toBe(false);
     expect(mayDelete(admin, own)).toBe(false);
   });
@@ -98,11 +107,27 @@ describe("marking done", () => {
   });
 });
 
-function doneBy(memberId: string): Task {
-  return markDone(task({ assigneeId: "child" }), memberId, at).task;
+function doneBy(memberId: string, points = 0): Task {
+  return markDone(task({ assigneeId: "child", points }), { memberId, role: "child" }, "child", at)
+    .task;
 }
 
 describe("undoing done", () => {
+  it("is for the marker or a Parent while it waits for approval", () => {
+    const waiting = doneBy("child", 5);
+    expect(waiting.status).toBe("waiting-for-approval");
+    expect(mayUndoDone(actor("child", "view"), waiting)).toBe(true);
+    expect(mayUndoDone(actor("parent", "view", "parent"), waiting)).toBe(true);
+    expect(mayUndoDone(actor("sibling", "edit"), waiting)).toBe(false);
+  });
+
+  it("is a Parent's alone once the points were added, as undoing takes them back", () => {
+    const approved = approve(doneBy("child", 5), "parent", at).task;
+    expect(mayUndoDone(actor("child", "edit"), approved)).toBe(false);
+    expect(mayUndoDone(actor("parent", "view", "parent"), approved)).toBe(true);
+    expect(mayUndoDone(actor("parent", "none", "parent"), approved)).toBe(false);
+  });
+
   it("is for the member who marked it done, with view", () => {
     expect(mayUndoDone(actor("child", "view"), doneBy("child"))).toBe(true);
     expect(mayUndoDone(actor("child", "none"), doneBy("child"))).toBe(false);
@@ -140,5 +165,34 @@ describe("deleting", () => {
     ["a Parent with view", actor("parent", "view", "parent"), false],
   ] as const)("by %s: %s", (_who, member, allowed) => {
     expect(mayDelete(member, task())).toBe(allowed);
+  });
+});
+
+describe("approval and points", () => {
+  it("approving and sending back are a Parent's, with view", () => {
+    for (const allowed of [mayApprove, maySendBack]) {
+      expect(allowed(actor("parent", "view", "parent"), task())).toBe(true);
+      expect(allowed(actor("parent", "none", "parent"), task())).toBe(false);
+      expect(allowed(actor("child", "edit"), task())).toBe(false);
+    }
+  });
+
+  it("setting points is a Parent's, with edit", () => {
+    expect(maySetPoints(actor("parent", "edit", "parent"))).toBe(true);
+    expect(maySetPoints(actor("parent", "view", "parent"))).toBe(false);
+    expect(maySetPoints(actor("child", "edit"))).toBe(false);
+  });
+
+  it("changing points by hand is a Parent's, with view", () => {
+    expect(mayAdjustPoints(actor("parent", "view", "parent"))).toBe(true);
+    expect(mayAdjustPoints(actor("parent", "none", "parent"))).toBe(false);
+    expect(mayAdjustPoints(actor("child", "edit"))).toBe(false);
+  });
+
+  it("a member reads their own points, a Parent anyone's", () => {
+    expect(mayReadPointsOf(actor("child", "view"), "child")).toBe(true);
+    expect(mayReadPointsOf(actor("child", "edit"), "sibling")).toBe(false);
+    expect(mayReadPointsOf(actor("child", "none"), "child")).toBe(false);
+    expect(mayReadPointsOf(actor("parent", "view", "parent"), "child")).toBe(true);
   });
 });

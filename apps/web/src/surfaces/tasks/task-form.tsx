@@ -3,6 +3,7 @@ import {
   CHECKLIST_STEP_MAX_LENGTH,
   problemTypes,
   TASK_DESCRIPTION_MAX_LENGTH,
+  TASK_POINTS_MAX,
   TASK_TITLE_MAX_LENGTH,
   taskCategories,
   taskPriorities,
@@ -30,6 +31,8 @@ import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { noRepeat, repeatDraftOf, repeatOf, sameRepeat, type RepeatDraft } from "./repeat-draft.ts";
 import { RepeatFields } from "./repeat-fields.tsx";
 import { useMemberNameOf } from "./task-parts.tsx";
+import { maySetPoints } from "./task-rules.ts";
+import { useTaskViewer } from "./use-task-viewer.ts";
 
 /** A step as the form holds it: `id` for a step the task has, so it keeps its tick. */
 interface StepDraft {
@@ -53,6 +56,8 @@ interface Draft {
   readonly private: boolean;
   readonly steps: readonly StepDraft[];
   readonly repeat: RepeatDraft;
+  /** As typed: a whole number 0–100 once valid. */
+  readonly points: string;
 }
 
 function draftOf(task: Task | undefined): Draft {
@@ -71,7 +76,15 @@ function draftOf(task: Task | undefined): Draft {
       text: step.text,
     })),
     repeat: repeatDraftOf(task?.repeat ?? null),
+    points: String(task?.points ?? 0),
   };
+}
+
+/** The draft's points, or undefined while they aren't a whole number 0–100. */
+function pointsOf(draft: Draft): number | undefined {
+  if (!/^\d{1,3}$/.test(draft.points.trim())) return undefined;
+  const points = Number(draft.points.trim());
+  return points <= TASK_POINTS_MAX ? points : undefined;
 }
 
 /** The steps as they are sent: trimmed, and an emptied one left out. */
@@ -81,8 +94,11 @@ function stepsOf(draft: Draft) {
     .filter((step) => step.text !== "");
 }
 
-/** The new task, every field given, so the server's defaults never surprise the member. */
-function newTaskOf(draft: Draft): CreateTask {
+/**
+ * The new task, every field given, so the server's defaults never surprise the member; its points
+ * only when the member may set them (`withPoints`), as the server refuses them otherwise.
+ */
+function newTaskOf(draft: Draft, withPoints: boolean): CreateTask {
   return {
     title: draft.title.trim(),
     description: draft.description.trim(),
@@ -94,12 +110,13 @@ function newTaskOf(draft: Draft): CreateTask {
     dueTime: draft.dueDate === "" ? null : draft.dueTime || null,
     checklist: stepsOf(draft).map((step) => ({ text: step.text })),
     repeat: draft.dueDate === "" ? null : repeatOf(draft.repeat),
+    ...(withPoints ? { points: pointsOf(draft) ?? 0 } : {}),
   };
 }
 
 /** What the member changed, alone: a field left as it was isn't sent. */
-function changeOf(task: Task, draft: Draft): ChangeTask {
-  const next = newTaskOf(draft);
+function changeOf(task: Task, draft: Draft, withPoints: boolean): ChangeTask {
+  const next = newTaskOf(draft, withPoints);
   const steps = stepsOf(draft);
   const stepsChanged =
     steps.length !== task.checklist.length ||
@@ -119,6 +136,7 @@ function changeOf(task: Task, draft: Draft): ChangeTask {
     ...(next.dueDate === task.dueDate ? {} : { dueDate: next.dueDate ?? null }),
     ...(next.dueTime === task.dueTime ? {} : { dueTime: next.dueTime ?? null }),
     ...(sameRepeat(next.repeat ?? null, task.repeat) ? {} : { repeat: next.repeat ?? null }),
+    ...(next.points === undefined || next.points === task.points ? {} : { points: next.points }),
     // The whole checklist replaces the task's; a kept step's id keeps its tick.
     ...(stepsChanged
       ? {
@@ -153,6 +171,16 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(task));
   const nextKey = useRef(draft.steps.length);
   const [focusedStep, setFocusedStep] = useState<number | undefined>(undefined);
+  const [pointsChecked, setPointsChecked] = useState(false);
+  const viewer = useTaskViewer();
+  // A Parent sets points, never on a private task, nor on a done one, whose points are locked.
+  const showsPoints =
+    viewer !== undefined &&
+    maySetPoints(viewer, {
+      private: draft.private,
+      ...(task === undefined ? {} : { status: task.status }),
+    });
+  const pointsInvalid = showsPoints && pointsOf(draft) === undefined;
 
   function change(fields: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...fields }));
@@ -172,11 +200,13 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (draft.title.trim() === "") return;
+    setPointsChecked(true);
+    if (pointsInvalid) return;
     if (task === undefined) {
-      createTask.mutate(newTaskOf(draft), { onSuccess: onSaved });
+      createTask.mutate(newTaskOf(draft, showsPoints), { onSuccess: onSaved });
       return;
     }
-    const changed = changeOf(task, draft);
+    const changed = changeOf(task, draft, showsPoints);
     if (Object.keys(changed).length === 0) {
       onSaved(task);
       return;
@@ -303,6 +333,21 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
           }}
         />
       ) : null}
+      {showsPoints ? (
+        <Input
+          type="number"
+          inputMode="numeric"
+          label={t("form.points")}
+          hint={t("form.pointsHint")}
+          // No min or max: the form's own check says what is wrong, rather than the browser's.
+          className="sm:max-w-48"
+          value={draft.points}
+          {...(pointsChecked && pointsInvalid ? { error: t("form.pointsInvalid") } : {})}
+          onChange={(event) => {
+            change({ points: event.target.value });
+          }}
+        />
+      ) : null}
       <section aria-labelledby={checklistId} className="flex min-w-0 flex-col gap-3">
         <h2 id={checklistId} className="m-0 type-section-title text-fg-1">
           {t("form.checklist")}
@@ -365,6 +410,9 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
 /** Why the task wasn't saved: the member it can't go to, a reason the common words name, or none. */
 function saveErrorText(error: unknown, assigneeRefused: boolean, t: TFunction<"tasks">): string {
   if (assigneeRefused) return t("form.assigneeNotAllowed");
+  const type = problemTypeOf(error);
+  if (type === problemTypes.taskStateChanged) return t("form.pointsLocked");
+  if (type === problemTypes.forbidden) return t("task.forbidden");
   const key = commonErrorKey(error);
   return key === "errors.generic" ? t("form.saveFailed") : t(key, { ns: "common" });
 }

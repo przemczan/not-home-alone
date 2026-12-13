@@ -41,18 +41,34 @@ export const taskPrioritySchema = z
   .describe("The task's priority; `medium` when not chosen.");
 export type TaskPriority = z.infer<typeof taskPrioritySchema>;
 
-/** A text enum, so a state waiting for approval can be added later (tasks 0003). */
-export const taskStatuses = ["open", "done"] as const;
+/** docs/tasks/decisions/0011-approval-and-points-as-built.md: a task's points and a change by hand. */
+export const TASK_POINTS_MAX = 100;
+export const POINTS_ADJUSTMENT_MAX = 1000;
+export const SEND_BACK_REASON_MAX_LENGTH = 200;
+export const POINTS_REASON_MAX_LENGTH = 200;
+/** How many entries a page of a member's points history holds. */
+export const POINTS_HISTORY_PAGE_SIZE = 30;
+
+/** Tasks 0003: a Child's finished task with points waits for a Parent's approval. */
+export const taskStatuses = ["open", "waiting-for-approval", "done"] as const;
 export const taskStatusSchema = z
   .enum(taskStatuses)
-  .describe("Whether the task is still to do, `open`, or `done`.");
+  .describe(
+    "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`.",
+  );
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
+
+export const taskPointsSchema = z
+  .int()
+  .min(0)
+  .max(TASK_POINTS_MAX)
+  .describe("The task's points, 0–100; only a Parent sets them, and a private task has 0.");
 
 export const taskViews = ["mine", "all", "completed"] as const;
 export const taskViewSchema = z
   .enum(taskViews)
   .describe(
-    "Which tasks: `mine`, the open tasks given to the caller; `all`, every open task they see; `completed`, the done tasks they see, newest done first.",
+    "Which tasks: `mine`, the open and waiting tasks given to the caller; `all`, every open and waiting task they see; `completed`, the done tasks they see, newest done first.",
   );
 export type TaskView = z.infer<typeof taskViewSchema>;
 
@@ -170,6 +186,22 @@ export const checklistStepSchema = z
   .describe("A step of a task's checklist.");
 export type ChecklistStep = z.infer<typeof checklistStepSchema>;
 
+export const sendBackReasonSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(SEND_BACK_REASON_MAX_LENGTH)
+  .describe("Why the task is sent back, 1–200 characters once trimmed.");
+
+export const sentBackSchema = z
+  .strictObject({
+    by: memberIdSchema.describe("The Parent who sent it back."),
+    at: z.iso.datetime().describe("When it was sent back."),
+    reason: z.string().describe("Why it was sent back."),
+  })
+  .describe("A Parent sent the task back, open again, with a reason.");
+export type SentBack = z.infer<typeof sentBackSchema>;
+
 export const taskSchema = z
   .strictObject({
     id: taskIdSchema,
@@ -184,12 +216,24 @@ export const taskSchema = z
     ownerId: memberIdSchema.describe("The member who made the task."),
     dueDate: dueDateSchema.nullable().describe("The day the task is due, or null for none."),
     dueTime: dueTimeSchema.nullable().describe("The time the task is due, or null for none."),
-    points: z.int().min(0).max(100).describe("The task's points; set by a Parent, later."),
+    points: taskPointsSchema,
     status: taskStatusSchema,
     doneBy: memberIdSchema
       .nullable()
       .describe("The member who marked the task done, or null while it is open."),
     doneAt: z.iso.datetime().nullable().describe("When it was marked done, or null."),
+    pointsMemberId: memberIdSchema
+      .nullable()
+      .describe(
+        "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open.",
+      ),
+    approvedBy: memberIdSchema
+      .nullable()
+      .describe("The Parent who approved the task, or null when it wasn't approved."),
+    approvedAt: z.iso.datetime().nullable().describe("When it was approved, or null."),
+    sentBack: sentBackSchema
+      .nullable()
+      .describe("The last time a Parent sent the task back, or null; cleared once it is done."),
     createdAt: z.iso.datetime().describe("When the task was made."),
     checklist: z.array(checklistStepSchema).describe("The task's checklist steps, in order."),
     repeat: taskRepeatSchema
@@ -271,6 +315,11 @@ export const createTaskSchema = z
       .nullable()
       .optional()
       .describe("How the task repeats, or null for not at all, the default; needs a due date."),
+    points: taskPointsSchema
+      .optional()
+      .describe(
+        "The task's points, 0 by default; only a Parent sets more, and a private task has none.",
+      ),
   })
   .describe("The new task.");
 export type CreateTask = z.infer<typeof createTaskSchema>;
@@ -302,6 +351,11 @@ export const changeTaskSchema = z
       .optional()
       .describe(
         "How the task repeats from its next copy on, counted from this copy's due date; null stops the repeat.",
+      ),
+    points: taskPointsSchema
+      .optional()
+      .describe(
+        "The task's points; only a Parent changes them, only while the task is open or waiting, and a private task has none.",
       ),
   })
   .describe("What changes; a field left out stays as it is.");
@@ -337,8 +391,96 @@ export const undoTaskDoneResultSchema = taskSchema
   .describe("The task as it is now, and what became of the next copy it made.");
 export type UndoTaskDoneResult = z.infer<typeof undoTaskDoneResultSchema>;
 
+/** An enum, so rewards adds the kinds it writes (tasks 0004). */
+export const pointsEntryKinds = ["task-approved", "approval-undone", "by-hand"] as const;
+export const pointsEntryKindSchema = z
+  .enum(pointsEntryKinds)
+  .describe(
+    "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change.",
+  );
+export type PointsEntryKind = z.infer<typeof pointsEntryKindSchema>;
+
+export const pointsReasonSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(POINTS_REASON_MAX_LENGTH)
+  .describe("Why the points change, 1–200 characters once trimmed.");
+
+export const pointsEntrySchema = z
+  .strictObject({
+    id: z.uuid().describe("The entry's id."),
+    memberId: memberIdSchema.describe("The member whose points changed."),
+    kind: pointsEntryKindSchema,
+    amount: z.int().describe("How many points were added, or taken away when below 0."),
+    reason: z.string().optional().describe("A change by hand's reason."),
+    taskId: taskIdSchema
+      .optional()
+      .describe("The task the points were for, while it still exists; left out for none."),
+    taskTitle: z
+      .string()
+      .optional()
+      .describe("The task's title when the points changed, kept once the task is deleted."),
+    byMemberId: memberIdSchema.describe(
+      "Who made the change: the approving Parent, the Parent who undid it, or who changed it by hand.",
+    ),
+    createdAt: z.iso.datetime().describe("When the points changed."),
+  })
+  .describe("A change to a member's points.");
+export type PointsEntry = z.infer<typeof pointsEntrySchema>;
+
+export const pointsTotalSchema = z
+  .strictObject({
+    memberId: memberIdSchema.describe("The member's id."),
+    displayName: z.string().describe("The member's display name."),
+    points: z.int().describe("The sum of the member's points entries; may be below 0."),
+  })
+  .describe("A member's points total.");
+export type PointsTotal = z.infer<typeof pointsTotalSchema>;
+
+export const pointsTotalsSchema = z
+  .strictObject({
+    totals: z
+      .array(pointsTotalSchema)
+      .describe(
+        "The caller's own total for a Child; every member's, by display name, for a Parent.",
+      ),
+  })
+  .describe("Points totals.");
+export type PointsTotals = z.infer<typeof pointsTotalsSchema>;
+
+export const pointsHistoryPageSchema = z
+  .strictObject({
+    entries: z.array(pointsEntrySchema).describe("The member's points entries, newest first."),
+    nextCursor: z
+      .string()
+      .nullable()
+      .describe("Pass as `cursor` for the next page; null when this is the last."),
+  })
+  .describe("A page of a member's points history.");
+export type PointsHistoryPage = z.infer<typeof pointsHistoryPageSchema>;
+
+export const sendBackTaskSchema = z
+  .strictObject({ reason: sendBackReasonSchema })
+  .describe("Why the task is sent back.");
+export type SendBackTask = z.infer<typeof sendBackTaskSchema>;
+
+export const pointsAdjustmentSchema = z
+  .strictObject({
+    amount: z
+      .int()
+      .min(-POINTS_ADJUSTMENT_MAX)
+      .max(POINTS_ADJUSTMENT_MAX)
+      .refine((amount) => amount !== 0, { message: "The amount can't be 0." })
+      .describe("Points to add, or to take away when below 0: −1000 to 1000, not 0."),
+    reason: pointsReasonSchema,
+  })
+  .describe("A change to a member's points by hand.");
+export type PointsAdjustment = z.infer<typeof pointsAdjustmentSchema>;
+
 const cursorSchema = z.string().max(200).describe("Where the page starts, from `nextCursor`.");
 const taskParams = z.strictObject({ taskId: taskIdSchema });
+const memberParams = z.strictObject({ memberId: memberIdSchema.describe("The member's id.") });
 const stepParams = z.strictObject({ taskId: taskIdSchema, stepId: checklistStepIdSchema });
 
 const taskNow = taskSchema.describe("The task as it is now.");
@@ -437,7 +579,7 @@ export const tasksRoutes = {
     path: "/api/v1/tasks/:taskId/done",
     operationId: "markTaskDone",
     description:
-      "Marks a task done, whatever its steps. A task given to the caller or to anyone needs view; one given to another member needs edit. A done task stays as it is. A recurring task's next copy is made with it, unless another copy is open or the series is over.",
+      "Marks a task done, whatever its steps. A task given to the caller or to anyone needs view; one given to another member needs edit. A Child's task with points, marked done by a Child, waits for approval; any other is done at once and its points are added. A done or waiting task stays as it is. A recurring task's next copy is made with it, unless another copy is open or the series is over.",
     module: TASKS_MODULE_KEY,
     access: "view",
     request: { params: taskParams },
@@ -448,7 +590,7 @@ export const tasksRoutes = {
     path: "/api/v1/tasks/:taskId/done",
     operationId: "undoTaskDone",
     description:
-      "Opens a done task again; only the member who marked it done, or a Parent, may. An open task stays as it is. The next copy marking it done made is removed, unless someone changed it.",
+      "Opens a done or waiting task again. Before approval the member who marked it done, or a Parent, may; once its points were added only a Parent may, and an `approval-undone` entry takes them back. An open task is `task-state-changed`. The next copy marking it done made is removed, unless someone changed it.",
     module: TASKS_MODULE_KEY,
     access: "view",
     request: { params: taskParams },
@@ -475,5 +617,64 @@ export const tasksRoutes = {
     access: "view",
     request: { params: stepParams },
     responses: { 200: taskNow },
+  }),
+  approveTask: defineRoute({
+    method: "post",
+    path: "/api/v1/tasks/:taskId/approve",
+    operationId: "approveTask",
+    description:
+      "Approves a task waiting for approval: it is done, and a `task-approved` entry adds its points to the member who gets them. Only a Parent may; a task that isn't waiting is `task-state-changed`.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: taskParams },
+    responses: { 200: taskNow },
+  }),
+  sendBackTask: defineRoute({
+    method: "post",
+    path: "/api/v1/tasks/:taskId/send-back",
+    operationId: "sendBackTask",
+    description:
+      "Sends a task waiting for approval back, open again with the reason. Only a Parent may; a task that isn't waiting is `task-state-changed`. The next copy marking it done made is removed, unless someone changed it.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: taskParams, body: sendBackTaskSchema },
+    responses: { 200: taskNow },
+  }),
+  listPointsTotals: defineRoute({
+    method: "get",
+    path: "/api/v1/tasks/points",
+    operationId: "listPointsTotals",
+    description:
+      "Lists points totals: the caller's own for a Child, every member's who isn't removed for a Parent.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    responses: { 200: pointsTotalsSchema },
+  }),
+  getPointsHistory: defineRoute({
+    method: "get",
+    path: "/api/v1/tasks/points/:memberId/history",
+    operationId: "getPointsHistory",
+    description:
+      "Lists a member's points entries, newest first, 30 a page. A Child sees only their own; a Parent sees every member's, a removed member's too.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: {
+      params: memberParams,
+      query: z
+        .strictObject({ cursor: cursorSchema.optional() })
+        .describe("Which page of the history."),
+    },
+    responses: { 200: pointsHistoryPageSchema },
+  }),
+  adjustPoints: defineRoute({
+    method: "post",
+    path: "/api/v1/tasks/points/:memberId/adjustments",
+    operationId: "adjustPoints",
+    description:
+      "Adds points to a member's total, or takes them away, by hand with a reason. Only a Parent may, for a member who isn't removed.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: memberParams, body: pointsAdjustmentSchema },
+    responses: { 201: pointsEntrySchema.describe("The entry the change made.") },
   }),
 } as const;

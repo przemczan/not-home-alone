@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { newSeries, type Repeat } from "../domain/series.ts";
 import { inSeries, newTask, type NewTaskDetails, type Task } from "../domain/task.ts";
-import { mayMake } from "../domain/task-permissions.ts";
+import { mayMake, maySetPoints } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { checkAssignee } from "./assignees.ts";
 import { requireAllowed } from "./visible-task.ts";
@@ -25,13 +25,16 @@ export class CreateTask {
   }
 
   /**
-   * Throws `TaskActionNotAllowed` without edit, `AssigneeNotAllowed` for an assignee who may not be
+   * Throws `TaskActionNotAllowed` without edit or for a Child setting points, `PrivateTaskPoints`
+   * for points on a private task, `AssigneeNotAllowed` for an assignee who may not be
    * given it, `DueTimeNeedsDate`, `InvalidTaskText` and `InvalidRepeat` for fields the rules refuse.
    */
   async execute(actor: Actor, request: NewTaskRequest): Promise<Task> {
     const { tasks, series, transactions, changes, notifications, members, clock } = this.#writing;
     const { repeat, ...details } = request;
     requireAllowed(mayMake(actor));
+    // Only a Parent sets points; 0, the default, is no setting, so a Child may send it.
+    if ((details.points ?? 0) !== 0) requireAllowed(maySetPoints(actor));
     const at = clock.now();
     const plain = newTask(
       { id: randomUUID(), familyId: actor.familyId, ownerId: actor.memberId, stepId: randomUUID },

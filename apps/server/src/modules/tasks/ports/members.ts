@@ -7,12 +7,14 @@ export interface Member {
   readonly role: "parent" | "child";
 }
 
-/** The family's members and their permission on tasks, which giving a task needs. */
+/** The family's members and their permission on tasks, which giving and approving a task need. */
 export interface Members {
   /** The member, or undefined for a removed or unknown one. */
   find(memberId: string): Member | undefined;
   /** Every member who isn't removed, in no particular order. */
   list(): readonly Member[];
+  /** The family's Parents who aren't removed, in no particular order: who approves a task. */
+  parents(): readonly Member[];
   /** The member's permission on tasks now. */
   permissionOf(member: Omit<TaskActor, "permission">): TaskPermission;
 }

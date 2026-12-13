@@ -13,7 +13,12 @@
     "emptyAll": "There are no open tasks.",
     "emptyCompleted": "No task is done yet.",
     "loadMore": "Show older",
-    "loadFailed": "The tasks couldn't be loaded. Try again."
+    "loadFailed": "The tasks couldn't be loaded. Try again.",
+    "points": "Points",
+    "filterLabel": "Show",
+    "filterEvery": "Every task",
+    "filterWaiting": "Waiting for approval",
+    "emptyWaiting": "No task is waiting for approval."
   },
   "task": {
     "anyone": "Anyone",
@@ -53,7 +58,24 @@
     "deleteSeries": "The whole series",
     "nextCopyMade": "The next one is on the list",
     "nextCopyKept": "The next one was kept",
-    "nextCopyKeptBody": "Someone changed it, so it stays on the list."
+    "nextCopyKeptBody": "Someone changed it, so it stays on the list.",
+    "points_one": "{{points, number}} point",
+    "points_other": "{{points, number}} points",
+    "pointsLabel": "Points",
+    "approve": "Approve",
+    "sendBack": "Send back",
+    "approvedBy": "Approved by {{name}}",
+    "waitingHint": "Done by {{name}}, waiting for a Parent's approval",
+    "sentBack": "Sent back",
+    "sentBackBy": "{{name}} sent this task back",
+    "stateChanged": "The task changed in the meantime, so this wasn't done. It now shows as it is.",
+    "forbidden": "Only a Parent can do that.",
+    "sendBackTitle": "Send this task back?",
+    "sendBackBody": "“{{title}}” is open again, and whoever marked it done sees your reason. No points are added.",
+    "sendBackReason": "Reason",
+    "sendBackReasonHint": "Say what is still to do, in up to {{max, number}} characters.",
+    "sendBackReasonRequired": "Say why the task goes back.",
+    "sendBackConfirm": "Send back"
   },
   "form": {
     "newTitle": "New task",
@@ -107,7 +129,11 @@
       "after": "After a number of times"
     },
     "endDate": "Last day",
-    "endTimes": "How many times"
+    "endTimes": "How many times",
+    "points": "Points",
+    "pointsHint": "0 to 100. A Child's task with points waits for a Parent's approval once done.",
+    "pointsInvalid": "Enter a whole number from 0 to 100.",
+    "pointsLocked": "The task is done, so its points can't change."
   },
   "repeat": {
     "every": {
@@ -139,11 +165,65 @@
     "medium": "Medium",
     "high": "High"
   },
+  "statuses": {
+    "open": "Open",
+    "waiting-for-approval": "Waiting for approval",
+    "done": "Done"
+  },
+  "points": {
+    "title": "Points",
+    "backToTasks": "All tasks",
+    "totals": "Totals",
+    "total_one": "{{points, number}} point",
+    "total_other": "{{points, number}} points",
+    "loadFailed": "The points couldn't be loaded. Try again.",
+    "history": "History",
+    "historyOf": "Whose history",
+    "emptyHistory": "No points yet.",
+    "loadMore": "Show older",
+    "amount_one": "{{amount, number}} point",
+    "amount_other": "{{amount, number}} points",
+    "byAt": "{{name}}, {{date}}",
+    "kinds": {
+      "task-approved": "Task approved",
+      "approval-undone": "Approval undone",
+      "by-hand": "Changed by hand"
+    },
+    "adjust": "Add or take away points",
+    "adjustTitle": "Add or take away points",
+    "adjustBody": "For {{name}}. A number below 0 takes points away.",
+    "adjustAmount": "Points",
+    "adjustAmountHint": "From −{{max, number}} to {{max, number}}, not 0.",
+    "adjustAmountInvalid": "Enter a whole number from −{{max, number}} to {{max, number}}, not 0.",
+    "adjustReason": "Reason",
+    "adjustReasonRequired": "Say why the points change.",
+    "adjustConfirm": "Save",
+    "adjusted": "The points are changed",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
   "notifications": {
     "taskGiven": {
       "title": "{{giverName}} gave you a task",
       "body": "{{taskTitle}}",
       "settingsLabel": "A task was given to you"
+    },
+    "taskWaitingForApproval": {
+      "title": "{{memberName}} finished a task",
+      "body_one": "{{taskTitle}} is waiting for your approval, for {{points, number}} point",
+      "body_other": "{{taskTitle}} is waiting for your approval, for {{points, number}} points",
+      "settingsLabel": "A Child's task is waiting for approval"
+    },
+    "taskApproved": {
+      "title": "Your task was approved",
+      "body_one": "{{taskTitle}}: {{points, number}} point added",
+      "body_other": "{{taskTitle}}: {{points, number}} points added",
+      "settingsLabel": "Your task was approved"
+    },
+    "taskSentBack": {
+      "title": "Your task was sent back",
+      "body": "{{taskTitle}}: {{reason}}",
+      "settingsLabel": "Your task was sent back"
     }
   }
 }

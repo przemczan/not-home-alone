@@ -51,6 +51,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.pushServiceNotAllowed]: "The push service is not allowed",
   [problemTypes.notificationTypeNotFound]: "No such notification type",
   [problemTypes.assigneeNotAllowed]: "The task can't be given to this member",
+  [problemTypes.taskStateChanged]: "The task changed",
   [problemTypes.backupBusy]: "A backup is already running",
   [problemTypes.backupFailed]: "The backup failed",
   [problemTypes.updateInProgress]: "An update is already running",

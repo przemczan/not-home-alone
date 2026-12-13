@@ -33,10 +33,15 @@ may do what. Open questions are in the [README](README.md#open-questions).
     time needs a due date;
   - limits: a title of 1–120 characters, a description of at most 2000, at
     most 50 steps of 1–200 characters;
-  - points: 0 until approval and points are built.
-- **The views as built** ([0009](decisions/0009-tasks-core-as-built.md)):
-  - **My tasks:** the open tasks given to me, without "anyone" tasks;
-  - **All:** every open task I can see;
+  - points: 0 to 100, 0 by default; a private task always has 0
+    ([0011](decisions/0011-approval-and-points-as-built.md));
+  - status: open, waiting for approval or done.
+- **The views as built** ([0009](decisions/0009-tasks-core-as-built.md),
+  [0011](decisions/0011-approval-and-points-as-built.md)):
+  - **My tasks:** the open and waiting tasks given to me, without "anyone"
+    tasks;
+  - **All:** every open and waiting task I can see; a Parent's All has a
+    "Waiting for approval" filter;
   - **Completed:** the done tasks I can see, newest done first, 30 a page;
   - open tasks are ordered by due date (none last), then priority (high
     first), then when they were made.
@@ -91,19 +96,30 @@ the next one.
   needs edit, the default ([0008](decisions/0008-edit-and-delete.md)).
 - **Whose points:** the member a task is given to gets its points; whoever
   marks an "anyone" task done gets its points.
-- **Approval** ([0003](decisions/0003-approval-and-points.md)):
-  - a Child's finished task with points, given to them or an "anyone" task
-    they marked done, waits for approval; any Parent approves it, and the
-    points are added, or sends it back with a reason, and it is open again;
-  - a Parent's finished task, or any task without points, is done at once.
+- **Approval** ([0003](decisions/0003-approval-and-points.md),
+  [0011](decisions/0011-approval-and-points-as-built.md)):
+  - a task waits for approval when it has points, a Child marks it done and
+    the member who gets the points is not a Parent; any Parent approves it,
+    and the points are added, or sends it back with a reason, and it is open
+    again;
+  - any other finished task is done at once, and its points, if any, are
+    added then; a Parent marking a Child's task done counts as approving it;
+  - a task is open, waiting for approval or done.
+- **Sending back a recurring task:** the next copy it made is removed when
+  nobody changed it. The next copy is made when a copy is marked done, waiting
+  included, never on approval.
 - **Undoing done:** before approval, the member who marked it done or a
-  Parent; after approval, only a Parent, and the points are taken back
-  ([0008](decisions/0008-edit-and-delete.md)).
+  Parent; after the points were added, only a Parent, and the points are taken
+  back ([0008](decisions/0008-edit-and-delete.md)).
 - **Points:** only a Parent sets or changes a task's points, 0 to 100; a task
-  a Child makes has 0. A Parent may add or take away points from a member's
-  total by hand, with a reason.
+  a Child makes has 0. A task's points change only while it is open or
+  waiting. A Parent may add or take away points from a member's total by
+  hand, with a reason.
+- **Who sees points:** each member sees their own total and history; a Parent
+  sees everyone's. A total may go below zero.
 - **Points history:** every change to a member's points is kept: approvals,
-  undone approvals, changes by hand and rewards bought.
+  undone approvals, changes by hand and rewards bought. An entry keeps the
+  task's title and stays when the task is deleted.
 
 ## Rewards
 
@@ -143,16 +159,28 @@ From [0006](decisions/0006-reminders.md):
   member's own.
 - **Withdrawn** from the previous assignee when the task is given to someone
   else or to "anyone", and from everyone when the task is deleted.
-- Each member may switch it off in their notification settings
+- **`tasks.task-waiting-for-approval`**, sent to every Parent when a task
+  starts waiting for approval.
+- **`tasks.task-approved`**, sent to the member who gets the points, with the
+  points, unless they approved it themselves.
+- **`tasks.task-sent-back`**, sent to the member who gets the points, with the
+  reason.
+- Each of the three is visible only while the member may see the task, and is
+  withdrawn when the task is deleted. Approving or sending back withdraws
+  nothing ([0011](decisions/0011-approval-and-points-as-built.md)).
+- Each member may switch each off in their notification settings
   ([notifications](../notifications/spec.md)).
 
 ## Live updates
 
 - Events, ids only: `tasks.task-created`, `task-changed` (fields, checklist,
-  giving, ticking a step), `task-done`, `task-undone`, `task-deleted` and
-  `task-shown` ([live-updates](../live-updates/spec.md)).
+  giving, ticking a step), `task-done`, `task-undone`, `task-deleted`,
+  `task-shown`, `task-status-changed` (approve and send back) and
+  `points-changed` ([live-updates](../live-updates/spec.md)).
 - **Audiences:** a private task's events reach only its owner; a shared
-  task's reach every member with view.
+  task's reach every member with view. `points-changed` reaches the member
+  whose points changed and every Parent
+  ([0011](decisions/0011-approval-and-points-as-built.md)).
 - Sharing a private task sends `task-shown` to every member with view. A
   shared task never turns private, so no event hides one.
 - A repeated done, tick or share changes nothing and sends nothing.

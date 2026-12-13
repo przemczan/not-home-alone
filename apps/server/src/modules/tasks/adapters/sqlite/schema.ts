@@ -109,13 +109,22 @@ export const tasks = sqliteTable(
     dueDate: text("due_date"),
     /** `HH:MM`, or null for none; only with a due date. */
     dueTime: text("due_time"),
-    /** 0 to 100; a Parent sets them in a later part. */
+    /** 0 to 100, set by a Parent; a private task's are 0. */
     points: integer("points").notNull().default(0),
-    /** `open` or `done`; a text, so a state waiting for approval can be added later. */
-    status: text("status", { enum: ["open", "done"] }).notNull(),
+    /** `open`, `waiting-for-approval` or `done` (docs/tasks/decisions/0011-approval-and-points-as-built.md). */
+    status: text("status", { enum: ["open", "waiting-for-approval", "done"] }).notNull(),
     /** Who marked it done; null, with `done_at`, while it is open. */
     doneBy: text("done_by").references(() => membersTable.id),
     doneAt: integer("done_at", { mode: "timestamp_ms" }),
+    /** Who gets its points: its assignee, or who marked an "anyone" task done; null while open. */
+    pointsMemberId: text("points_member_id").references(() => membersTable.id),
+    /** The Parent who approved it, with `approved_at`; null unless approved. */
+    approvedBy: text("approved_by").references(() => membersTable.id),
+    approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
+    /** The Parent who last sent it back, when and why, all three or none; cleared once marked done. */
+    sentBackBy: text("sent_back_by").references(() => membersTable.id),
+    sentBackAt: integer("sent_back_at", { mode: "timestamp_ms" }),
+    sentBackReason: text("sent_back_reason"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
     /** The series a recurring task is a copy of; null for a task that doesn't repeat. */
@@ -133,7 +142,22 @@ export const tasks = sqliteTable(
     check("tasks_done_check", sql`(${table.doneBy} IS NULL) = (${table.doneAt} IS NULL)`),
     check("tasks_due_time_check", sql`${table.dueTime} IS NULL OR ${table.dueDate} IS NOT NULL`),
     check("tasks_points_check", sql`${table.points} BETWEEN 0 AND 100`),
-    check("tasks_status_check", sql`${table.status} IN ('open', 'done')`),
+    check("tasks_status_check", sql`${table.status} IN ('open', 'waiting-for-approval', 'done')`),
+    // Done or waiting has who marked it done; open has none of it. Rows done before approval was
+    // built have no points member, so only open is held to have none.
+    check(
+      "tasks_status_done_check",
+      sql`(${table.status} = 'open') = (${table.doneBy} IS NULL) AND (${table.status} <> 'waiting-for-approval' OR ${table.pointsMemberId} IS NOT NULL) AND (${table.status} <> 'open' OR ${table.pointsMemberId} IS NULL)`,
+    ),
+    check(
+      "tasks_approved_check",
+      sql`(${table.approvedBy} IS NULL) = (${table.approvedAt} IS NULL) AND (${table.approvedBy} IS NULL OR ${table.status} = 'done')`,
+    ),
+    check(
+      "tasks_sent_back_check",
+      sql`(${table.sentBackBy} IS NULL) = (${table.sentBackAt} IS NULL) AND (${table.sentBackBy} IS NULL) = (${table.sentBackReason} IS NULL)`,
+    ),
+    check("tasks_private_points_check", sql`${table.private} = 0 OR ${table.points} = 0`),
   ],
 );
 
@@ -155,5 +179,56 @@ export const taskChecklistSteps = sqliteTable(
   },
   (table) => [
     index("task_checklist_steps_family_task_idx").on(table.familyId, table.taskId, table.position),
+  ],
+);
+
+/**
+ * Every change to a member's points (docs/tasks/decisions/0011-approval-and-points-as-built.md):
+ * a total is the sum of the member's rows, so rows are only added. A row outlives its task, its
+ * `task_id` set to null and its title kept, and its member's removal; `deleteData` deletes them.
+ */
+export const taskPointsEntries = sqliteTable(
+  "task_points_entries",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The member whose points changed. */
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** `task-approved`, `approval-undone` or `by-hand`; a text, so rewards adds its own kinds. */
+    kind: text("kind", { enum: ["task-approved", "approval-undone", "by-hand"] }).notNull(),
+    /** Points added, or taken away when below 0; never 0. */
+    amount: integer("amount").notNull(),
+    /** A change by hand's reason; null for the others. */
+    reason: text("reason"),
+    /** The task the points were for; null for a change by hand, or once the task is deleted. */
+    taskId: text("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    /** The task's title when the points changed, kept once it is deleted; null for a change by hand. */
+    taskTitle: text("task_title"),
+    /** Who made the change: who approved, marked done, undid it or changed it by hand. */
+    byMemberId: text("by_member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("task_points_entries_family_member_idx").on(
+      table.familyId,
+      table.memberId,
+      table.createdAt,
+      table.id,
+    ),
+    check("task_points_entries_amount_check", sql`${table.amount} <> 0`),
+    check(
+      "task_points_entries_kind_check",
+      sql`${table.kind} IN ('task-approved', 'approval-undone', 'by-hand')`,
+    ),
+    check(
+      "task_points_entries_by_hand_check",
+      sql`(${table.kind} = 'by-hand') = (${table.reason} IS NOT NULL)`,
+    ),
   ],
 );

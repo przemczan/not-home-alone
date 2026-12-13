@@ -71,3 +71,37 @@ export class InvalidTaskCursor extends TasksError {
     super("The cursor is not one this list answered.");
   }
 }
+
+/**
+ * The task isn't in the state the action needs: approving or sending back a task that isn't
+ * waiting for approval, undoing an open task, or changing a done task's points
+ * (docs/tasks/decisions/0011-approval-and-points-as-built.md). Most often another member acted
+ * first, so the caller reads the task again.
+ */
+export class TaskStateChanged extends TasksError {
+  override readonly name = "TaskStateChanged";
+  constructor(message = "The task changed: it isn't in the state this needs.") {
+    super(message);
+  }
+}
+
+/** A private task always has 0 points, its owner a Parent too (tasks 0011). */
+export class PrivateTaskPoints extends TasksError {
+  override readonly name = "PrivateTaskPoints";
+  constructor() {
+    super("A private task has no points.");
+  }
+}
+
+/** A change to points by hand the rules refuse: 0, beyond ±1000, or without a reason. */
+export class InvalidPointsAdjustment extends TasksError {
+  override readonly name = "InvalidPointsAdjustment";
+}
+
+/** No member with the id who isn't removed, so their points can't be changed by hand. */
+export class MemberNotFound extends TasksError {
+  override readonly name = "MemberNotFound";
+  constructor() {
+    super("There is no such member.");
+  }
+}

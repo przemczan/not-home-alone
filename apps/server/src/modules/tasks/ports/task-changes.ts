@@ -17,4 +17,8 @@ export interface TaskChanges {
   taskDeleted(task: ChangedTask): void;
   /** A private task was shared, so everyone who sees tasks sees it now. */
   taskShown(task: ChangedTask): void;
+  /** It was approved or sent back, so its status changed apart from marking done or undoing it. */
+  taskStatusChanged(task: ChangedTask): void;
+  /** An entry changed the member's points: they and every Parent see them. */
+  pointsChanged(memberId: string): void;
 }

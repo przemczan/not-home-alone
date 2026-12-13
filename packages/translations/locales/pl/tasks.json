@@ -13,7 +13,12 @@
     "emptyAll": "Nie ma otwartych zadań.",
     "emptyCompleted": "Żadne zadanie nie jest jeszcze zrobione.",
     "loadMore": "Pokaż starsze",
-    "loadFailed": "Nie udało się wczytać zadań. Spróbuj ponownie."
+    "loadFailed": "Nie udało się wczytać zadań. Spróbuj ponownie.",
+    "points": "Punkty",
+    "filterLabel": "Pokaż",
+    "filterEvery": "Wszystkie",
+    "filterWaiting": "Czekające na akceptację",
+    "emptyWaiting": "Żadne zadanie nie czeka na akceptację."
   },
   "task": {
     "anyone": "Ktokolwiek",
@@ -53,7 +58,26 @@
     "deleteSeries": "Całą serię",
     "nextCopyMade": "Następne jest już na liście",
     "nextCopyKept": "Następne zostało",
-    "nextCopyKeptBody": "Ktoś je zmienił, więc zostaje na liście."
+    "nextCopyKeptBody": "Ktoś je zmienił, więc zostaje na liście.",
+    "points_one": "{{points, number}} punkt",
+    "points_few": "{{points, number}} punkty",
+    "points_many": "{{points, number}} punktów",
+    "points_other": "{{points, number}} punktu",
+    "pointsLabel": "Punkty",
+    "approve": "Akceptuj",
+    "sendBack": "Odeślij do poprawy",
+    "approvedBy": "Zaakceptowane przez: {{name}}",
+    "waitingHint": "Zrobione przez: {{name}}, czeka na akceptację rodzica",
+    "sentBack": "Zadanie wróciło do poprawy",
+    "sentBackBy": "{{name}} odsyła to zadanie do poprawy",
+    "stateChanged": "Zadanie zmieniło się w międzyczasie, więc nic nie zostało zrobione. Pokazujemy je takim, jakie jest teraz.",
+    "forbidden": "Tylko rodzic może to zrobić.",
+    "sendBackTitle": "Odesłać to zadanie do poprawy?",
+    "sendBackBody": "„{{title}}” znów jest do zrobienia, a osoba, która je oznaczyła jako zrobione, zobaczy powód. Punkty nie zostaną dodane.",
+    "sendBackReason": "Powód",
+    "sendBackReasonHint": "Napisz, co jeszcze jest do zrobienia, najwyżej {{max, number}} znaków.",
+    "sendBackReasonRequired": "Napisz, dlaczego zadanie wraca.",
+    "sendBackConfirm": "Odeślij"
   },
   "form": {
     "newTitle": "Nowe zadanie",
@@ -115,7 +139,11 @@
       "after": "Po kilku razach"
     },
     "endDate": "Ostatni dzień",
-    "endTimes": "Ile razy"
+    "endTimes": "Ile razy",
+    "points": "Punkty",
+    "pointsHint": "Od 0 do 100. Zrobione zadanie dziecka z punktami czeka na akceptację rodzica.",
+    "pointsInvalid": "Wpisz liczbę całkowitą od 0 do 100.",
+    "pointsLocked": "Zadanie jest zrobione, więc jego punkty nie mogą się zmienić."
   },
   "repeat": {
     "every": {
@@ -157,11 +185,73 @@
     "medium": "Średni",
     "high": "Wysoki"
   },
+  "statuses": {
+    "open": "Do zrobienia",
+    "waiting-for-approval": "Czeka na akceptację",
+    "done": "Zrobione"
+  },
+  "points": {
+    "title": "Punkty",
+    "backToTasks": "Wszystkie zadania",
+    "totals": "Suma punktów",
+    "total_one": "{{points, number}} punkt",
+    "total_few": "{{points, number}} punkty",
+    "total_many": "{{points, number}} punktów",
+    "total_other": "{{points, number}} punktu",
+    "loadFailed": "Nie udało się wczytać punktów. Spróbuj ponownie.",
+    "history": "Historia",
+    "historyOf": "Czyja historia",
+    "emptyHistory": "Na razie brak punktów.",
+    "loadMore": "Pokaż starsze",
+    "amount_one": "{{amount, number}} punkt",
+    "amount_few": "{{amount, number}} punkty",
+    "amount_many": "{{amount, number}} punktów",
+    "amount_other": "{{amount, number}} punktu",
+    "byAt": "{{name}}, {{date}}",
+    "kinds": {
+      "task-approved": "Zadanie zaakceptowane",
+      "approval-undone": "Akceptacja cofnięta",
+      "by-hand": "Zmiana ręczna"
+    },
+    "adjust": "Dodaj lub odejmij punkty",
+    "adjustTitle": "Dodaj lub odejmij punkty",
+    "adjustBody": "Dla: {{name}}. Liczba poniżej 0 odejmuje punkty.",
+    "adjustAmount": "Punkty",
+    "adjustAmountHint": "Od −{{max, number}} do {{max, number}}, bez 0.",
+    "adjustAmountInvalid": "Wpisz liczbę całkowitą od −{{max, number}} do {{max, number}}, inną niż 0.",
+    "adjustReason": "Powód",
+    "adjustReasonRequired": "Napisz, dlaczego punkty się zmieniają.",
+    "adjustConfirm": "Zapisz",
+    "adjusted": "Punkty są zmienione",
+    "cancel": "Anuluj",
+    "close": "Zamknij"
+  },
   "notifications": {
     "taskGiven": {
       "title": "{{giverName}} daje ci zadanie",
       "body": "{{taskTitle}}",
       "settingsLabel": "Dostajesz zadanie"
+    },
+    "taskWaitingForApproval": {
+      "title": "{{memberName}} kończy zadanie",
+      "body_one": "{{taskTitle}} czeka na twoją akceptację, za {{points, number}} punkt",
+      "body_few": "{{taskTitle}} czeka na twoją akceptację, za {{points, number}} punkty",
+      "body_many": "{{taskTitle}} czeka na twoją akceptację, za {{points, number}} punktów",
+      "body_other": "{{taskTitle}} czeka na twoją akceptację, za {{points, number}} punktu",
+      "settingsLabel": "Zadanie dziecka czeka na akceptację"
+    },
+    "taskApproved": {
+      "title": "Twoje zadanie jest zaakceptowane",
+      "body_one": "{{taskTitle}}: dodano {{points, number}} punkt",
+      "body_few": "{{taskTitle}}: dodano {{points, number}} punkty",
+      "body_many": "{{taskTitle}}: dodano {{points, number}} punktów",
+      "body_other": "{{taskTitle}}: dodano {{points, number}} punktu",
+      "settingsLabel": "Twoje zadanie jest zaakceptowane"
+    },
+    "taskSentBack": {
+      "title": "Twoje zadanie wraca do zrobienia",
+      "body": "{{taskTitle}}: {{reason}}",
+      "settingsLabel": "Twoje zadanie wraca do zrobienia"
     }
   }
 }

@@ -68,13 +68,17 @@ deleted module's reminders itself
 
 **Members.** `ModulePlatform.members` lets a module apply its own rules about
 people, such as who a task may be given to
-([tasks 0009](../../tasks/decisions/0009-tasks-core-as-built.md)). It has three
+([tasks 0009](../../tasks/decisions/0009-tasks-core-as-built.md)). It has four
 calls, read from accounts and `ModulePermissions` at each call:
 `find(memberId)`, a member's id, display name and role, or nothing for a
-removed or unknown member; `list()`, every member not removed; and
+removed or unknown member; `list()`, every member not removed;
+`parents()`, the family's Parents who aren't removed; and
 `permissionFor({ memberId, role, isAdmin }, moduleKey)`, the member's
-permission on a module. It stays generic: later parts add what they need, such
-as every Parent for approval. A module still never reads accounts' tables, and
+permission on a module. `parents()` is for "to every Parent" delivery, such as
+a task waiting for approval ([tasks 0011](../../tasks/decisions/0011-approval-and-points-as-built.md)),
+and rewards reuses it. Like the others it takes no transaction, and the
+platform already drops members whose permission on the module is none, so a
+module need not filter them. It stays generic: later parts add what they need. A module still never reads accounts' tables, and
 its handlers check their finer rules after the route gate.
 
 **Time zones.** `ModulePlatform.timeZones` has one call, `family(tx)`, which

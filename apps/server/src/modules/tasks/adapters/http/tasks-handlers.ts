@@ -1,6 +1,7 @@
 import {
   problemTypes,
   tasksRoutes,
+  type PointsEntry as PointsEntryBody,
   type Task as TaskBody,
   type TaskAssignee,
   type TaskRepeat,
@@ -9,17 +10,23 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
+import type { AdjustPoints } from "../../application/adjust-points.ts";
+import type { ApproveTask } from "../../application/approve-task.ts";
 import type { ListAssignees } from "../../application/assignees.ts";
 import type { ChangeTask } from "../../application/change-task.ts";
 import type { CreateTask } from "../../application/create-task.ts";
 import type { DeleteTask } from "../../application/delete-task.ts";
+import type { GetPointsHistory } from "../../application/get-points-history.ts";
 import type { GetTask } from "../../application/get-task.ts";
+import type { ListPointsTotals } from "../../application/list-points-totals.ts";
 import type { ListTasks } from "../../application/list-tasks.ts";
 import type { MarkTaskDone } from "../../application/mark-task-done.ts";
+import type { SendBackTask } from "../../application/send-back-task.ts";
 import type { ShareTask } from "../../application/share-task.ts";
 import type { TickChecklistStep } from "../../application/tick-checklist-step.ts";
 import type { UndoTaskDone } from "../../application/undo-task-done.ts";
 import type { UntickChecklistStep } from "../../application/untick-checklist-step.ts";
+import type { PointsEntry } from "../../domain/points.ts";
 import type { Repeat } from "../../domain/series.ts";
 import type { Task } from "../../domain/task.ts";
 import type { Member, Members } from "../../ports/members.ts";
@@ -37,9 +44,14 @@ export interface TasksServices {
   readonly undoTaskDone: UndoTaskDone;
   readonly tickChecklistStep: TickChecklistStep;
   readonly untickChecklistStep: UntickChecklistStep;
+  readonly approveTask: ApproveTask;
+  readonly sendBackTask: SendBackTask;
+  readonly listPointsTotals: ListPointsTotals;
+  readonly getPointsHistory: GetPointsHistory;
+  readonly adjustPoints: AdjustPoints;
 }
 
-/** The module's eleven routes, each answered by its application service. */
+/** The module's sixteen routes, each answered by its application service. */
 export function tasksRouteHandlers(
   services: TasksServices,
   members: Pick<Members, "permissionOf">,
@@ -92,8 +104,8 @@ export function tasksRouteHandlers(
       })),
     ),
     moduleRoute(tasksRoutes.markTaskDone, async ({ params }, context) =>
-      answeringProblems(() => {
-        const { task } = services.markTaskDone.execute(actor(context), params.taskId);
+      answeringProblems(async () => {
+        const { task } = await services.markTaskDone.execute(actor(context), params.taskId);
         return { status: 200, body: { ...taskBody(task), nextTaskId: task.nextCopyId } };
       }),
     ),
@@ -117,6 +129,45 @@ export function tasksRouteHandlers(
         body: taskBody(
           services.untickChecklistStep.execute(actor(context), params.taskId, params.stepId),
         ),
+      })),
+    ),
+    moduleRoute(tasksRoutes.approveTask, async ({ params }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: taskBody(await services.approveTask.execute(actor(context), params.taskId)),
+      })),
+    ),
+    moduleRoute(tasksRoutes.sendBackTask, async ({ params, body }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: taskBody(
+          await services.sendBackTask.execute(actor(context), params.taskId, body.reason),
+        ),
+      })),
+    ),
+    moduleRoute(tasksRoutes.listPointsTotals, async (_request, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: { totals: services.listPointsTotals.execute(actor(context)) },
+      })),
+    ),
+    moduleRoute(tasksRoutes.getPointsHistory, async ({ params, query }, context) =>
+      answeringProblems(() => {
+        const page = services.getPointsHistory.execute(
+          actor(context),
+          params.memberId,
+          query.cursor,
+        );
+        return {
+          status: 200,
+          body: { entries: page.entries.map(pointsEntryBody), nextCursor: page.nextCursor },
+        };
+      }),
+    ),
+    moduleRoute(tasksRoutes.adjustPoints, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 201,
+        body: pointsEntryBody(services.adjustPoints.execute(actor(context), params.memberId, body)),
       })),
     ),
   ];
@@ -148,6 +199,17 @@ function taskBody(task: Task): TaskBody {
     status: task.status,
     doneBy: task.done?.by ?? null,
     doneAt: task.done?.at.toISOString() ?? null,
+    pointsMemberId: task.pointsMemberId,
+    approvedBy: task.approval?.by ?? null,
+    approvedAt: task.approval?.at.toISOString() ?? null,
+    sentBack:
+      task.sentBack === null
+        ? null
+        : {
+            by: task.sentBack.by,
+            at: task.sentBack.at.toISOString(),
+            reason: task.sentBack.reason,
+          },
     createdAt: task.createdAt.toISOString(),
     checklist: task.checklist.map((step) => ({
       id: step.id,
@@ -156,6 +218,21 @@ function taskBody(task: Task): TaskBody {
     })),
     repeat: task.repeat === null ? null : repeatBody(task.repeat),
     seriesId: task.seriesId,
+  };
+}
+
+/** An entry as the contract has it: a field the entry lacks is left out, not null. */
+function pointsEntryBody(entry: PointsEntry): PointsEntryBody {
+  return {
+    id: entry.id,
+    memberId: entry.memberId,
+    kind: entry.kind,
+    amount: entry.amount,
+    ...(entry.reason === null ? {} : { reason: entry.reason }),
+    ...(entry.taskId === null ? {} : { taskId: entry.taskId }),
+    ...(entry.taskTitle === null ? {} : { taskTitle: entry.taskTitle }),
+    byMemberId: entry.byMemberId,
+    createdAt: entry.createdAt.toISOString(),
   };
 }
 

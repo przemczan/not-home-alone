@@ -40,6 +40,8 @@ export interface NewTask {
   readonly dueDate?: string;
   /** The Repeat choice, which needs `dueDate`; doesn't repeat when left out. */
   readonly repeat?: "Days" | "Weeks" | "Months" | "Years";
+  /** The task's points, which a Parent alone sets; 0 when left out. */
+  readonly points?: number;
 }
 
 /** Makes a task through the form, and waits for the new task's own page. */
@@ -50,6 +52,7 @@ export async function makeTask(page: Page, task: NewTask): Promise<void> {
   if (task.private === true) await page.getByRole("switch", { name: "Private" }).click();
   if (task.dueDate !== undefined) await page.getByLabel("Due date").fill(task.dueDate);
   if (task.repeat !== undefined) await page.getByLabel("Repeat").selectOption(task.repeat);
+  if (task.points !== undefined) await page.getByLabel("Points").fill(String(task.points));
   const steps = task.steps ?? [];
   for (const [index, step] of steps.entries()) {
     await page.getByRole("button", { name: "Add a step" }).click();

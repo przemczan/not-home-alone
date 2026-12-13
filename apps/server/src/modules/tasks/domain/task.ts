@@ -3,6 +3,8 @@ import {
   ChecklistStepNotFound,
   DueTimeNeedsDate,
   InvalidTaskText,
+  PrivateTaskPoints,
+  TaskStateChanged,
 } from "./errors.ts";
 import type { Repeat, Series } from "./series.ts";
 import {
@@ -28,8 +30,20 @@ export type TaskCategory = (typeof taskCategories)[number];
 export const taskPriorities = ["low", "medium", "high"] as const;
 export type TaskPriority = (typeof taskPriorities)[number];
 
-/** A text, so a state waiting for approval can be added later (docs/tasks/decisions/0003-approval-and-points.md). */
-export type TaskStatus = "open" | "done";
+/**
+ * Open, marked done by a Child and waiting for a Parent's approval, or done
+ * (docs/tasks/decisions/0011-approval-and-points-as-built.md).
+ */
+export type TaskStatus = "open" | "waiting-for-approval" | "done";
+
+/** A member's role, as approval asks of the member who marks a task done and who gets its points. */
+export type MemberRole = "parent" | "child";
+
+/** The member who marks a task done, with their role, which decides whether it waits. */
+export interface Marker {
+  readonly memberId: string;
+  readonly role: MemberRole;
+}
 
 /** A step of a task's checklist: a text and a tick, nothing of its own besides (tasks 0001). */
 export interface ChecklistStep {
@@ -44,7 +58,20 @@ export interface Completion {
   readonly at: Date;
 }
 
-/** A task of the family (docs/tasks/spec.md, A task); approval and comments come later. */
+/** The Parent who approved a task, and when; for a Parent marking a Child's task done, that Parent. */
+export interface Approval {
+  readonly by: string;
+  readonly at: Date;
+}
+
+/** The Parent who last sent a task back, when and why; kept until it is marked done again. */
+export interface SentBack {
+  readonly by: string;
+  readonly at: Date;
+  readonly reason: string;
+}
+
+/** A task of the family (docs/tasks/spec.md, A task); comments come later. */
 export interface Task {
   readonly id: string;
   readonly familyId: string;
@@ -63,11 +90,17 @@ export interface Task {
   readonly dueDate: string | null;
   /** `HH:MM` on the family's wall clock, or null for none; only with a due date. */
   readonly dueTime: string | null;
-  /** 0 until a Parent sets points, a later part; never set through this part's API. */
+  /** 0 to 100, set by a Parent alone; a private task's are always 0. */
   readonly points: number;
   readonly status: TaskStatus;
-  /** Null while the task is open. */
+  /** Null while the task is open; set while it waits for approval. */
   readonly done: Completion | null;
+  /** Who gets its points once marked done: its assignee, or who marked an "anyone" task done; null while open. */
+  readonly pointsMemberId: string | null;
+  /** Null unless a Parent approved it, or marked a Child's task with points done. */
+  readonly approval: Approval | null;
+  /** The last time a Parent sent it back, or null; cleared once it is marked done again. */
+  readonly sentBack: SentBack | null;
   /** In order. */
   readonly checklist: readonly ChecklistStep[];
   readonly createdAt: Date;
@@ -99,6 +132,8 @@ export interface NewTaskDetails {
   readonly dueDate?: string | null | undefined;
   readonly dueTime?: string | null | undefined;
   readonly checklist?: readonly { readonly text: string }[] | undefined;
+  /** 0 when left out; whether the member may set them is the application's to check. */
+  readonly points?: number | undefined;
 }
 
 /** What an edit changes; a field left out stays. Giving is {@link give}, apart. */
@@ -113,13 +148,16 @@ export interface TaskEdit {
   /** The whole checklist as it is to be: a kept step by its id keeps its tick; a new one has none. */
   readonly checklist?:
     readonly { readonly id?: string | undefined; readonly text: string }[] | undefined;
+  /** Changes only while the task is open or waiting (the points lock). */
+  readonly points?: number | undefined;
 }
 
 /**
  * A new, open task owned by `ownerId`, its texts checked against the text rules. A private task is
  * given to its owner: any other assignee, "anyone" included, is refused with `AssigneeNotAllowed`.
- * A due time without a due date is refused with `DueTimeNeedsDate`. Whether a member may be given
- * a shared task is the application's to check, as it needs their permission.
+ * A due time without a due date is refused with `DueTimeNeedsDate`, and points on a private task
+ * with `PrivateTaskPoints`. Whether a member may be given a shared task, or set its points, is the
+ * application's to check, as it needs their permission and role.
  */
 export function newTask(
   ids: {
@@ -136,6 +174,8 @@ export function newTask(
   if (isPrivate && details.assigneeId !== undefined && details.assigneeId !== ids.ownerId) {
     throw new AssigneeNotAllowed();
   }
+  const points = details.points ?? 0;
+  if (isPrivate && points !== 0) throw new PrivateTaskPoints();
   const dueDate = details.dueDate ?? null;
   const dueTime = details.dueTime ?? null;
   checkDue(dueDate, dueTime);
@@ -153,9 +193,12 @@ export function newTask(
     private: isPrivate,
     dueDate,
     dueTime,
-    points: 0,
+    points,
     status: "open",
     done: null,
+    pointsMemberId: null,
+    approval: null,
+    sentBack: null,
     checklist: steps.map((step) => ({
       id: ids.stepId(),
       text: normalizeStepText(step.text),
@@ -212,6 +255,9 @@ export function nextCopyOf(
     dueDate: copy.dueDate,
     status: "open",
     done: null,
+    pointsMemberId: null,
+    approval: null,
+    sentBack: null,
     checklist: task.checklist.map((step) => ({
       id: copy.stepId(),
       text: step.text,
@@ -232,7 +278,9 @@ export function withNextCopy(task: Task, nextCopyId: string | null): Task {
  * The task with its fields changed. Clearing the due date clears the due time too, unless the
  * edit sets a time as well, which `DueTimeNeedsDate` refuses, as it does any edit leaving a time
  * without a date. A checklist step named by an id the task lacks is `ChecklistStepNotFound`.
- * An edit to the values the task has already changes nothing.
+ * Points change only while the task is open or waiting: other points on a done task are
+ * `TaskStateChanged`, and any on a private task `PrivateTaskPoints`. An edit to the values the
+ * task has already changes nothing.
  */
 export function edit(task: Task, changes: TaskEdit, stepId: () => string, at: Date): TaskChange {
   const dueDate = changes.dueDate === undefined ? task.dueDate : changes.dueDate;
@@ -243,6 +291,11 @@ export function edit(task: Task, changes: TaskEdit, stepId: () => string, at: Da
         ? null
         : task.dueTime;
   checkDue(dueDate, dueTime);
+  const points = changes.points ?? task.points;
+  if (points !== task.points) {
+    if (task.private) throw new PrivateTaskPoints();
+    if (task.status === "done") throw new TaskStateChanged("A done task's points don't change.");
+  }
   const edited: Task = {
     ...task,
     title: changes.title === undefined ? task.title : normalizeTitle(changes.title),
@@ -254,6 +307,7 @@ export function edit(task: Task, changes: TaskEdit, stepId: () => string, at: Da
     priority: changes.priority ?? task.priority,
     dueDate,
     dueTime,
+    points,
     checklist:
       changes.checklist === undefined
         ? task.checklist
@@ -281,27 +335,107 @@ export function share(task: Task, at: Date): TaskChange {
 }
 
 /**
- * Marks the task done by `memberId`, whatever its steps (tasks 0001). A done task keeps who marked
- * it done first, so two members marking it at once both see who did it first.
+ * Who gets the task's points once `markerId` marks it done: the member it is given to, or for an
+ * "anyone" task the member who marks it done (tasks 0011).
  */
-export function markDone(task: Task, memberId: string, at: Date): TaskChange {
-  if (task.status === "done") return { task, changed: false };
+export function pointsMemberOf(task: Task, markerId: string): string {
+  return task.assigneeId ?? markerId;
+}
+
+/**
+ * Whether marking the task done waits for a Parent's approval: it has points, a Child marks it
+ * done, and the member who gets the points is not a Parent. A removed or unknown points member,
+ * `undefined` here, counts as not a Parent, so a doubt waits rather than adds points (tasks 0011).
+ */
+export function needsApproval(
+  task: Task,
+  marker: Marker,
+  pointsMemberRole: MemberRole | undefined,
+): boolean {
+  return task.points > 0 && marker.role === "child" && pointsMemberRole !== "parent";
+}
+
+/**
+ * Marks an open task done by the marker, whatever its steps (tasks 0001): waiting for approval when
+ * {@link needsApproval} says so, otherwise done at once. A Parent marking a Child's task with
+ * points done counts as approving it, so they are recorded as its approver. A done or waiting task
+ * keeps who marked it done first, so two members marking it at once both see who did it first.
+ * `pointsMemberRole` is the role of {@link pointsMemberOf}'s member, undefined for one removed.
+ */
+export function markDone(
+  task: Task,
+  marker: Marker,
+  pointsMemberRole: MemberRole | undefined,
+  at: Date,
+): TaskChange {
+  if (task.status !== "open") return { task, changed: false };
+  const waits = needsApproval(task, marker, pointsMemberRole);
+  const approvedNow =
+    !waits && task.points > 0 && marker.role === "parent" && pointsMemberRole !== "parent";
   return {
-    task: { ...task, status: "done", done: { by: memberId, at }, updatedAt: at },
+    task: {
+      ...task,
+      status: waits ? "waiting-for-approval" : "done",
+      done: { by: marker.memberId, at },
+      pointsMemberId: pointsMemberOf(task, marker.memberId),
+      approval: approvedNow ? { by: marker.memberId, at } : null,
+      sentBack: null,
+      updatedAt: at,
+    },
     changed: true,
   };
 }
 
 /**
- * Opens a done task again, clearing who marked it done and the next copy it made, which the
- * application takes back or keeps; an open task stays as it is.
+ * Whether the task's points were added to its points member: it is done with points. The points
+ * lock keeps a done task's points as they were added, so undoing it takes the same back.
  */
-export function undoDone(task: Task, at: Date): TaskChange {
-  if (task.status === "open") return { task, changed: false };
+export function pointsAdded(task: Task): boolean {
+  return task.status === "done" && task.points > 0;
+}
+
+/**
+ * Approves a task waiting for approval by the Parent `by`: it is done, and its points are the
+ * application's to add. Any other task is `TaskStateChanged`, as another Parent may have acted.
+ */
+export function approve(task: Task, by: string, at: Date): TaskChange {
+  if (task.status !== "waiting-for-approval") {
+    throw new TaskStateChanged("Only a task waiting for approval is approved.");
+  }
   return {
-    task: { ...task, status: "open", done: null, nextCopyId: null, updatedAt: at },
+    task: { ...task, status: "done", approval: { by, at }, sentBack: null, updatedAt: at },
     changed: true,
   };
+}
+
+/**
+ * Sends a task waiting for approval back, open again with the Parent's reason, which it keeps
+ * until it is marked done again. Who marked it done, who gets its points and the next copy it made
+ * are cleared; the application takes that copy back or keeps it. Any other task is
+ * `TaskStateChanged`. The reason comes trimmed and checked by the contract's schema.
+ */
+export function sendBack(task: Task, by: string, reason: string, at: Date): TaskChange {
+  if (task.status !== "waiting-for-approval") {
+    throw new TaskStateChanged("Only a task waiting for approval is sent back.");
+  }
+  return {
+    task: {
+      ...opened(task),
+      sentBack: { by, at, reason: reason.trim() },
+      updatedAt: at,
+    },
+    changed: true,
+  };
+}
+
+/**
+ * Opens a done or waiting task again, clearing who marked it done, who gets its points, its
+ * approval and the next copy it made, which the application takes back or keeps; its points, if
+ * added, are the application's to take back. An open task is `TaskStateChanged`.
+ */
+export function undoDone(task: Task, at: Date): TaskChange {
+  if (task.status === "open") throw new TaskStateChanged("An open task isn't done.");
+  return { task: { ...opened(task), updatedAt: at }, changed: true };
 }
 
 /** Ticks a step of the checklist; a ticked step stays as it is. */
@@ -331,6 +465,18 @@ export function inOpenOrder(tasks: readonly Task[]): Task[] {
 /** How a priority ranks: higher is more urgent. */
 export function priorityRank(priority: TaskPriority): number {
   return taskPriorities.indexOf(priority);
+}
+
+/** The task open, as if never marked done. */
+function opened(task: Task): Task {
+  return {
+    ...task,
+    status: "open",
+    done: null,
+    pointsMemberId: null,
+    approval: null,
+    nextCopyId: null,
+  };
 }
 
 function checkDue(dueDate: string | null, dueTime: string | null): void {
@@ -377,6 +523,7 @@ function sameFields(a: Task, b: Task): boolean {
     a.priority === b.priority &&
     a.dueDate === b.dueDate &&
     a.dueTime === b.dueTime &&
+    a.points === b.points &&
     a.checklist.length === b.checklist.length &&
     a.checklist.every((step, index) => {
       const other = b.checklist[index];

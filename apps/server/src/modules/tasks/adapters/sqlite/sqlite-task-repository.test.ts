@@ -4,8 +4,15 @@ import type { Database } from "../../../../platform/database/open.ts";
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import {
+  approvalUndoneEntry,
+  byHandEntry,
+  taskApprovedEntry,
+  type PointsEntry,
+} from "../../domain/points.ts";
 import { newSeries, type Series } from "../../domain/series.ts";
 import {
+  approve,
   inSeries,
   markDone,
   newTask,
@@ -14,6 +21,7 @@ import {
   type Task,
 } from "../../domain/task.ts";
 import { tasksModule } from "../../index.ts";
+import { SqlitePointsRepository } from "./sqlite-points-repository.ts";
 import { SqliteSeriesRepository } from "./sqlite-series-repository.ts";
 import { SqliteTaskRepository } from "./sqlite-task-repository.ts";
 
@@ -66,6 +74,11 @@ function made(
   );
 }
 
+/** Marks the task done by the member as a Child would, for a Child's points: waiting when it has points. */
+function doneBy(task: Task, memberId: string, at: Date): Task {
+  return markDone(task, { memberId, role: "child" }, "child", at).task;
+}
+
 function idsOf(tasks: readonly Task[]): string[] {
   return tasks.map((task) => task.id).toSorted();
 }
@@ -116,7 +129,12 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       notifications: { notify: async () => undefined, withdraw: () => undefined },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       timeZones: { family: () => "UTC" },
-      members: { find: () => undefined, list: () => [], permissionFor: () => "none" },
+      members: {
+        find: () => undefined,
+        list: () => [],
+        parents: () => [],
+        permissionFor: () => "none",
+      },
     });
   });
 }
@@ -124,7 +142,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
 describe("the tasks migration", () => {
   it("makes its tables on an empty database, each index led by family_id", () => {
     const { sqlite } = openDatabase();
-    for (const table of ["tasks", "task_checklist_steps", "task_series"]) {
+    for (const table of ["tasks", "task_checklist_steps", "task_series", "task_points_entries"]) {
       const indexes = sqlite
         .prepare<[], { name: string; origin: string }>(`PRAGMA index_list('${table}')`)
         .all()
@@ -232,7 +250,7 @@ describe("SqliteTaskRepository", () => {
 
     const [, second] = task.checklist;
     const ticked = tickStep(task, second?.id ?? "", later(1)).task;
-    const done = markDone(ticked, family.memberIds[1], later(2)).task;
+    const done = doneBy(ticked, family.memberIds[1], later(2));
     repository.update(done);
     expect(repository.find(family.familyId, task.id)).toEqual(done);
 
@@ -264,18 +282,24 @@ describe("SqliteTaskRepository", () => {
     const mine = made(family, { ownerId: other, assigneeId: me });
     const myPrivate = made(family, { ownerId: me, private: true });
     const theirPrivate = made(family, { ownerId: other, private: true });
-    const done = markDone(made(family, { assigneeId: me }), me, later(1)).task;
-    for (const task of [shared, mine, myPrivate, theirPrivate, done]) repository.add(task);
+    const done = doneBy(made(family, { assigneeId: me }), me, later(1));
+    const waiting = doneBy(made(family, { assigneeId: me, points: 5 }), me, later(1));
+    expect(waiting.status).toBe("waiting-for-approval");
+    for (const task of [shared, mine, myPrivate, theirPrivate, done, waiting]) {
+      repository.add(task);
+    }
 
     expect(idsOf(repository.openTasks(family.familyId, me))).toEqual(
-      idsOf([shared, mine, myPrivate]),
+      idsOf([shared, mine, myPrivate, waiting]),
     );
     expect(idsOf(repository.openTasks(family.familyId, me, { assigneeId: me }))).toEqual(
-      idsOf([mine, myPrivate]),
+      idsOf([mine, myPrivate, waiting]),
     );
+    expect(repository.find(family.familyId, waiting.id)).toEqual(waiting);
     expect(idsOf(repository.openTasks(family.familyId, other))).toEqual(
-      idsOf([shared, mine, theirPrivate]),
+      idsOf([shared, mine, theirPrivate, waiting]),
     );
+    expect(repository.completedTasks(family.familyId, me, undefined, 10)).toEqual([done]);
   });
 
   it("pages the done tasks a member sees, newest done first, then by id", () => {
@@ -287,7 +311,7 @@ describe("SqliteTaskRepository", () => {
       minutes: number,
       details: Partial<NewTaskDetails> & { ownerId?: string } = {},
     ): Task => {
-      const task = markDone(made(family, details), me, later(minutes)).task;
+      const task = doneBy(made(family, details), me, later(minutes));
       repository.add(task);
       return task;
     };
@@ -333,14 +357,24 @@ describe("SqliteTaskRepository", () => {
 });
 
 describe("the module's data handlers", () => {
-  it("delete the family's tasks and steps only, with no files to remove", async () => {
+  it("delete the family's tasks, steps and points entries only, with no files to remove", async () => {
     const opened = openDatabase();
     const repository = new SqliteTaskRepository(opened.db);
+    const points = new SqlitePointsRepository(opened.db);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     for (const family of [ours, theirs]) {
-      repository.add(made(family, { checklist: [{ text: "Toys" }, { text: "Books" }] }));
+      const task = made(family, { checklist: [{ text: "Toys" }, { text: "Books" }], points: 5 });
+      repository.add(task);
       repository.add(made(family, { private: true }));
+      const done = approve(
+        doneBy(task, family.memberIds[1], later(1)),
+        family.memberIds[0],
+        later(2),
+      ).task;
+      repository.update(done);
+      points.add(taskApprovedEntry(done, family.memberIds[0], randomUUID(), later(2)));
+      points.add(handEntry(family, family.memberIds[1], 3, later(3)));
     }
     const definition = await definitionOn(opened);
 
@@ -351,6 +385,8 @@ describe("the module's data handlers", () => {
     expect(removed).toEqual({ filesToRemove: [] });
     expect(countsOf(opened, ours.familyId)).toEqual({ tasks: 0, steps: 0 });
     expect(countsOf(opened, theirs.familyId)).toEqual({ tasks: 2, steps: 2 });
+    expect(points.totals(ours.familyId)).toEqual(new Map());
+    expect(points.totals(theirs.familyId)).toEqual(new Map([[theirs.memberIds[1], 8]]));
   });
 
   it("delete the family's series after its tasks, and leave another family's", async () => {
@@ -385,12 +421,16 @@ describe("the module's data handlers", () => {
     const givenToThem = made(family, { ownerId: staying, assigneeId: leaving });
     const otherPrivate = made(family, { ownerId: staying, private: true });
     for (const task of [ownPrivate, ownShared, givenToThem, otherPrivate]) repository.add(task);
+    const points = new SqlitePointsRepository(opened.db);
+    points.add(handEntry(family, leaving, 7, later(1)));
     const definition = await definitionOn(opened);
 
     const removed = opened.db.transaction((tx) =>
       definition.memberRemoved({ tx, familyId: family.familyId, memberId: leaving }),
     );
 
+    // Their points history stays, for a Parent to look back on.
+    expect(points.total(family.familyId, leaving)).toBe(7);
     expect(removed).toEqual({ filesToRemove: [] });
     expect(repository.find(family.familyId, ownPrivate.id)).toBeUndefined();
     expect(repository.find(family.familyId, ownShared.id)).toEqual(ownShared);
@@ -422,5 +462,125 @@ describe("the module's data handlers", () => {
       otherPrivate.series,
     );
     expect(seriesCountOf(opened, family.familyId)).toBe(2);
+  });
+});
+
+/** A Parent's change by hand of the member's points, the family's first member making it. */
+function handEntry(family: FamilyRows, memberId: string, amount: number, at: Date): PointsEntry {
+  return byHandEntry(
+    {
+      id: randomUUID(),
+      familyId: family.familyId,
+      memberId,
+      amount,
+      reason: "Helped out",
+      byMemberId: family.memberIds[0],
+    },
+    at,
+  );
+}
+
+describe("SqlitePointsRepository", () => {
+  it("keeps each entry as it is, and sums a member's total, below 0 too", () => {
+    const opened = openDatabase();
+    const points = new SqlitePointsRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db);
+    const family = familyWithMembers(opened, "entries");
+    const [parent, child] = family.memberIds;
+    const task = made(family, { assigneeId: child, points: 5 });
+    tasks.add(task);
+    const done = approve(doneBy(task, child, later(1)), parent, later(2)).task;
+    tasks.update(done);
+    const approved = taskApprovedEntry(done, parent, randomUUID(), later(2));
+    const undone = approvalUndoneEntry(done, parent, randomUUID(), later(3));
+    const byHand = handEntry(family, child, -12, later(4));
+    for (const entry of [approved, undone, byHand]) points.add(entry);
+
+    expect(points.history(family.familyId, child, undefined, 10)).toEqual([
+      byHand,
+      undone,
+      approved,
+    ]);
+    expect(approved).toMatchObject({ kind: "task-approved", amount: 5, taskTitle: "Tidy up" });
+    expect(points.total(family.familyId, child)).toBe(-12);
+    expect(points.total(family.familyId, parent)).toBe(0);
+    expect(points.totals(family.familyId)).toEqual(new Map([[child, -12]]));
+  });
+
+  it("reads no entry of another family", () => {
+    const opened = openDatabase();
+    const points = new SqlitePointsRepository(opened.db);
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    points.add(handEntry(theirs, theirs.memberIds[1], 4, later(1)));
+
+    expect(points.total(ours.familyId, theirs.memberIds[1])).toBe(0);
+    expect(points.totals(ours.familyId)).toEqual(new Map());
+    expect(points.history(ours.familyId, theirs.memberIds[1], undefined, 10)).toEqual([]);
+  });
+
+  it("pages a member's history newest first, then by id", () => {
+    const opened = openDatabase();
+    const points = new SqlitePointsRepository(opened.db);
+    const family = familyWithMembers(opened, "pages");
+    const [, child] = family.memberIds;
+    const first = handEntry(family, child, 1, later(1));
+    const tiedA = handEntry(family, child, 2, later(2));
+    const tiedB = handEntry(family, child, 3, later(2));
+    const newest = handEntry(family, child, 4, later(3));
+    for (const entry of [first, tiedA, tiedB, newest]) points.add(entry);
+    points.add(handEntry(family, family.memberIds[0], 9, later(4)));
+    const [tiedHigh, tiedLow] = tiedA.id > tiedB.id ? [tiedA, tiedB] : [tiedB, tiedA];
+
+    const page = points.history(family.familyId, child, undefined, 2);
+    expect(page).toEqual([newest, tiedHigh]);
+    expect(
+      points.history(family.familyId, child, { createdAt: later(2), id: tiedHigh.id }, 2),
+    ).toEqual([tiedLow, first]);
+  });
+
+  it("keeps an entry once its task is deleted, with the task's title", () => {
+    const opened = openDatabase();
+    const points = new SqlitePointsRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db);
+    const family = familyWithMembers(opened, "outlives");
+    const [parent, child] = family.memberIds;
+    const task = made(family, { title: "Feed the cat", assigneeId: child, points: 5 });
+    tasks.add(task);
+    const done = approve(doneBy(task, child, later(1)), parent, later(2)).task;
+    tasks.update(done);
+    const entry = taskApprovedEntry(done, parent, randomUUID(), later(2));
+    points.add(entry);
+
+    tasks.delete(family.familyId, task.id);
+
+    expect(points.history(family.familyId, child, undefined, 10)).toEqual([
+      { ...entry, taskId: null },
+    ]);
+    expect(points.total(family.familyId, child)).toBe(5);
+  });
+
+  it("checks an entry's amount, kind and reason", () => {
+    const opened = openDatabase();
+    const family = familyWithMembers(opened, "checks");
+    const [memberId] = family.memberIds;
+    const insert = opened.sqlite.prepare(
+      "INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, reason, by_member_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+    );
+    const row = (kind: string, amount: number, reason: string | null): unknown[] => [
+      randomUUID(),
+      family.familyId,
+      memberId,
+      kind,
+      amount,
+      reason,
+      memberId,
+    ];
+
+    expect(() => insert.run(...row("by-hand", 0, "Why"))).toThrow(/CHECK constraint failed/);
+    expect(() => insert.run(...row("bought", 5, null))).toThrow(/CHECK constraint failed/);
+    expect(() => insert.run(...row("by-hand", 5, null))).toThrow(/CHECK constraint failed/);
+    expect(() => insert.run(...row("task-approved", 5, "Why"))).toThrow(/CHECK constraint failed/);
+    insert.run(...row("by-hand", -5, "Why"));
   });
 });

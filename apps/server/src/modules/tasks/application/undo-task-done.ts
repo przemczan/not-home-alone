@@ -1,4 +1,6 @@
-import { undoDone, type Task } from "../domain/task.ts";
+import { randomUUID } from "node:crypto";
+import { approvalUndoneEntry, type PointsEntry } from "../domain/points.ts";
+import { pointsAdded, undoDone, type Task } from "../domain/task.ts";
 import { mayUndoDone } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { removeUnchangedNextCopy, type NextCopyOutcome } from "./series-copies.ts";
@@ -13,9 +15,11 @@ export interface UndoneDone {
 }
 
 /**
- * Opens a done task again; the member who marked it done, or a Parent, may. The next copy marking
- * it done made is removed while nobody has changed it, and kept otherwise. Undoing an open task
- * changes nothing and tells no one, whoever asks, so a second tap from a slow phone isn't refused.
+ * Opens a done or waiting task again (docs/tasks/decisions/0011-approval-and-points-as-built.md):
+ * before its points were added, the member who marked it done or a Parent may; after, only a
+ * Parent, and an `approval-undone` entry takes them back in the same transaction. The next copy
+ * marking it done made is removed while nobody has changed it, and kept otherwise. Undoing an open
+ * task is `TaskStateChanged`: the client shows it as done, so another member undid it first.
  */
 export class UndoTaskDone {
   readonly #writing: TaskWriting;
@@ -24,26 +28,27 @@ export class UndoTaskDone {
     this.#writing = writing;
   }
 
-  /** Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` for one they may not undo. */
+  /**
+   * Throws `TaskNotFound` for a task the actor doesn't see, `TaskStateChanged` for an open one and
+   * `TaskActionNotAllowed` for one they may not undo.
+   */
   execute(actor: Actor, taskId: string): UndoneDone {
-    const { tasks, transactions, changes, clock } = this.#writing;
-    const { task, removal, changed } = transactions.run(() => {
+    const { tasks, points, transactions, changes, clock } = this.#writing;
+    const { task, removal, entry } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
-      if (found.status === "open") {
-        return {
-          task: found,
-          removal: { outcome: "none", removed: null } as const,
-          changed: false,
-        };
-      }
-      requireAllowed(mayUndoDone(actor, found));
       const at = clock.now();
       const change = undoDone(found, at);
+      requireAllowed(mayUndoDone(actor, found));
       const removed = removeUnchangedNextCopy(this.#writing, actor.familyId, found.nextCopyId, at);
       tasks.update(change.task);
-      return { task: change.task, removal: removed, changed: true };
+      const taken: PointsEntry | null = pointsAdded(found)
+        ? approvalUndoneEntry(found, actor.memberId, randomUUID(), at)
+        : null;
+      if (taken !== null) points.add(taken);
+      return { task: change.task, removal: removed, entry: taken };
     });
-    if (changed) changes.taskUndone(task);
+    changes.taskUndone(task);
+    if (entry !== null) changes.pointsChanged(entry.memberId);
     if (removal.removed !== null) announceDeleted(this.#writing, removal.removed);
     return { task, nextCopy: removal.outcome };
   }

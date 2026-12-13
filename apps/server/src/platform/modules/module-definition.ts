@@ -182,6 +182,8 @@ export interface ModuleMembers {
   find(memberId: string): ModuleMember | undefined;
   /** Every member of the family who isn't removed, in no particular order. */
   list(): readonly ModuleMember[];
+  /** The family's Parents who aren't removed, in no particular order, such as who approves a task. */
+  parents(): readonly ModuleMember[];
   /** The member's permission on the module: the one set for them, otherwise their role's default. */
   permissionFor(member: ModuleMemberHolder, moduleKey: string): Permission;
 }

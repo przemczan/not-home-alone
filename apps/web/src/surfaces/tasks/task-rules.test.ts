@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  mayApprove,
   mayDelete,
   mayEdit,
+  mayManagePoints,
   mayMarkDone,
+  maySetPoints,
   mayShare,
   mayTickSteps,
   mayUndoDone,
@@ -28,6 +31,7 @@ const task = (
   private: false,
   status: "open",
   doneBy: null,
+  points: 0,
   ...overrides,
 });
 
@@ -45,7 +49,7 @@ describe("marking done", () => {
 });
 
 describe("undoing done", () => {
-  it("is for whoever marked it done, or a Parent", () => {
+  it("is for whoever marked a done task without points done, or a Parent", () => {
     expect(mayUndoDone(viewer(), task({ status: "done", doneBy: ME }))).toBe(true);
     expect(mayUndoDone(viewer(), task({ status: "done", doneBy: OTHER }))).toBe(false);
     expect(mayUndoDone(viewer({ role: "parent" }), task({ status: "done", doneBy: OTHER }))).toBe(
@@ -53,8 +57,48 @@ describe("undoing done", () => {
     );
   });
 
-  it("is only for a done task", () => {
+  it("is for whoever marked a waiting task done, or a Parent", () => {
+    const waiting = task({ status: "waiting-for-approval", doneBy: ME, points: 10 });
+    expect(mayUndoDone(viewer(), waiting)).toBe(true);
+    expect(mayUndoDone(viewer(), { ...waiting, doneBy: OTHER })).toBe(false);
+    expect(mayUndoDone(viewer({ role: "parent" }), { ...waiting, doneBy: OTHER })).toBe(true);
+  });
+
+  it("is for a Parent alone once the task's points were added", () => {
+    const approved = task({ status: "done", doneBy: ME, points: 10 });
+    expect(mayUndoDone(viewer(), approved)).toBe(false);
+    expect(mayUndoDone(viewer({ permission: "edit" }), approved)).toBe(false);
+    expect(mayUndoDone(viewer({ role: "parent" }), approved)).toBe(true);
+  });
+
+  it("is never for an open task", () => {
     expect(mayUndoDone(viewer({ role: "parent" }), task())).toBe(false);
+    expect(mayUndoDone(viewer(), task({ doneBy: ME }))).toBe(false);
+  });
+});
+
+describe("approval and points", () => {
+  it("approves or sends back a waiting task, as a Parent alone", () => {
+    const waiting = task({ status: "waiting-for-approval", doneBy: OTHER, points: 5 });
+    expect(mayApprove(viewer({ role: "parent" }), waiting)).toBe(true);
+    expect(mayApprove(viewer({ permission: "edit", isAdmin: true }), waiting)).toBe(false);
+    expect(mayApprove(viewer({ role: "parent" }), task({ points: 5 }))).toBe(false);
+    expect(mayApprove(viewer({ role: "parent" }), task({ status: "done", points: 5 }))).toBe(false);
+  });
+
+  it("sets points as a Parent, never on a private or done task", () => {
+    expect(maySetPoints(viewer({ role: "parent" }), { private: false })).toBe(true);
+    expect(maySetPoints(viewer({ role: "parent" }), task({ status: "waiting-for-approval" }))).toBe(
+      true,
+    );
+    expect(maySetPoints(viewer({ role: "parent" }), { private: true })).toBe(false);
+    expect(maySetPoints(viewer({ role: "parent" }), task({ status: "done" }))).toBe(false);
+    expect(maySetPoints(viewer({ permission: "edit" }), { private: false })).toBe(false);
+  });
+
+  it("sees everyone's points and changes them by hand as a Parent alone", () => {
+    expect(mayManagePoints(viewer({ role: "parent" }))).toBe(true);
+    expect(mayManagePoints(viewer({ permission: "edit", isAdmin: true }))).toBe(false);
   });
 });
 

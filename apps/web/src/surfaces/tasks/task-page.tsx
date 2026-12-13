@@ -1,4 +1,9 @@
-import { problemTypes, type DeleteScope, type Task } from "@nothomealone/contracts";
+import {
+  problemTypes,
+  SEND_BACK_REASON_MAX_LENGTH,
+  type DeleteScope,
+  type Task,
+} from "@nothomealone/contracts";
 import {
   Alert,
   Button,
@@ -8,16 +13,19 @@ import {
   Dialog,
   Icon,
   PageHeader,
+  Textarea,
   useToast,
 } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   taskQuery,
+  useApproveTask,
   useDeleteTask,
   useMarkTaskDone,
+  useSendBackTask,
   useShareTask,
   useTask,
   useTickChecklistStep,
@@ -32,12 +40,15 @@ import {
   BackLink,
   checklistProgress,
   dueText,
+  PointsMark,
   PriorityBadge,
   PrivateMark,
   RepeatMark,
   useMemberNameOf,
+  WaitingBadge,
 } from "./task-parts.tsx";
 import {
+  mayApprove,
   mayDelete,
   mayEdit,
   mayMarkDone,
@@ -147,7 +158,14 @@ function TaskHeading({
             {task.title}
           </span>
         }
-        meta={task.private ? <PrivateMark /> : null}
+        meta={
+          task.status === "waiting-for-approval" || task.private ? (
+            <>
+              {task.status === "waiting-for-approval" ? <WaitingBadge /> : null}
+              {task.private ? <PrivateMark /> : null}
+            </>
+          ) : null
+        }
         description={task.private ? t("task.privateHint") : undefined}
         actions={
           canEdit || canDelete ? (
@@ -234,30 +252,72 @@ function TaskHeading({
   );
 }
 
-/** Done or Undo, Share for the owner of a private task, and who marked it done. */
+/**
+ * Done or Undo, Approve and Send back for a Parent on a waiting task, Share for the owner of a
+ * private task; who marked it done and who approved it; and why a Parent sent it back while it is
+ * open again.
+ */
 function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: TaskViewer }) {
   const { t } = useTranslation("tasks");
   const nameOf = useMemberNameOf();
   const markDone = useMarkTaskDone(task.id);
+  const approve = useApproveTask(task.id);
   const announceNextCopy = useAnnounceNextCopy();
   const share = useShareTask(task.id);
+  const [sendingBack, setSendingBack] = useState(false);
   const canMarkDone = mayMarkDone(viewer, task);
   const canUndo = mayUndoDone(viewer, task);
+  const canApprove = mayApprove(viewer, task);
   const canShare = mayShare(viewer, task);
+  const waiting = task.status === "waiting-for-approval";
   const doneBy = task.doneBy === null ? undefined : nameOf(task.doneBy);
-  const failed = markDone.isError ? markDone.error : share.isError ? share.error : undefined;
+  const approvedBy =
+    task.status === "done" && task.approvedBy !== null ? nameOf(task.approvedBy) : undefined;
+  const sentBack = task.status === "open" ? task.sentBack : null;
+  const failed = [markDone, approve, share].find((action) => action.isError)?.error ?? undefined;
+  const anyAction = canMarkDone || canUndo || canApprove || canShare;
 
-  if (!canMarkDone && !canUndo && !canShare && doneBy === undefined) return null;
+  if (!anyAction && doneBy === undefined && sentBack === null) return null;
   return (
     <div className="flex flex-col gap-3">
+      {sentBack === null ? null : <SentBackNote sentBack={sentBack} />}
       {doneBy === undefined ? null : (
         <p className="m-0 inline-flex items-center gap-1.5 type-body text-fg-2">
-          <Icon name="circle-check" size={16} className="text-success-fg" />
-          {t("task.doneBy", { name: doneBy })}
+          <Icon
+            name={waiting ? "circle-dot" : "circle-check"}
+            size={16}
+            className={waiting ? "text-warning-fg" : "text-success-fg"}
+          />
+          {t(waiting ? "task.waitingHint" : "task.doneBy", { name: doneBy })}
         </p>
       )}
-      {canMarkDone || canUndo || canShare ? (
+      {approvedBy === undefined ? null : (
+        <p className="m-0 type-body-sm text-fg-3">{t("task.approvedBy", { name: approvedBy })}</p>
+      )}
+      {anyAction ? (
         <div className="flex flex-wrap gap-3">
+          {canApprove ? (
+            <>
+              <Button
+                iconLeft={<Icon name="check" size={14} />}
+                loading={approve.isPending}
+                onClick={() => {
+                  approve.mutate();
+                }}
+              >
+                {t("task.approve")}
+              </Button>
+              <Button
+                variant="secondary"
+                iconLeft={<Icon name="arrow-left" size={14} />}
+                onClick={() => {
+                  setSendingBack(true);
+                }}
+              >
+                {t("task.sendBack")}
+              </Button>
+            </>
+          ) : null}
           {canMarkDone ? (
             <Button
               iconLeft={<Icon name="check" size={14} />}
@@ -296,7 +356,98 @@ function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: T
         </div>
       ) : null}
       {failed === undefined ? null : <Alert tone="danger">{actionErrorText(failed, t)}</Alert>}
+      <SendBackDialog
+        task={task}
+        open={sendingBack}
+        onClose={() => {
+          setSendingBack(false);
+        }}
+      />
     </div>
+  );
+}
+
+/** Why a Parent sent the task back, shown while it is open again. */
+function SentBackNote({ sentBack }: { readonly sentBack: NonNullable<Task["sentBack"]> }) {
+  const { t } = useTranslation("tasks");
+  const nameOf = useMemberNameOf();
+  const by = nameOf(sentBack.by);
+  return (
+    <Alert
+      tone="warning"
+      title={by === undefined ? t("task.sentBack") : t("task.sentBackBy", { name: by })}
+    >
+      <span className="whitespace-pre-wrap wrap-anywhere">{sentBack.reason}</span>
+    </Alert>
+  );
+}
+
+/** Asks a Parent why the task goes back, 1–200 characters, then sends it back. */
+function SendBackDialog({
+  task,
+  open,
+  onClose,
+}: {
+  readonly task: Task;
+  readonly open: boolean;
+  readonly onClose: () => void;
+}) {
+  const { t } = useTranslation("tasks");
+  const formId = useId();
+  const sendBack = useSendBackTask(task.id);
+  const [reason, setReason] = useState("");
+  const [checked, setChecked] = useState(false);
+  const missing = reason.trim() === "";
+  const close = () => {
+    setReason("");
+    setChecked(false);
+    sendBack.reset();
+    onClose();
+  };
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setChecked(true);
+    if (missing || sendBack.isPending) return;
+    sendBack.mutate(reason.trim(), { onSuccess: close });
+  }
+
+  return (
+    <Dialog
+      open={open}
+      title={t("task.sendBackTitle")}
+      description={t("task.sendBackBody", { title: task.title })}
+      closeLabel={t("task.close")}
+      onClose={close}
+      actions={
+        <>
+          <Button variant="secondary" onClick={close}>
+            {t("task.cancel")}
+          </Button>
+          <Button type="submit" form={formId} loading={sendBack.isPending}>
+            {t("task.sendBackConfirm")}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <Textarea
+          label={t("task.sendBackReason")}
+          rows={3}
+          required
+          maxLength={SEND_BACK_REASON_MAX_LENGTH}
+          hint={t("task.sendBackReasonHint", { max: SEND_BACK_REASON_MAX_LENGTH })}
+          {...(checked && missing ? { error: t("task.sendBackReasonRequired") } : {})}
+          value={reason}
+          onChange={(event) => {
+            setReason(event.target.value);
+          }}
+        />
+        {sendBack.isError ? (
+          <Alert tone="danger">{actionErrorText(sendBack.error, t)}</Alert>
+        ) : null}
+      </form>
+    </Dialog>
   );
 }
 
@@ -354,6 +505,9 @@ function TaskFacts({ task }: { readonly task: Task }) {
             { label: t("task.category"), value: t(`categories.${task.category}`) },
             { label: t("task.priority"), value: <PriorityBadge priority={task.priority} /> },
             { label: t("task.dueLabel"), value: dueText(task, t, i18n.language) },
+            ...(task.points > 0
+              ? [{ label: t("task.pointsLabel"), value: <PointsMark points={task.points} /> }]
+              : []),
             ...(task.repeat === null
               ? []
               : [{ label: t("task.repeatLabel"), value: <RepeatMark repeat={task.repeat} /> }]),

@@ -10,7 +10,7 @@ import {
   type TaskChange,
   type TaskEdit,
 } from "../domain/task.ts";
-import { mayEdit, mayGive } from "../domain/task-permissions.ts";
+import { mayEdit, mayGive, maySetPoints } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { checkAssignee } from "./assignees.ts";
 import { requireAllowed, visibleTask } from "./visible-task.ts";
@@ -40,10 +40,11 @@ export class ChangeTask {
   }
 
   /**
-   * Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` without edit,
-   * `AssigneeNotAllowed` for an assignee who may not be given it or any other on a private task,
-   * `ChecklistStepNotFound` for a step the task lacks, and `DueTimeNeedsDate`, `InvalidTaskText`
-   * and `InvalidRepeat` for fields the rules refuse.
+   * Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` without edit or
+   * for a Child changing points, `TaskStateChanged` for a done task's points, `PrivateTaskPoints`
+   * for points on a private task, `AssigneeNotAllowed` for an assignee who may not be given it or
+   * any other on a private task, `ChecklistStepNotFound` for a step the task lacks, and
+   * `DueTimeNeedsDate`, `InvalidTaskText` and `InvalidRepeat` for fields the rules refuse.
    */
   async execute(actor: Actor, taskId: string, request: TaskChangeRequest): Promise<Task> {
     const { tasks, transactions, changes, notifications, members, clock } = this.#writing;
@@ -51,6 +52,10 @@ export class ChangeTask {
     const { before, task, changed } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayEdit(actor, found));
+      // Only a Parent changes points; sending the value the task has changes nothing, so is fine.
+      if (fields.points !== undefined && fields.points !== found.points) {
+        requireAllowed(maySetPoints(actor));
+      }
       const at = clock.now();
       const edited = edit(found, fields, randomUUID, at);
       let given = { task: edited.task, changed: false };

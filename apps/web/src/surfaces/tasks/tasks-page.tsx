@@ -6,6 +6,7 @@ import {
   EmptyState,
   Icon,
   PageHeader,
+  SegmentedControl,
   TabPanel,
   Tabs,
 } from "@nothomealone/design-system";
@@ -14,15 +15,17 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCompletedTasks, useTasks } from "../../api/tasks.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
-import { newTaskPath, taskPath } from "./paths.ts";
-import { mayEdit } from "./task-rules.ts";
+import { newTaskPath, pointsPath, taskPath } from "./paths.ts";
+import { mayEdit, mayManagePoints } from "./task-rules.ts";
 import {
   Assignee,
   checklistProgress,
   dueText,
+  PointsMark,
   PriorityBadge,
   PrivateMark,
   RepeatMark,
+  WaitingBadge,
 } from "./task-parts.tsx";
 import { useTaskViewer } from "./use-task-viewer.ts";
 
@@ -30,7 +33,12 @@ const emptyKeys = {
   mine: "list.emptyMine",
   all: "list.emptyAll",
   completed: "list.emptyCompleted",
+  waiting: "list.emptyWaiting",
 } as const;
+
+/** The All view's filter, a Parent's alone: every task, or those waiting for their approval. */
+const allFilters = ["every", "waiting"] as const;
+type AllFilter = (typeof allFilters)[number];
 
 /** The tasks in three views, My tasks first, each card leading to its task's screen. */
 export function TasksPage() {
@@ -44,11 +52,20 @@ export function TasksPage() {
       <PageHeader
         title={t("list.title")}
         actions={
-          viewer !== undefined && mayEdit(viewer) ? (
-            <RouterButtonLink to={newTaskPath} iconLeft={<Icon name="plus" size={14} />}>
-              {t("list.addTask")}
+          <>
+            <RouterButtonLink
+              to={pointsPath}
+              variant="secondary"
+              iconLeft={<Icon name="activity" size={14} />}
+            >
+              {t("list.points")}
             </RouterButtonLink>
-          ) : null
+            {viewer !== undefined && mayEdit(viewer) ? (
+              <RouterButtonLink to={newTaskPath} iconLeft={<Icon name="plus" size={14} />}>
+                {t("list.addTask")}
+              </RouterButtonLink>
+            ) : null}
+          </>
         }
       >
         <Tabs
@@ -63,19 +80,63 @@ export function TasksPage() {
         />
       </PageHeader>
       <TabPanel tabsId={tabsId} value={view} className="focus-visible:shadow-focus">
-        {view === "completed" ? <CompletedTasks /> : <OpenTasks view={view} />}
+        {view === "completed" ? (
+          <CompletedTasks />
+        ) : (
+          <OpenTasks
+            view={view}
+            filterable={view === "all" && viewer !== undefined && mayManagePoints(viewer)}
+          />
+        )}
       </TabPanel>
     </div>
   );
 }
 
-/** My tasks or All: every open task of the view at once. */
-function OpenTasks({ view }: { readonly view: Exclude<TaskView, "completed"> }) {
+/**
+ * My tasks or All: every open and waiting task of the view at once. A Parent's All view filters
+ * the tasks waiting for approval on the page itself, as the server lists them with the rest.
+ */
+function OpenTasks({
+  view,
+  filterable,
+}: {
+  readonly view: Exclude<TaskView, "completed">;
+  readonly filterable: boolean;
+}) {
   const { t } = useTranslation("tasks");
   const tasks = useTasks(view);
+  const [filter, setFilter] = useState<AllFilter>("every");
   if (tasks.isError) return <Alert tone="danger">{t("list.loadFailed")}</Alert>;
   if (!tasks.isSuccess) return null;
-  return <TaskCards view={view} tasks={tasks.data.tasks} />;
+  if (!filterable) return <TaskCards view={view} tasks={tasks.data.tasks} />;
+  const waitingOnly = filter === "waiting";
+  return (
+    <div className="flex flex-col gap-4">
+      <SegmentedControl
+        aria-label={t("list.filterLabel")}
+        className="self-start"
+        options={[
+          { value: "every", label: t("list.filterEvery") },
+          { value: "waiting", label: t("list.filterWaiting") },
+        ]}
+        value={filter}
+        onChange={(value) => {
+          const chosen = allFilters.find((candidate) => candidate === value);
+          if (chosen !== undefined) setFilter(chosen);
+        }}
+      />
+      <TaskCards
+        view={view}
+        empty={waitingOnly ? "waiting" : view}
+        tasks={
+          waitingOnly
+            ? tasks.data.tasks.filter((task) => task.status === "waiting-for-approval")
+            : tasks.data.tasks
+        }
+      />
+    </div>
+  );
 }
 
 /** Completed: the newest done first, older ones a page at a time. */
@@ -105,12 +166,21 @@ function CompletedTasks() {
   );
 }
 
-function TaskCards({ view, tasks }: { readonly view: TaskView; readonly tasks: readonly Task[] }) {
+function TaskCards({
+  view,
+  tasks,
+  empty = view,
+}: {
+  readonly view: TaskView;
+  readonly tasks: readonly Task[];
+  /** What the empty view says, the view's own words unless a filter empties it. */
+  readonly empty?: keyof typeof emptyKeys;
+}) {
   const { t } = useTranslation("tasks");
   if (tasks.length === 0) {
     return (
       <Card padding="none">
-        <EmptyState icon="list-checks" title={t(emptyKeys[view])} compact />
+        <EmptyState icon="list-checks" title={t(emptyKeys[empty])} compact />
       </Card>
     );
   }
@@ -150,6 +220,11 @@ function TaskCard({ task }: { readonly task: Task }) {
           {task.title}
         </span>{" "}
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-fg-3">
+          {task.status === "waiting-for-approval" ? (
+            <>
+              <WaitingBadge />{" "}
+            </>
+          ) : null}
           <span>{t(`categories.${task.category}`)}</span> <PriorityBadge priority={task.priority} />{" "}
           {due === undefined ? null : (
             <span className="inline-flex items-center gap-1">
@@ -164,6 +239,11 @@ function TaskCard({ task }: { readonly task: Task }) {
               {progress}
             </span>
           )}{" "}
+          {task.points > 0 ? (
+            <>
+              <PointsMark points={task.points} />{" "}
+            </>
+          ) : null}
           {task.private ? <PrivateMark /> : null}
         </span>{" "}
         <Assignee assigneeId={task.assigneeId} />

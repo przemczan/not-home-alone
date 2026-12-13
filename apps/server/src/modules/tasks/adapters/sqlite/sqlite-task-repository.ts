@@ -10,7 +10,7 @@ import {
 } from "../../domain/task.ts";
 import type { Repeat } from "../../domain/series.ts";
 import type { CompletedPosition, TaskRepository } from "../../ports/task-repository.ts";
-import { taskChecklistSteps, tasks, taskSeries } from "./schema.ts";
+import { taskChecklistSteps, taskPointsEntries, tasks, taskSeries } from "./schema.ts";
 import { repeatOf } from "./sqlite-series-repository.ts";
 
 type TaskRow = typeof tasks.$inferSelect;
@@ -25,9 +25,10 @@ export class SqliteTaskRepository implements TaskRepository {
   }
 
   openTasks(familyId: string, viewerId: string, filter?: { readonly assigneeId: string }): Task[] {
+    // Waiting tasks show with the open ones, so a Child sees what waits and a Parent what to approve.
     const conditions = [
       eq(tasks.familyId, familyId),
-      eq(tasks.status, "open"),
+      inArray(tasks.status, ["open", "waiting-for-approval"]),
       seenBy(viewerId),
       ...(filter === undefined ? [] : [eq(tasks.assigneeId, filter.assigneeId)]),
     ];
@@ -190,10 +191,12 @@ export class SqliteTaskRepository implements TaskRepository {
 }
 
 /**
- * Deletes every task, step and series of the family through `db`, the platform's open
- * transaction: steps first, as they point at their tasks, and series last, as tasks point at them.
+ * Deletes every points entry, task, step and series of the family through `db`, the platform's
+ * open transaction: entries and steps first, as they point at their tasks, and series last, as
+ * tasks point at them.
  */
 export function deleteTasksData(db: Db, familyId: string): void {
+  db.delete(taskPointsEntries).where(eq(taskPointsEntries.familyId, familyId)).run();
   db.delete(taskChecklistSteps).where(eq(taskChecklistSteps.familyId, familyId)).run();
   db.delete(tasks).where(eq(tasks.familyId, familyId)).run();
   db.delete(taskSeries).where(eq(taskSeries.familyId, familyId)).run();
@@ -249,13 +252,30 @@ function doneBefore(position: CompletedPosition): SQL {
 }
 
 function toTask(row: TaskRow, steps: readonly StepRow[], repeat: Repeat | null): Task {
-  const { doneBy, doneAt, category, priority, ...rest } = row;
-  // The table's CHECK keeps the two both null or both set.
+  const {
+    doneBy,
+    doneAt,
+    approvedBy,
+    approvedAt,
+    sentBackBy,
+    sentBackAt,
+    sentBackReason,
+    category,
+    priority,
+    ...rest
+  } = row;
+  // The table's CHECKs keep each group's columns all null or all set.
   return {
     ...rest,
     category: known(taskCategories, category, "category"),
     priority: known(taskPriorities, priority, "priority"),
     done: doneBy === null || doneAt === null ? null : { by: doneBy, at: doneAt },
+    approval:
+      approvedBy === null || approvedAt === null ? null : { by: approvedBy, at: approvedAt },
+    sentBack:
+      sentBackBy === null || sentBackAt === null || sentBackReason === null
+        ? null
+        : { by: sentBackBy, at: sentBackAt, reason: sentBackReason },
     checklist: steps.map(toStep),
     repeat: row.seriesId === null ? null : repeat,
   };
@@ -266,8 +286,17 @@ function toStep(row: StepRow): ChecklistStep {
 }
 
 function toTaskRow(task: Task): TaskRow {
-  const { done, checklist: _checklist, repeat: _repeat, ...rest } = task;
-  return { ...rest, doneBy: done?.by ?? null, doneAt: done?.at ?? null };
+  const { done, approval, sentBack, checklist: _checklist, repeat: _repeat, ...rest } = task;
+  return {
+    ...rest,
+    doneBy: done?.by ?? null,
+    doneAt: done?.at ?? null,
+    approvedBy: approval?.by ?? null,
+    approvedAt: approval?.at ?? null,
+    sentBackBy: sentBack?.by ?? null,
+    sentBackAt: sentBack?.at ?? null,
+    sentBackReason: sentBack?.reason ?? null,
+  };
 }
 
 /** A stored text as one of the domain's values; one no release writes fails loudly. */

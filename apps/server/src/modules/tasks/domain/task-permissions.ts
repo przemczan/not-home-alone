@@ -1,4 +1,4 @@
-import type { Task } from "./task.ts";
+import { pointsAdded, type Task } from "./task.ts";
 
 /** A member's permission on tasks (docs/modules/decisions/0010-permissions-and-role-defaults.md). */
 export type TaskPermission = "none" | "view" | "edit";
@@ -53,13 +53,43 @@ export function mayMarkDone(actor: TaskActor, task: Task): boolean {
   return hasEdit(actor);
 }
 
-/** The member who marked the task done, or a Parent, undoes it, with view. */
+/**
+ * Undoing done, with view: a waiting task, or a done one with 0 points, by the member who marked it
+ * done or a Parent; a done task whose points were added only by a Parent, as undoing it takes the
+ * points back (docs/tasks/decisions/0011-approval-and-points-as-built.md).
+ */
 export function mayUndoDone(actor: TaskActor, task: Task): boolean {
-  return (
-    maySee(actor, task) &&
-    hasView(actor) &&
-    (task.done?.by === actor.memberId || actor.role === "parent")
-  );
+  if (!maySee(actor, task) || !hasView(actor)) return false;
+  if (isParent(actor)) return true;
+  return !pointsAdded(task) && task.done?.by === actor.memberId;
+}
+
+/** Approving a task waiting for approval is a Parent's, with view (accounts 0018). */
+export function mayApprove(actor: TaskActor, task: Task): boolean {
+  return maySee(actor, task) && hasView(actor) && isParent(actor);
+}
+
+/** Sending a task waiting for approval back is a Parent's, with view, as approving it is. */
+export function maySendBack(actor: TaskActor, task: Task): boolean {
+  return mayApprove(actor, task);
+}
+
+/**
+ * Setting a task's points, on making it or editing it, is a Parent's (accounts 0018); making and
+ * editing need edit already.
+ */
+export function maySetPoints(actor: TaskActor): boolean {
+  return hasEdit(actor) && isParent(actor);
+}
+
+/** Adding or taking away a member's points by hand is a Parent's, with view (accounts 0018). */
+export function mayAdjustPoints(actor: TaskActor): boolean {
+  return hasView(actor) && isParent(actor);
+}
+
+/** A member sees their own points total and history; a Parent sees every member's. */
+export function mayReadPointsOf(actor: TaskActor, memberId: string): boolean {
+  return hasView(actor) && (memberId === actor.memberId || isParent(actor));
 }
 
 /**
@@ -79,6 +109,10 @@ export function mayDelete(actor: TaskActor, task: Task): boolean {
     hasEdit(actor) &&
     (task.ownerId === actor.memberId || actor.role === "parent" || actor.isAdmin)
   );
+}
+
+function isParent(actor: TaskActor): boolean {
+  return actor.role === "parent";
 }
 
 function hasView(actor: TaskActor): boolean {

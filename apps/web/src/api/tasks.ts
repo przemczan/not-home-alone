@@ -1,10 +1,12 @@
 import {
+  problemTypes,
   tasksRoutes,
   taskViews,
   type ChangeTask,
   type CreateTask,
   type DeleteScope,
   type NextTaskOutcome,
+  type PointsAdjustment,
   type Task,
   type TaskView,
 } from "@nothomealone/contracts";
@@ -16,7 +18,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { callRoute } from "./client.ts";
+import { ApiProblem, callRoute } from "./client.ts";
 
 /**
  * Every query of tasks starts with the module's key, so the live-updates provider refetches them
@@ -36,6 +38,17 @@ export function taskQueryKey(taskId: string) {
 
 /** The members a task may be given to. */
 export const taskAssigneesQueryKey = ["tasks", "assignees"] as const;
+
+/** Every query of points: the totals and each member's history. */
+export const pointsQueryKey = ["tasks", "points"] as const;
+
+/** The points totals the member sees: their own, or a Parent's every member's. */
+export const pointsTotalsQueryKey = [...pointsQueryKey, "totals"] as const;
+
+/** A member's points history. */
+export function pointsHistoryQueryKey(memberId: string) {
+  return [...pointsQueryKey, "history", memberId] as const;
+}
 
 /** The open tasks of My tasks or All, in the server's order; neither view is paged. */
 export function useTasks(view: Exclude<TaskView, "completed">) {
@@ -144,7 +157,64 @@ export function useMarkTaskDone(taskId: string) {
       });
       return { done, task, nextTask };
     },
-    onSuccess: ({ task }) => rememberTask(queryClient, task),
+    onSuccess: ({ task }) =>
+      // Marking done may add the task's points at once, and an undo may take them back.
+      Promise.all([rememberTask(queryClient, task), invalidatePoints(queryClient)]),
+    onError: (error) => refetchChangedTask(queryClient, taskId, error),
+  });
+}
+
+/** Approves a task waiting for approval: it is done, and its points are added. */
+export function useApproveTask(taskId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(tasksRoutes.approveTask, { params: { taskId } }),
+    onSuccess: (task) =>
+      Promise.all([rememberTask(queryClient, task), invalidatePoints(queryClient)]),
+    onError: (error) => refetchChangedTask(queryClient, taskId, error),
+  });
+}
+
+/** Sends a task waiting for approval back, open again, with the reason. */
+export function useSendBackTask(taskId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) =>
+      callRoute(tasksRoutes.sendBackTask, { params: { taskId }, body: { reason } }),
+    onSuccess: (task) => rememberTask(queryClient, task),
+    onError: (error) => refetchChangedTask(queryClient, taskId, error),
+  });
+}
+
+/** The points totals: a Child's own, a Parent's every member's who isn't removed. */
+export function usePointsTotals() {
+  return useQuery({
+    queryKey: pointsTotalsQueryKey,
+    queryFn: () => callRoute(tasksRoutes.listPointsTotals),
+  });
+}
+
+/** A member's points entries, newest first, a page at a time. */
+export function usePointsHistory(memberId: string) {
+  return useInfiniteQuery({
+    queryKey: pointsHistoryQueryKey(memberId),
+    queryFn: ({ pageParam }) =>
+      callRoute(tasksRoutes.getPointsHistory, {
+        params: { memberId },
+        query: pageParam === null ? {} : { cursor: pageParam },
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+/** Adds points to a member's total, or takes them away, by hand with a reason. */
+export function useAdjustPoints(memberId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (adjustment: PointsAdjustment) =>
+      callRoute(tasksRoutes.adjustPoints, { params: { memberId }, body: adjustment }),
+    onSuccess: () => invalidatePoints(queryClient),
   });
 }
 
@@ -170,6 +240,24 @@ export function useTickChecklistStep(taskId: string) {
 function rememberTask(queryClient: QueryClient, task: Task) {
   queryClient.setQueryData(taskQueryKey(task.id), task);
   return invalidateLists(queryClient);
+}
+
+/**
+ * A task that changed meanwhile, approved, sent back or undone by someone else, is refetched with
+ * the views, so the screen shows it as it is now beside the error.
+ */
+function refetchChangedTask(queryClient: QueryClient, taskId: string, error: Error) {
+  if (!(error instanceof ApiProblem) || error.problem.type !== problemTypes.taskStateChanged) {
+    return undefined;
+  }
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: taskQueryKey(taskId), exact: true }),
+    invalidateLists(queryClient),
+  ]);
+}
+
+function invalidatePoints(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: pointsQueryKey });
 }
 
 function invalidateLists(queryClient: QueryClient) {

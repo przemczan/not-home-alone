@@ -23309,12 +23309,12 @@
           {
             "name": "view",
             "in": "query",
-            "description": "Which tasks: `mine`, the open tasks given to the caller; `all`, every open task they see; `completed`, the done tasks they see, newest done first.",
+            "description": "Which tasks: `mine`, the open and waiting tasks given to the caller; `all`, every open and waiting task they see; `completed`, the done tasks they see, newest done first.",
             "required": true,
             "schema": {
               "type": "string",
               "enum": ["mine", "all", "completed"],
-              "description": "Which tasks: `mine`, the open tasks given to the caller; `all`, every open task they see; `completed`, the done tasks they see, newest done first."
+              "description": "Which tasks: `mine`, the open and waiting tasks given to the caller; `all`, every open and waiting task they see; `completed`, the done tasks they see, newest done first."
             }
           },
           {
@@ -23420,12 +23420,12 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 100,
-                            "description": "The task's points; set by a Parent, later."
+                            "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                           },
                           "status": {
                             "type": "string",
-                            "enum": ["open", "done"],
-                            "description": "Whether the task is still to do, `open`, or `done`."
+                            "enum": ["open", "waiting-for-approval", "done"],
+                            "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                           },
                           "doneBy": {
                             "anyOf": [
@@ -23448,6 +23448,69 @@
                               { "type": "null" }
                             ],
                             "description": "When it was marked done, or null."
+                          },
+                          "pointsMemberId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                          },
+                          "approvedBy": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The Parent who approved the task, or null when it wasn't approved."
+                          },
+                          "approvedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it was approved, or null."
+                          },
+                          "sentBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "by": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The Parent who sent it back."
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "description": "When it was sent back."
+                                  },
+                                  "reason": {
+                                    "type": "string",
+                                    "description": "Why it was sent back."
+                                  }
+                                },
+                                "required": ["by", "at", "reason"],
+                                "additionalProperties": false,
+                                "description": "A Parent sent the task back, open again, with a reason."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                           },
                           "createdAt": {
                             "type": "string",
@@ -23818,6 +23881,10 @@
                           "status",
                           "doneBy",
                           "doneAt",
+                          "pointsMemberId",
+                          "approvedBy",
+                          "approvedAt",
+                          "sentBack",
                           "createdAt",
                           "checklist",
                           "repeat",
@@ -24292,6 +24359,12 @@
                       },
                       { "type": "null" }
                     ]
+                  },
+                  "points": {
+                    "description": "The task's points, 0 by default; only a Parent sets more, and a private task has none.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
                   }
                 },
                 "required": ["title"],
@@ -24387,12 +24460,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -24415,6 +24488,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -24785,6 +24918,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -25028,12 +25165,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -25056,6 +25193,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -25426,6 +25623,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -25905,6 +26106,12 @@
                       },
                       { "type": "null" }
                     ]
+                  },
+                  "points": {
+                    "description": "The task's points; only a Parent changes them, only while the task is open or waiting, and a private task has none.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
                   }
                 },
                 "additionalProperties": false,
@@ -25999,12 +26206,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -26027,6 +26234,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -26397,6 +26664,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -26627,12 +26898,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -26655,6 +26926,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -27025,6 +27356,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -27080,7 +27415,7 @@
     "/api/v1/tasks/{taskId}/done": {
       "put": {
         "operationId": "markTaskDone",
-        "description": "Marks a task done, whatever its steps. A task given to the caller or to anyone needs view; one given to another member needs edit. A done task stays as it is. A recurring task's next copy is made with it, unless another copy is open or the series is over.",
+        "description": "Marks a task done, whatever its steps. A task given to the caller or to anyone needs view; one given to another member needs edit. A Child's task with points, marked done by a Child, waits for approval; any other is done at once and its points are added. A done or waiting task stays as it is. A recurring task's next copy is made with it, unless another copy is open or the series is over.",
         "x-module": "tasks",
         "x-access": "view",
         "parameters": [
@@ -27183,12 +27518,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -27211,6 +27546,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -27593,6 +27988,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -27647,7 +28046,7 @@
       },
       "delete": {
         "operationId": "undoTaskDone",
-        "description": "Opens a done task again; only the member who marked it done, or a Parent, may. An open task stays as it is. The next copy marking it done made is removed, unless someone changed it.",
+        "description": "Opens a done or waiting task again. Before approval the member who marked it done, or a Parent, may; once its points were added only a Parent may, and an `approval-undone` entry takes them back. An open task is `task-state-changed`. The next copy marking it done made is removed, unless someone changed it.",
         "x-module": "tasks",
         "x-access": "view",
         "parameters": [
@@ -27750,12 +28149,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -27778,6 +28177,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -28153,6 +28612,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -28324,12 +28787,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -28352,6 +28815,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -28722,6 +29245,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -28890,12 +29417,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 100,
-                      "description": "The task's points; set by a Parent, later."
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["open", "done"],
-                      "description": "Whether the task is still to do, `open`, or `done`."
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
                     },
                     "doneBy": {
                       "anyOf": [
@@ -28918,6 +29445,66 @@
                         { "type": "null" }
                       ],
                       "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
                     },
                     "createdAt": {
                       "type": "string",
@@ -29288,6 +29875,10 @@
                     "status",
                     "doneBy",
                     "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
                     "createdAt",
                     "checklist",
                     "repeat",
@@ -29295,6 +29886,1663 @@
                   ],
                   "additionalProperties": false,
                   "description": "The task as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{taskId}/approve": {
+      "post": {
+        "operationId": "approveTask",
+        "description": "Approves a task waiting for approval: it is done, and a `task-approved` entry adds its points to the member who gets them. Only a Parent may; a task that isn't waiting is `task-state-changed`.",
+        "x-module": "tasks",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "description": "The task's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The task's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The task as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The task's id."
+                    },
+                    "title": { "type": "string", "description": "The task's title." },
+                    "description": {
+                      "type": "string",
+                      "description": "The task's description; empty for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "homework",
+                        "cleaning",
+                        "cooking",
+                        "outdoor",
+                        "pet-care",
+                        "self-care",
+                        "shopping",
+                        "other"
+                      ],
+                      "description": "The task's category, from a fixed list; `other` when not chosen."
+                    },
+                    "priority": {
+                      "type": "string",
+                      "enum": ["low", "medium", "high"],
+                      "description": "The task's priority; `medium` when not chosen."
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member the task is given to, or null for anyone."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees the task; a private task is given to its owner."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the task."
+                    },
+                    "dueDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "description": "The day the task is due, `YYYY-MM-DD`, on the family's wall clock."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The day the task is due, or null for none."
+                    },
+                    "dueTime": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "The time the task is due, `HH:MM`, on the family's wall clock; needs a due date."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The time the task is due, or null for none."
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
+                    },
+                    "doneBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who marked the task done, or null while it is open."
+                    },
+                    "doneAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the task was made."
+                    },
+                    "checklist": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The checklist step's id."
+                          },
+                          "text": { "type": "string", "description": "The step's text." },
+                          "ticked": {
+                            "type": "boolean",
+                            "description": "Whether the step is ticked."
+                          }
+                        },
+                        "required": ["id", "text", "ticked"],
+                        "additionalProperties": false,
+                        "description": "A step of a task's checklist."
+                      },
+                      "description": "The task's checklist steps, in order."
+                    },
+                    "repeat": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "day",
+                                  "description": "Repeats every `interval` days."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "week",
+                                  "description": "Repeats every `interval` weeks on `weekdays`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7,
+                                    "description": "A weekday, 1 Monday to 7 Sunday."
+                                  },
+                                  "description": "The weekdays a copy falls on, at least one."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "weekdays", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "month",
+                                  "description": "Repeats every `interval` months on `dayOfMonth`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "dayOfMonth": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31,
+                                  "description": "The day of the month; past the month's end, its last day."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "dayOfMonth", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "year",
+                                  "description": "Repeats every `interval` years on the first copy's day."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "How a task repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first copy's day; it needs a due date."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "How the task's series repeats, or null for a task that doesn't repeat."
+                    },
+                    "seriesId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The series the task is a copy of, or null for a task that doesn't repeat."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "description",
+                    "category",
+                    "priority",
+                    "assigneeId",
+                    "private",
+                    "ownerId",
+                    "dueDate",
+                    "dueTime",
+                    "points",
+                    "status",
+                    "doneBy",
+                    "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
+                    "createdAt",
+                    "checklist",
+                    "repeat",
+                    "seriesId"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The task as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{taskId}/send-back": {
+      "post": {
+        "operationId": "sendBackTask",
+        "description": "Sends a task waiting for approval back, open again with the reason. Only a Parent may; a task that isn't waiting is `task-state-changed`. The next copy marking it done made is removed, unless someone changed it.",
+        "x-module": "tasks",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "description": "The task's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The task's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Why the task is sent back.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Why the task is sent back, 1–200 characters once trimmed."
+                  }
+                },
+                "required": ["reason"],
+                "additionalProperties": false,
+                "description": "Why the task is sent back."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The task as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The task's id."
+                    },
+                    "title": { "type": "string", "description": "The task's title." },
+                    "description": {
+                      "type": "string",
+                      "description": "The task's description; empty for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "homework",
+                        "cleaning",
+                        "cooking",
+                        "outdoor",
+                        "pet-care",
+                        "self-care",
+                        "shopping",
+                        "other"
+                      ],
+                      "description": "The task's category, from a fixed list; `other` when not chosen."
+                    },
+                    "priority": {
+                      "type": "string",
+                      "enum": ["low", "medium", "high"],
+                      "description": "The task's priority; `medium` when not chosen."
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member the task is given to, or null for anyone."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees the task; a private task is given to its owner."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the task."
+                    },
+                    "dueDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "description": "The day the task is due, `YYYY-MM-DD`, on the family's wall clock."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The day the task is due, or null for none."
+                    },
+                    "dueTime": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "The time the task is due, `HH:MM`, on the family's wall clock; needs a due date."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The time the task is due, or null for none."
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "The task's points, 0–100; only a Parent sets them, and a private task has 0."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["open", "waiting-for-approval", "done"],
+                      "description": "Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`."
+                    },
+                    "doneBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who marked the task done, or null while it is open."
+                    },
+                    "doneAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was marked done, or null."
+                    },
+                    "pointsMemberId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "approvedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Parent who approved the task, or null when it wasn't approved."
+                    },
+                    "approvedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was approved, or null."
+                    },
+                    "sentBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The Parent who sent it back."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was sent back."
+                            },
+                            "reason": { "type": "string", "description": "Why it was sent back." }
+                          },
+                          "required": ["by", "at", "reason"],
+                          "additionalProperties": false,
+                          "description": "A Parent sent the task back, open again, with a reason."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last time a Parent sent the task back, or null; cleared once it is done."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the task was made."
+                    },
+                    "checklist": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The checklist step's id."
+                          },
+                          "text": { "type": "string", "description": "The step's text." },
+                          "ticked": {
+                            "type": "boolean",
+                            "description": "Whether the step is ticked."
+                          }
+                        },
+                        "required": ["id", "text", "ticked"],
+                        "additionalProperties": false,
+                        "description": "A step of a task's checklist."
+                      },
+                      "description": "The task's checklist steps, in order."
+                    },
+                    "repeat": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "day",
+                                  "description": "Repeats every `interval` days."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "week",
+                                  "description": "Repeats every `interval` weeks on `weekdays`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7,
+                                    "description": "A weekday, 1 Monday to 7 Sunday."
+                                  },
+                                  "description": "The weekdays a copy falls on, at least one."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "weekdays", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "month",
+                                  "description": "Repeats every `interval` months on `dayOfMonth`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "dayOfMonth": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31,
+                                  "description": "The day of the month; past the month's end, its last day."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "dayOfMonth", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "year",
+                                  "description": "Repeats every `interval` years on the first copy's day."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No copy is due after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day a copy may be due; not before the due date."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends once `times` copies were made."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many copies, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "How a task repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first copy's day; it needs a due date."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "How the task's series repeats, or null for a task that doesn't repeat."
+                    },
+                    "seriesId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The series the task is a copy of, or null for a task that doesn't repeat."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "description",
+                    "category",
+                    "priority",
+                    "assigneeId",
+                    "private",
+                    "ownerId",
+                    "dueDate",
+                    "dueTime",
+                    "points",
+                    "status",
+                    "doneBy",
+                    "doneAt",
+                    "pointsMemberId",
+                    "approvedBy",
+                    "approvedAt",
+                    "sentBack",
+                    "createdAt",
+                    "checklist",
+                    "repeat",
+                    "seriesId"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The task as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/points": {
+      "get": {
+        "operationId": "listPointsTotals",
+        "description": "Lists points totals: the caller's own for a Child, every member's who isn't removed for a Parent.",
+        "x-module": "tasks",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "Points totals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "The sum of the member's points entries; may be below 0."
+                          }
+                        },
+                        "required": ["memberId", "displayName", "points"],
+                        "additionalProperties": false,
+                        "description": "A member's points total."
+                      },
+                      "description": "The caller's own total for a Child; every member's, by display name, for a Parent."
+                    }
+                  },
+                  "required": ["totals"],
+                  "additionalProperties": false,
+                  "description": "Points totals."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/points/{memberId}/history": {
+      "get": {
+        "operationId": "getPointsHistory",
+        "description": "Lists a member's points entries, newest first, 30 a page. A Child sees only their own; a Parent sees every member's, a removed member's too.",
+        "x-module": "tasks",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Where the page starts, from `nextCursor`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Where the page starts, from `nextCursor`."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of a member's points history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The entry's id."
+                          },
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member whose points changed."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["task-approved", "approval-undone", "by-hand"],
+                            "description": "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change."
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "How many points were added, or taken away when below 0."
+                          },
+                          "reason": {
+                            "description": "A change by hand's reason.",
+                            "type": "string"
+                          },
+                          "taskId": {
+                            "description": "The task the points were for, while it still exists; left out for none.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "taskTitle": {
+                            "description": "The task's title when the points changed, kept once the task is deleted.",
+                            "type": "string"
+                          },
+                          "byMemberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "Who made the change: the approving Parent, the Parent who undid it, or who changed it by hand."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the points changed."
+                          }
+                        },
+                        "required": ["id", "memberId", "kind", "amount", "byMemberId", "createdAt"],
+                        "additionalProperties": false,
+                        "description": "A change to a member's points."
+                      },
+                      "description": "The member's points entries, newest first."
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null when this is the last.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": ["entries", "nextCursor"],
+                  "additionalProperties": false,
+                  "description": "A page of a member's points history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/points/{memberId}/adjustments": {
+      "post": {
+        "operationId": "adjustPoints",
+        "description": "Adds points to a member's total, or takes them away, by hand with a reason. Only a Parent may, for a member who isn't removed.",
+        "x-module": "tasks",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A change to a member's points by hand.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": -1000,
+                    "maximum": 1000,
+                    "description": "Points to add, or to take away when below 0: −1000 to 1000, not 0."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Why the points change, 1–200 characters once trimmed."
+                  }
+                },
+                "required": ["amount", "reason"],
+                "additionalProperties": false,
+                "description": "A change to a member's points by hand."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The entry the change made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The entry's id."
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member whose points changed."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["task-approved", "approval-undone", "by-hand"],
+                      "description": "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change."
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "How many points were added, or taken away when below 0."
+                    },
+                    "reason": { "description": "A change by hand's reason.", "type": "string" },
+                    "taskId": {
+                      "description": "The task the points were for, while it still exists; left out for none.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "taskTitle": {
+                      "description": "The task's title when the points changed, kept once the task is deleted.",
+                      "type": "string"
+                    },
+                    "byMemberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "Who made the change: the approving Parent, the Parent who undid it, or who changed it by hand."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the points changed."
+                    }
+                  },
+                  "required": ["id", "memberId", "kind", "amount", "byMemberId", "createdAt"],
+                  "additionalProperties": false,
+                  "description": "The entry the change made."
                 }
               }
             }

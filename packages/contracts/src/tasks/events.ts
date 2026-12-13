@@ -1,4 +1,5 @@
 import { defineLiveEvent, type LiveEventPayload } from "../live-updates/events.ts";
+import { z } from "zod";
 import { taskIdSchema } from "./routes.ts";
 
 /** A task was made. */
@@ -19,6 +20,16 @@ export const taskDeletedEvent = defineLiveEvent("tasks.task-deleted", { taskId: 
 /** A private task was shared, so everyone who sees tasks sees it now. */
 export const taskShownEvent = defineLiveEvent("tasks.task-shown", { taskId: taskIdSchema });
 
+/** A task was approved or sent back, so its status changed apart from marking done or undoing it. */
+export const taskStatusChangedEvent = defineLiveEvent("tasks.task-status-changed", {
+  taskId: taskIdSchema,
+});
+
+/** A member's points changed; sent to that member and every Parent. */
+export const pointsChangedEvent = defineLiveEvent("tasks.points-changed", {
+  memberId: z.uuid().describe("The member whose points changed."),
+});
+
 /** Every live event of tasks; they carry ids only. */
 export const tasksEvents = [
   taskCreatedEvent,
@@ -27,6 +38,8 @@ export const tasksEvents = [
   taskUndoneEvent,
   taskDeletedEvent,
   taskShownEvent,
+  taskStatusChangedEvent,
+  pointsChangedEvent,
 ] as const;
 
 export type TasksLiveEvent = LiveEventPayload<(typeof tasksEvents)[number]>;

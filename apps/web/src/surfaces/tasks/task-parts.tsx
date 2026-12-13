@@ -1,10 +1,15 @@
-import type { Task, TaskPriority, TaskRepeat } from "@nothomealone/contracts";
+import {
+  problemTypes,
+  type Task,
+  type TaskPriority,
+  type TaskRepeat,
+} from "@nothomealone/contracts";
 import { Avatar, Badge, Icon } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
-import { commonErrorKey } from "../../shell/errors.ts";
+import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { tasksPath } from "./paths.ts";
 import { formatDay, localDate, repeatSummary } from "./repeat-summary.ts";
@@ -39,8 +44,14 @@ export function checklistProgress(
   return t("task.checklistProgress", { ticked, total: task.checklist.length });
 }
 
-/** The words for an error of a task's action: a reason the common words name, or "didn't work". */
+/**
+ * The words for an error of a task's action: the task changed meanwhile, only a Parent may, a
+ * reason the common words name, or "didn't work".
+ */
 export function actionErrorText(error: unknown, t: TFunction<"tasks">): string {
+  const type = problemTypeOf(error);
+  if (type === problemTypes.taskStateChanged) return t("task.stateChanged");
+  if (type === problemTypes.forbidden) return t("task.forbidden");
   const key = commonErrorKey(error);
   return key === "errors.generic" ? t("task.actionFailed") : t(key, { ns: "common" });
 }
@@ -56,6 +67,22 @@ export function PriorityBadge({ priority }: { readonly priority: TaskPriority })
       {t("task.priorityLevel", { priority: t(`priorities.${priority}`) })}
     </Badge>
   );
+}
+
+/** "Waiting for approval" on a task a Child marked done, until a Parent approves it. */
+export function WaitingBadge() {
+  const { t } = useTranslation("tasks");
+  return (
+    <Badge tone="warning" size="sm">
+      {t("statuses.waiting-for-approval")}
+    </Badge>
+  );
+}
+
+/** How many points the task gives: "10 points". */
+export function PointsMark({ points }: { readonly points: number }) {
+  const { t } = useTranslation("tasks");
+  return <span>{t("task.points", { points, count: points })}</span>;
 }
 
 /** The lock and "Private", which only the task's owner ever sees. */

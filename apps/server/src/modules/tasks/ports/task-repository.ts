@@ -11,7 +11,10 @@ export interface CompletedPosition {
  * id of another family is never found. "Seen by" a member means shared, or their own private task.
  */
 export interface TaskRepository {
-  /** The family's open tasks the member sees, in no particular order; only theirs with `assigneeId`. */
+  /**
+   * The family's open and waiting tasks the member sees, in no particular order; only theirs with
+   * `assigneeId`.
+   */
   openTasks(familyId: string, viewerId: string, filter?: { readonly assigneeId: string }): Task[];
   /** Up to `limit` done tasks the member sees, newest done first (then by id), after `after`. */
   completedTasks(
@@ -21,7 +24,7 @@ export interface TaskRepository {
     limit: number,
   ): Task[];
   find(familyId: string, taskId: string): Task | undefined;
-  /** The series' open copies, whoever sees them, in no particular order. */
+  /** The series' open copies, whoever sees them, in no particular order; never a waiting one. */
   openCopies(familyId: string, seriesId: string): Task[];
   add(task: Task): void;
   /** Saves every field of the task and its checklist as it is now; its series is saved apart. */

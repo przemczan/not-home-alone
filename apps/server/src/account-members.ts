@@ -22,6 +22,7 @@ export function accountMembers(
   return {
     find: (memberId) => current().find((member) => member.memberId === memberId),
     list: current,
+    parents: () => current().filter((member) => member.role === "parent"),
     permissionFor: (member, moduleKey) => permissions().permissionFor(member, moduleKey),
   };
 }

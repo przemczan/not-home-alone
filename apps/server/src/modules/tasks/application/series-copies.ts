@@ -48,8 +48,8 @@ export function makeNextCopy(writing: TaskWriting, current: Task, at: Date): Tas
 
 /**
  * Takes back the next copy a copy's marking done made, inside the caller's transaction, when nobody
- * has changed it since; a changed one is kept, so two copies may be open. Undoing done uses it, as
- * will sending a task back.
+ * has changed it since; a changed one is kept, so two copies may be open. Undoing done and sending
+ * a task back use it.
  */
 export function removeUnchangedNextCopy(
   writing: TaskWriting,
