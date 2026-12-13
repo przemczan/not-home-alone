@@ -8,6 +8,10 @@ const workflow = await readFile(
   "utf8",
 );
 
+const releaseConfig: unknown = JSON.parse(
+  await readFile(new URL("../../.releaserc.json", import.meta.url), "utf8"),
+);
+
 /** One job's text, from its key to the next job's. */
 function job(name: string): string {
   const start = workflow.indexOf(`\n  ${name}:\n`);
@@ -39,9 +43,33 @@ async function packageImports(script: string, seen = new Set<string>()): Promise
 }
 
 describe("the release workflow", () => {
-  it("is started by hand only", () => {
-    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n/m);
-    expect(workflow).not.toMatch(/^ {2}(push|pull_request|release|schedule|workflow_run):/m);
+  it("runs on pushes to main and rc, and by hand", () => {
+    expect(workflow).toMatch(
+      /^on:\n {2}push:\n {4}branches:\n {6}- main\n {6}- rc\n {2}workflow_dispatch:\n/m,
+    );
+    expect(workflow).not.toMatch(
+      /^ {2}(pull_request|pull_request_target|release|schedule|workflow_run):/m,
+    );
+  });
+
+  it("takes the version from semantic-release, and goes on only when it releases one", () => {
+    const version = job("version");
+
+    expect(version).toContain("fetch-depth: 0");
+    expect(version).toContain("node scripts/release/semantic-release.ts --dry-run");
+    expect(version).toMatch(
+      /^ {6}version: \$\{\{ steps\.semantic-release\.outputs\.version \}\}$/m,
+    );
+    expect(version).toMatch(/^ {6}tag: \$\{\{ steps\.semantic-release\.outputs\.tag \}\}$/m);
+    expect(job("build")).toMatch(/^ {4}if: needs\.version\.outputs\.version != ''$/m);
+    for (const name of ["image", "sign", "publish"]) {
+      expect(job(name), name).toMatch(/^ {4}if: needs\.version\.outputs\.tag != ''$/m);
+    }
+    expect(workflow).not.toContain("inputs.version");
+  });
+
+  it("releases from main only once stable releases are on", () => {
+    expect(job("version")).toContain("vars.STABLE_RELEASES_ENABLED == 'true'");
   });
 
   it("signs in the release-signing environment, with the key in that step's env alone", () => {
@@ -65,7 +93,7 @@ describe("the release workflow", () => {
   it("builds, smoke-tests and pushes the image before signing", () => {
     const image = job("image");
 
-    expect(image).toMatch(/^ {4}needs: build$/m);
+    expect(image).toMatch(/^ {4}needs: \[version, build\]$/m);
     expect(image).toMatch(
       /^ {4}permissions:\n {6}contents: read\n {6}packages: write\n {6}id-token: write\n {6}attestations: write\n/m,
     );
@@ -78,23 +106,30 @@ describe("the release workflow", () => {
     expect(image).toContain("push-to-registry: true");
     expect(image.indexOf("container.ts finish")).toBeGreaterThan(push);
     expect(image).toContain("overwrite: true");
-    expect(job("sign")).toMatch(/^ {4}needs: image$/m);
+    expect(job("sign")).toMatch(/^ {4}needs: \[version, image\]$/m);
   });
 
-  it("tags the signed digest before making the release public", () => {
+  it("fills the draft and tags the signed digest before making the release public", () => {
     const publish = job("publish");
-    const draft = publish.indexOf("--draft \\\n");
+    const upload = publish.indexOf('gh release upload "$TAG"');
     const tag = publish.indexOf("scripts/release/container.ts tag");
     const isPublic = publish.indexOf("--draft=false");
 
     expect(publish).toMatch(/^ {6}packages: write$/m);
-    expect(draft).toBeGreaterThan(-1);
-    expect(tag).toBeGreaterThan(draft);
+    expect(upload).toBeGreaterThan(-1);
+    expect(tag).toBeGreaterThan(upload);
     expect(isPublic).toBeGreaterThan(tag);
   });
 
-  it("names the repository in the tarballs it builds", () => {
-    expect(job("build")).toContain('run: pnpm release:build --repository "$GITHUB_REPOSITORY"\n');
+  it("builds the tarballs for semantic-release's version and names the repository in them", () => {
+    const build = job("build");
+
+    expect(build).toContain(
+      'run: pnpm release:build --version "$VERSION" --repository "$GITHUB_REPOSITORY"\n',
+    );
+    expect(build).toContain(
+      'run: pnpm release:assemble --version "$VERSION" --repository "$GITHUB_REPOSITORY"\n',
+    );
   });
 
   it("signs and verifies without pnpm install, with scripts that import Node's modules only", async () => {
@@ -109,8 +144,20 @@ describe("the release workflow", () => {
     }
   });
 
-  it("reads contents only, but where it publishes", () => {
+  it("reads contents only, but where it tags and fills the release", () => {
     expect(workflow).toMatch(/^permissions:\n {2}contents: read\n/m);
-    expect(workflow.match(/contents: write/g)).toHaveLength(1);
+    expect(workflow.match(/contents: write/g)).toHaveLength(2);
+    expect(job("version")).toMatch(/^ {4}permissions:\n {6}contents: write\n/m);
+    expect(job("publish")).toMatch(/^ {4}permissions:\n {6}contents: write\n/m);
+  });
+});
+
+describe("the semantic-release config", () => {
+  it("releases from main, prereleases such as 1.0.0-rc.1 from rc, tagged v<version> as drafts", () => {
+    expect(releaseConfig).toMatchObject({
+      branches: ["main", { name: "rc", prerelease: true }],
+      tagFormat: "v${version}",
+    });
+    expect(JSON.stringify(releaseConfig)).toContain('"draftRelease":true');
   });
 });

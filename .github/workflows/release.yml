@@ -1,18 +1,31 @@
-# Publishes a signed GitHub Release (docs/installation/release-signing.md). Started by hand on main,
-# as the release-signing environment lets only main read the signing key; it makes the tag itself.
+# Publishes a signed GitHub Release (docs/installation/release-signing.md). Every push to main or rc
+# releases what its commits call for: semantic-release reads the Conventional Commits since the last
+# release and, when a feat, a fix or a breaking change calls for a new version, tags it `v<version>`
+# and opens its GitHub Release as a draft. main makes releases such as 1.2.3, rc prereleases such as
+# 1.0.0-rc.1. A push that calls for no release ends after the first job. If a later job fails,
+# re-run the failed jobs: re-running the whole workflow finds the tag already made and releases nothing.
+#
+# Releases from main are off until the repository variable STABLE_RELEASES_ENABLED is "true", so
+# prereleases from rc can come first. A manual dry run works without it.
 # Every action is pinned to a commit, its version in a comment.
 name: Release
 
 on:
+  push:
+    branches:
+      - main
+      - rc
   workflow_dispatch:
     inputs:
-      version:
-        description: The version to release, as the root package.json has it, such as 1.2.3
-        required: true
-        type: string
+      dry_run:
+        description: "Dry run: work out the next version and its notes, check and build the tarballs, but tag and publish nothing"
+        type: boolean
+        default: true
 
+# One release at a time, in the order of the pushes. Dry runs queue apart, so one never cancels a
+# release waiting its turn.
 concurrency:
-  group: release
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'dry-run' || 'release' }}
   cancel-in-progress: false
 
 permissions:
@@ -23,8 +36,50 @@ defaults:
     shell: bash
 
 jobs:
+  version:
+    name: Work out the version
+    # A manual dry run goes ahead anywhere; rc releases always; main only once stable releases are on.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.dry_run)
+      || github.ref == 'refs/heads/rc'
+      || vars.STABLE_RELEASES_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # semantic-release pushes the tag and opens the draft Release; it also checks it could push in
+    # a dry run.
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.semantic-release.outputs.version }}
+      tag: ${{ steps.semantic-release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # semantic-release reads every tag and the commits since the last one.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run semantic-release
+        id: semantic-release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [[ "$DRY_RUN" == true ]]; then
+            node scripts/release/semantic-release.ts --dry-run
+          else
+            node scripts/release/semantic-release.ts
+          fi
+
   build:
     name: Build and check
+    needs: version
+    if: needs.version.outputs.version != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -36,38 +91,6 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
-      - name: Check the branch, the version and the tag
-        env:
-          VERSION: ${{ inputs.version }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            echo "::error::Run the release from main, not $GITHUB_REF."
-            exit 1
-          fi
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::\"$VERSION\" is not a version such as 1.2.3."
-            exit 1
-          fi
-          manifest=$(node -p 'require("./package.json").version')
-          if [ "$VERSION" != "$manifest" ]; then
-            echo "::error::package.json on main is $manifest, not $VERSION: bump it first."
-            exit 1
-          fi
-          # Only a 404 means no tag: any other error must not let a release through.
-          if tag_answer=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --silent 2>&1); then
-            echo "::error::The tag v$VERSION already exists."
-            exit 1
-          elif [[ "$tag_answer" != *"HTTP 404"* ]]; then
-            echo "::error::Could not check the tag v$VERSION: $tag_answer"
-            exit 1
-          fi
-          # A draft a failed run left has no tag yet; publishing would find two releases for it.
-          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')
-          if grep --quiet --line-regexp --fixed-strings "v$VERSION" <<<"$releases"; then
-            echo "::error::A release for v$VERSION already exists, perhaps a draft: delete it first."
-            exit 1
-          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -78,9 +101,13 @@ jobs:
         run: node scripts/release/keys.ts
       # REPOSITORY in each tarball names where updates from Settings look for releases.
       - name: Build the tarballs
-        run: pnpm release:build --repository "$GITHUB_REPOSITORY"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: pnpm release:build --version "$VERSION" --repository "$GITHUB_REPOSITORY"
       - name: Add the OpenAPI files and install.sh, and write SHA256SUMS
-        run: pnpm release:assemble --repository "$GITHUB_REPOSITORY"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: pnpm release:assemble --version "$VERSION" --repository "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
@@ -90,9 +117,11 @@ jobs:
 
   # Builds the image from the tarballs, checks it with Compose and pushes it by digest alone, before
   # signing, so the signed SHA256SUMS lists its digest (docs/installation/decisions/0019-image-digest-signed.md).
+  # A dry run has no tag, so it pushes nothing.
   image:
     name: Build, check and push the image
-    needs: build
+    needs: [version, build]
+    if: needs.version.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -100,6 +129,8 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,8 +146,6 @@ jobs:
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Smoke-test the image with Compose
-        env:
-          VERSION: ${{ inputs.version }}
         run: node scripts/release/container-smoke.ts --release dist/release --version "$VERSION"
       - name: Sign in to GHCR
         env:
@@ -124,8 +153,6 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       - name: Build and push the image by digest
         id: push
-        env:
-          VERSION: ${{ inputs.version }}
         run: |
           node scripts/release/container.ts build --release dist/release --version "$VERSION" \
             --push --repository "$GITHUB_REPOSITORY" --revision "$GITHUB_SHA"
@@ -149,10 +176,11 @@ jobs:
 
   sign:
     name: Sign SHA256SUMS
-    needs: image
+    needs: [version, image]
+    if: needs.version.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # Holds RELEASE_SIGNING_KEY; allows main only and waits for the maintainer's approval.
+    # Holds RELEASE_SIGNING_KEY; allows main and rc only and waits for the maintainer's approval.
     environment: release-signing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -187,14 +215,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Fills the draft semantic-release opened and makes it public once every file is uploaded and the
+  # image's tags resolve to the signed digest, so a half-published release is never the latest one.
   publish:
     name: Publish the release
-    needs: [build, image, sign]
+    needs: [version, build, image, sign]
+    if: needs.version.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
       packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -213,33 +247,20 @@ jobs:
       - name: Verify
         run: node scripts/release/verify.ts dist/release
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # A draft first, made public once every file is uploaded and the image's tags resolve to the
-      # signed digest, so a half-published release is never the latest one.
-      - name: Create the draft release
+      # --clobber, so re-running a failed publish replaces what it already uploaded.
+      - name: Attach the files to the draft release
         env:
-          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          prerelease=()
-          if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease); fi
-          gh release create "v$VERSION" dist/release/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "v$VERSION" \
-            --generate-notes \
-            --draft \
-            "${prerelease[@]}"
+        run: gh release upload "$TAG" dist/release/* --repo "$GITHUB_REPOSITORY" --clobber
       - name: Sign in to GHCR
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       # Tags the digest the verified image-digest.txt names, and fails unless each tag resolves to it.
       - name: Tag the signed image
-        env:
-          VERSION: ${{ inputs.version }}
         run: node scripts/release/container.ts tag --digest-file dist/release/image-digest.txt --version "$VERSION"
+      # semantic-release already marked a release from rc as a prerelease, which never becomes the latest.
       - name: Make the release public
         env:
-          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
