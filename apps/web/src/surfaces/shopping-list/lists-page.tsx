@@ -16,7 +16,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateShoppingList, useShoppingLists } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
-import { categoryOrderPath, listPath } from "./paths.ts";
+import { categoryOrderPath, historyPath, listPath } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
 
 /**
@@ -41,13 +41,14 @@ export function ListsPage() {
       <PageHeader
         title={<span id={headingId}>{t("lists.title")}</span>}
         actions={
-          <Link
-            to={categoryOrderPath}
-            className="inline-flex min-h-control-md items-center gap-1.5 type-label text-fg-2 no-underline hover:text-fg-1 focus-visible:shadow-focus"
-          >
-            <Icon name="sliders-horizontal" size={16} />
-            {t("lists.categoryOrder")}
-          </Link>
+          <>
+            <HeaderLink to={historyPath} icon="history" label={t("lists.history")} />
+            <HeaderLink
+              to={categoryOrderPath}
+              icon="sliders-horizontal"
+              label={t("lists.categoryOrder")}
+            />
+          </>
         }
       />
       {lists.isError ? <Alert tone="danger">{t("lists.loadFailed")}</Alert> : null}
@@ -76,6 +77,27 @@ export function ListsPage() {
       ) : null}
       {canEdit ? <NewListForm /> : null}
     </div>
+  );
+}
+
+/** A link to another of the module's screens, beside the title. */
+function HeaderLink({
+  to,
+  icon,
+  label,
+}: {
+  readonly to: string;
+  readonly icon: IconName;
+  readonly label: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-fg-2 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+    >
+      <Icon name={icon} size={16} />
+      {label}
+    </Link>
   );
 }
 

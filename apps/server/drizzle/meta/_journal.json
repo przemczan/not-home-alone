@@ -127,6 +127,13 @@
       "when": 1797173019962,
       "tag": "0017_shopping_list_private_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797174721156,
+      "tag": "0018_shopping_history",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ import {
   deleteShoppingListData,
   SqliteShoppingListRepository,
 } from "./adapters/sqlite/sqlite-shopping-list-repository.ts";
+import { SqliteShoppingHistoryRepository } from "./adapters/sqlite/sqlite-shopping-history-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddItem } from "./application/add-item.ts";
 import { AddItems } from "./application/add-items.ts";
@@ -24,23 +25,31 @@ import { EditItem } from "./application/edit-item.ts";
 import { GetCategoryOrder } from "./application/get-category-order.ts";
 import { GetList } from "./application/get-list.ts";
 import { ListLists } from "./application/list-lists.ts";
+import { ListSuggestions } from "./application/list-suggestions.ts";
 import { PinList } from "./application/pin-list.ts";
+import { RemoveHistoryEntry } from "./application/remove-history-entry.ts";
 import { RenameList } from "./application/rename-list.ts";
 import { RestoreList } from "./application/restore-list.ts";
 import { ShareList } from "./application/share-list.ts";
+import { StarFavourite } from "./application/star-favourite.ts";
 import { TickItem } from "./application/tick-item.ts";
 import { UnpinList } from "./application/unpin-list.ts";
+import { UnstarFavourite } from "./application/unstar-favourite.ts";
 import { UntickItem } from "./application/untick-item.ts";
 
 /**
- * The composition root of the shopping list: shared and private lists and their items
- * (docs/shopping-list/spec.md).
+ * The composition root of the shopping list: shared and private lists and their items, and the
+ * family's history and favourites (docs/shopping-list/spec.md).
  */
 export function createShoppingListModule(platform: ModulePlatform): ModuleDefinition {
   const lists = new SqliteShoppingListRepository(platform.database.db);
   const transactions = new SqliteTransactionRunner(platform.database.sqlite);
   const changes = new LiveShoppingListChanges(platform.liveEvents);
+  const history = new SqliteShoppingHistoryRepository(platform.database.db);
   const writing = { lists, transactions, changes, clock: platform.clock };
+  // The history and favourites aren't live (docs/live-updates/spec.md), so their services get no
+  // `changes`.
+  const remembering = { history, transactions, clock: platform.clock };
 
   return {
     key: SHOPPING_LIST_MODULE_KEY,
@@ -53,7 +62,7 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       createList: new CreateList(writing),
       renameList: new RenameList(writing),
       addItem: new AddItem(writing),
-      tickItem: new TickItem(writing),
+      tickItem: new TickItem({ ...writing, history }),
       untickItem: new UntickItem(writing),
       addItems: new AddItems(writing),
       editItem: new EditItem(writing),
@@ -67,6 +76,10 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       deleteList: new DeleteList(writing),
       pinList: new PinList(writing),
       unpinList: new UnpinList(writing),
+      listSuggestions: new ListSuggestions(remembering),
+      removeHistoryEntry: new RemoveHistoryEntry(remembering),
+      starFavourite: new StarFavourite(remembering),
+      unstarFavourite: new UnstarFavourite(remembering),
     }),
     eventTypes: shoppingListEvents,
     // A removed member's private lists go, with their items and pins, and so do their own pins.

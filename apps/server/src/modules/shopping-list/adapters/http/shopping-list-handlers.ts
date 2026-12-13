@@ -1,8 +1,10 @@
 import {
   problemTypes,
   shoppingListRoutes,
+  type ShoppingFavourite as ShoppingFavouriteBody,
   type ShoppingItem as ShoppingItemBody,
   type ShoppingList as ShoppingListBody,
+  type ShoppingSuggestion as ShoppingSuggestionBody,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
@@ -20,15 +22,21 @@ import type { EditItem } from "../../application/edit-item.ts";
 import type { GetCategoryOrder } from "../../application/get-category-order.ts";
 import type { GetList } from "../../application/get-list.ts";
 import type { ListLists } from "../../application/list-lists.ts";
+import type { ListSuggestions } from "../../application/list-suggestions.ts";
 import type { PinList } from "../../application/pin-list.ts";
+import type { RemoveHistoryEntry } from "../../application/remove-history-entry.ts";
 import type { RenameList } from "../../application/rename-list.ts";
 import type { RestoreList } from "../../application/restore-list.ts";
 import type { ShareList } from "../../application/share-list.ts";
+import type { StarFavourite } from "../../application/star-favourite.ts";
 import type { TickItem } from "../../application/tick-item.ts";
 import type { UnpinList } from "../../application/unpin-list.ts";
+import type { UnstarFavourite } from "../../application/unstar-favourite.ts";
 import type { UntickItem } from "../../application/untick-item.ts";
+import type { Favourite } from "../../domain/favourite.ts";
 import type { ShoppingItem } from "../../domain/shopping-item.ts";
 import type { ShoppingListSummary } from "../../domain/shopping-list.ts";
+import type { Suggestion } from "../../domain/suggestions.ts";
 import { answeringProblems } from "./problems.ts";
 
 export interface ShoppingListServices {
@@ -51,9 +59,13 @@ export interface ShoppingListServices {
   readonly deleteList: DeleteList;
   readonly pinList: PinList;
   readonly unpinList: UnpinList;
+  readonly listSuggestions: ListSuggestions;
+  readonly removeHistoryEntry: RemoveHistoryEntry;
+  readonly starFavourite: StarFavourite;
+  readonly unstarFavourite: UnstarFavourite;
 }
 
-/** The module's nineteen routes, each answered by its application service. */
+/** The module's twenty-three routes, each answered by its application service. */
 export function shoppingListRouteHandlers(services: ShoppingListServices): ModuleRoute[] {
   return [
     moduleRoute(shoppingListRoutes.listShoppingLists, async (_input, context) =>
@@ -184,6 +196,32 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
         body: listBody(services.unpinList.execute(actorOf(context), params.listId)),
       })),
     ),
+    moduleRoute(shoppingListRoutes.getShoppingSuggestions, async (_input, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          suggestions: services.listSuggestions.execute(actorOf(context)).map(suggestionBody),
+        },
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.removeShoppingHistoryEntry, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.removeHistoryEntry.execute(actorOf(context), params.entryId);
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(shoppingListRoutes.starShoppingFavourite, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: favouriteBody(services.starFavourite.execute(actorOf(context), body.name)),
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.unstarShoppingFavourite, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.unstarFavourite.execute(actorOf(context), params.favouriteId);
+        return { status: 204 };
+      }),
+    ),
   ];
 }
 
@@ -223,4 +261,12 @@ function itemBody(item: ShoppingItem): ShoppingItemBody {
     boughtBy: item.bought?.by ?? null,
     boughtAt: item.bought?.at.toISOString() ?? null,
   };
+}
+
+function suggestionBody(suggestion: Suggestion): ShoppingSuggestionBody {
+  return { ...suggestion, lastBoughtAt: suggestion.lastBoughtAt?.toISOString() ?? null };
+}
+
+function favouriteBody(favourite: Favourite): ShoppingFavouriteBody {
+  return { id: favourite.id, name: favourite.name, starredAt: favourite.starredAt.toISOString() };
 }

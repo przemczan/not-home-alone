@@ -21,7 +21,14 @@ import {
 import type { ShoppingItem } from "../../domain/shopping-item.ts";
 import type { ShoppingList, ShoppingListSummary } from "../../domain/shopping-list.ts";
 import type { ShoppingListRepository } from "../../ports/shopping-list-repository.ts";
-import { shoppingCategoryOrder, shoppingItems, shoppingListPins, shoppingLists } from "./schema.ts";
+import {
+  shoppingCategoryOrder,
+  shoppingFavourites,
+  shoppingHistory,
+  shoppingItems,
+  shoppingListPins,
+  shoppingLists,
+} from "./schema.ts";
 
 type ListRow = typeof shoppingLists.$inferSelect;
 type ItemRow = typeof shoppingItems.$inferSelect;
@@ -164,10 +171,10 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
   }
 
   updatePurchase(item: ShoppingItem): void {
-    const { boughtBy, boughtAt, updatedAt } = toItemRow(item);
+    const { boughtBy, boughtAt, countedInHistory, updatedAt } = toItemRow(item);
     this.#db
       .update(shoppingItems)
-      .set({ boughtBy, boughtAt, updatedAt })
+      .set({ boughtBy, boughtAt, countedInHistory, updatedAt })
       .where(and(eq(shoppingItems.familyId, item.familyId), eq(shoppingItems.id, item.id)))
       .run();
   }
@@ -220,10 +227,12 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
 }
 
 /**
- * Deletes every list, item, pin and the category order of the family through `db`, the platform's
- * open transaction: items and pins first, as they point at their lists.
+ * Deletes every list, item, pin, the category order, the history and the favourites of the family
+ * through `db`, the platform's open transaction: items and pins first, as they point at their lists.
  */
 export function deleteShoppingListData(db: Db, familyId: string): void {
+  db.delete(shoppingHistory).where(eq(shoppingHistory.familyId, familyId)).run();
+  db.delete(shoppingFavourites).where(eq(shoppingFavourites.familyId, familyId)).run();
   db.delete(shoppingCategoryOrder).where(eq(shoppingCategoryOrder.familyId, familyId)).run();
   db.delete(shoppingListPins).where(eq(shoppingListPins.familyId, familyId)).run();
   db.delete(shoppingItems).where(eq(shoppingItems.familyId, familyId)).run();

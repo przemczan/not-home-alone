@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { families } from "../../../../platform/database/schema.ts";
 
 /**
@@ -76,6 +84,11 @@ export const shoppingItems = sqliteTable(
     /** Who ticked it as bought; null, with `bought_at`, while it is not bought. */
     boughtBy: text("bought_by").references(() => membersTable.id),
     boughtAt: integer("bought_at", { mode: "timestamp_ms" }),
+    /**
+     * Whether a tick of the item already added to its history entry's times bought, so a re-tick
+     * after an untick counts once (docs/shopping-list/decisions/0003-history-and-favourites.md).
+     */
+    countedInHistory: integer("counted_in_history", { mode: "boolean" }).notNull().default(false),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
@@ -120,3 +133,52 @@ export const shoppingCategoryOrder = sqliteTable("shopping_category_order", {
   categories: text("categories", { mode: "json" }).$type<string[]>().notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+/**
+ * The family's history: one entry per item name, matched by `name_key` (the name trimmed, NFC and
+ * lower case), grown by ticks on shared lists and dropped 12 months after its last buy
+ * (docs/shopping-list/decisions/0003-history-and-favourites.md).
+ */
+export const shoppingHistory = sqliteTable(
+  "shopping_history",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    nameKey: text("name_key").notNull(),
+    /** The name as last ticked. */
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    unit: text("unit"),
+    /** The quantity last bought, in thousandths, as `shopping_items.quantity_thousandths`. */
+    lastQuantityThousandths: integer("last_quantity_thousandths").notNull(),
+    timesBought: integer("times_bought").notNull(),
+    lastBoughtAt: integer("last_bought_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("shopping_history_family_name_key_unique").on(table.familyId, table.nameKey),
+    index("shopping_history_family_last_bought_idx").on(table.familyId, table.lastBoughtAt),
+    check("shopping_history_times_bought_check", sql`${table.timesBought} >= 1`),
+    check("shopping_history_quantity_check", sql`${table.lastQuantityThousandths} > 0`),
+  ],
+);
+
+/** The family's favourites, starred by hand, one per name key; each outlives its history entry. */
+export const shoppingFavourites = sqliteTable(
+  "shopping_favourites",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    nameKey: text("name_key").notNull(),
+    /** The name as first starred. */
+    name: text("name").notNull(),
+    starredAt: integer("starred_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("shopping_favourites_family_name_key_unique").on(table.familyId, table.nameKey),
+  ],
+);

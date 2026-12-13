@@ -185,6 +185,51 @@ const itemChangesSchema = z
 
 export type ShoppingItemChanges = z.infer<typeof itemChangesSchema>;
 
+export const historyEntryIdSchema = z.uuid().describe("The history entry's id.");
+export const favouriteIdSchema = z.uuid().describe("The favourite's id.");
+
+export const shoppingFavouriteSchema = z
+  .strictObject({
+    id: favouriteIdSchema,
+    name: z.string().describe("The favourite's name, as it was starred."),
+    starredAt: z.iso.datetime().describe("When it was first starred."),
+  })
+  .describe("A name the family starred; one set for the whole family.");
+
+export type ShoppingFavourite = z.infer<typeof shoppingFavouriteSchema>;
+
+export const shoppingSuggestionSchema = z
+  .strictObject({
+    historyId: historyEntryIdSchema
+      .nullable()
+      .describe("The history entry's id, or null for a favourite never bought on a shared list."),
+    favouriteId: favouriteIdSchema
+      .nullable()
+      .describe("The favourite's id, or null when the name isn't starred."),
+    name: z.string().describe("The name, as last ticked, or as starred when never ticked."),
+    category: categoryKeySchema.describe(
+      "The category last bought with, or `other` when never bought with one.",
+    ),
+    unit: unitKeySchema.nullable().describe("The unit last bought with, or null for none."),
+    lastQuantity: quantitySchema
+      .nullable()
+      .describe("The quantity last bought, or null when never bought."),
+    timesBought: z
+      .int()
+      .min(0)
+      .describe("How many items of this name were ticked on shared lists; 0 when never."),
+    lastBoughtAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When it was last bought on a shared list, or null when never."),
+    favourite: z.boolean().describe("Whether the family starred the name."),
+  })
+  .describe(
+    "A name to suggest while adding an item: a history entry, a favourite, or both, matched by name trimmed and whatever the case.",
+  );
+
+export type ShoppingSuggestion = z.infer<typeof shoppingSuggestionSchema>;
+
 const listParams = z.strictObject({ listId: listIdSchema });
 const itemParams = z.strictObject({ itemId: itemIdSchema });
 
@@ -432,5 +477,56 @@ export const shoppingListRoutes = {
     access: "view",
     request: { params: listParams },
     responses: { 200: shoppingListSchema.describe("The list as it is now.") },
+  }),
+  getShoppingSuggestions: defineRoute({
+    method: "get",
+    path: "/api/v1/shopping-list/suggestions",
+    operationId: "getShoppingSuggestions",
+    description:
+      "Gives the family's favourites and history merged by name, ranked by times bought, then last bought, then name; favourites never bought come last. History grows only from ticks on shared lists, and an entry not bought for 12 months is dropped. Not live: read it again to see changes.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "view",
+    responses: {
+      200: z
+        .strictObject({
+          suggestions: z.array(shoppingSuggestionSchema).describe("The suggestions, ranked."),
+        })
+        .describe("The family's suggestions."),
+    },
+  }),
+  removeShoppingHistoryEntry: defineRoute({
+    method: "delete",
+    path: "/api/v1/shopping-list/history/:entryId",
+    operationId: "removeShoppingHistoryEntry",
+    description:
+      "Removes an entry from the family's history; a favourite of the same name stays. An entry of another family is `not-found`.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: z.strictObject({ entryId: historyEntryIdSchema }) },
+    responses: { 204: noContent("The entry is removed.") },
+  }),
+  starShoppingFavourite: defineRoute({
+    method: "put",
+    path: "/api/v1/shopping-list/favourites",
+    operationId: "starShoppingFavourite",
+    description:
+      "Stars a name as one of the family's favourites; a name already starred (trimmed, whatever the case) stays as it is.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: {
+      body: z.strictObject({ name: itemNameSchema }).describe("The name to star."),
+    },
+    responses: { 200: shoppingFavouriteSchema.describe("The favourite as it is now.") },
+  }),
+  unstarShoppingFavourite: defineRoute({
+    method: "delete",
+    path: "/api/v1/shopping-list/favourites/:favouriteId",
+    operationId: "unstarShoppingFavourite",
+    description:
+      "Unstars a favourite; its history entry stays. A favourite of another family is `not-found`.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: z.strictObject({ favouriteId: favouriteIdSchema }) },
+    responses: { 204: noContent("The favourite is unstarred.") },
   }),
 } as const;

@@ -1,9 +1,16 @@
-import { ITEM_NAME_MAX_LENGTH, QUICK_ADD_MAX_NAMES } from "@nothomealone/contracts";
-import { Alert, Button, Disclosure, Icon, Input, Textarea } from "@nothomealone/design-system";
+import { QUICK_ADD_MAX_NAMES } from "@nothomealone/contracts";
+import { Alert, Button, Disclosure, Icon, Textarea } from "@nothomealone/design-system";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddShoppingItem, useAddShoppingItems } from "../../api/shopping-list.ts";
-import { defaultDraft, ItemFields, newItemOf, readDraft } from "./item-form.tsx";
+import {
+  defaultDraft,
+  draftWithSuggestion,
+  ItemFields,
+  ItemNameField,
+  newItemOf,
+  readDraft,
+} from "./item-form.tsx";
 import { listErrorText } from "./list-errors.ts";
 
 /**
@@ -62,14 +69,12 @@ function AddOneForm({ listId }: { readonly listId: string }) {
       {/* The field and its button share one row at every width, a phone's included. */}
       <div className="flex items-end gap-3">
         <div className="min-w-0 flex-1">
-          <Input
-            label={t("list.itemName")}
-            autoComplete="off"
-            maxLength={ITEM_NAME_MAX_LENGTH}
-            required
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
+          <ItemNameField
+            name={name}
+            onNameChange={setName}
+            onChoose={(suggestion) => {
+              setName(suggestion.name);
+              setDraft(draftWithSuggestion(draft, suggestion, i18n.language));
             }}
           />
         </div>

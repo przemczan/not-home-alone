@@ -32,7 +32,7 @@ export interface ShoppingListRepository {
   itemsOf(familyId: string, listId: string): ShoppingItem[];
   findItem(familyId: string, itemId: string): ShoppingItem | undefined;
   addItem(item: ShoppingItem): void;
-  /** Saves who bought the item and when, and its `updatedAt`. */
+  /** Saves who bought the item and when, whether it counted in the history, and its `updatedAt`. */
   updatePurchase(item: ShoppingItem): void;
   /** Saves the item's name, quantity, unit, category and note, and its `updatedAt`. */
   updateFields(item: ShoppingItem): void;

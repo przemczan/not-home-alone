@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InvalidName } from "./errors.ts";
-import { normalizeItemName, normalizeListName, quickAddNames } from "./names.ts";
+import { historyKey, normalizeItemName, normalizeListName, quickAddNames } from "./names.ts";
 
 describe("list names", () => {
   it("are trimmed", () => {
@@ -40,5 +40,17 @@ describe("quick add names", () => {
   it("refuse a batch with no name left, or a name too long", () => {
     expect(() => quickAddNames(["", "  "])).toThrow(InvalidName);
     expect(() => quickAddNames(["milk", "b".repeat(121)])).toThrow(InvalidName);
+  });
+});
+
+describe("the history key", () => {
+  it("matches names trimmed, whatever the case, Polish letters included", () => {
+    expect(historyKey("Milk")).toBe(historyKey("milk "));
+    expect(historyKey("Ćma")).toBe(historyKey("ćma"));
+    expect(historyKey(" ŻÓŁTY SER")).toBe("żółty ser");
+  });
+
+  it("matches a letter composed or decomposed as one", () => {
+    expect(historyKey("C\u0301ma")).toBe(historyKey("\u0106ma"));
   });
 });

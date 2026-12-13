@@ -14,164 +14,27 @@ import {
   listRenamedEvent,
   listRestoredEvent,
   listShownEvent,
-  problemMediaType,
   problemTypes,
-  SHOPPING_LIST_MODULE_KEY,
-  type ProblemType,
   type ShoppingCategoryOrder,
   type ShoppingItem,
   type ShoppingList,
   type ShoppingListDetails,
 } from "@nothomealone/contracts";
-import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  makeFamily,
-  type Family,
-  type SignedInTestMember,
-} from "../../../../../test/support/members.ts";
-import { modules as instanceModules } from "../../../../modules.ts";
-import type {
-  LiveEventFields,
-  PublishOptions,
-} from "../../../../platform/live-updates/live-events.ts";
-import type { ModuleFactory, RoleDefaults } from "../../../../platform/modules/index.ts";
-import { apiHeaders } from "../../../../test-support/test-app.ts";
-import { shoppingListModule } from "../../index.ts";
+  call,
+  calls,
+  closeShoppingFamilies,
+  created,
+  expectProblem,
+  shoppingFamily,
+  switchModule,
+  type Call,
+} from "./shopping-list-routes.fixtures.ts";
 
-interface Published {
-  readonly event: LiveEventFields;
-  readonly options: PublishOptions;
-}
+afterEach(closeShoppingFamilies);
 
-interface ShoppingFamily extends Family {
-  /** Every event the module published, in order, as it gave them to the platform's port. */
-  readonly published: Published[];
-}
-
-const families: Family[] = [];
-
-afterEach(async () => {
-  await Promise.all(families.splice(0).map(async (family) => family.close()));
-});
-
-/**
- * A family whose shopping list records what it publishes: the module is built with the platform's
- * port wrapped in a spy that keeps each event and passes it on. Other role defaults stand for a
- * family whose admins changed them.
- */
-async function shoppingFamily(roleDefaults?: RoleDefaults): Promise<ShoppingFamily> {
-  const published: Published[] = [];
-  const recording: ModuleFactory = (platform) => {
-    const definition = shoppingListModule({
-      ...platform,
-      liveEvents: {
-        publish(event, options) {
-          published.push({ event, options });
-          platform.liveEvents.publish(event, options);
-        },
-      },
-    });
-    return roleDefaults === undefined ? definition : { ...definition, roleDefaults };
-  };
-  const others = instanceModules.filter((module) => module !== shoppingListModule);
-  const family = await makeFamily({ modules: [...others, recording] });
-  families.push(family);
-  return { ...family, published };
-}
-
-function expectProblem(response: InjectResponse, status: number, type: ProblemType): void {
-  expect(response.statusCode, response.body).toBe(status);
-  expect(response.headers["content-type"]).toContain(problemMediaType);
-  expect(response.json<{ type: string }>().type).toBe(type);
-}
-
-interface Call {
-  readonly method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-  readonly url: string;
-  readonly payload?: object;
-}
-
-const calls = {
-  listLists: (): Call => ({ method: "GET", url: "/api/v1/shopping-list/lists" }),
-  createList: (name: string, options: { readonly private?: boolean } = {}): Call => ({
-    method: "POST",
-    url: "/api/v1/shopping-list/lists",
-    payload: { name, ...options },
-  }),
-  getList: (listId: string): Call => ({
-    method: "GET",
-    url: `/api/v1/shopping-list/lists/${listId}`,
-  }),
-  renameList: (listId: string, name: string): Call => ({
-    method: "PATCH",
-    url: `/api/v1/shopping-list/lists/${listId}`,
-    payload: { name },
-  }),
-  addItem: (listId: string, name: string, fields: object = {}): Call => ({
-    method: "POST",
-    url: `/api/v1/shopping-list/lists/${listId}/items`,
-    payload: { name, ...fields },
-  }),
-  addItems: (listId: string, names: readonly string[]): Call => ({
-    method: "POST",
-    url: `/api/v1/shopping-list/lists/${listId}/items/batch`,
-    payload: { names },
-  }),
-  editItem: (itemId: string, changes: object): Call => ({
-    method: "PATCH",
-    url: `/api/v1/shopping-list/items/${itemId}`,
-    payload: changes,
-  }),
-  deleteItem: (itemId: string): Call => ({
-    method: "DELETE",
-    url: `/api/v1/shopping-list/items/${itemId}`,
-  }),
-  clearBought: (listId: string): Call => ({
-    method: "DELETE",
-    url: `/api/v1/shopping-list/lists/${listId}/bought-items`,
-  }),
-  getCategoryOrder: (): Call => ({ method: "GET", url: "/api/v1/shopping-list/category-order" }),
-  changeCategoryOrder: (categories: readonly string[]): Call => ({
-    method: "PUT",
-    url: "/api/v1/shopping-list/category-order",
-    payload: { categories },
-  }),
-  tick: (itemId: string): Call => ({
-    method: "PUT",
-    url: `/api/v1/shopping-list/items/${itemId}/bought`,
-  }),
-  untick: (itemId: string): Call => ({
-    method: "DELETE",
-    url: `/api/v1/shopping-list/items/${itemId}/bought`,
-  }),
-  share: (listId: string): Call => ({
-    method: "PUT",
-    url: `/api/v1/shopping-list/lists/${listId}/shared`,
-  }),
-  archive: (listId: string): Call => ({
-    method: "PUT",
-    url: `/api/v1/shopping-list/lists/${listId}/archived`,
-  }),
-  restore: (listId: string): Call => ({
-    method: "DELETE",
-    url: `/api/v1/shopping-list/lists/${listId}/archived`,
-  }),
-  deleteList: (listId: string): Call => ({
-    method: "DELETE",
-    url: `/api/v1/shopping-list/lists/${listId}`,
-  }),
-  pin: (listId: string): Call => ({
-    method: "PUT",
-    url: `/api/v1/shopping-list/lists/${listId}/pinned`,
-  }),
-  unpin: (listId: string): Call => ({
-    method: "DELETE",
-    url: `/api/v1/shopping-list/lists/${listId}/pinned`,
-  }),
-};
-
-/** The nineteen routes, each on the given list and item; deleting the list comes last. */
+/** The twenty-three routes, each on the given list and item; deleting the list comes last. */
 function everyRoute(
   listId: string,
   itemId: string,
@@ -199,37 +62,13 @@ function everyRoute(
     { name: "restoreShoppingList", call: calls.restore(listId), writes: true },
     { name: "pinShoppingList", call: calls.pin(listId), writes: false },
     { name: "unpinShoppingList", call: calls.unpin(listId), writes: false },
+    { name: "getShoppingSuggestions", call: calls.suggestions(), writes: false },
+    // The item's id stands in for a history entry's and a favourite's.
+    { name: "removeShoppingHistoryEntry", call: calls.removeHistoryEntry(itemId), writes: true },
+    { name: "starShoppingFavourite", call: calls.star("milk"), writes: true },
+    { name: "unstarShoppingFavourite", call: calls.unstar(itemId), writes: true },
     { name: "deleteShoppingList", call: calls.deleteList(listId), writes: true },
   ];
-}
-
-async function call(
-  family: Family,
-  member: SignedInTestMember,
-  request: Call,
-): Promise<InjectResponse> {
-  return family.app.inject({
-    method: request.method,
-    url: request.url,
-    headers: { ...apiHeaders, cookie: member.cookie },
-    ...(request.payload === undefined ? {} : { payload: request.payload }),
-  });
-}
-
-async function created<Body>(response: Promise<InjectResponse>, status = 201): Promise<Body> {
-  const answered = await response;
-  expect(answered.statusCode, answered.body).toBe(status);
-  return answered.json<Body>();
-}
-
-async function switchModule(family: Family, admin: SignedInTestMember, on: boolean): Promise<void> {
-  const response = await family.app.inject({
-    method: "PUT",
-    url: `/api/v1/modules/${SHOPPING_LIST_MODULE_KEY}/switch`,
-    headers: { ...apiHeaders, cookie: admin.cookie },
-    payload: { on },
-  });
-  expect(response.statusCode, response.body).toBe(200);
 }
 
 describe("the shopping list routes", () => {
@@ -404,7 +243,7 @@ describe("permissions", () => {
     }
   });
 
-  it("refuses none on all nineteen routes", async () => {
+  it("refuses none on all twenty-three routes", async () => {
     const family = await shoppingFamily({ parent: "edit", child: "none" });
     const parent = await family.makeSignedInMember({ role: "parent" });
     const child = await family.makeSignedInMember({ role: "child" });
@@ -422,7 +261,7 @@ describe("permissions", () => {
 });
 
 describe("switched off", () => {
-  it("answers all nineteen routes module-switched-off, and keeps the data for when it is on", async () => {
+  it("answers all twenty-three routes module-switched-off, and keeps the data for when it is on", async () => {
     const family = await shoppingFamily();
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const list = await created<ShoppingList>(call(family, admin, calls.createList("Shop")));
@@ -524,6 +363,8 @@ describe("another family's rows", () => {
           "createShoppingList",
           "getShoppingCategoryOrder",
           "changeShoppingCategoryOrder",
+          "getShoppingSuggestions",
+          "starShoppingFavourite",
         ].includes(route.name)
       ) {
         continue;

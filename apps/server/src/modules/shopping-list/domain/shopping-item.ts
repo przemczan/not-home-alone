@@ -17,7 +17,7 @@ export interface Purchase {
   readonly at: Date;
 }
 
-/** An item on a list; history comes in a later part. */
+/** An item on a list. */
 export interface ShoppingItem {
   readonly id: string;
   readonly familyId: string;
@@ -34,6 +34,11 @@ export interface ShoppingItem {
   readonly addedAt: Date;
   /** Null while the item is not bought. */
   readonly bought: Purchase | null;
+  /**
+   * Whether a tick already added the item to its history entry's times bought; it stays set after
+   * an untick, so a re-tick counts once.
+   */
+  readonly countedInHistory: boolean;
   readonly updatedAt: Date;
 }
 
@@ -96,6 +101,7 @@ export function newItem(
     addedBy: details.addedBy,
     addedAt: details.at,
     bought: null,
+    countedInHistory: false,
     updatedAt: details.at,
   };
 }

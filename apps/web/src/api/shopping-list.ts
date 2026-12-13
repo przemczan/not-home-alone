@@ -231,7 +231,55 @@ export function useTickShoppingItem(listId: string) {
         bought ? shoppingListRoutes.tickShoppingItem : shoppingListRoutes.untickShoppingItem,
         { params: { itemId } },
       ),
-    onSuccess: () => invalidateList(queryClient, listId),
+    // A tick on a shared list adds to the history, which the suggestions don't hear of live.
+    onSuccess: () =>
+      Promise.all([
+        invalidateList(queryClient, listId),
+        queryClient.invalidateQueries({ queryKey: shoppingSuggestionsQueryKey }),
+      ]),
+  });
+}
+
+/**
+ * The family's favourites and history merged by name, ranked by the server. Not live: read again
+ * each time a screen showing them mounts, and after this member's own changes to them.
+ */
+export const shoppingSuggestionsQueryKey = ["shopping-list", "suggestions"] as const;
+
+export function useShoppingSuggestions() {
+  return useQuery({
+    queryKey: shoppingSuggestionsQueryKey,
+    queryFn: () => callRoute(shoppingListRoutes.getShoppingSuggestions),
+  });
+}
+
+/** Stars a name as one of the family's favourites; a name already starred stays as it is. */
+export function useStarFavourite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      callRoute(shoppingListRoutes.starShoppingFavourite, { body: { name } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: shoppingSuggestionsQueryKey }),
+  });
+}
+
+/** Unstars a favourite; its history entry stays. */
+export function useUnstarFavourite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (favouriteId: string) =>
+      callRoute(shoppingListRoutes.unstarShoppingFavourite, { params: { favouriteId } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: shoppingSuggestionsQueryKey }),
+  });
+}
+
+/** Removes an entry from the family's history; a favourite of the same name stays. */
+export function useRemoveHistoryEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (entryId: string) =>
+      callRoute(shoppingListRoutes.removeShoppingHistoryEntry, { params: { entryId } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: shoppingSuggestionsQueryKey }),
   });
 }
 

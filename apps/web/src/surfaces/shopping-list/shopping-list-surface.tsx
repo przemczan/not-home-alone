@@ -16,6 +16,7 @@ import {
 } from "../../api/shopping-list.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { CategoryOrderPage } from "./category-order-page.tsx";
+import { HistoryPage } from "./history-page.tsx";
 import { ListPage } from "./list-page.tsx";
 import { ListsPage } from "./lists-page.tsx";
 
@@ -48,8 +49,9 @@ function deletedListQueries(event: LiveEvent): readonly QueryKey[] {
 }
 
 /**
- * Shopping lists: the lists at `/shopping-list`, each list at `/shopping-list/<id>`, and the
- * family's category order at `/shopping-list/categories`.
+ * Shopping lists: the lists at `/shopping-list`, each list at `/shopping-list/<id>`, the family's
+ * category order at `/shopping-list/categories`, and its favourites and history at
+ * `/shopping-list/history`.
  */
 export const shoppingListSurface: WebSurface = {
   key: SHOPPING_LIST_MODULE_KEY,
@@ -61,11 +63,16 @@ export const shoppingListSurface: WebSurface = {
       path: "/",
       component: ListsPage,
     });
-    // A fixed path, so the router matches it before the list's `$listId`.
+    // Fixed paths, so the router matches them before the list's `$listId`.
     const categoryOrderRoute = createRoute({
       getParentRoute: () => parent,
       path: "categories",
       component: CategoryOrderPage,
+    });
+    const historyRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "history",
+      component: HistoryPage,
     });
     const listRoute = createRoute({
       getParentRoute: () => parent,
@@ -78,7 +85,7 @@ export const shoppingListSurface: WebSurface = {
       // Keyed by the list, so a rename or a typed item never carries over to another list.
       return <ListPage key={listId} listId={listId} />;
     }
-    return [listsRoute, categoryOrderRoute, listRoute];
+    return [listsRoute, categoryOrderRoute, historyRoute, listRoute];
   },
   liveQueries: Object.fromEntries(
     shoppingListEvents.map((definition) => [definition.type, queriesOf(definition)]),

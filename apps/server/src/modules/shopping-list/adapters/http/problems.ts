@@ -7,6 +7,8 @@ import {
   ItemDeleteNotAllowed,
   ListDeleteNotAllowed,
   NotListOwner,
+  ShoppingFavouriteNotFound,
+  ShoppingHistoryEntryNotFound,
   ShoppingItemNotFound,
   ShoppingListArchived,
   ShoppingListError,
@@ -16,7 +18,12 @@ import {
 /** The problem answered for a shopping list error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
   if (!(error instanceof ShoppingListError)) return error;
-  if (error instanceof ShoppingListNotFound || error instanceof ShoppingItemNotFound) {
+  if (
+    error instanceof ShoppingListNotFound ||
+    error instanceof ShoppingItemNotFound ||
+    error instanceof ShoppingHistoryEntryNotFound ||
+    error instanceof ShoppingFavouriteNotFound
+  ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
   // The contract's schemas check the fields first, so these answer only a rule they lack.

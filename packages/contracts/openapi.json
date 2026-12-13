@@ -22232,6 +22232,420 @@
           }
         }
       }
+    },
+    "/api/v1/shopping-list/suggestions": {
+      "get": {
+        "operationId": "getShoppingSuggestions",
+        "description": "Gives the family's favourites and history merged by name, ranked by times bought, then last bought, then name; favourites never bought come last. History grows only from ticks on shared lists, and an entry not bought for 12 months is dropped. Not live: read it again to see changes.",
+        "x-module": "shopping-list",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "The family's suggestions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "historyId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The history entry's id."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The history entry's id, or null for a favourite never bought on a shared list."
+                          },
+                          "favouriteId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The favourite's id."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The favourite's id, or null when the name isn't starred."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name, as last ticked, or as starred when never ticked."
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "produce",
+                              "dairy",
+                              "meat-seafood",
+                              "bakery",
+                              "frozen",
+                              "pantry",
+                              "beverages",
+                              "snacks",
+                              "household",
+                              "personal-care",
+                              "other"
+                            ],
+                            "description": "The category last bought with, or `other` when never bought with one."
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pieces",
+                                  "pack",
+                                  "bag",
+                                  "can",
+                                  "bottle",
+                                  "jar",
+                                  "g",
+                                  "dag",
+                                  "kg",
+                                  "ml",
+                                  "l"
+                                ],
+                                "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The unit last bought with, or null for none."
+                          },
+                          "lastQuantity": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9999,
+                                "multipleOf": 0.001,
+                                "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The quantity last bought, or null when never bought."
+                          },
+                          "timesBought": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many items of this name were ticked on shared lists; 0 when never."
+                          },
+                          "lastBoughtAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it was last bought on a shared list, or null when never."
+                          },
+                          "favourite": {
+                            "type": "boolean",
+                            "description": "Whether the family starred the name."
+                          }
+                        },
+                        "required": [
+                          "historyId",
+                          "favouriteId",
+                          "name",
+                          "category",
+                          "unit",
+                          "lastQuantity",
+                          "timesBought",
+                          "lastBoughtAt",
+                          "favourite"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A name to suggest while adding an item: a history entry, a favourite, or both, matched by name trimmed and whatever the case."
+                      },
+                      "description": "The suggestions, ranked."
+                    }
+                  },
+                  "required": ["suggestions"],
+                  "additionalProperties": false,
+                  "description": "The family's suggestions."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping-list/history/{entryId}": {
+      "delete": {
+        "operationId": "removeShoppingHistoryEntry",
+        "description": "Removes an entry from the family's history; a favourite of the same name stays. An entry of another family is `not-found`.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "description": "The history entry's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The history entry's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The entry is removed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping-list/favourites": {
+      "put": {
+        "operationId": "starShoppingFavourite",
+        "description": "Stars a name as one of the family's favourites; a name already starred (trimmed, whatever the case) stays as it is.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "requestBody": {
+          "required": true,
+          "description": "The name to star.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "The item's name, 1–120 characters once trimmed; two items may share one."
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false,
+                "description": "The name to star."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The favourite as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The favourite's id."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The favourite's name, as it was starred."
+                    },
+                    "starredAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was first starred."
+                    }
+                  },
+                  "required": ["id", "name", "starredAt"],
+                  "additionalProperties": false,
+                  "description": "The favourite as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping-list/favourites/{favouriteId}": {
+      "delete": {
+        "operationId": "unstarShoppingFavourite",
+        "description": "Unstars a favourite; its history entry stays. A favourite of another family is `not-found`.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "favouriteId",
+            "in": "path",
+            "description": "The favourite's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The favourite's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The favourite is unstarred." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

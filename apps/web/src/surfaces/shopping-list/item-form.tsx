@@ -2,17 +2,20 @@ import {
   CATEGORY_KEYS,
   DEFAULT_CATEGORY,
   DEFAULT_QUANTITY,
+  ITEM_NAME_MAX_LENGTH,
   ITEM_NOTE_MAX_LENGTH,
   UNIT_KEYS,
   type CategoryKey,
   type ShoppingItem,
   type ShoppingItemChanges,
+  type ShoppingSuggestion,
   type UnitKey,
 } from "@nothomealone/contracts";
-import { Input, Select, Textarea } from "@nothomealone/design-system";
+import { Combobox, Icon, Input, Select, Textarea } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
-import type { NewShoppingItem } from "../../api/shopping-list.ts";
+import { useShoppingSuggestions, type NewShoppingItem } from "../../api/shopping-list.ts";
 import { formatQuantity, parseQuantity, unitOptions } from "./item-text.ts";
+import { suggestionsFor } from "./suggestions.ts";
 
 /** An item's fields but its name, as typed: the quantity stays text until it is sent. */
 export interface ItemDraft {
@@ -40,6 +43,26 @@ export function draftOf(item: ShoppingItem, language: string): ItemDraft {
     unit: item.unit ?? "",
     category: item.category,
     note: item.note ?? "",
+  };
+}
+
+/**
+ * The draft with what a suggestion was last bought with: its category and unit, and its quantity
+ * when it was ever bought. The note stays as typed.
+ */
+export function draftWithSuggestion(
+  draft: ItemDraft,
+  suggestion: ShoppingSuggestion,
+  language: string,
+): ItemDraft {
+  return {
+    ...draft,
+    quantity:
+      suggestion.lastQuantity === null
+        ? draft.quantity
+        : formatQuantity(suggestion.lastQuantity, language),
+    unit: suggestion.unit ?? "",
+    category: suggestion.category,
   };
 }
 
@@ -87,6 +110,55 @@ export function changesOf(
     ...(fields.category === item.category ? {} : { category: fields.category }),
     ...(fields.note === item.note ? {} : { note: fields.note }),
   };
+}
+
+/**
+ * A new item's name, suggesting the family's favourites while it is empty and, as the member types,
+ * the favourites and history whose name holds the text. Any name is allowed; the list only helps.
+ */
+export function ItemNameField({
+  name,
+  onNameChange,
+  onChoose,
+}: {
+  readonly name: string;
+  readonly onNameChange: (name: string) => void;
+  /** The member chose a suggestion: its name is the item's, and its fields fill the rest. */
+  readonly onChoose: (suggestion: ShoppingSuggestion) => void;
+}) {
+  const { t } = useTranslation("shopping-list");
+  const suggestions = useShoppingSuggestions();
+  const shown = suggestionsFor(suggestions.data?.suggestions ?? [], name);
+  return (
+    <Combobox
+      label={t("list.itemName")}
+      maxLength={ITEM_NAME_MAX_LENGTH}
+      required
+      value={name}
+      openOnFocus
+      options={shown.map((suggestion) => ({
+        value: suggestion.name,
+        label: (
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate">{suggestion.name}</span>
+            {suggestion.favourite ? (
+              <span role="img" aria-label={t("suggestions.favourite")} className="grid text-fg-3">
+                <Icon name="star" size={14} />
+              </span>
+            ) : null}
+          </span>
+        ),
+      }))}
+      onChange={(event) => {
+        onNameChange(event.target.value);
+      }}
+      onSelect={(value) => {
+        const chosen = shown.find((suggestion) => suggestion.name === value);
+        if (chosen === undefined) onNameChange(value);
+        else onChoose(chosen);
+      }}
+    />
+  );
 }
 
 /** The quantity, unit, category and note of an item, for adding one or editing it. */

@@ -13,3 +13,6 @@ export function listPath(listId: string): string {
 
 /** The family's category order. */
 export const categoryOrderPath: string = `${listsPath}/categories`;
+
+/** The family's favourites and history. */
+export const historyPath: string = `${listsPath}/history`;

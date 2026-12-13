@@ -11,7 +11,8 @@
     "categoryOrder": "Kolejność kategorii",
     "pinned": "Przypięta",
     "private": "Prywatna",
-    "archived": "Zarchiwizowane"
+    "archived": "Zarchiwizowane",
+    "history": "Historia i ulubione"
   },
   "newList": {
     "title": "Nowa lista",
@@ -177,6 +178,38 @@
     "moveUp": "Przesuń w górę: {{name}}",
     "moveDown": "Przesuń w dół: {{name}}",
     "loadFailed": "Nie udało się wczytać kolejności kategorii. Spróbuj ponownie."
+  },
+  "history": {
+    "title": "Historia i ulubione",
+    "description": "Co rodzina kupuje na wspólnych listach i jakie nazwy oznaczyła gwiazdką. Jedno i drugie podpowiadamy przy dodawaniu pozycji.",
+    "heading": "Historia",
+    "empty": "Nic jeszcze nie kupiono. Pojawią się tu pozycje odhaczone na wspólnych listach.",
+    "bought_one": "Kupiono raz",
+    "bought_few": "Kupiono {{count}} razy",
+    "bought_many": "Kupiono {{count}} razy",
+    "bought_other": "Kupiono {{count}} razy",
+    "boughtLast_one": "Kupiono raz, ostatnio {{date}}",
+    "boughtLast_few": "Kupiono {{count}} razy, ostatnio {{date}}",
+    "boughtLast_many": "Kupiono {{count}} razy, ostatnio {{date}}",
+    "boughtLast_other": "Kupiono {{count}} razy, ostatnio {{date}}",
+    "removeNamed": "Usuń z historii: {{name}}",
+    "removeTitle": "Usunąć z historii: {{name}}?",
+    "removeBody": "Nie będzie już podpowiadane, dopóki ktoś znów tego nie kupi.",
+    "removeBodyFavourite": "Liczba zakupów zostanie zapomniana. Pozycja zostaje w ulubionych.",
+    "removeConfirm": "Usuń",
+    "removeCancel": "Zostaw",
+    "loadFailed": "Nie udało się wczytać historii. Spróbuj ponownie."
+  },
+  "favourites": {
+    "title": "Ulubione",
+    "empty": "Nie ma jeszcze ulubionych. Oznacz pozycję gwiazdką, aby podpowiadać ją jako pierwszą.",
+    "star": "Dodaj do ulubionych",
+    "unstar": "Usuń z ulubionych",
+    "starNamed": "Dodaj do ulubionych: {{name}}",
+    "unstarNamed": "Usuń z ulubionych: {{name}}"
+  },
+  "suggestions": {
+    "favourite": "Ulubione"
   },
   "errors": {
     "listArchived": "Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.",

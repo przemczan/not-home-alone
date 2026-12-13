@@ -65,6 +65,7 @@ describe("migrate", () => {
         "0015_members_removed_at",
         "0016_shopping_item_fields",
         "0017_shopping_list_private_lists",
+        "0018_shopping_history",
       ],
       snapshot: undefined,
     });
@@ -88,6 +89,8 @@ describe("migrate", () => {
         "webauthn_challenges",
         "shopping_category_order",
         "shopping_list_pins",
+        "shopping_history",
+        "shopping_favourites",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -110,6 +113,7 @@ describe("migrate", () => {
       "0015_members_removed_at",
       "0016_shopping_item_fields",
       "0017_shopping_list_private_lists",
+      "0018_shopping_history",
     ]);
     database.sqlite.close();
   });
@@ -258,6 +262,7 @@ describe("migrate", () => {
           added_at: 0,
           bought_by: "member",
           bought_at: 5,
+          counted_in_history: 0,
           updated_at: 5,
         },
       ]);

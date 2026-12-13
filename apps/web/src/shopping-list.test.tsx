@@ -20,6 +20,7 @@ import {
   type Permission,
   type ShoppingItem,
   type ShoppingList,
+  type ShoppingSuggestion,
 } from "@nothomealone/contracts";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -354,7 +355,7 @@ describe("the list screen", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Weekend" })).toBeVisible();
     expect(screen.queryByLabelText("List name")).toBeNull();
 
-    const itemField = screen.getByRole("textbox", { name: "Item name" });
+    const itemField = screen.getByRole("combobox", { name: "Item name" });
     await user.type(itemField, "Milk{Enter}");
 
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
@@ -670,7 +671,7 @@ describe("adding items", () => {
     );
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
-    await user.type(await screen.findByRole("textbox", { name: "Item name" }), "Milk");
+    await user.type(await screen.findByRole("combobox", { name: "Item name" }), "Milk");
     await user.click(screen.getByText("More details"));
     const quantity = screen.getByRole("textbox", { name: "Quantity" });
     await user.clear(quantity);
@@ -1025,7 +1026,7 @@ describe("an archived list", () => {
     await menuItems(user);
     await user.click(screen.getByRole("menuitem", { name: "Restore" }));
 
-    expect(await screen.findByRole("textbox", { name: "Item name" })).toBeVisible();
+    expect(await screen.findByRole("combobox", { name: "Item name" })).toBeVisible();
     expect(screen.queryByText("This list is archived. Restore it to change it.")).toBeNull();
     expect(screen.getByRole("checkbox", { name: "Milk" })).toBeEnabled();
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
@@ -1114,5 +1115,270 @@ describe("the surface's live queries", () => {
       shoppingListQueryKey(LIST_ID),
     ]);
     expect(removed[type]?.({ ...base, type, listId: "not-an-id" })).toEqual([]);
+  });
+});
+
+const MILK_ENTRY_ID = "a5b6c7d8-e9f0-4a1b-8c2d-3e4f5a6b7c8d";
+const WATER_ENTRY_ID = "b6c7d8e9-f0a1-4b2c-9d3e-4f5a6b7c8d9e";
+const BREAD_ENTRY_ID = "c7d8e9f0-a1b2-4c3d-8e4f-5a6b7c8d9e0f";
+const WATER_FAVOURITE_ID = "d8e9f0a1-b2c3-4d4e-9f5a-6b7c8d9e0f1a";
+const COFFEE_FAVOURITE_ID = "e9f0a1b2-c3d4-4e5f-8a6b-7c8d9e0f1a2b";
+const MILK_FAVOURITE_ID = "f0a1b2c3-d4e5-4f6a-9b7c-8d9e0f1a2b3c";
+
+const suggestion = (overrides: Partial<ShoppingSuggestion>): ShoppingSuggestion => ({
+  historyId: null,
+  favouriteId: null,
+  name: "",
+  category: "other",
+  unit: null,
+  lastQuantity: null,
+  timesBought: 0,
+  lastBoughtAt: null,
+  favourite: false,
+  ...overrides,
+});
+
+/** As the server ranks them: times bought, then last bought; favourites never bought last. */
+const familySuggestions: readonly ShoppingSuggestion[] = [
+  suggestion({
+    historyId: MILK_ENTRY_ID,
+    name: "Milk",
+    category: "dairy",
+    unit: "l",
+    lastQuantity: 2,
+    timesBought: 5,
+    lastBoughtAt: AT,
+  }),
+  suggestion({
+    historyId: WATER_ENTRY_ID,
+    favouriteId: WATER_FAVOURITE_ID,
+    name: "Mineral water",
+    category: "beverages",
+    unit: "bottle",
+    lastQuantity: 6,
+    timesBought: 3,
+    lastBoughtAt: AT,
+    favourite: true,
+  }),
+  suggestion({
+    historyId: BREAD_ENTRY_ID,
+    name: "Bread",
+    category: "bakery",
+    lastQuantity: 1,
+    timesBought: 1,
+    lastBoughtAt: AT,
+  }),
+  suggestion({ favouriteId: COFFEE_FAVOURITE_ID, name: "Coffee", favourite: true }),
+];
+
+/** The add field's suggestions, as shown. */
+const shownOptions = () =>
+  within(screen.getByRole("listbox"))
+    .getAllByRole("option")
+    .map((option) => option.textContent);
+
+describe("suggestions in the add field", () => {
+  it("shows the favourites while empty, filters as the member types, and fills the fields", async () => {
+    let items: ShoppingItem[] = [];
+    const calls = stubApi(
+      listScreen(() => items, {
+        "GET /api/v1/shopping-list/suggestions": () => ({ suggestions: familySuggestions }),
+        [`POST /api/v1/shopping-list/lists/${LIST_ID}/items`]: () => {
+          items = [milk({ addedBy: ANNA, quantity: 2, unit: "l" })];
+          return Response.json(items[0], { status: 201 });
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    const field = await screen.findByRole("combobox", { name: "Item name" });
+    await waitFor(() => {
+      expect(calls.some((call) => call.path === "/api/v1/shopping-list/suggestions")).toBe(true);
+    });
+    await user.click(field);
+    await user.keyboard("{ArrowDown}");
+    expect(shownOptions()).toEqual(["Mineral water", "Coffee"]);
+    expect(
+      within(
+        within(screen.getByRole("listbox")).getByRole("option", { name: /^Coffee/ }),
+      ).getByRole("img", {
+        name: "Favourite",
+      }),
+    ).toBeVisible();
+
+    await user.type(field, " MI");
+    expect(shownOptions()).toEqual(["Milk", "Mineral water"]);
+    await user.type(field, "n");
+    expect(shownOptions()).toEqual(["Mineral water"]);
+    await user.clear(field);
+    await user.type(field, "mi");
+    await user.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Milk" }));
+
+    expect(field).toHaveValue("Milk");
+    await user.click(screen.getByText("More details"));
+    expect(screen.getByRole("textbox", { name: "Quantity" })).toHaveValue("2");
+    expect(screen.getByRole("combobox", { name: "Unit" })).toHaveValue("l");
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("dairy");
+    await user.click(screen.getByRole("button", { name: "Add an item" }));
+
+    expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      name: "Milk",
+      quantity: 2,
+      unit: "l",
+      category: "dairy",
+    });
+  });
+});
+
+describe("the history screen", () => {
+  it("is linked from the lists, and stars, unstars and removes for a member who may edit", async () => {
+    let suggestions = [...familySuggestions];
+    const calls = stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({ lists: [] }),
+      "GET /api/v1/shopping-list/suggestions": () => ({ suggestions }),
+      "PUT /api/v1/shopping-list/favourites": () => {
+        suggestions = suggestions.map((entry) =>
+          entry.name === "Milk"
+            ? { ...entry, favourite: true, favouriteId: MILK_FAVOURITE_ID }
+            : entry,
+        );
+        return { id: MILK_FAVOURITE_ID, name: "Milk", starredAt: AT };
+      },
+      [`DELETE /api/v1/shopping-list/favourites/${COFFEE_FAVOURITE_ID}`]: () => {
+        suggestions = suggestions.filter((entry) => entry.name !== "Coffee");
+        return new Response(null, { status: 204 });
+      },
+      [`DELETE /api/v1/shopping-list/history/${BREAD_ENTRY_ID}`]: () => {
+        suggestions = suggestions.filter((entry) => entry.name !== "Bread");
+        return new Response(null, { status: 204 });
+      },
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    await user.click(await screen.findByRole("link", { name: "History and favourites" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "History and favourites" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "All lists" })).toHaveAttribute(
+      "href",
+      "/shopping-list",
+    );
+    const favourites = await screen.findByRole("list", { name: "Favourites" });
+    expect(
+      within(favourites)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["Mineral water", "Coffee"]);
+    const history = screen.getByRole("list", { name: "History" });
+    const day = new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(AT));
+    expect(within(history).getByText(`Bought 5 times, last on ${day}`)).toBeVisible();
+    expect(within(history).getByText(`Bought once, last on ${day}`)).toBeVisible();
+
+    await user.click(within(history).getByRole("button", { name: "Star Milk as a favourite" }));
+    await waitFor(() => {
+      expect(within(favourites).getAllByRole("listitem")).toHaveLength(3);
+    });
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ name: "Milk" });
+    expect(
+      within(history).getByRole("button", { name: "Remove Milk from favourites" }),
+    ).toBeVisible();
+
+    await user.click(
+      within(favourites).getByRole("button", { name: "Remove Coffee from favourites" }),
+    );
+    await waitFor(() => {
+      expect(within(favourites).queryByText("Coffee")).toBeNull();
+    });
+
+    await user.click(
+      within(history).getByRole("button", { name: "Remove Bread from the history" }),
+    );
+    const confirm = screen.getByRole("dialog", { name: "Remove Bread from the history?" });
+    expect(calls.some((call) => call.path.includes("/history/"))).toBe(false);
+    await user.click(within(confirm).getByRole("button", { name: "Remove" }));
+    await waitFor(() => {
+      expect(within(history).queryByText("Bread")).toBeNull();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([
+      `/api/v1/shopping-list/favourites/${COFFEE_FAVOURITE_ID}`,
+      `/api/v1/shopping-list/history/${BREAD_ENTRY_ID}`,
+    ]);
+  });
+
+  it("is read-only for a member who may only view", async () => {
+    stubApi({
+      ...platform("view"),
+      "GET /api/v1/shopping-list/suggestions": () => ({ suggestions: familySuggestions }),
+    });
+    renderApp("/shopping-list/history", surfaces);
+
+    const favourites = await screen.findByRole("list", { name: "Favourites" });
+    expect(within(favourites).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(screen.getByRole("list", { name: "History" })).getAllByRole("listitem"),
+    ).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /favourite|history/ })).toBeNull();
+  });
+
+  it("says when there are no favourites and no history", async () => {
+    stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/suggestions": () => ({ suggestions: [] }),
+    });
+    renderApp("/shopping-list/history", surfaces);
+
+    expect(
+      await screen.findByText("No favourites yet. Star an item to have it suggested first."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Nothing bought yet. Items ticked off on shared lists show here."),
+    ).toBeVisible();
+  });
+});
+
+describe("an item's favourite star", () => {
+  it("stars the item's name from its details, and unstars it", async () => {
+    let suggestions: ShoppingSuggestion[] = [];
+    const calls = stubApi(
+      listScreen(() => [milk()], {
+        "GET /api/v1/shopping-list/suggestions": () => ({ suggestions }),
+        "PUT /api/v1/shopping-list/favourites": () => {
+          suggestions = [
+            suggestion({ favouriteId: MILK_FAVOURITE_ID, name: "milk ", favourite: true }),
+          ];
+          return { id: MILK_FAVOURITE_ID, name: "Milk", starredAt: AT };
+        },
+        [`DELETE /api/v1/shopping-list/favourites/${MILK_FAVOURITE_ID}`]: () => {
+          suggestions = [];
+          return new Response(null, { status: 204 });
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Details of Milk" }));
+    const details = screen.getByRole("dialog", { name: "Milk" });
+    await user.click(await within(details).findByRole("button", { name: "Star as a favourite" }));
+    await user.click(
+      await within(details).findByRole("button", { name: "Remove from favourites" }),
+    );
+    expect(
+      await within(details).findByRole("button", { name: "Star as a favourite" }),
+    ).toBeVisible();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ name: "Milk" });
+    expect(calls.some((call) => call.method === "DELETE")).toBe(true);
+  });
+
+  it("isn't there for a member who may only view", async () => {
+    stubApi({ ...listScreen(() => [milk()]), ...platformView() });
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Details of Milk" }));
+    const details = screen.getByRole("dialog", { name: "Milk" });
+    expect(await within(details).findByText("Added by Ben")).toBeVisible();
+    expect(within(details).queryByRole("button", { name: /favourite/ })).toBeNull();
   });
 });

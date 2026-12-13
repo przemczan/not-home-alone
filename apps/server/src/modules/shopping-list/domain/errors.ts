@@ -66,3 +66,19 @@ export class ListDeleteNotAllowed extends ShoppingListError {
     super("Only the member who made the list, a Parent or an admin may delete it.");
   }
 }
+
+/** No history entry with the id in the caller's family, as {@link ShoppingListNotFound} is for lists. */
+export class ShoppingHistoryEntryNotFound extends ShoppingListError {
+  override readonly name = "ShoppingHistoryEntryNotFound";
+  constructor() {
+    super("There is no such history entry.");
+  }
+}
+
+/** No favourite with the id in the caller's family, as {@link ShoppingListNotFound} is for lists. */
+export class ShoppingFavouriteNotFound extends ShoppingListError {
+  override readonly name = "ShoppingFavouriteNotFound";
+  constructor() {
+    super("There is no such favourite.");
+  }
+}

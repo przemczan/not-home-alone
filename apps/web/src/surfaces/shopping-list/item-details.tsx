@@ -4,16 +4,25 @@ import {
   Button,
   DescriptionList,
   Dialog,
+  Icon,
   Input,
   type DescriptionItem,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useDeleteShoppingItem, useEditShoppingItem } from "../../api/shopping-list.ts";
+import {
+  useDeleteShoppingItem,
+  useEditShoppingItem,
+  useShoppingSuggestions,
+  useStarFavourite,
+  useUnstarFavourite,
+} from "../../api/shopping-list.ts";
+import { commonErrorKey } from "../../shell/errors.ts";
 import { changesOf, draftOf, ItemFields, readDraft } from "./item-form.tsx";
 import { amountOf, formatQuantity } from "./item-text.ts";
 import { listErrorText } from "./list-errors.ts";
+import { favouriteNamed } from "./suggestions.ts";
 import { useMayDelete } from "./use-may-delete.ts";
 import type { MemberLookup } from "./use-member-lookup.ts";
 
@@ -175,6 +184,7 @@ function EditDetails({
     >
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
         {whoLines(item, members, t)}
+        <FavouriteToggle name={item.name} />
         <Input
           label={t("item.name")}
           autoComplete="off"
@@ -193,5 +203,42 @@ function EditDetails({
         {editItem.isError ? <Alert tone="danger">{listErrorText(editItem.error, t)}</Alert> : null}
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * Stars the item's name as one of the family's favourites, or unstars it: it is starred when a
+ * favourite has the same name, trimmed and whatever the case.
+ */
+function FavouriteToggle({ name }: { readonly name: string }) {
+  const { t } = useTranslation("shopping-list");
+  const suggestions = useShoppingSuggestions();
+  const star = useStarFavourite();
+  const unstar = useUnstarFavourite();
+  const favouriteId =
+    favouriteNamed(suggestions.data?.suggestions ?? [], name)?.favouriteId ?? null;
+  const failed = star.error ?? unstar.error;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex">
+        <Button
+          variant="secondary"
+          loading={star.isPending || unstar.isPending}
+          disabled={!suggestions.isSuccess}
+          iconLeft={<Icon name={favouriteId === null ? "star" : "star-off"} size={14} />}
+          onClick={() => {
+            star.reset();
+            unstar.reset();
+            if (favouriteId === null) star.mutate(name);
+            else unstar.mutate(favouriteId);
+          }}
+        >
+          {t(favouriteId === null ? "favourites.star" : "favourites.unstar")}
+        </Button>
+      </div>
+      {failed === null ? null : (
+        <Alert tone="danger">{t(commonErrorKey(failed), { ns: "common" })}</Alert>
+      )}
+    </div>
   );
 }
