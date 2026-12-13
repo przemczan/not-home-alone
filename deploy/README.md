@@ -9,7 +9,7 @@ VERSION=0.0.0 ARCH=arm64
 mkdir -p /opt/nothomealone/$VERSION
 tar -xzf nothomealone-$VERSION-linux-$ARCH.tar.gz -C /opt/nothomealone/$VERSION --strip-components=1
 ln -sfn $VERSION /opt/nothomealone/current
-install -m 0644 /opt/nothomealone/current/deploy/sysusers/nothomealone.conf /etc/sysusers.d/
+install -D -m 0644 /opt/nothomealone/current/deploy/sysusers/nothomealone.conf /etc/sysusers.d/nothomealone.conf
 systemd-sysusers
 install -d -m 0750 -g nothomealone /etc/nothomealone
 printf 'PUBLIC_ORIGIN=%s\n' 'https://home.example.org' > /etc/nothomealone/config.env

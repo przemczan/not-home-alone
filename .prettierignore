@@ -4,3 +4,5 @@ docs/
 .office/
 # drizzle-kit writes the migrations; they stay as generated.
 apps/server/drizzle/
+# Baseline runs write here; tools/load/.gitignore keeps them out of git.
+tools/load/out/

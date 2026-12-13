@@ -1,0 +1,19 @@
+{
+  "name": "@nothomealone/load",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "family-load": "node --conditions=@nothomealone/source src/family-load.ts",
+    "baseline": "node --conditions=@nothomealone/source src/baseline.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nothomealone/contracts": "workspace:*",
+    "ws": "8.22.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2"
+  }
+}
