@@ -65,6 +65,29 @@ describe("the release folder", () => {
     );
   });
 
+  it("carries the installer and the CLI wrapper, executable, and the files they install", async () => {
+    await writeReleaseFiles(stage, { version: "1.2.3", architecture: "x64", deployFolder });
+
+    for (const executable of ["installer/install.sh", "deploy/bin/nothomealone"]) {
+      expect(requiredEntries).toContain(executable);
+      expect((await stat(join(stage, executable))).mode & 0o777).toBe(0o755);
+    }
+    expect(await readFile(join(stage, "installer/install.sh"))).toEqual(
+      await readFile(join(deployFolder, "installer/install.sh")),
+    );
+    expect(
+      await readFile(join(stage, "deploy/keys/caddy/caddy-stable-archive-keyring.gpg")),
+    ).toEqual(await readFile(join(deployFolder, "keys/caddy/caddy-stable-archive-keyring.gpg")));
+    for (const file of [
+      "deploy/proxy/caddy-site.caddyfile",
+      "deploy/proxy/Caddyfile.example",
+      "deploy/proxy/nginx.conf.example",
+      "deploy/keys/caddy/caddy-copr.asc",
+    ]) {
+      expect((await stat(join(stage, file))).mode & 0o777).toBe(0o644);
+    }
+  });
+
   it("carries the pinned release signing keys", async () => {
     const deploy = await mkdtemp(join(tmpdir(), "nothomealone-deploy-"));
     try {

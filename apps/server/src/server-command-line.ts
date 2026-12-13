@@ -11,7 +11,7 @@ export const RESTORE_USAGE = "cli.js restore <snapshot folder | snapshot name | 
 export const USAGE = [
   "Usage: cli.js setup-link",
   "       cli.js reset-admin <username>",
-  "       cli.js backup",
+  "       cli.js backup [--pre-update]",
   "       cli.js backup-target [<folder> | --clear]",
   `       ${RESTORE_USAGE}`,
 ].join("\n");
@@ -25,7 +25,8 @@ export type Command = (commands: ServerCommands) => string | Promise<string>;
  * - `setup-link` prints the first admin's one-time set-up link while no admin exists.
  * - `reset-admin <username>` prints a locked-out admin's one-time, 1-hour link to set a new password.
  * - `backup` takes a manual snapshot and prints its folder
- *   (docs/installation/updates-and-backups.md#backups).
+ *   (docs/installation/updates-and-backups.md#backups); `--pre-update` takes the installer's
+ *   `pre-update` snapshot instead, before it swaps releases.
  * - `backup-target <folder>` sets the folder off the server, `--clear` unsets it, and alone it
  *   prints the folder, or "not set".
  */
@@ -40,14 +41,20 @@ export function commandOf(args: readonly string[]): Command | undefined {
         ? undefined
         : async (commands) => (await commands.resetAdmin(argument)).url;
     case "backup":
-      return argument === undefined
-        ? async (commands) => (await commands.backup()).path
-        : undefined;
+      return backupCommand(argument);
     case "backup-target":
       return backupTargetCommand(argument);
     default:
       return undefined;
   }
+}
+
+function backupCommand(argument: string | undefined): Command | undefined {
+  if (argument === undefined) return async (commands) => (await commands.backup("manual")).path;
+  if (argument === "--pre-update") {
+    return async (commands) => (await commands.backup("pre-update")).path;
+  }
+  return undefined;
 }
 
 function backupTargetCommand(argument: string | undefined): Command {

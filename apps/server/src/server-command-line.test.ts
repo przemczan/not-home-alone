@@ -58,6 +58,7 @@ describe("commandOf", () => {
     [["setup-link", "extra"]],
     [["reset-admin"]],
     [["backup", "now"]],
+    [["backup", "--pre-update", "extra"]],
     [["backup-target", "/mnt/usb", "extra"]],
   ])("takes no command for %j", (args) => {
     expect(commandOf(args)).toBeUndefined();
@@ -70,6 +71,22 @@ describe("backup", () => {
       exitCode: 0,
       stdout: snapshot.path,
     });
+  });
+
+  it.each([
+    [["backup"], "manual"],
+    [["backup", "--pre-update"], "pre-update"],
+  ] as const)("%j takes a %s snapshot", async (args, kind) => {
+    const kinds: string[] = [];
+    const commands = fakeCommands({
+      backup: (taken) => {
+        kinds.push(taken);
+        return Promise.resolve({ ...snapshot, kind: taken });
+      },
+    });
+
+    await expect(runCommand(parsed(args), commands)).resolves.toMatchObject({ exitCode: 0 });
+    expect(kinds).toEqual([kind]);
   });
 
   it("exits 1 when a backup is already running", async () => {

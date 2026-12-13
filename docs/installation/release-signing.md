@@ -12,6 +12,8 @@ Each GitHub Release `v<X.Y.Z>` carries:
 - `nothomealone-<X.Y.Z>-linux-x64.tar.gz` and `nothomealone-<X.Y.Z>-linux-arm64.tar.gz`
 - `openapi-v<n>.json`, the committed OpenAPI file of each API version that
   isn't retired ([architecture 0015](../architecture/decisions/0015-openapi-file-published.md))
+- `install.sh`, the one-line installer, with the repository and the pinned keys
+  written into it ([install script](install-script.md))
 - `SHA256SUMS`, in `sha256sum`'s format, listing every other file
 - `SHA256SUMS.sig`, 1 to 4 lines of `ed25519 <key id> <base64 signature>`,
   each a signature over the exact bytes of `SHA256SUMS`
@@ -91,7 +93,7 @@ is ever lost, the backup key takes over (see below).
 3. The `build` job checks that it runs on `main`, that the version is the one
    in `package.json` and that tag `v<version>` doesn't exist yet. It then
    lints, type checks, tests, builds both tarballs, adds the OpenAPI files and
-   writes `SHA256SUMS`. It holds no secret.
+   `install.sh`, and writes `SHA256SUMS`. It holds no secret.
 4. The `sign` job waits for you. Open the run, check the `build` job passed
    and its version is right, then **Review deployments › release-signing ›
    Approve**. The job signs `SHA256SUMS` and verifies the signature.
@@ -179,7 +181,7 @@ touches neither the pinned keys nor GitHub:
 ```sh
 scratch=$(mktemp -d)
 pnpm release:build
-pnpm release:assemble
+pnpm release:assemble --repository owner/nothomealone
 pnpm release:keygen --role active --private-out "$scratch/active.pem" --keys-dir "$scratch/keys"
 pnpm release:keygen --role backup --private-out "$scratch/backup.pem" --keys-dir "$scratch/keys"
 pnpm release:sign --folder dist/release --keys "$scratch/keys" --key-file "$scratch/active.pem"
@@ -188,5 +190,6 @@ rm -rf "$scratch"
 ```
 
 `release:build` builds both tarballs for the version in `package.json` into
-`dist/release`; `release:assemble` adds the OpenAPI files and writes
-`SHA256SUMS`; `release:verify` exits non-zero on any failure.
+`dist/release`; `release:assemble` adds the OpenAPI files and `install.sh`
+(rendered with the keys pinned in `deploy/keys/release-signing/`, none in a
+checkout, so it refuses to run) and writes `SHA256SUMS`; `release:verify` exits non-zero on any failure.

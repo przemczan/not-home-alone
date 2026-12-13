@@ -105,10 +105,11 @@ export interface ServerCommands {
    */
   resetAdmin(username: string): Promise<IssuedSetupLink>;
   /**
-   * Takes a `manual` snapshot (docs/installation/updates-and-backups.md#backups); throws
-   * `BackupBusyError` while another backup runs, `SnapshotFailedError` when it fails.
+   * Takes a snapshot (docs/installation/updates-and-backups.md#backups): `manual` by default,
+   * `pre-update` for the installer before it swaps releases. Throws `BackupBusyError` while
+   * another backup runs, `SnapshotFailedError` when it fails.
    */
-  backup(): Promise<Snapshot>;
+  backup(kind: CommandSnapshotKind): Promise<Snapshot>;
   /** Sets the folder off the server; throws `BackupTargetRefusedError` for one it can't use. */
   setBackupTarget(folder: string): Promise<BackupTarget>;
   clearBackupTarget(): void;
@@ -121,6 +122,9 @@ export interface ServerCommands {
    */
   restore(request: RestoreRequest): Promise<RestoreResult>;
 }
+
+/** The snapshots a server command takes; the daily one is the server's own. */
+export type CommandSnapshotKind = "manual" | "pre-update";
 
 /** What a restore needs beyond the commands' own dependencies. */
 export type RestoreRequest = Pick<
@@ -213,9 +217,9 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       await webPush.idle();
       return link;
     },
-    backup: async () => {
+    backup: async (kind) => {
       try {
-        return await backups.takeSnapshot("manual");
+        return await backups.takeSnapshot(kind);
       } finally {
         // The free space check after it, failed or not, may alert; its pushes are queued.
         await webPush.idle();

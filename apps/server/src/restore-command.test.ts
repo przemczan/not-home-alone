@@ -60,7 +60,7 @@ async function dataWithSnapshot(name: string): Promise<Snapshot> {
   });
   try {
     setFamilyName(name);
-    return await opened.commands.backup();
+    return await opened.commands.backup("manual");
   } finally {
     await opened.close();
   }

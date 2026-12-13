@@ -159,7 +159,7 @@ function setFamilyName(name: string): void {
 
 async function takeSnapshot(): Promise<Snapshot> {
   clock.advance({ minutes: 1 });
-  return commands.backup();
+  return commands.backup("manual");
 }
 
 /** Every table's rows by table, read on a connection of its own. */
