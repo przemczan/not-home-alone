@@ -1,5 +1,6 @@
 import { TASKS_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModuleMembers, ModulePlatform } from "../../../../platform/modules/index.ts";
+import type { TaskComment } from "../../domain/comment.ts";
 import type { Purchase } from "../../domain/reward-purchase.ts";
 import type { TaskNotifications } from "../../ports/task-notifications.ts";
 
@@ -11,6 +12,7 @@ export const TASK_SENT_BACK = "task-sent-back";
 export const REWARD_PURCHASE_WAITING = "reward-purchase-waiting";
 export const PURCHASE_GIVEN = "purchase-given";
 export const PURCHASE_TURNED_DOWN = "purchase-turned-down";
+export const MENTIONED = "mentioned";
 
 /** The app's path of the rewards, which a notification of a purchase opens. */
 export const REWARDS_PATH = "/tasks/rewards";
@@ -28,6 +30,8 @@ export function taskPath(taskId: string): string {
  * (docs/tasks/decisions/0011-approval-and-points-as-built.md). A purchase's open the rewards, its
  * id their item: `reward-purchase-waiting` with the buyer's name, the reward's name and the points,
  * `purchase-given` with the reward's name and `purchase-turned-down` with the points given back.
+ * `mentioned` opens its task too, but its item is the comment's id, so deleting the comment takes
+ * it back; it carries the author's name and the task's title, never the comment's text.
  */
 export class PlatformTaskNotifications implements TaskNotifications {
   readonly #notifications: ModulePlatform["notifications"];
@@ -133,6 +137,25 @@ export class PlatformTaskNotifications implements TaskNotifications {
       itemId: purchaseId,
       memberIds: parentIds,
     });
+  }
+
+  async mentioned(
+    comment: Pick<TaskComment, "id" | "authorId">,
+    task: { readonly id: string; readonly title: string },
+    memberIds: readonly string[],
+  ): Promise<void> {
+    if (memberIds.length === 0) return;
+    await this.#notifications.notify({
+      type: `${TASKS_MODULE_KEY}.${MENTIONED}`,
+      recipients: { kind: "members", memberIds: [...memberIds] },
+      itemId: comment.id,
+      params: { authorName: this.#nameOf(comment.authorId), taskTitle: task.title },
+      link: taskPath(task.id),
+    });
+  }
+
+  commentDeleted(commentId: string): void {
+    this.#notifications.withdraw({ moduleKey: TASKS_MODULE_KEY, itemId: commentId });
   }
 
   async #notify(

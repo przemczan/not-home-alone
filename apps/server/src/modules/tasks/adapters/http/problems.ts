@@ -3,7 +3,10 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import {
   AssigneeNotAllowed,
   ChecklistStepNotFound,
+  CommentDeleteNotAllowed,
+  CommentNotFound,
   DueTimeNeedsDate,
+  InvalidComment,
   InvalidPointsAdjustment,
   InvalidRepeat,
   InvalidReward,
@@ -20,6 +23,7 @@ import {
   TaskNotFound,
   TasksError,
   TaskStateChanged,
+  UnknownMention,
 } from "../../domain/errors.ts";
 
 /** The problem answered for a tasks error; any other error is left as it is. */
@@ -30,15 +34,19 @@ export function problemOf(error: unknown): unknown {
     error instanceof ChecklistStepNotFound ||
     error instanceof MemberNotFound ||
     error instanceof RewardNotFound ||
-    error instanceof PurchaseNotFound
+    error instanceof PurchaseNotFound ||
+    error instanceof CommentNotFound
   ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
-  if (error instanceof TaskActionNotAllowed) {
+  if (error instanceof TaskActionNotAllowed || error instanceof CommentDeleteNotAllowed) {
     return new HttpProblem(403, problemTypes.forbidden, { detail: error.message });
   }
   if (error instanceof AssigneeNotAllowed) {
     return new HttpProblem(422, problemTypes.assigneeNotAllowed, { detail: error.message });
+  }
+  if (error instanceof UnknownMention) {
+    return new HttpProblem(422, problemTypes.unknownMention, { detail: error.message });
   }
   if (error instanceof TaskStateChanged) {
     return new HttpProblem(409, problemTypes.taskStateChanged, { detail: error.message });
@@ -75,6 +83,11 @@ export function problemOf(error: unknown): unknown {
   // The contract's schemas check a reward's texts and cost first, so this answers only a rule they lack.
   if (error instanceof InvalidReward) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  // A comment's body is checked here alone, so an empty or too long one answers 422 as an unknown
+  // mention does (docs/tasks/spec.md, Comments).
+  if (error instanceof InvalidComment) {
+    return new HttpProblem(422, problemTypes.validationFailed, { reasons: [error.message] });
   }
   if (error instanceof InvalidTaskCursor) {
     return new HttpProblem(400, problemTypes.badRequest, { detail: error.message });

@@ -19,6 +19,7 @@ import {
   type Buyer,
   type Purchase,
 } from "../../domain/reward-purchase.ts";
+import { newComment, type TaskComment } from "../../domain/comment.ts";
 import { changeReward, newReward, type Reward } from "../../domain/reward.ts";
 import { newSeries, type Series } from "../../domain/series.ts";
 import {
@@ -31,6 +32,7 @@ import {
   type Task,
 } from "../../domain/task.ts";
 import { tasksModule } from "../../index.ts";
+import { SqliteCommentRepository } from "./sqlite-comment-repository.ts";
 import { SqlitePointsRepository } from "./sqlite-points-repository.ts";
 import { SqliteRewardRepository } from "./sqlite-reward-repository.ts";
 import { SqliteSeriesRepository } from "./sqlite-series-repository.ts";
@@ -179,6 +181,7 @@ describe("the tasks migration", () => {
       "task_points_entries",
       "task_rewards",
       "task_reward_purchases",
+      "task_comments",
     ]) {
       const indexes = sqlite
         .prepare<[], { name: string; origin: string }>(`PRAGMA index_list('${table}')`)
@@ -866,5 +869,175 @@ describe("SqliteRewardRepository", () => {
     );
     insertPurchase.run(...row("waiting", null, null));
     insertPurchase.run(...row("turned-down", memberId, 2));
+  });
+});
+
+/** A comment on the task by `authorId`, its owner unless given. */
+function commentOn(
+  task: Task,
+  body: string,
+  at: Date,
+  authorId: string = task.ownerId,
+): TaskComment {
+  return newComment(
+    { id: randomUUID(), familyId: task.familyId, taskId: task.id, authorId },
+    body,
+    at,
+  );
+}
+
+function commentCountOf({ sqlite }: Database, familyId: string): number {
+  return (
+    sqlite
+      .prepare<[string], { n: number }>(
+        "SELECT count(*) AS n FROM task_comments WHERE family_id = ?",
+      )
+      .get(familyId)?.n ?? 0
+  );
+}
+
+describe("SqliteCommentRepository", () => {
+  it("keeps a comment as it is, and lists a task's oldest first, then by id", () => {
+    const opened = openDatabase();
+    const tasks = new SqliteTaskRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "comments");
+    const task = made(family);
+    const other = made(family);
+    for (const each of [task, other]) tasks.add(each);
+    const second = commentOn(task, "Second", later(2), family.memberIds[1]);
+    const first = commentOn(task, "First", later(1));
+    const sameTime = [commentOn(task, "Same a", later(3)), commentOn(task, "Same b", later(3))];
+    for (const each of [second, first, ...sameTime, commentOn(other, "Elsewhere", later(1))]) {
+      comments.addComment(each);
+    }
+
+    expect(comments.findComment(family.familyId, first.id)).toEqual(first);
+    expect(comments.listComments(family.familyId, task.id)).toEqual([
+      first,
+      second,
+      ...sameTime.toSorted((a, b) => a.id.localeCompare(b.id)),
+    ]);
+    expect(comments.commentIdsOf(family.familyId, task.id).toSorted()).toEqual(
+      [first.id, second.id, ...sameTime.map((each) => each.id)].toSorted(),
+    );
+  });
+
+  it("deletes a comment once, and finds or deletes none of another family", () => {
+    const opened = openDatabase();
+    const tasks = new SqliteTaskRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    const task = made(family);
+    tasks.add(task);
+    const comment = commentOn(task, "Hello", later(1));
+    comments.addComment(comment);
+
+    expect(comments.findComment(theirs.familyId, comment.id)).toBeUndefined();
+    expect(comments.listComments(theirs.familyId, task.id)).toEqual([]);
+    expect(comments.deleteComment(theirs.familyId, comment.id)).toBe(false);
+    expect(comments.deleteComment(family.familyId, comment.id)).toBe(true);
+    expect(comments.deleteComment(family.familyId, comment.id)).toBe(false);
+    expect(comments.listComments(family.familyId, task.id)).toEqual([]);
+  });
+
+  it("go with their task, by the foreign key's cascade", () => {
+    const opened = openDatabase();
+    const tasks = new SqliteTaskRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "cascade");
+    const gone = made(family);
+    const kept = made(family);
+    for (const each of [gone, kept]) tasks.add(each);
+    comments.addComment(commentOn(gone, "Goes", later(1)));
+    const stays = commentOn(kept, "Stays", later(1));
+    comments.addComment(stays);
+
+    tasks.delete(family.familyId, gone.id);
+
+    expect(comments.listComments(family.familyId, gone.id)).toEqual([]);
+    expect(comments.listComments(family.familyId, kept.id)).toEqual([stays]);
+    expect(commentCountOf(opened, family.familyId)).toBe(1);
+  });
+
+  it("tells which ids are the family's members, a removed one too", () => {
+    const opened = openDatabase();
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "members");
+    const theirs = familyWithMembers(opened, "strangers");
+    const [staying, removed] = family.memberIds;
+    opened.sqlite.prepare("UPDATE members SET removed_at = 1 WHERE id = ?").run(removed);
+    const unknown = randomUUID();
+
+    expect(
+      comments.familyMembersOf(family.familyId, [staying, removed, theirs.memberIds[0], unknown]),
+    ).toEqual(new Set([staying, removed]));
+    expect(comments.familyMembersOf(family.familyId, [])).toEqual(new Set());
+  });
+
+  it("finds a comment's task only for a member of its family", () => {
+    const opened = openDatabase();
+    const tasks = new SqliteTaskRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    const task = made(family);
+    tasks.add(task);
+    const comment = commentOn(task, "Hello", later(1));
+    comments.addComment(comment);
+
+    expect(comments.taskOf(comment.id, family.memberIds[1])).toBe(task.id);
+    expect(comments.taskOf(comment.id, theirs.memberIds[0])).toBeUndefined();
+    expect(comments.taskOf(randomUUID(), family.memberIds[1])).toBeUndefined();
+  });
+});
+
+describe("the module's data handlers and comments", () => {
+  it("delete every comment of the family, and leave another family's", async () => {
+    const opened = openDatabase();
+    const tasks = new SqliteTaskRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    for (const family of [ours, theirs]) {
+      const task = made(family);
+      tasks.add(task);
+      comments.addComment(commentOn(task, "One", later(1)));
+      comments.addComment(commentOn(task, "Two", later(2), family.memberIds[1]));
+    }
+    const definition = await definitionOn(opened);
+
+    opened.db.transaction((tx) => definition.deleteData({ tx, familyId: ours.familyId }));
+
+    expect(commentCountOf(opened, ours.familyId)).toBe(0);
+    expect(commentCountOf(opened, theirs.familyId)).toBe(2);
+  });
+
+  it("keep a removed member's comments on shared tasks, and drop those on their private tasks", async () => {
+    const opened = openDatabase();
+    const tasks = new SqliteTaskRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "removal");
+    const [leaving, staying] = family.memberIds;
+    const shared = made(family, { ownerId: staying });
+    const ownPrivate = made(family, { ownerId: leaving, private: true });
+    for (const task of [shared, ownPrivate]) tasks.add(task);
+    const onShared = commentOn(shared, "Mine", later(1), leaving);
+    const answer = commentOn(shared, "Theirs", later(2), staying);
+    for (const comment of [onShared, answer, commentOn(ownPrivate, "Note", later(1), leaving)]) {
+      comments.addComment(comment);
+    }
+    const withdrawn: Withdrawn[] = [];
+    const definition = await definitionOn(opened, { withdrawn });
+
+    opened.db.transaction((tx) =>
+      definition.memberRemoved({ tx, familyId: family.familyId, memberId: leaving }),
+    );
+
+    expect(comments.listComments(family.familyId, shared.id)).toEqual([onShared, answer]);
+    expect(comments.listComments(family.familyId, ownPrivate.id)).toEqual([]);
+    expect(commentCountOf(opened, family.familyId)).toBe(2);
+    expect(withdrawn).toEqual([]);
   });
 });

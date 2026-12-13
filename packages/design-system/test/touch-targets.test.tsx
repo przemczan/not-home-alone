@@ -26,6 +26,7 @@ import {
   Checkbox,
   CodeInput,
   Combobox,
+  CommentList,
   CopyField,
   DataTable,
   DescriptionList,
@@ -39,6 +40,7 @@ import {
   IconButton,
   IconButtonLink,
   Input,
+  MentionInput,
   Menu,
   PageHeader,
   Pagination,
@@ -308,6 +310,40 @@ const cases: Readonly<Record<string, Case>> = {
     },
     targets: 3,
   },
+  CommentList: {
+    element: (
+      <CommentList
+        items={[
+          {
+            id: "c_1",
+            author: { name: "Ada Lovelace", color: "teal" },
+            time: "14:02",
+            dateTime: "2026-10-20T14:02:00Z",
+            segments: [
+              { kind: "mention", memberId: "m_1" },
+              { kind: "text", text: " can you take this?" },
+            ],
+            canDelete: true,
+          },
+          {
+            id: "c_2",
+            author: { name: "Grace Hopper", avatarUrl: "/avatar.png" },
+            time: "14:05",
+            dateTime: "2026-10-20T14:05:00Z",
+            segments: [{ kind: "text", text: "Yes" }],
+            canDelete: false,
+          },
+        ]}
+        resolveMention={() => "Grace Hopper"}
+        unknownMentionLabel="Unknown member"
+        onDelete={() => undefined}
+        deleteLabel="Delete comment"
+        emptyText="No comments yet."
+      />
+    ),
+    // The delete button of the comment the viewer may delete.
+    targets: 1,
+  },
   CopyField: {
     element: <CopyField label="Command" value="npx create-vite@latest my-app" />,
     targets: 1,
@@ -425,6 +461,25 @@ const cases: Readonly<Record<string, Case>> = {
       </>
     ),
     targets: 2,
+  },
+  MentionInput: {
+    element: (
+      <MentionInput
+        label="Comment"
+        submitLabel="Comment"
+        candidates={[
+          { memberId: "m_1", name: "Ada Lovelace", color: "teal" },
+          { memberId: "m_2", name: "Grace Hopper", avatarUrl: "/avatar.png" },
+        ]}
+        onSubmit={() => Promise.resolve()}
+      />
+    ),
+    interact: async (user) => {
+      await user.type(screen.getByRole("combobox", { name: "Comment" }), "@");
+      expect(screen.getAllByRole("option")).toHaveLength(2);
+    },
+    // The textarea, the send button and two options.
+    targets: 4,
   },
   Menu: {
     element: (

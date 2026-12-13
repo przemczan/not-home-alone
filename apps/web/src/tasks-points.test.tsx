@@ -133,6 +133,8 @@ function platform(
     "GET /api/v1/session": () => signedInAs(signedIn),
     "GET /api/v1/modules": () => ({ modules: [{ key: "tasks", on: true, permission }] }),
     "GET /api/v1/members": () => ({ members }),
+    // The task's screen lists its comments, which these tests leave empty.
+    [`GET /api/v1/tasks/${TASK_ID}/comments`]: () => ({ comments: [] }),
     "GET /api/v1/tasks/assignees": () => ({
       assignees: [
         { memberId: ANNA, displayName: "Anna" },

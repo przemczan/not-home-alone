@@ -33,6 +33,7 @@ import {
 } from "../../api/tasks.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { tasksPath } from "./paths.ts";
+import { TaskComments } from "./task-comments.tsx";
 import { TaskForm } from "./task-form.tsx";
 import {
   actionErrorText,
@@ -108,6 +109,7 @@ export function TaskPage({ taskId }: { readonly taskId: string }) {
       <DoneActions task={task} viewer={viewer} />
       <TaskFacts task={task} />
       {task.checklist.length > 0 ? <Checklist task={task} viewer={viewer} /> : null}
+      <TaskComments task={task} viewer={viewer} />
     </div>
   );
 }

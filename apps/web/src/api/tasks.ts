@@ -53,6 +53,11 @@ export function pointsHistoryQueryKey(memberId: string) {
   return [...pointsQueryKey, "history", memberId] as const;
 }
 
+/** A task's comments, oldest first. */
+export function taskCommentsQueryKey(taskId: string) {
+  return ["tasks", "comments", taskId] as const;
+}
+
 /** The family's rewards: the active ones, and a Parent's switched-off ones too. */
 export const rewardsQueryKey = ["tasks", "rewards"] as const;
 
@@ -329,6 +334,35 @@ export function useDecidePurchase() {
   });
 }
 
+/** A task's comments, oldest first, all at once; another's private task is `not-found`. */
+export function useTaskComments(taskId: string) {
+  return useQuery({
+    queryKey: taskCommentsQueryKey(taskId),
+    queryFn: () => callRoute(tasksRoutes.listTaskComments, { params: { taskId } }),
+  });
+}
+
+/** Adds a comment, its mentions written as tokens in `body` (`serializeCommentBody`). */
+export function useAddTaskComment(taskId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) =>
+      callRoute(tasksRoutes.addTaskComment, { params: { taskId }, body: { body } }),
+    onSuccess: () => invalidateComments(queryClient, taskId),
+  });
+}
+
+/** Deletes a comment: its author's, a Parent's or an admin's. */
+export function useDeleteTaskComment(taskId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (commentId: string) =>
+      callRoute(tasksRoutes.deleteTaskComment, { params: { taskId, commentId } }),
+    // A comment deleted meanwhile by someone else is gone either way: the list shows it so.
+    onSettled: () => invalidateComments(queryClient, taskId),
+  });
+}
+
 export interface StepTick {
   readonly stepId: string;
   /** True to tick the step, false to untick it. */
@@ -365,6 +399,10 @@ function refetchChangedTask(queryClient: QueryClient, taskId: string, error: Err
     queryClient.invalidateQueries({ queryKey: taskQueryKey(taskId), exact: true }),
     invalidateLists(queryClient),
   ]);
+}
+
+function invalidateComments(queryClient: QueryClient, taskId: string) {
+  return queryClient.invalidateQueries({ queryKey: taskCommentsQueryKey(taskId), exact: true });
 }
 
 function invalidateRewards(queryClient: QueryClient) {

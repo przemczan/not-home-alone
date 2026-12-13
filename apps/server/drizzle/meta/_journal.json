@@ -204,6 +204,13 @@
       "when": 1797201164177,
       "tag": "0028_task_rewards",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797203164240,
+      "tag": "0029_task_comments",
+      "breakpoints": true
     }
   ]
 }

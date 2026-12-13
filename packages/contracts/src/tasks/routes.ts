@@ -492,6 +492,41 @@ export const purchaseSchema = z
   .describe("A reward a member bought.");
 export type Purchase = z.infer<typeof purchaseSchema>;
 
+export const commentIdSchema = z.uuid().describe("The comment's id.");
+
+export const taskCommentSchema = z
+  .strictObject({
+    id: commentIdSchema,
+    taskId: taskIdSchema,
+    authorId: memberIdSchema.describe("The member who wrote it, removed or not."),
+    body: z
+      .string()
+      .describe("The comment's plain text; a mention is the token `<@memberId>`, never the name."),
+    createdAt: z.iso.datetime().describe("When it was written."),
+  })
+  .describe("A comment on a task.");
+export type TaskComment = z.infer<typeof taskCommentSchema>;
+
+export const taskCommentListSchema = z
+  .strictObject({
+    comments: z.array(taskCommentSchema).describe("The task's comments, oldest first."),
+  })
+  .describe("A task's comments.");
+export type TaskCommentList = z.infer<typeof taskCommentListSchema>;
+
+// The body's rule (`commentBodySchema`) is checked by the server's domain, answering 422 rather
+// than the schemas' 400, as an unknown mention in it does.
+export const addCommentSchema = z
+  .strictObject({
+    body: z
+      .string()
+      .describe(
+        "The comment's plain text, 1–2000 characters once trimmed, else 422 `validation-failed`; a mention is the token `<@memberId>`.",
+      ),
+  })
+  .describe("The new comment.");
+export type AddComment = z.infer<typeof addCommentSchema>;
+
 export const purchaseListSchema = z
   .strictObject({
     purchases: z
@@ -610,6 +645,7 @@ const memberParams = z.strictObject({ memberId: memberIdSchema.describe("The mem
 const rewardParams = z.strictObject({ rewardId: rewardIdSchema });
 const purchaseParams = z.strictObject({ purchaseId: purchaseIdSchema });
 const stepParams = z.strictObject({ taskId: taskIdSchema, stepId: checklistStepIdSchema });
+const commentParams = z.strictObject({ taskId: taskIdSchema, commentId: commentIdSchema });
 
 const taskNow = taskSchema.describe("The task as it is now.");
 
@@ -896,5 +932,38 @@ export const tasksRoutes = {
     access: "view",
     request: { params: purchaseParams },
     responses: { 200: purchaseSchema.describe("The purchase as it is now.") },
+  }),
+  listTaskComments: defineRoute({
+    method: "get",
+    path: "/api/v1/tasks/:taskId/comments",
+    operationId: "listTaskComments",
+    description:
+      "Lists a task's comments, oldest first, all at once; another member's private task is `not-found`.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: taskParams },
+    responses: { 200: taskCommentListSchema },
+  }),
+  addTaskComment: defineRoute({
+    method: "post",
+    path: "/api/v1/tasks/:taskId/comments",
+    operationId: "addTaskComment",
+    description:
+      "Comments on a task the caller sees. Each member mentioned with `<@memberId>` who can see the task is notified, never the author; an id that isn't a member of the family is `unknown-mention`.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: taskParams, body: addCommentSchema },
+    responses: { 201: taskCommentSchema.describe("The comment.") },
+  }),
+  deleteTaskComment: defineRoute({
+    method: "delete",
+    path: "/api/v1/tasks/:taskId/comments/:commentId",
+    operationId: "deleteTaskComment",
+    description:
+      "Deletes a comment and withdraws its mentions' notifications. Only its author, a Parent or an admin may; comments can't be changed.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { params: commentParams },
+    responses: { 204: noContent("The comment is deleted.") },
   }),
 } as const;

@@ -1,4 +1,5 @@
 import {
+  mentionedMemberIds,
   problemTypes,
   tasksRoutes,
   type PointsEntry as PointsEntryBody,
@@ -6,12 +7,14 @@ import {
   type Reward as RewardBody,
   type Task as TaskBody,
   type TaskAssignee,
+  type TaskComment as TaskCommentBody,
   type TaskRepeat,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
+import type { AddComment } from "../../application/add-comment.ts";
 import type { AdjustPoints } from "../../application/adjust-points.ts";
 import type { ApproveTask } from "../../application/approve-task.ts";
 import type { ListAssignees } from "../../application/assignees.ts";
@@ -20,11 +23,13 @@ import type { ChangeReward } from "../../application/change-reward.ts";
 import type { ChangeTask } from "../../application/change-task.ts";
 import type { CreateReward } from "../../application/create-reward.ts";
 import type { CreateTask } from "../../application/create-task.ts";
+import type { DeleteComment } from "../../application/delete-comment.ts";
 import type { DeleteReward } from "../../application/delete-reward.ts";
 import type { DeleteTask } from "../../application/delete-task.ts";
 import type { GetPointsHistory } from "../../application/get-points-history.ts";
 import type { GetTask } from "../../application/get-task.ts";
 import type { GivePurchase } from "../../application/give-purchase.ts";
+import type { ListComments } from "../../application/list-comments.ts";
 import type { ListPointsTotals } from "../../application/list-points-totals.ts";
 import type { ListPurchases } from "../../application/list-purchases.ts";
 import type { ListRewards } from "../../application/list-rewards.ts";
@@ -36,6 +41,7 @@ import type { TickChecklistStep } from "../../application/tick-checklist-step.ts
 import type { TurnDownPurchase } from "../../application/turn-down-purchase.ts";
 import type { UndoTaskDone } from "../../application/undo-task-done.ts";
 import type { UntickChecklistStep } from "../../application/untick-checklist-step.ts";
+import type { TaskComment } from "../../domain/comment.ts";
 import type { PointsEntry } from "../../domain/points.ts";
 import type { Purchase } from "../../domain/reward-purchase.ts";
 import type { Reward } from "../../domain/reward.ts";
@@ -69,9 +75,12 @@ export interface TasksServices {
   readonly listPurchases: ListPurchases;
   readonly givePurchase: GivePurchase;
   readonly turnDownPurchase: TurnDownPurchase;
+  readonly listComments: ListComments;
+  readonly addComment: AddComment;
+  readonly deleteComment: DeleteComment;
 }
 
-/** The module's twenty-four routes, each answered by its application service. */
+/** The module's twenty-seven routes, each answered by its application service. */
 export function tasksRouteHandlers(
   services: TasksServices,
   members: Pick<Members, "permissionOf">,
@@ -242,6 +251,33 @@ export function tasksRouteHandlers(
         ),
       })),
     ),
+    moduleRoute(tasksRoutes.listTaskComments, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          comments: services.listComments.execute(actor(context), params.taskId).map(commentBody),
+        },
+      })),
+    ),
+    moduleRoute(tasksRoutes.addTaskComment, async ({ params, body }, context) =>
+      answeringProblems(async () => ({
+        status: 201,
+        body: commentBody(
+          await services.addComment.execute(
+            actor(context),
+            params.taskId,
+            body.body,
+            mentionedMemberIds(body.body),
+          ),
+        ),
+      })),
+    ),
+    moduleRoute(tasksRoutes.deleteTaskComment, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.deleteComment.execute(actor(context), params.taskId, params.commentId);
+        return { status: 204 };
+      }),
+    ),
   ];
 }
 
@@ -335,6 +371,16 @@ function purchaseBody(purchase: Purchase): PurchaseBody {
     ...(purchase.decision === null
       ? {}
       : { decidedBy: purchase.decision.by, decidedAt: purchase.decision.at.toISOString() }),
+  };
+}
+
+function commentBody(comment: TaskComment): TaskCommentBody {
+  return {
+    id: comment.id,
+    taskId: comment.taskId,
+    authorId: comment.authorId,
+    body: comment.body,
+    createdAt: comment.createdAt.toISOString(),
   };
 }
 

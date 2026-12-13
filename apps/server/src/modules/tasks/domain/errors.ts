@@ -143,6 +143,38 @@ export class NotEnoughPoints extends TasksError {
   }
 }
 
+/** A comment's body the rules refuse: empty once trimmed, or over 2000 characters. */
+export class InvalidComment extends TasksError {
+  override readonly name = "InvalidComment";
+}
+
+/**
+ * No comment with the id on the task, or the task isn't one the caller sees, so no answer tells
+ * which comments exist.
+ */
+export class CommentNotFound extends TasksError {
+  override readonly name = "CommentNotFound";
+  constructor() {
+    super("There is no such comment.");
+  }
+}
+
+/** Only a comment's author, a Parent or an admin deletes it. */
+export class CommentDeleteNotAllowed extends TasksError {
+  override readonly name = "CommentDeleteNotAllowed";
+  constructor() {
+    super("You may not delete this comment.");
+  }
+}
+
+/** A comment mentions an id that isn't a member of the family; a removed member still is one. */
+export class UnknownMention extends TasksError {
+  override readonly name = "UnknownMention";
+  constructor() {
+    super("The comment mentions someone who isn't a member of the family.");
+  }
+}
+
 /** The purchase was already given or turned down, most often by another Parent first. */
 export class PurchaseAlreadyDecided extends TasksError {
   override readonly name = "PurchaseAlreadyDecided";

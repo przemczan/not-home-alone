@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sessionSchema } from "@nothomealone/contracts";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { apiHeaders } from "./instance.ts";
@@ -136,4 +137,54 @@ export async function addPointsByHand(
   await expect(
     page.getByRole("list", { name: "History" }).getByRole("listitem").first(),
   ).toContainText(change.reason);
+}
+
+/**
+ * Gives the page's member a display name of letters alone, unique to the test, and answers it: an
+ * `@` and the letters of its last word then list that member alone to mention, as a name with a
+ * digit or a dash can't be typed after `@`.
+ */
+export async function useLettersName(page: Page, first: string): Promise<string> {
+  const letters = randomUUID()
+    .replaceAll("-", "")
+    .slice(0, 10)
+    .replace(/./g, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16)));
+  const displayName = `${first} Q${letters}`;
+  const response = await page.request.patch("/api/v1/account/profile", {
+    headers: apiHeaders,
+    data: { displayName },
+  });
+  expect(response.status(), "choosing a display name").toBe(200);
+  return displayName;
+}
+
+/** The Comments section of a task's page. */
+export function commentsSection(page: Page): Locator {
+  return page.getByRole("region", { name: "Comments" });
+}
+
+/** The comment on a task's page that holds the text. */
+export function commentRow(page: Page, text: string): Locator {
+  return commentsSection(page).getByRole("listitem").filter({ hasText: text });
+}
+
+/**
+ * Writes a comment on the task's page and sends it, first mentioning a member when asked: `@` and
+ * the start of their name, then their name chosen from the list.
+ */
+export async function sendComment(
+  page: Page,
+  comment: { readonly text: string; readonly mention?: { typed: string; name: string } },
+): Promise<void> {
+  const section = commentsSection(page);
+  const box = section.getByRole("combobox", { name: "Comment" });
+  if (comment.mention !== undefined) {
+    await box.pressSequentially(`@${comment.mention.typed}`);
+    await section.getByRole("option", { name: comment.mention.name }).click();
+    await expect(box).toHaveValue(`@${comment.mention.name} `);
+  }
+  await box.pressSequentially(comment.text);
+  await section.getByRole("button", { name: "Send" }).click();
+  await expect(box).toHaveValue("");
+  await expect(commentRow(page, comment.text)).toBeVisible();
 }

@@ -183,6 +183,34 @@ export const taskChecklistSteps = sqliteTable(
 );
 
 /**
+ * Comments on tasks (docs/tasks/spec.md, Comments): plain text, a mention stored as the token
+ * `<@memberId>`. A comment goes with its task, by the foreign key's cascade, and outlives its
+ * author's removal, as accounts keeps the member's row; `deleteData` deletes them.
+ */
+export const taskComments = sqliteTable(
+  "task_comments",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    /** The member who wrote it. */
+    authorId: text("author_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** Trimmed, 1–2000 characters. */
+    body: text("body").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("task_comments_family_task_idx").on(table.familyId, table.taskId, table.createdAt),
+  ],
+);
+
+/**
  * The family's rewards, which members buy with points (docs/tasks/spec.md, Rewards). A deleted
  * reward's row goes; its purchases stay, keeping its name and cost.
  */

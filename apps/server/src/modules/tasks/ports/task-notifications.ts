@@ -1,3 +1,4 @@
+import type { TaskComment } from "../domain/comment.ts";
 import type { Purchase } from "../domain/reward-purchase.ts";
 import type { Task } from "../domain/task.ts";
 
@@ -33,4 +34,15 @@ export interface TaskNotifications {
   purchaseTurnedDown(purchase: Purchase): Promise<void>;
   /** Takes back every Parent's notification that the purchase waits, once it is decided or its buyer removed. */
   purchaseWaitingTakenBack(purchaseId: string): void;
+  /**
+   * Tells each of `memberIds` that the comment's author mentioned them on the task. The texts never
+   * hold the comment's body. A failing channel is never the caller's.
+   */
+  mentioned(
+    comment: Pick<TaskComment, "id" | "authorId">,
+    task: Pick<Task, "id" | "title">,
+    memberIds: readonly string[],
+  ): Promise<void>;
+  /** Takes back every notification of the comment's mentions, once it or its task is deleted. */
+  commentDeleted(commentId: string): void;
 }

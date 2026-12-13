@@ -55,6 +55,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.notEnoughPoints]: "Not enough points",
   [problemTypes.rewardSwitchedOff]: "The reward is switched off",
   [problemTypes.purchaseAlreadyDecided]: "The purchase was already decided",
+  [problemTypes.unknownMention]: "The comment mentions someone who isn't a member",
   [problemTypes.backupBusy]: "A backup is already running",
   [problemTypes.backupFailed]: "The backup failed",
   [problemTypes.updateInProgress]: "An update is already running",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   mayApprove,
   mayDelete,
+  mayDeleteComment,
   mayEdit,
   mayManagePoints,
   mayMarkDone,
@@ -131,5 +132,14 @@ describe("editing, sharing and deleting", () => {
     expect(mayDelete(viewer({ permission: "edit", role: "parent" }), task())).toBe(true);
     expect(mayDelete(viewer({ permission: "edit", isAdmin: true }), task())).toBe(true);
     expect(mayDelete(viewer({ role: "parent" }), task({ ownerId: ME }))).toBe(false);
+  });
+});
+
+describe("deleting a comment", () => {
+  it("is for its author, a Parent or an admin", () => {
+    expect(mayDeleteComment(viewer(), { authorId: ME })).toBe(true);
+    expect(mayDeleteComment(viewer(), { authorId: OTHER })).toBe(false);
+    expect(mayDeleteComment(viewer({ role: "parent" }), { authorId: OTHER })).toBe(true);
+    expect(mayDeleteComment(viewer({ isAdmin: true }), { authorId: OTHER })).toBe(true);
   });
 });

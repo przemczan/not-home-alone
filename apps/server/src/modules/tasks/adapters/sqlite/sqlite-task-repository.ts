@@ -12,6 +12,7 @@ import type { Repeat } from "../../domain/series.ts";
 import type { CompletedPosition, TaskRepository } from "../../ports/task-repository.ts";
 import {
   taskChecklistSteps,
+  taskComments,
   taskPointsEntries,
   taskRewardPurchases,
   taskRewards,
@@ -113,7 +114,7 @@ export class SqliteTaskRepository implements TaskRepository {
   }
 
   delete(familyId: string, taskId: string): void {
-    // Its steps go with it, by the foreign key's cascade.
+    // Its steps and comments go with it, by the foreign keys' cascade.
     this.#db
       .delete(tasks)
       .where(and(eq(tasks.familyId, familyId), eq(tasks.id, taskId)))
@@ -198,9 +199,9 @@ export class SqliteTaskRepository implements TaskRepository {
 }
 
 /**
- * Deletes every points entry, reward, purchase, task, step and series of the family through `db`,
- * the platform's open transaction: entries and steps first, as they point at their tasks and
- * purchases, and series last, as tasks point at them.
+ * Deletes every points entry, reward, purchase, task, step, comment and series of the family
+ * through `db`, the platform's open transaction: entries, steps and comments first, as they point
+ * at their tasks and purchases, and series last, as tasks point at them.
  */
 export function deleteTasksData(db: Db, familyId: string): void {
   // Entries point at purchases, and purchases at rewards, so each goes before what it points at.
@@ -208,13 +209,15 @@ export function deleteTasksData(db: Db, familyId: string): void {
   db.delete(taskRewardPurchases).where(eq(taskRewardPurchases.familyId, familyId)).run();
   db.delete(taskRewards).where(eq(taskRewards.familyId, familyId)).run();
   db.delete(taskChecklistSteps).where(eq(taskChecklistSteps.familyId, familyId)).run();
+  db.delete(taskComments).where(eq(taskComments.familyId, familyId)).run();
   db.delete(tasks).where(eq(tasks.familyId, familyId)).run();
   db.delete(taskSeries).where(eq(taskSeries.familyId, familyId)).run();
 }
 
 /**
- * Deletes a removed member's private tasks, their steps with them by the foreign key's cascade,
- * through `db`, the removal's transaction. Their shared tasks stay, still naming them
+ * Deletes a removed member's private tasks, their steps and comments with them by the foreign
+ * keys' cascade, through `db`, the removal's transaction. Their shared tasks stay, still naming
+ * them, and so do their comments on any shared task
  * (docs/modules/decisions/0012-removed-member-handler.md).
  */
 export function deleteMemberPrivateTasks(db: Db, familyId: string, memberId: string): void {

@@ -1,8 +1,8 @@
 # Tasks spec
 
 Tasks is a module for things to do in the family: what a task holds, who sees
-and gets it, recurring tasks, approval, points and rewards, reminders, and who
-may do what. Open questions are in the [README](README.md#open-questions).
+and gets it, recurring tasks, approval, points and rewards, comments,
+reminders, and who may do what. Open questions are in the [README](README.md#open-questions).
 
 ## The module
 
@@ -154,6 +154,34 @@ From [0004](decisions/0004-rewards.md):
   leaves the Parents' waiting list, and the Parents' notifications about it
   are withdrawn.
 
+## Comments
+
+- **Who comments:** any member with view on tasks who sees the task. On
+  another member's private task, listing, adding and deleting comments all
+  answer `not-found`, as the task does.
+- **A comment** is plain text, 1–2000 characters once trimmed; an empty or
+  longer one is refused with `validation-failed` (422), as the server checks
+  it after trimming. It can't be changed, only deleted.
+- **Mentions** are stored in the text as the token `<@memberId>`, never as
+  the name, so a renamed member shows their new name
+  ([design-system 0014](../design-system/decisions/0014-comments-and-mentions.md)).
+  Every member mentioned must be of the family, a removed member too;
+  otherwise the comment is refused with `unknown-mention` (422) and nothing is
+  saved.
+- **Mention candidates** in the app are the members the task can be given to,
+  without the author. A private task has none, as only its owner sees it.
+- **Deleting** a comment is for its author, a Parent or an admin.
+- **Listed** oldest first, all at once, with no paging.
+- **Live:** adding and deleting a comment send `tasks.comment-added` and
+  `tasks.comment-deleted` to everyone who sees the task.
+- **Recurring tasks:** a comment stays on the copy it was written on; the
+  next copy starts with none. A comment doesn't count as changing a copy, so
+  undoing done still takes back an unchanged next copy, with its comments.
+- **Notifications:** only the members mentioned are told, never the author.
+- **Deleting a task** deletes its comments.
+- **Removed members:** their comments on shared tasks stay, under their name
+  marked as removed; those on their private tasks go with the tasks.
+
 ## Reminders
 
 From [0006](decisions/0006-reminders.md):
@@ -201,6 +229,13 @@ From [0006](decisions/0006-reminders.md):
   the Child, with the points given back.
 - The three rewards notifications link to the Rewards screen and are visible
   only to the buyer and Parents.
+- **`tasks.mentioned`**, "Someone mentioned you in a comment": sent to each
+  member a comment mentions, once however often they are mentioned, never to
+  its author, with the author's name and the task's title, never the
+  comment's text. It links to the task, and its item is the comment's id.
+  Visible only while the comment is there and the member sees its task, so a
+  mention on a private task tells nobody. Withdrawn when the comment or its
+  task is deleted.
 - Each member may switch each off in their notification settings
   ([notifications](../notifications/spec.md)).
 
@@ -210,10 +245,11 @@ From [0006](decisions/0006-reminders.md):
   giving, ticking a step), `task-done`, `task-undone`, `task-deleted`,
   `task-shown`, `task-status-changed` (approve and send back),
   `points-changed`, `reward-changed` (a reward made, changed, switched off or
-  on, or deleted) and `purchase-changed` (bought, given or turned down)
-  ([live-updates](../live-updates/spec.md)).
-- **Audiences:** a private task's events reach only its owner; a shared
-  task's reach every member with view. `points-changed` reaches the member
+  on, or deleted), `purchase-changed` (bought, given or turned down), and
+  `comment-added` and `comment-deleted`, each with the task's and the
+  comment's ids ([live-updates](../live-updates/spec.md)).
+- **Audiences:** a private task's events, its comments' too, reach only its
+  owner; a shared task's reach every member with view. `points-changed` reaches the member
   whose points changed and every Parent
   ([0011](decisions/0011-approval-and-points-as-built.md)). `reward-changed`
   reaches every member with view; `purchase-changed` reaches the buyer and

@@ -8,6 +8,7 @@ import {
 import { tasksRouteHandlers } from "./adapters/http/tasks-handlers.ts";
 import { LiveTaskChanges } from "./adapters/live-updates/live-task-changes.ts";
 import {
+  MENTIONED,
   PlatformTaskNotifications,
   PURCHASE_GIVEN,
   PURCHASE_TURNED_DOWN,
@@ -17,6 +18,7 @@ import {
   TASK_SENT_BACK,
   TASK_WAITING_FOR_APPROVAL,
 } from "./adapters/notifications/task-notifications.ts";
+import { SqliteCommentRepository } from "./adapters/sqlite/sqlite-comment-repository.ts";
 import { SqlitePointsRepository } from "./adapters/sqlite/sqlite-points-repository.ts";
 import { SqliteRewardRepository } from "./adapters/sqlite/sqlite-reward-repository.ts";
 import {
@@ -26,6 +28,7 @@ import {
 } from "./adapters/sqlite/sqlite-task-repository.ts";
 import { SqliteSeriesRepository } from "./adapters/sqlite/sqlite-series-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AddComment } from "./application/add-comment.ts";
 import { AdjustPoints } from "./application/adjust-points.ts";
 import { ApproveTask } from "./application/approve-task.ts";
 import { ListAssignees } from "./application/assignees.ts";
@@ -34,11 +37,13 @@ import { ChangeReward } from "./application/change-reward.ts";
 import { ChangeTask } from "./application/change-task.ts";
 import { CreateReward } from "./application/create-reward.ts";
 import { CreateTask } from "./application/create-task.ts";
+import { DeleteComment } from "./application/delete-comment.ts";
 import { DeleteReward } from "./application/delete-reward.ts";
 import { DeleteTask } from "./application/delete-task.ts";
 import { GetPointsHistory } from "./application/get-points-history.ts";
 import { GetTask } from "./application/get-task.ts";
 import { GivePurchase } from "./application/give-purchase.ts";
+import { ListComments } from "./application/list-comments.ts";
 import { ListPointsTotals } from "./application/list-points-totals.ts";
 import { ListPurchases } from "./application/list-purchases.ts";
 import { ListRewards } from "./application/list-rewards.ts";
@@ -56,12 +61,13 @@ import type { Members } from "./ports/members.ts";
 
 /**
  * The composition root of tasks: shared and private tasks, giving them, their checklists,
- * recurring tasks, approval and points, and rewards (docs/tasks/spec.md).
+ * recurring tasks, approval and points, rewards, and comments (docs/tasks/spec.md).
  */
 export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
   const tasks = new SqliteTaskRepository(platform.database.db);
   const points = new SqlitePointsRepository(platform.database.db);
   const rewards = new SqliteRewardRepository(platform.database.db);
+  const comments = new SqliteCommentRepository(platform.database.db);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
     list: () => platform.members.list(),
@@ -77,6 +83,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     series: new SqliteSeriesRepository(platform.database.db),
     points,
     rewards,
+    comments,
     transactions: new SqliteTransactionRunner(platform.database.sqlite),
     changes: new LiveTaskChanges(platform.liveEvents, members),
     notifications: new PlatformTaskNotifications(platform.notifications, platform.members),
@@ -115,6 +122,20 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     };
   }
 
+  /**
+   * The notification type of a mention, its item the comment's id, its texts as
+   * `notificationType`'s. It shows only while the comment is there and the member sees its task.
+   */
+  function commentNotificationType(name: string, keyName: string): ModuleNotificationType {
+    return {
+      ...notificationType(name, keyName),
+      itemVisibleTo: (commentId, member) => {
+        const taskId = comments.taskOf(commentId, member.memberId);
+        return taskId !== undefined && tasks.visibleTo(taskId, member.memberId);
+      },
+    };
+  }
+
   return {
     key: TASKS_MODULE_KEY,
     nameKey: "name",
@@ -147,6 +168,9 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
         listPurchases: new ListPurchases(rewards),
         givePurchase: new GivePurchase(writing),
         turnDownPurchase: new TurnDownPurchase(writing),
+        listComments: new ListComments(tasks, comments),
+        addComment: new AddComment(writing),
+        deleteComment: new DeleteComment(writing),
       },
       members,
     ),
@@ -159,12 +183,15 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
       purchaseNotificationType(REWARD_PURCHASE_WAITING, "rewardPurchaseWaiting"),
       purchaseNotificationType(PURCHASE_GIVEN, "purchaseGiven"),
       purchaseNotificationType(PURCHASE_TURNED_DOWN, "purchaseTurnedDown"),
+      commentNotificationType(MENTIONED, "mentioned"),
     ],
     // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).
     // Those rows keep pointing at the member, so removal keeps the member's row, marked removed.
     // Their points entries stay too, so a Parent still reads their history (tasks 0011), and so
     // do their purchases; a waiting one leaves the Parents' list, and its notifications go with it.
+    // Their comments on shared tasks stay, naming them; those on their private tasks go with the
+    // tasks, by cascade, and nobody else was ever told of them, as only the owner sees the task.
     memberRemoved: ({ tx, familyId, memberId }) => {
       deleteMemberPrivateTasks(tx, familyId, memberId);
       const waiting = SqliteRewardRepository.waitingPurchaseIdsOf(tx, familyId, memberId);

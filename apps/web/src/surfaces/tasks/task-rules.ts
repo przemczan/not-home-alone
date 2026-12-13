@@ -1,4 +1,4 @@
-import type { Permission, Role, Task } from "@nothomealone/contracts";
+import type { Permission, Role, Task, TaskComment } from "@nothomealone/contracts";
 
 /**
  * Who looks at a task, as the server's rules read them (docs/tasks/spec.md): the member, their
@@ -86,4 +86,12 @@ export function mayDelete(viewer: TaskViewer, task: TaskFacts): boolean {
     viewer.permission === "edit" &&
     (task.ownerId === viewer.memberId || viewer.role === "parent" || viewer.isAdmin)
   );
+}
+
+/** Deleting a comment is for its author, a Parent or an admin; anyone who sees the task comments. */
+export function mayDeleteComment(
+  viewer: Pick<TaskViewer, "memberId" | "role" | "isAdmin">,
+  comment: Pick<TaskComment, "authorId">,
+): boolean {
+  return comment.authorId === viewer.memberId || viewer.role === "parent" || viewer.isAdmin;
 }

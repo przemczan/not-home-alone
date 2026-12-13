@@ -1,8 +1,7 @@
-import type { Task } from "../domain/task.ts";
 import { mayDelete } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { makeNextCopy } from "./series-copies.ts";
-import { announceDeleted } from "./task-deletion.ts";
+import { announceDeleted, deleteTask } from "./task-deletion.ts";
 import { requireAllowed, visibleTask } from "./visible-task.ts";
 import type { TaskWriting } from "./writing.ts";
 
@@ -13,8 +12,9 @@ import type { TaskWriting } from "./writing.ts";
 export type DeleteScope = "this" | "series";
 
 /**
- * Deletes a task with its checklist, and takes back its notifications. Its owner, a Parent or an
- * admin may, with edit (docs/tasks/decisions/0008-edit-and-delete.md), for either scope.
+ * Deletes a task with its checklist and comments, and takes back its notifications and its
+ * comments' mentions. Its owner, a Parent or an admin may, with edit
+ * (docs/tasks/decisions/0008-edit-and-delete.md), for either scope.
  * Deleting a series' open copy alone makes the next copy, as if it was skipped, so the chore
  * carries on; deleting the series deletes its open copies and leaves its done ones in Completed,
  * no longer repeating (docs/tasks/decisions/0010-recurring-as-built.md).
@@ -36,14 +36,13 @@ export class DeleteTask {
         const openCopies = tasks
           .openCopies(actor.familyId, found.seriesId)
           .filter((copy) => copy.id !== found.id);
-        const gone: Task[] = [found, ...openCopies];
-        for (const task of gone) tasks.delete(actor.familyId, task.id);
+        const gone = [found, ...openCopies].map((task) => deleteTask(this.#writing, task));
         series.delete(actor.familyId, found.seriesId);
         return { deleted: gone, created: null };
       }
-      tasks.delete(actor.familyId, found.id);
+      const gone = deleteTask(this.#writing, found);
       const next = found.status === "open" ? makeNextCopy(this.#writing, found, clock.now()) : null;
-      return { deleted: [found], created: next };
+      return { deleted: [gone], created: next };
     });
     for (const task of deleted) announceDeleted(this.#writing, task);
     if (created !== null) changes.taskCreated(created);

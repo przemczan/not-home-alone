@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { nextCopyDue, withCopyMade, withCopyTakenBack } from "../domain/series.ts";
 import { isUnchangedCopy, nextCopyOf, type Task } from "../domain/task.ts";
 import { mayBeGiven } from "./assignees.ts";
+import { deleteTask, type DeletedTask } from "./task-deletion.ts";
 import type { TaskWriting } from "./writing.ts";
 
 /** What became of the next copy marking a copy done made, once that is undone. */
@@ -10,7 +11,7 @@ export type NextCopyOutcome = "removed" | "kept" | "none";
 export interface NextCopyRemoval {
   readonly outcome: NextCopyOutcome;
   /** The copy removed, for its deleted event once the transaction commits; null unless removed. */
-  readonly removed: Task | null;
+  readonly removed: DeletedTask | null;
 }
 
 /**
@@ -48,7 +49,8 @@ export function makeNextCopy(writing: TaskWriting, current: Task, at: Date): Tas
 
 /**
  * Takes back the next copy a copy's marking done made, inside the caller's transaction, when nobody
- * has changed it since; a changed one is kept, so two copies may be open. Undoing done and sending
+ * has changed it since; a changed one is kept, so two copies may be open. Comments on the copy
+ * don't count as changing it: they go with it. Undoing done and sending
  * a task back use it.
  */
 export function removeUnchangedNextCopy(
@@ -62,10 +64,10 @@ export function removeUnchangedNextCopy(
   const next = tasks.find(familyId, nextCopyId);
   if (next === undefined) return { outcome: "none", removed: null };
   if (!isUnchangedCopy(next)) return { outcome: "kept", removed: null };
-  tasks.delete(familyId, next.id);
+  const removed = deleteTask(writing, next);
   if (next.seriesId !== null) {
     const series = seriesRepository.find(familyId, next.seriesId);
     if (series !== undefined) seriesRepository.update(withCopyTakenBack(series, at));
   }
-  return { outcome: "removed", removed: next };
+  return { outcome: "removed", removed };
 }

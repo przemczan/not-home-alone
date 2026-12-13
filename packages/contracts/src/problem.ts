@@ -120,6 +120,8 @@ export const problemTypes = {
   rewardSwitchedOff: "/problems/reward-switched-off",
   /** The purchase was already given or turned down, most often by another Parent. Answered with 409. */
   purchaseAlreadyDecided: "/problems/purchase-already-decided",
+  /** A comment mentions a member id that isn't of the family. Answered with 422. */
+  unknownMention: "/problems/unknown-mention",
   /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
   backupBusy: "/problems/backup-busy",
   /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */

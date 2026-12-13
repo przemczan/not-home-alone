@@ -25,4 +25,8 @@ export interface TaskChanges {
   rewardChanged(rewardId: string): void;
   /** A purchase was made, given or turned down: its buyer and every Parent see it. */
   purchaseChanged(purchaseId: string, memberId: string): void;
+  /** A comment was added to the task: everyone who sees the task hears of it. */
+  commentAdded(task: ChangedTask, commentId: string): void;
+  /** A comment was deleted from the task: everyone who sees the task hears of it. */
+  commentDeleted(task: ChangedTask, commentId: string): void;
 }

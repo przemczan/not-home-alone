@@ -1,4 +1,6 @@
 import {
+  commentAddedEvent,
+  commentDeletedEvent,
   pointsChangedEvent,
   purchaseChangedEvent,
   rewardChangedEvent,
@@ -19,9 +21,9 @@ import type { ChangedTask, TaskChanges } from "../../ports/task-changes.ts";
 const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
 
 /**
- * Sends the module's changes to open screens as its live events: a private task's to its owner
- * alone, and a member's points and purchases to them and every Parent, who alone see them. Every
- * member with view sees the rewards.
+ * Sends the module's changes to open screens as its live events: a private task's, and its
+ * comments', to its owner alone, and a member's points and purchases to them and every Parent,
+ * who alone see them. Every member with view sees the rewards.
  */
 export class LiveTaskChanges implements TaskChanges {
   readonly #events: LiveEvents<TasksLiveEvent>;
@@ -75,6 +77,20 @@ export class LiveTaskChanges implements TaskChanges {
     this.#events.publish(
       { type: purchaseChangedEvent.type, purchaseId, memberId },
       this.#memberAndParents(memberId),
+    );
+  }
+
+  commentAdded(task: ChangedTask, commentId: string): void {
+    this.#events.publish(
+      { type: commentAddedEvent.type, taskId: task.id, commentId },
+      audienceOf(task),
+    );
+  }
+
+  commentDeleted(task: ChangedTask, commentId: string): void {
+    this.#events.publish(
+      { type: commentDeletedEvent.type, taskId: task.id, commentId },
+      audienceOf(task),
     );
   }
 

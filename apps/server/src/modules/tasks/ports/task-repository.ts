@@ -29,6 +29,6 @@ export interface TaskRepository {
   add(task: Task): void;
   /** Saves every field of the task and its checklist as it is now; its series is saved apart. */
   update(task: Task): void;
-  /** Deletes the task and its checklist. */
+  /** Deletes the task with its checklist and comments. */
   delete(familyId: string, taskId: string): void;
 }

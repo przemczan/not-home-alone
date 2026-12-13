@@ -1,4 +1,6 @@
 export {
+  commentAddedEvent,
+  commentDeletedEvent,
   pointsChangedEvent,
   purchaseChangedEvent,
   rewardChangedEvent,
@@ -13,6 +15,7 @@ export {
   type TasksLiveEvent,
 } from "./events.ts";
 export {
+  addCommentSchema,
   changeRewardSchema,
   changeTaskSchema,
   CHECKLIST_MAX_STEPS,
@@ -20,6 +23,7 @@ export {
   checklistStepIdSchema,
   checklistStepSchema,
   checklistStepTextSchema,
+  commentIdSchema,
   COMPLETED_PAGE_SIZE,
   createRewardSchema,
   createTaskSchema,
@@ -69,6 +73,8 @@ export {
   taskAssigneeSchema,
   taskCategories,
   taskCategorySchema,
+  taskCommentListSchema,
+  taskCommentSchema,
   taskDescriptionSchema,
   taskIdSchema,
   taskPageSchema,
@@ -86,6 +92,7 @@ export {
   taskViewSchema,
   undoTaskDoneResultSchema,
   weekdaySchema,
+  type AddComment,
   type ChangeReward,
   type ChangeTask,
   type ChecklistStep,
@@ -112,6 +119,8 @@ export {
   type Task,
   type TaskAssignee,
   type TaskCategory,
+  type TaskComment,
+  type TaskCommentList,
   type TaskPage,
   type TaskPriority,
   type TaskRepeat,

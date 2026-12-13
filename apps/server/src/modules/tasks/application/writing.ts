@@ -1,4 +1,5 @@
 import type { Clock } from "../ports/clock.ts";
+import type { CommentRepository } from "../ports/comment-repository.ts";
 import type { FamilyCalendar } from "../ports/family-calendar.ts";
 import type { Members } from "../ports/members.ts";
 import type { PointsRepository } from "../ports/points-repository.ts";
@@ -15,6 +16,7 @@ export interface TaskWriting {
   readonly series: SeriesRepository;
   readonly points: PointsRepository;
   readonly rewards: RewardRepository;
+  readonly comments: CommentRepository;
   readonly transactions: TransactionRunner;
   readonly changes: TaskChanges;
   readonly notifications: TaskNotifications;

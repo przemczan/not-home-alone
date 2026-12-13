@@ -1,4 +1,6 @@
 import {
+  commentAddedEvent,
+  commentDeletedEvent,
   pointsChangedEvent,
   purchaseChangedEvent,
   rewardChangedEvent,
@@ -15,6 +17,7 @@ import {
   pointsTotalsQueryKey,
   purchasesQueryKey,
   rewardsQueryKey,
+  taskCommentsQueryKey,
   taskListsQueryKeys,
   taskQueryKey,
 } from "../../api/tasks.ts";
@@ -25,8 +28,17 @@ import { RewardsPage } from "./rewards-page.tsx";
 import { TaskPage } from "./task-page.tsx";
 import { TasksPage } from "./tasks-page.tsx";
 
-/** The events of points and rewards, which name a member, a reward or a purchase instead. */
-const otherEvents = [pointsChangedEvent, rewardChangedEvent, purchaseChangedEvent] as const;
+/**
+ * The events of points and rewards, which name a member, a reward or a purchase instead, and of
+ * comments, which change no view nor the task itself.
+ */
+const otherEvents = [
+  pointsChangedEvent,
+  rewardChangedEvent,
+  purchaseChangedEvent,
+  commentAddedEvent,
+  commentDeletedEvent,
+] as const;
 
 /** The module's events that name a task. */
 type TaskEventDefinition = Exclude<(typeof tasksEvents)[number], (typeof otherEvents)[number]>;
@@ -59,6 +71,19 @@ function pointsQueries(event: LiveEvent): readonly QueryKey[] {
   return parsed.success
     ? [pointsTotalsQueryKey, pointsHistoryQueryKey(parsed.data.memberId)]
     : [pointsQueryKey];
+}
+
+/**
+ * A comment was added to a task or deleted from it: that task's comments. A malformed event
+ * refetches nothing, as no view shows comments.
+ */
+function commentQueries(
+  definition: typeof commentAddedEvent | typeof commentDeletedEvent,
+): (event: LiveEvent) => readonly QueryKey[] {
+  return (event) => {
+    const parsed = definition.schema.safeParse(event);
+    return parsed.success ? [taskCommentsQueryKey(parsed.data.taskId)] : [];
+  };
 }
 
 /** A reward was made, changed or deleted: the rewards. */
@@ -125,5 +150,7 @@ export const tasksSurface: WebSurface = {
     [pointsChangedEvent.type]: pointsQueries,
     [rewardChangedEvent.type]: rewardQueries,
     [purchaseChangedEvent.type]: purchaseQueries,
+    [commentAddedEvent.type]: commentQueries(commentAddedEvent),
+    [commentDeletedEvent.type]: commentQueries(commentDeletedEvent),
   },
 };
