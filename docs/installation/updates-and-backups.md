@@ -196,3 +196,40 @@ There, restore skips its own stop and start. The server and restore both take
 the data volume's lock, so a restore refuses under a running server, and a
 server can't start during a restore. The archive is read from the data volume
 or the backup-target mount.
+
+### As built
+
+- **Lock:** `<DATA_DIR>/nothomealone.lock` (0600), an exclusive SQLite lock
+  (`fcntl`), freed when its process dies. The server takes it before
+  touching the data and holds it until it stops; restore's data step takes
+  it too. The other server commands don't, so they still run beside the
+  server.
+- **Marker:** `<DATA_DIR>/restore-in-progress`, naming the source, exists only
+  while the data is swapped in. While it is there the server and every
+  other command refuse with "A restore was interrupted; run restore
+  <source> again". Running restore again is the way out.
+- **Steps:** the data step stages the source in `<DATA_DIR>/.restore-<ts>/`.
+  It copies the database, hard-links a snapshot's files (or extracts an
+  archive's) at mode 0444, and checks the staged database. It then keeps
+  the current data as a `pre-restore-<ts>` snapshot and renames the staged
+  data into place. Any failure before the swap leaves the data and the
+  backups folder as they were.
+- **Kept:** the newest 3 `pre-restore` snapshots, in a pool of their own;
+  a snapshot being restored is never pruned by the one the restore takes.
+- **Key:** a key in the data folder is replaced by a differing archive key,
+  and the old one is kept as `secret.key` in the `pre-restore` folder.
+  Restoring that folder puts it back. A key given as a credential or a
+  Docker secret is never written. A differing key is written as
+  `<DATA_DIR>/restored-secret.key` (0600): the root step installs it over
+  `/etc/nothomealone/credentials/secret.key`; in the container the admin
+  replaces the secret with it before `start`.
+- **Refused, changing nothing:** a damaged database (current or backup), a
+  backup whose database has a migration this release doesn't know ("taken
+  by a newer release"), an unsafe or malformed archive (`..`, absolute
+  names, links, unknown entries, a key that isn't 32 bytes), and too little
+  free space.
+- **Root:** on a systemd host, restore stops the unit, runs the data step
+  through `systemd-run` as the service user, installs a pending key, starts
+  the unit and polls `/api/v1/health` at `LISTEN_HOST:LISTEN_PORT` (loopback
+  for a wildcard address) for 30 s. As root without systemd it is
+  refused: run it as the service user.

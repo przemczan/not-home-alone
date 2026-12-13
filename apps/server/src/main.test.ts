@@ -5,6 +5,7 @@ import { join } from "node:path";
 import BetterSqlite3 from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startServer, type ServerHandle } from "./main.ts";
+import { DataInUseError, takeInstanceLock } from "./platform/instance-lock.ts";
 import { dataPaths } from "./platform/paths.ts";
 
 async function freePort(): Promise<number> {
@@ -101,5 +102,49 @@ describe("startServer", () => {
       await new Promise<void>((resolve) => blocker.close(() => resolve()));
     }
     expect(reportedReady).toBe(false);
+    // The failed start let go of the data volume.
+    takeInstanceLock(dataPaths(dataDir)).release();
+  });
+
+  it("refuses to start while a restore holds the data volume's lock, touching nothing", async () => {
+    const lock = takeInstanceLock(dataPaths(dataDir));
+    try {
+      await expect(
+        startServer(
+          { DATA_DIR: dataDir, LISTEN_PORT: String(await freePort()), LOG_LEVEL: "silent" },
+          { webRoot: null, notifyReady: async () => undefined },
+        ),
+      ).rejects.toThrow(DataInUseError);
+    } finally {
+      lock.release();
+    }
+    expect(await readdir(dataDir)).toEqual(["nothomealone.lock"]);
+  });
+
+  it("refuses to start on a restore that was interrupted", async () => {
+    const source = "/mnt/usb/nothomealone-20261212T020000000Z.tar";
+    await writeFile(dataPaths(dataDir).restoreMarker, `${source}\n`);
+
+    await expect(
+      startServer(
+        { DATA_DIR: dataDir, LISTEN_PORT: String(await freePort()), LOG_LEVEL: "silent" },
+        { webRoot: null, notifyReady: async () => undefined },
+      ),
+    ).rejects.toThrow(`A restore was interrupted; run restore ${source} again`);
+    takeInstanceLock(dataPaths(dataDir)).release();
+  });
+
+  it("holds the data volume's lock until it closes", async () => {
+    const paths = dataPaths(dataDir);
+    server = await startServer(
+      { DATA_DIR: dataDir, LISTEN_PORT: String(await freePort()), LOG_LEVEL: "silent" },
+      { webRoot: null, notifyReady: async () => undefined },
+    );
+    expect(() => takeInstanceLock(paths)).toThrow(DataInUseError);
+
+    await server.close();
+    server = undefined;
+
+    takeInstanceLock(paths).release();
   });
 });

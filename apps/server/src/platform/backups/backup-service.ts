@@ -19,7 +19,12 @@ import {
   type Snapshot,
 } from "./backup-types.ts";
 import type { SnapshotKind } from "./layout.ts";
-import { listSnapshots, takeSnapshot, type SnapshotDependencies } from "./snapshot.ts";
+import {
+  listSnapshots,
+  takeSnapshot,
+  type SnapshotDependencies,
+  type SnapshotOptions,
+} from "./snapshot.ts";
 import { BackupTargets, type TargetFs } from "./target.ts";
 
 /** Where both alerts lead: Settings › Backups, which shows the last results. */
@@ -88,10 +93,10 @@ export class BackupService {
   /**
    * Takes a snapshot by hand or before an update, recording its result. Sends no alert: someone is
    * watching it already (decision 0016). Throws `BackupBusyError` while another backup runs,
-   * {@link SnapshotFailedError} when it fails.
+   * {@link SnapshotFailedError} when it fails. `options.keep` names snapshots its pruning leaves.
    */
-  async takeSnapshot(kind: SnapshotKind): Promise<Snapshot> {
-    const { snapshot, error } = await this.#run(kind, async () => undefined);
+  async takeSnapshot(kind: SnapshotKind, options: SnapshotOptions = {}): Promise<Snapshot> {
+    const { snapshot, error } = await this.#run(kind, async () => undefined, options);
     if (snapshot === undefined) throw error;
     return snapshot;
   }
@@ -156,6 +161,7 @@ export class BackupService {
   async #run<T>(
     kind: SnapshotKind,
     afterSnapshot: (snapshot: Snapshot) => Promise<T>,
+    options: SnapshotOptions = {},
   ): Promise<{
     readonly snapshot: Snapshot | undefined;
     readonly error: SnapshotFailedError | undefined;
@@ -169,7 +175,7 @@ export class BackupService {
     let copy: T | undefined;
     try {
       try {
-        snapshot = await takeSnapshot(this.#snapshotDependencies(), lock, kind);
+        snapshot = await takeSnapshot(this.#snapshotDependencies(), lock, kind, options);
       } catch (thrown) {
         error =
           thrown instanceof SnapshotFailedError

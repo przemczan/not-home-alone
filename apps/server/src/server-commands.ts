@@ -10,6 +10,11 @@ import {
 } from "./modules/accounts/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { BackupService, type BackupTarget, type Snapshot } from "./platform/backups/index.ts";
+import {
+  restoreBackup,
+  type RestoreDependencies,
+  type RestoreResult,
+} from "./platform/backups/restore.ts";
 import type { Clock } from "./platform/clock.ts";
 import type { Database } from "./platform/database/open.ts";
 import { FamilySettings } from "./platform/family-settings.ts";
@@ -108,7 +113,20 @@ export interface ServerCommands {
   setBackupTarget(folder: string): Promise<BackupTarget>;
   clearBackupTarget(): void;
   currentBackupTarget(): BackupTarget | undefined;
+  /**
+   * Restores a snapshot or an archive over the data, keeping the current data as a `pre-restore`
+   * snapshot (docs/installation/updates-and-backups.md#restore). The caller holds the data
+   * volume's lock. Throws `RestoreRefusedError`, having changed nothing, or
+   * `RestoreInterruptedError`.
+   */
+  restore(request: RestoreRequest): Promise<RestoreResult>;
 }
+
+/** What a restore needs beyond the commands' own dependencies. */
+export type RestoreRequest = Pick<
+  RestoreDependencies,
+  "source" | "workingFolder" | "paths" | "migrationsFolder" | "keySource" | "releaseData"
+>;
 
 export function createServerCommands(dependencies: ServerCommandsDependencies): ServerCommands {
   const { database, familyId, clock, logger } = dependencies;
@@ -165,6 +183,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       ? {}
       : { passwordHasher: dependencies.passwordHasher }),
   });
+  const freeSpace = dependencies.freeSpace ?? new StatfsFreeSpace(dependencies.dataFolder);
   const backups = new BackupService({
     database,
     files: dependencies.files,
@@ -175,7 +194,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     freeSpaceWatch: new FreeSpaceWatch({
       db: database.db,
       familyId,
-      freeSpace: dependencies.freeSpace ?? new StatfsFreeSpace(dependencies.dataFolder),
+      freeSpace,
       fileSettings: new FileSettings({ db: database.db, familyId, clock }),
       delivery: notifications.delivery,
       clock,
@@ -207,5 +226,20 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       backups.clearTarget();
     },
     currentBackupTarget: () => backups.currentTarget(),
+    restore: (request) =>
+      restoreBackup({
+        ...request,
+        dataFolder: dependencies.dataFolder,
+        database,
+        backups,
+        freeSpace,
+        clock,
+        logger,
+        releaseData: async () => {
+          // The pre-restore snapshot's free space check may have queued alert pushes.
+          await webPush.idle();
+          await request.releaseData();
+        },
+      }),
   };
 }

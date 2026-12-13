@@ -39,6 +39,7 @@ function fakeCommands(overrides: Partial<ServerCommands> = {}): ServerCommands &
       current = undefined;
     },
     currentBackupTarget: () => current,
+    restore: () => Promise.reject(new Error("restore is dispatched by restore-command.ts")),
     current: () => current,
     ...overrides,
   };

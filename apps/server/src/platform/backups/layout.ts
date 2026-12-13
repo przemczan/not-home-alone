@@ -12,7 +12,11 @@ import { join } from "node:path";
  *   `nothomealone.sqlite`, `files/<id>` and `secret.key`.
  */
 
-export const SNAPSHOT_KINDS = ["daily", "manual", "pre-update"] as const;
+/**
+ * A `pre-restore` snapshot keeps the data a restore replaced; when the restore replaced
+ * `secret.key` in the data folder, it also holds the old key as {@link ARCHIVE_SECRET_KEY}.
+ */
+export const SNAPSHOT_KINDS = ["daily", "manual", "pre-update", "pre-restore"] as const;
 export type SnapshotKind = (typeof SNAPSHOT_KINDS)[number];
 
 /** Snapshots and archives are the service user's alone (decision 0007). */
@@ -29,6 +33,15 @@ export const INCOMING_PREFIX = ".incoming-";
 export const ARCHIVE_MANIFEST = "backup.json";
 export const ARCHIVE_SECRET_KEY = "secret.key";
 export const ARCHIVE_FORMAT = 1;
+/**
+ * A restored key a restore couldn't put in place, in the data folder: the server reads its key
+ * from a credential the service user can't write, so the root step or the admin replaces the
+ * credential with it (docs/installation/updates-and-backups.md#restore).
+ */
+export const RESTORED_SECRET_KEY = "restored-secret.key";
+/** A restore's staging folder in the data folder; any left at a restore's start is a dead one's. */
+export const RESTORE_STAGING_PREFIX = ".restore-";
+
 /** An archive being written; removed when the write fails. */
 export const PARTIAL_SUFFIX = ".partial";
 

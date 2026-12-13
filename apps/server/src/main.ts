@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
@@ -13,8 +13,10 @@ import type { Database } from "./platform/database/open.ts";
 import { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "./platform/family.ts";
 import { createLogger, type Logger } from "./platform/logger.ts";
-import { dataPaths, ensureDataFolders } from "./platform/paths.ts";
+import { takeInstanceLock, type InstanceLock } from "./platform/instance-lock.ts";
+import { dataPaths, ensureDataFolders, type DataPaths } from "./platform/paths.ts";
 import { readRelease, type ReleaseFiles } from "./platform/release.ts";
+import { assertNoInterruptedRestore } from "./platform/restore-marker.ts";
 import { loadSecretKey } from "./platform/secret-key.ts";
 import { LocalDiskFileStorage } from "./platform/storage/local-disk-file-storage.ts";
 import { notifyReady } from "./platform/systemd-notify.ts";
@@ -51,7 +53,7 @@ export interface ServerHandle {
 }
 
 /**
- * Starts the server: config, logger, data folders, the secret key, database (snapshot and migrations, before
+ * Starts the server: config, logger, the data volume's lock, data folders, the secret key, database (snapshot and migrations, before
  * listening), the instance's family, the file storage's start sweep, the app, then listens and
  * reports ready. Throws, after logging why, when any step fails; a {@link ConfigError} is thrown
  * before there is a logger.
@@ -62,11 +64,13 @@ export async function startServer(
 ): Promise<ServerHandle> {
   const config = loadConfig(environment);
   const logger = createLogger(config.logLevel, options.logDestination);
+  let lock: InstanceLock | undefined;
   let database: Database | undefined;
   let files: LocalDiskFileStorage | undefined;
   let app: FastifyInstance | undefined;
   try {
     const paths = dataPaths(config.dataDir);
+    lock = holdDataFolder(paths, config.dataDir);
     ensureDataFolders(paths);
     const secretKey = loadSecretKey({ environment, dataDir: config.dataDir });
     database = prepareDatabase(paths, {
@@ -100,18 +104,39 @@ export async function startServer(
     await app?.close();
     await files?.close();
     database?.sqlite.close();
+    lock?.release();
     throw error;
   }
 
-  const started = { app, database, files };
+  const started = { app, database, files, lock };
   return {
     app,
     async close() {
-      await started.app.close();
-      await started.files.close();
-      started.database.sqlite.close();
+      try {
+        await started.app.close();
+        await started.files.close();
+        started.database.sqlite.close();
+      } finally {
+        started.lock.release();
+      }
     },
   };
+}
+
+/**
+ * Takes the data volume's lock before anything in it is touched, then refuses a data folder a
+ * restore stopped midway in (docs/installation/updates-and-backups.md#restore).
+ */
+function holdDataFolder(paths: DataPaths, dataDir: string): InstanceLock {
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  const lock = takeInstanceLock(paths);
+  try {
+    assertNoInterruptedRestore(paths);
+  } catch (error) {
+    lock.release();
+    throw error;
+  }
+  return lock;
 }
 
 function servedWebRoot(webRoot: string | null | undefined, logger: Logger): string | undefined {

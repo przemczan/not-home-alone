@@ -19,24 +19,35 @@ export class SecretKeyError extends Error {
  * made once, readable by the service's user alone, when neither exists. The server and the
  * server commands load it the same way.
  */
-export function loadSecretKey(options: {
-  readonly environment: Readonly<Record<string, string | undefined>>;
-  readonly dataDir: string;
-}): Buffer {
-  const credentials = options.environment["CREDENTIALS_DIRECTORY"];
-  const fromCredentials =
-    credentials === undefined || credentials === ""
-      ? undefined
-      : join(credentials, SECRET_KEY_FILE);
-  if (fromCredentials !== undefined && existsSync(fromCredentials)) {
-    return readSecretKey(fromCredentials);
-  }
-  const inDataDir = join(options.dataDir, SECRET_KEY_FILE);
-  if (!existsSync(inDataDir)) createSecretKey(inDataDir);
-  return readSecretKey(inDataDir);
+export function loadSecretKey(options: SecretKeyOptions): Buffer {
+  const source = secretKeySource(options);
+  if (source.kind === "data-folder" && !existsSync(source.path)) createSecretKey(source.path);
+  return readSecretKey(source.path);
 }
 
-function readSecretKey(path: string): Buffer {
+export interface SecretKeyOptions {
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly dataDir: string;
+}
+
+/**
+ * Where the key is read from: a credential is given by systemd or as a Docker secret and can't be
+ * written by the service's user, so a restore replaces only a key in the data folder.
+ */
+export type SecretKeySource =
+  | { readonly kind: "credential"; readonly path: string }
+  | { readonly kind: "data-folder"; readonly path: string };
+
+export function secretKeySource(options: SecretKeyOptions): SecretKeySource {
+  const credentials = options.environment["CREDENTIALS_DIRECTORY"];
+  if (credentials !== undefined && credentials !== "") {
+    const fromCredentials = join(credentials, SECRET_KEY_FILE);
+    if (existsSync(fromCredentials)) return { kind: "credential", path: fromCredentials };
+  }
+  return { kind: "data-folder", path: join(options.dataDir, SECRET_KEY_FILE) };
+}
+
+export function readSecretKey(path: string): Buffer {
   let key: Buffer;
   try {
     key = readFileSync(path);

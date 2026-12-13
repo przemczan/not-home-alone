@@ -51,6 +51,31 @@ describe("pruning snapshots", () => {
     expect((await readdir(folder)).toSorted()).toEqual([...preUpdate.slice(1), daily].toSorted());
   });
 
+  it("keeps the newest 3 pre-restore snapshots apart from the other pools", async () => {
+    const preRestore: string[] = [];
+    for (let day = 1; day <= 4; day++) preRestore.push(await makeSnapshot("pre-restore", day));
+    const others: string[] = [];
+    for (let day = 1; day <= 7; day++) others.push(await makeSnapshot("daily", day));
+    for (let day = 1; day <= 3; day++) others.push(await makeSnapshot("pre-update", day));
+
+    const removed = await pruneSnapshots(folder);
+
+    expect(removed).toEqual([preRestore[0]]);
+    expect((await readdir(folder)).toSorted()).toEqual(
+      [...preRestore.slice(1), ...others].toSorted(),
+    );
+  });
+
+  it("leaves a snapshot it is told to keep, counting it in no pool", async () => {
+    const preRestore: string[] = [];
+    for (let day = 1; day <= 4; day++) preRestore.push(await makeSnapshot("pre-restore", day));
+
+    const removed = await pruneSnapshots(folder, [preRestore[0] ?? ""]);
+
+    expect(removed).toEqual([]);
+    expect((await readdir(folder)).toSorted()).toEqual(preRestore.toSorted());
+  });
+
   it("never touches pre-migration copies, incoming folders or foreign names", async () => {
     for (let day = 1; day <= 9; day++) await makeSnapshot("daily", day);
     const others = [

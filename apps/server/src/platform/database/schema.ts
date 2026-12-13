@@ -8,6 +8,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { SNAPSHOT_KINDS } from "../backups/layout.ts";
 
 /**
  * The families of the instance, which every module table points to with its `family_id`
@@ -451,7 +452,7 @@ export const backupStatus = sqliteTable(
     id: integer("id").primaryKey(),
     /** Milliseconds since the epoch, read as a `Date`. */
     lastSnapshotAt: integer("last_snapshot_at", { mode: "timestamp_ms" }),
-    lastSnapshotKind: text("last_snapshot_kind", { enum: ["daily", "manual", "pre-update"] }),
+    lastSnapshotKind: text("last_snapshot_kind", { enum: SNAPSHOT_KINDS }),
     lastSnapshotOutcome: text("last_snapshot_outcome", { enum: ["ok", "failed"] }),
     /** Why the last snapshot failed, for the admin; null when it succeeded. */
     lastSnapshotReason: text("last_snapshot_reason"),

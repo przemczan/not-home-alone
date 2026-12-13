@@ -1,0 +1,614 @@
+import { constants } from "node:fs";
+import {
+  chmod,
+  copyFile,
+  link,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+} from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import BetterSqlite3 from "better-sqlite3";
+import type { Clock } from "../clock.ts";
+import { appliedMigrationTags, migrationTags } from "../database/migrate.ts";
+import type { Database } from "../database/open.ts";
+import type { Logger } from "../logger.ts";
+import type { DataPaths } from "../paths.ts";
+import { removeRestoreMarker, writeRestoreMarker } from "../restore-marker.ts";
+import { readSecretKey, SECRET_KEY_BYTES, type SecretKeySource } from "../secret-key.ts";
+import type { FreeSpace } from "../storage/free-space.ts";
+import { STORED_FILE_ID_PATTERN } from "../storage/local-disk-file-storage.ts";
+import type { BackupService } from "./backup-service.ts";
+import type { Snapshot } from "./backup-types.ts";
+import {
+  ARCHIVE_SECRET_KEY,
+  fileTimestamp,
+  parseSnapshotName,
+  PRIVATE_FILE_MODE,
+  PRIVATE_FOLDER_MODE,
+  RESTORE_STAGING_PREFIX,
+  RESTORED_SECRET_KEY,
+  SNAPSHOT_DATABASE,
+  SNAPSHOT_FILES,
+  snapshotDatabasePath,
+  snapshotFilesPath,
+} from "./layout.ts";
+import { ArchiveRefusedError, readBackupArchive } from "./tar-reader.ts";
+
+/** Stored files are read-only (docs/architecture/decisions/0017-write-once-storage-port.md). */
+const STORED_FILE_MODE = 0o444;
+/** Room asked for beyond what the restore writes, so a nearly full volume is refused up front. */
+const FREE_SPACE_MARGIN_BYTES = 64 * 1024 * 1024;
+/** Where the replaced `files/` waits inside the staging folder until it is removed with it. */
+const REPLACED_FILES = "replaced-files";
+const MEGABYTE = 1024 * 1024;
+
+/** The restore can't run; nothing in the data folder was changed and no staging folder is left. */
+export class RestoreRefusedError extends Error {
+  override readonly name = "RestoreRefusedError";
+}
+
+/**
+ * The restore stopped while it swapped the data in: the marker stays, so neither the server nor a
+ * command runs on the part-restored data until the same restore runs again.
+ */
+export class RestoreInterruptedError extends Error {
+  override readonly name = "RestoreInterruptedError";
+
+  constructor(source: string, options: ErrorOptions) {
+    const reason = options.cause instanceof Error ? `: ${options.cause.message}` : "";
+    super(`The restore stopped midway${reason}. Run restore ${source} again`, options);
+  }
+}
+
+export interface RestoreDependencies {
+  /** A snapshot folder, a snapshot's name under `backups/`, or an archive, as the admin gave it. */
+  readonly source: string;
+  /** Where a relative source is read from: the admin's working folder. */
+  readonly workingFolder: string;
+  readonly dataFolder: string;
+  readonly paths: DataPaths;
+  /** The current database, open, which the `pre-restore` snapshot copies. */
+  readonly database: Database;
+  readonly backups: Pick<BackupService, "takeSnapshot">;
+  /** The release's migrations, which the restored database's must all be among. */
+  readonly migrationsFolder: string;
+  readonly keySource: SecretKeySource;
+  /**
+   * Closes the current database and the file storage once the current data is kept: the swap
+   * replaces the files they have open.
+   */
+  readonly releaseData: () => Promise<void>;
+  readonly freeSpace: FreeSpace;
+  readonly clock: Clock;
+  readonly logger: Logger;
+}
+
+export interface RestoreResult {
+  /** The snapshot folder or archive restored, as an absolute path. */
+  readonly restoredFrom: string;
+  /** The `pre-restore` snapshot holding the data the restore replaced. */
+  readonly keptAs: string;
+  /** The archive's key replaced `secret.key` in the data folder; the old one is in {@link keptAs}. */
+  readonly keyReplaced: boolean;
+  /**
+   * The key comes from a credential, and the archive's differs: it is written as
+   * `<DATA_DIR>/restored-secret.key` for the root step or the admin to put in its place.
+   */
+  readonly keyPending: boolean;
+}
+
+type RestoreSource =
+  | { readonly kind: "snapshot"; readonly path: string }
+  | { readonly kind: "archive"; readonly path: string };
+
+/** What the staging folder holds once whole. */
+interface StagedData {
+  readonly folder: string;
+  readonly database: string;
+  readonly files: string;
+  /** The restored key, when the source holds one. */
+  readonly key: string | undefined;
+}
+
+/** What happens to `secret.key`: decided before the swap, done during it. */
+type KeyChange = "none" | "replace" | "pending";
+
+/**
+ * The restore's data step (docs/installation/updates-and-backups.md#restore, decision 0009), run as
+ * the service user under the data volume's lock: it never stops or starts the service, so it runs
+ * as it is in the container (decision 0021). In order:
+ *
+ * 1. stages the source's database, files and key in `<DATA_DIR>/.restore-<ts>/` and checks the
+ *    staged database, refusing a corrupt one or one from a newer release;
+ * 2. keeps the current data as a `pre-restore` snapshot, the old key too when it is replaced;
+ * 3. swaps the staged data in under the `restore-in-progress` marker.
+ *
+ * Throws {@link RestoreRefusedError} for any failure before the swap, which changes nothing and
+ * leaves no staging folder, and {@link RestoreInterruptedError} for one during it.
+ */
+export async function restoreBackup(dependencies: RestoreDependencies): Promise<RestoreResult> {
+  const { dataFolder, logger } = dependencies;
+  const source = await resolveSource(dependencies);
+  await removeDeadStagingFolders(dataFolder);
+  const staging = join(
+    dataFolder,
+    `${RESTORE_STAGING_PREFIX}${fileTimestamp(dependencies.clock.now())}`,
+  );
+  let kept: Snapshot;
+  let staged: StagedData;
+  let keyChange: KeyChange;
+  try {
+    await checkFreeSpace(dependencies, source);
+    staged = await stage(source, staging);
+    checkStagedDatabase(staged.database, dependencies.migrationsFolder);
+    clearBackupLock(staged.database);
+    checkCurrentDatabase(dependencies);
+    keyChange = await keyChangeFor(staged.key, dependencies.keySource);
+    kept = await keepCurrentData(dependencies, source, keyChange);
+    await dependencies.releaseData();
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true });
+    if (error instanceof RestoreRefusedError) throw error;
+    throw new RestoreRefusedError(
+      `The restore failed before it changed anything: ${messageOf(error)}`,
+      {
+        cause: error,
+      },
+    );
+  }
+
+  try {
+    await swap(dependencies, source.path, staged, keyChange);
+  } catch (error) {
+    logger.error({ err: error, source: source.path }, "A restore stopped midway");
+    throw new RestoreInterruptedError(source.path, { cause: error });
+  }
+  logger.info({ source: source.path, keptAs: kept.path, keyChange }, "Restored a backup");
+  return {
+    restoredFrom: source.path,
+    keptAs: kept.path,
+    keyReplaced: keyChange === "replace",
+    keyPending: keyChange === "pending",
+  };
+}
+
+/**
+ * A bare snapshot name is looked up under `backups/`; any other source is a path. A folder is a
+ * snapshot, a file an archive.
+ */
+async function resolveSource(dependencies: RestoreDependencies): Promise<RestoreSource> {
+  const { source, workingFolder, paths } = dependencies;
+  const isBareName = !source.includes("/") && parseSnapshotName(source) !== undefined;
+  const path = isBareName
+    ? join(paths.backups, source)
+    : isAbsolute(source)
+      ? source
+      : resolve(workingFolder, source);
+  let isFolder: boolean;
+  try {
+    isFolder = (await stat(path)).isDirectory();
+    if (isFolder) await readdir(path);
+    else await (await open(path, "r")).close();
+  } catch (error) {
+    throw new RestoreRefusedError(unreadableSourceMessage(path, error), { cause: error });
+  }
+  if (!isFolder) return { kind: "archive", path };
+  const isSnapshot =
+    (await isFile(snapshotDatabasePath(path))) && (await isFolderAt(snapshotFilesPath(path)));
+  if (!isSnapshot) {
+    throw new RestoreRefusedError(
+      `${path} isn't a snapshot folder: it must hold ${SNAPSHOT_DATABASE} and ${SNAPSHOT_FILES}/`,
+    );
+  }
+  return { kind: "snapshot", path };
+}
+
+function unreadableSourceMessage(path: string, error: unknown): string {
+  const code = codeOf(error);
+  if (code === "ENOENT") return `${path} doesn't exist`;
+  if (code === "EACCES" || code === "EPERM") {
+    return `${path} can't be read by the user the restore runs as; make it readable by the service user`;
+  }
+  return `${path} can't be read: ${messageOf(error)}`;
+}
+
+async function removeDeadStagingFolders(dataFolder: string): Promise<void> {
+  for (const name of await readdir(dataFolder)) {
+    if (name.startsWith(RESTORE_STAGING_PREFIX)) {
+      await rm(join(dataFolder, name), { recursive: true, force: true });
+    }
+  }
+}
+
+/**
+ * Asks for the staged copy plus the `pre-restore` copy of the current database. A snapshot's files
+ * on the data volume are hard-linked and cost nothing; on another volume they are copied.
+ */
+async function checkFreeSpace(
+  dependencies: RestoreDependencies,
+  source: RestoreSource,
+): Promise<void> {
+  const currentDatabase = await sizeOf(dependencies.paths.database);
+  const staged =
+    source.kind === "archive"
+      ? (await stat(source.path)).size
+      : await snapshotStagingBytes(source.path, dependencies.dataFolder);
+  const needed = staged + currentDatabase + FREE_SPACE_MARGIN_BYTES;
+  const available = await dependencies.freeSpace.availableBytes();
+  if (available < needed) {
+    throw new RestoreRefusedError(
+      `There isn't enough free space on the data volume for the restore: it needs about ${megabytes(needed)} MB, and ${megabytes(available)} MB are free`,
+    );
+  }
+}
+
+async function snapshotStagingBytes(snapshot: string, dataFolder: string): Promise<number> {
+  let bytes = (await stat(snapshotDatabasePath(snapshot))).size;
+  const filesFolder = snapshotFilesPath(snapshot);
+  if ((await stat(filesFolder)).dev === (await stat(dataFolder)).dev) return bytes;
+  for (const name of await readdir(filesFolder)) bytes += await sizeOf(join(filesFolder, name));
+  return bytes;
+}
+
+async function stage(source: RestoreSource, folder: string): Promise<StagedData> {
+  await makePrivateFolder(folder);
+  const staged: StagedData = {
+    folder,
+    database: join(folder, SNAPSHOT_DATABASE),
+    files: join(folder, SNAPSHOT_FILES),
+    key: undefined,
+  };
+  await makePrivateFolder(staged.files);
+  const key =
+    source.kind === "snapshot"
+      ? await stageSnapshot(source.path, staged)
+      : await stageArchive(source.path, staged);
+  await syncFolder(staged.files);
+  await syncFolder(folder);
+  return { ...staged, key };
+}
+
+/**
+ * Copies the database, never links it: the server writes to it. Links the files, as the snapshot
+ * did. A `pre-restore` snapshot also holds the key it replaced, restored with it. Answers the
+ * staged key's path, if any.
+ */
+async function stageSnapshot(snapshot: string, staged: StagedData): Promise<string | undefined> {
+  await copyFile(snapshotDatabasePath(snapshot), staged.database, constants.COPYFILE_EXCL);
+  await chmod(staged.database, PRIVATE_FILE_MODE);
+  await syncFile(staged.database);
+  const filesFolder = snapshotFilesPath(snapshot);
+  for (const entry of await readdir(filesFolder, { withFileTypes: true })) {
+    if (!entry.isFile() || !STORED_FILE_ID_PATTERN.test(entry.name)) {
+      throw new RestoreRefusedError(`${join(filesFolder, entry.name)} isn't a stored file`);
+    }
+    await linkOrCopy(join(filesFolder, entry.name), join(staged.files, entry.name));
+  }
+  const snapshotKey = join(snapshot, ARCHIVE_SECRET_KEY);
+  if (!(await isFile(snapshotKey))) return undefined;
+  const key = join(staged.folder, ARCHIVE_SECRET_KEY);
+  await writePrivateFile(key, readSecretKeyOrRefuse(snapshotKey));
+  return key;
+}
+
+async function linkOrCopy(from: string, to: string): Promise<void> {
+  try {
+    await link(from, to);
+  } catch (error) {
+    // A snapshot copied to another volume can't be linked from.
+    if (codeOf(error) !== "EXDEV") throw error;
+    await copyFile(from, to, constants.COPYFILE_EXCL);
+    await syncFile(to);
+  }
+  await chmod(to, STORED_FILE_MODE);
+}
+
+async function stageArchive(archive: string, staged: StagedData): Promise<string | undefined> {
+  let key: string | undefined;
+  try {
+    await readBackupArchive(archive, async (entry) => {
+      switch (entry.kind) {
+        case "manifest":
+          return;
+        case "database":
+          await writeStreamedFile(staged.database, entry.body, PRIVATE_FILE_MODE);
+          return;
+        case "file":
+          await writeStreamedFile(join(staged.files, entry.id), entry.body, STORED_FILE_MODE);
+          return;
+        case "secret-key":
+          key = join(staged.folder, ARCHIVE_SECRET_KEY);
+          await writePrivateFile(key, entry.key);
+          return;
+      }
+    });
+  } catch (error) {
+    if (error instanceof ArchiveRefusedError) {
+      throw new RestoreRefusedError(error.message, { cause: error });
+    }
+    throw error;
+  }
+  return key;
+}
+
+/**
+ * Refuses a corrupt database, or one a newer release migrated: this release can't know its
+ * schema. An older one is fine: the server migrates it as it starts.
+ */
+function checkStagedDatabase(file: string, migrationsFolder: string): void {
+  let sqlite: BetterSqlite3.Database | undefined;
+  try {
+    sqlite = new BetterSqlite3(file, { readonly: true, fileMustExist: true });
+    if (sqlite.pragma("integrity_check", { simple: true }) !== "ok") {
+      throw new RestoreRefusedError("The backup's database is damaged; restore another backup");
+    }
+    const hasMigrations =
+      sqlite
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'")
+        .get() !== undefined;
+    if (!hasMigrations) {
+      throw new RestoreRefusedError("The backup's database isn't a NotHomeAlone database");
+    }
+    const known = new Set(migrationTags(migrationsFolder));
+    const newer = appliedMigrationTags(sqlite).filter((tag) => !known.has(tag));
+    if (newer.length > 0) {
+      throw new RestoreRefusedError(
+        `The backup was taken by a newer release of NotHomeAlone (its database has migration ${newer.join(", ")}); update this server first`,
+      );
+    }
+  } catch (error) {
+    if (error instanceof RestoreRefusedError) throw error;
+    throw new RestoreRefusedError(`The backup's database is damaged: ${messageOf(error)}`, {
+      cause: error,
+    });
+  } finally {
+    sqlite?.close();
+  }
+}
+
+/**
+ * Every snapshot's database copy was taken under the backup lock, so it holds the lock's row: left
+ * in, a restore of a snapshot under 5 minutes old would find a backup running, and hold every
+ * unlink, until its lease ran out. No backup runs on the restored data yet.
+ */
+function clearBackupLock(file: string): void {
+  const sqlite = new BetterSqlite3(file, { fileMustExist: true });
+  try {
+    const hasLock =
+      sqlite
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'backup_lock'")
+        .get() !== undefined;
+    if (hasLock) sqlite.exec("DELETE FROM backup_lock");
+  } finally {
+    sqlite.close();
+  }
+}
+
+/** A damaged current database can't be kept, and a restore must never lose data unkept. */
+function checkCurrentDatabase(dependencies: RestoreDependencies): void {
+  let result: unknown;
+  try {
+    result = dependencies.database.sqlite.pragma("quick_check", { simple: true });
+  } catch (error) {
+    result = messageOf(error);
+  }
+  if (result === "ok") return;
+  throw new RestoreRefusedError(
+    `The current database ${dependencies.paths.database} is damaged (${String(result)}), so it can't be kept before the restore. Move ${dependencies.dataFolder} aside by hand, keeping it, then run restore again`,
+  );
+}
+
+/**
+ * A key in the data folder is replaced by a differing restored one; a credential the service user
+ * can't write, so a differing key waits beside the data for whoever can.
+ */
+async function keyChangeFor(
+  stagedKey: string | undefined,
+  keySource: SecretKeySource,
+): Promise<KeyChange> {
+  if (stagedKey === undefined) return "none";
+  const restored = await readFile(stagedKey);
+  const current =
+    keySource.kind === "data-folder" && !(await isFile(keySource.path))
+      ? undefined
+      : readSecretKey(keySource.path);
+  if (current !== undefined && current.equals(restored)) return "none";
+  return keySource.kind === "credential" ? "pending" : "replace";
+}
+
+/**
+ * Takes the `pre-restore` snapshot, adding the key the restore replaces. Its pruning leaves the
+ * snapshot being restored, so an interrupted restore can run again from it.
+ */
+async function keepCurrentData(
+  dependencies: RestoreDependencies,
+  source: RestoreSource,
+  keyChange: KeyChange,
+): Promise<Snapshot> {
+  const isBackup =
+    source.kind === "snapshot" && dirname(source.path) === dependencies.paths.backups;
+  let kept: Snapshot;
+  try {
+    kept = await dependencies.backups.takeSnapshot("pre-restore", {
+      keep: isBackup ? [basename(source.path)] : [],
+    });
+  } catch (error) {
+    throw new RestoreRefusedError(
+      `The current data couldn't be kept as a snapshot, so nothing was restored: ${messageOf(error)}`,
+      { cause: error },
+    );
+  }
+  if (keyChange === "replace" && (await isFile(dependencies.keySource.path))) {
+    await writePrivateFile(
+      join(kept.path, ARCHIVE_SECRET_KEY),
+      await readFile(dependencies.keySource.path),
+    );
+  }
+  return kept;
+}
+
+/**
+ * Renames the staged data into place, each rename atomic, under the marker: a restore stopped
+ * midway leaves it, and the server refuses to start on the mixed data until it runs again.
+ */
+async function swap(
+  dependencies: RestoreDependencies,
+  source: string,
+  staged: StagedData,
+  keyChange: KeyChange,
+): Promise<void> {
+  const { paths, dataFolder } = dependencies;
+  await writeRestoreMarker(paths, source);
+  await syncFolder(dataFolder);
+  // The old database's journal must not be replayed into the restored one.
+  await rm(`${paths.database}-wal`, { force: true });
+  await rm(`${paths.database}-shm`, { force: true });
+  await rename(staged.database, paths.database);
+  await moveAside(paths.files, join(staged.folder, REPLACED_FILES));
+  await rename(staged.files, paths.files);
+  await emptyFolder(paths.filesIncoming);
+  await swapKey(dependencies, staged, keyChange);
+  await syncFolder(dirname(paths.database));
+  await syncFolder(paths.files);
+  await syncFolder(dataFolder);
+  await removeRestoreMarker(paths);
+  await rm(staged.folder, { recursive: true, force: true });
+  await syncFolder(dataFolder);
+}
+
+async function swapKey(
+  dependencies: RestoreDependencies,
+  staged: StagedData,
+  keyChange: KeyChange,
+): Promise<void> {
+  const pendingKey = join(dependencies.dataFolder, RESTORED_SECRET_KEY);
+  if (keyChange === "replace" && staged.key !== undefined) {
+    await rename(staged.key, dependencies.keySource.path);
+  } else if (keyChange === "pending" && staged.key !== undefined) {
+    await rename(staged.key, pendingKey);
+  }
+  // A key an earlier restore left pending belongs to data this restore replaced.
+  if (keyChange !== "pending") await rm(pendingKey, { force: true });
+}
+
+/** A restore that stopped before renaming the staged files in left no `files/`. */
+async function moveAside(folder: string, aside: string): Promise<void> {
+  try {
+    await rename(folder, aside);
+  } catch (error) {
+    if (codeOf(error) !== "ENOENT") throw error;
+  }
+}
+
+async function emptyFolder(folder: string): Promise<void> {
+  for (const name of await readdir(folder)) {
+    await rm(join(folder, name), { recursive: true, force: true });
+  }
+}
+
+function readSecretKeyOrRefuse(path: string): Buffer {
+  try {
+    return readSecretKey(path);
+  } catch (error) {
+    throw new RestoreRefusedError(
+      `${path} isn't a secret key of exactly ${String(SECRET_KEY_BYTES)} bytes`,
+      { cause: error },
+    );
+  }
+}
+
+async function writeStreamedFile(
+  path: string,
+  body: AsyncIterable<Uint8Array>,
+  mode: number,
+): Promise<void> {
+  const file = await open(path, "wx", PRIVATE_FILE_MODE);
+  try {
+    for await (const chunk of body) {
+      let done = 0;
+      while (done < chunk.byteLength) {
+        const { bytesWritten } = await file.write(chunk, done, chunk.byteLength - done);
+        done += bytesWritten;
+      }
+    }
+    await file.sync();
+  } finally {
+    await file.close();
+  }
+  await chmod(path, mode);
+}
+
+async function writePrivateFile(path: string, bytes: Uint8Array): Promise<void> {
+  const file = await open(path, "wx", PRIVATE_FILE_MODE);
+  try {
+    await file.writeFile(bytes);
+    await file.sync();
+  } finally {
+    await file.close();
+  }
+  // The umask may have taken bits off; the mode is set exactly.
+  await chmod(path, PRIVATE_FILE_MODE);
+}
+
+async function makePrivateFolder(folder: string): Promise<void> {
+  await mkdir(folder, { mode: PRIVATE_FOLDER_MODE });
+  await chmod(folder, PRIVATE_FOLDER_MODE);
+}
+
+async function syncFile(path: string): Promise<void> {
+  const handle = await open(path, "r");
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Makes the entries created or renamed in the folder survive a power loss. */
+const syncFolder = syncFile;
+
+async function isFile(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isFile();
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") return false;
+    throw error;
+  }
+}
+
+async function isFolderAt(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") return false;
+    throw error;
+  }
+}
+
+async function sizeOf(path: string): Promise<number> {
+  try {
+    return (await stat(path)).size;
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") return 0;
+    throw error;
+  }
+}
+
+function megabytes(bytes: number): string {
+  return String(Math.ceil(bytes / MEGABYTE));
+}
+
+function codeOf(error: unknown): string | undefined {
+  return error instanceof Error && "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

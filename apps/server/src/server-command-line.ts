@@ -6,11 +6,14 @@ import {
 } from "./platform/backups/index.ts";
 import type { ServerCommands } from "./server-commands.ts";
 
+export const RESTORE_USAGE = "cli.js restore <snapshot folder | snapshot name | archive.tar>";
+
 export const USAGE = [
   "Usage: cli.js setup-link",
   "       cli.js reset-admin <username>",
   "       cli.js backup",
   "       cli.js backup-target [<folder> | --clear]",
+  `       ${RESTORE_USAGE}`,
 ].join("\n");
 
 /** Runs a command and answers the text it prints. */

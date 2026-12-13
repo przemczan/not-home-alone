@@ -28,6 +28,11 @@ export interface SnapshotDependencies {
   readonly logger: Logger;
 }
 
+export interface SnapshotOptions {
+  /** Snapshot names the pruning after it leaves alone, such as the one a restore is restoring. */
+  readonly keep?: readonly string[];
+}
+
 /**
  * Takes a snapshot (docs/installation/updates-and-backups.md#backups): a `VACUUM INTO` copy of the
  * database and hard links of the stored files, built in `.incoming-<name>/` and renamed once
@@ -41,6 +46,7 @@ export async function takeSnapshot(
   deps: SnapshotDependencies,
   lock: Pick<BackupLock, "setPhase">,
   kind: SnapshotKind,
+  options: SnapshotOptions = {},
 ): Promise<Snapshot> {
   const takenAt = deps.clock.now();
   const name = snapshotName(kind, takenAt);
@@ -72,7 +78,7 @@ export async function takeSnapshot(
   }
   const snapshot: Snapshot = { name, kind, takenAt, path, bytes };
   deps.logger.info({ snapshot: name, kind, bytes }, "Took a snapshot");
-  await prune(deps);
+  await prune(deps, options.keep ?? []);
   return snapshot;
 }
 
@@ -154,9 +160,9 @@ async function linkFiles(storeFolder: string, snapshotFolder: string): Promise<n
   return bytes;
 }
 
-async function prune(deps: SnapshotDependencies): Promise<void> {
+async function prune(deps: SnapshotDependencies, keep: readonly string[]): Promise<void> {
   try {
-    const removed = await pruneSnapshots(deps.paths.backups);
+    const removed = await pruneSnapshots(deps.paths.backups, keep);
     if (removed.length > 0) deps.logger.info({ removed }, "Removed older snapshots");
   } catch (error) {
     // The snapshot is whole; the next run prunes again.

@@ -12,7 +12,7 @@ const at = new Date("2026-12-12T14:35:00.123Z");
 
 describe("snapshot names", () => {
   it("round-trips each kind and its time", () => {
-    for (const kind of ["daily", "manual", "pre-update"] as const) {
+    for (const kind of ["daily", "manual", "pre-update", "pre-restore"] as const) {
       const name = snapshotName(kind, at);
       expect(parseSnapshotName(name)).toEqual({ kind, takenAt: at });
     }

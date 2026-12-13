@@ -21,6 +21,7 @@
     "reset-admin": "node apps/server/dist/cli.js reset-admin",
     "backup": "node apps/server/dist/cli.js backup",
     "backup-target": "node apps/server/dist/cli.js backup-target",
+    "restore": "node apps/server/dist/cli.js restore",
     "release:build": "node scripts/release/build-tarball.ts --arch x64 --arch arm64",
     "release:assemble": "node --conditions=@nothomealone/source scripts/release/assemble.ts",
     "release:sign": "node scripts/release/sign.ts",
