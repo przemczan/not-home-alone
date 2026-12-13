@@ -97,7 +97,8 @@ export interface RestoreResult {
   readonly keyReplaced: boolean;
   /**
    * The key comes from a credential, and the archive's differs: it is written as
-   * `<DATA_DIR>/restored-secret.key` for the root step or the admin to put in its place.
+   * `<DATA_DIR>/restored-secret.key` for the root step or the admin to put in its place. The old
+   * one is in {@link keptAs}.
    */
   readonly keyPending: boolean;
 }
@@ -125,7 +126,7 @@ type KeyChange = "none" | "replace" | "pending";
  *
  * 1. stages the source's database, files and key in `<DATA_DIR>/.restore-<ts>/` and checks the
  *    staged database, refusing a corrupt one or one from a newer release;
- * 2. keeps the current data as a `pre-restore` snapshot, the old key too when it is replaced;
+ * 2. keeps the current data as a `pre-restore` snapshot, the old key too when it changes;
  * 3. swaps the staged data in under the `restore-in-progress` marker.
  *
  * Throws {@link RestoreRefusedError} for any failure before the swap, which changes nothing and
@@ -422,8 +423,10 @@ async function keyChangeFor(
 }
 
 /**
- * Takes the `pre-restore` snapshot, adding the key the restore replaces. Its pruning leaves the
- * snapshot being restored, so an interrupted restore can run again from it.
+ * Takes the `pre-restore` snapshot, adding the key the restore replaces, from the data folder or
+ * the credential: restoring that snapshot puts the old key back the same way, so the restore can be
+ * undone. Its pruning leaves the snapshot being restored, so an interrupted restore can run again
+ * from it.
  */
 async function keepCurrentData(
   dependencies: RestoreDependencies,
@@ -443,7 +446,7 @@ async function keepCurrentData(
       { cause: error },
     );
   }
-  if (keyChange === "replace" && (await isFile(dependencies.keySource.path))) {
+  if (keyChange !== "none" && (await isFile(dependencies.keySource.path))) {
     await writePrivateFile(
       join(kept.path, ARCHIVE_SECRET_KEY),
       await readFile(dependencies.keySource.path),

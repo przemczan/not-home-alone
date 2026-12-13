@@ -61,7 +61,8 @@ Usage: sudo nothomealone <command> [arguments]
   restore <source>           Restore a snapshot folder, a snapshot's name or an archive.tar.
   update-from-ui             Print whether admins can update from Settings: on or off.
   update-from-ui on|off      Let admins update from Settings, or stop them (on by default).
-  update-recover             Finish or roll back an update from Settings that was cut off.
+  update-recover             Start the previous release again, or roll back to it, after an
+                             update from Settings was cut off.
   help                       Print this help.
 EOF
 }

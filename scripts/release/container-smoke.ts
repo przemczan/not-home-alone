@@ -214,6 +214,10 @@ async function main(): Promise<"passed" | "skipped"> {
     strict: true,
   });
   if (!hasDocker()) {
+    // In CI it is the gate before the image is pushed, so it must never pass untested there.
+    if (process.env["CI"] === "true") {
+      throw new Error("docker isn't here, and CI must run the container smoke test");
+    }
     process.stdout.write("docker isn't here: the container smoke test is skipped\n");
     return "skipped";
   }

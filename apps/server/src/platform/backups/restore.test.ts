@@ -1,6 +1,17 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { Readable } from "node:stream";
@@ -404,7 +415,22 @@ describe("restoring an archive", () => {
       expect(await readFile(pending)).toEqual(KEY_B);
       expect(await modeOf(pending)).toBe(0o600);
       expect(await readFile(credential)).toEqual(KEY_A);
-      expect(existsSync(join(result.keptAs, "secret.key"))).toBe(false);
+      expect(await readFile(join(result.keptAs, "secret.key"))).toEqual(KEY_A);
+    });
+
+    it("undoes the restore, old key included, from the pre-restore snapshot", async () => {
+      const restored = await restore(await archiveOf(snapshot, KEY_B), keySource);
+      // The root step, or the admin, puts the pending key over the credential.
+      await rm(credential, { force: true });
+      await rename(join(dataDir, "restored-secret.key"), credential);
+      reopenData();
+
+      const undone = await restore(restored.keptAs, keySource);
+
+      expect(undone).toMatchObject({ keyReplaced: false, keyPending: true });
+      expect(databaseRows().get("families")).toMatchObject([{ name: "After" }]);
+      expect(await readFile(join(dataDir, "restored-secret.key"))).toEqual(KEY_A);
+      expect(await readFile(join(undone.keptAs, "secret.key"))).toEqual(KEY_B);
     });
 
     it("writes nothing for the same key, and removes a key an earlier restore left pending", async () => {

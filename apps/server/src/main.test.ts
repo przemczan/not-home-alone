@@ -1,4 +1,6 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import { copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -132,6 +134,51 @@ describe("startServer", () => {
       ),
     ).rejects.toThrow(`A restore was interrupted; run restore ${source} again`);
     takeInstanceLock(dataPaths(dataDir)).release();
+  });
+
+  describe("with the key given as a credential", () => {
+    let credentials: string;
+    let restoredKey: string;
+
+    beforeEach(async () => {
+      restoredKey = join(dataDir, "restored-secret.key");
+      credentials = join(dataDir, "credentials");
+      await mkdir(credentials);
+      await writeFile(join(credentials, "secret.key"), randomBytes(32));
+    });
+
+    it("refuses to start while a restore left a differing key in the data folder", async () => {
+      await writeFile(restoredKey, randomBytes(32), { mode: 0o600 });
+
+      await expect(
+        startServer(
+          {
+            DATA_DIR: dataDir,
+            CREDENTIALS_DIRECTORY: credentials,
+            LISTEN_PORT: String(await freePort()),
+            LOG_LEVEL: "silent",
+          },
+          { webRoot: null, notifyReady: async () => undefined },
+        ),
+      ).rejects.toThrow(`A restore left the backup's secret key as ${restoredKey}`);
+      takeInstanceLock(dataPaths(dataDir)).release();
+    });
+
+    it("starts and removes the restored key once it is the credential", async () => {
+      await copyFile(join(credentials, "secret.key"), restoredKey);
+
+      server = await startServer(
+        {
+          DATA_DIR: dataDir,
+          CREDENTIALS_DIRECTORY: credentials,
+          LISTEN_PORT: String(await freePort()),
+          LOG_LEVEL: "silent",
+        },
+        { webRoot: null, notifyReady: async () => undefined },
+      );
+
+      expect(existsSync(restoredKey)).toBe(false);
+    });
   });
 
   it("holds the data volume's lock until it closes", async () => {

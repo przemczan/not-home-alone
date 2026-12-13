@@ -54,8 +54,18 @@ jobs:
             echo "::error::package.json on main is $manifest, not $VERSION: bump it first."
             exit 1
           fi
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --silent 2>/dev/null; then
+          # Only a 404 means no tag: any other error must not let a release through.
+          if tag_answer=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --silent 2>&1); then
             echo "::error::The tag v$VERSION already exists."
+            exit 1
+          elif [[ "$tag_answer" != *"HTTP 404"* ]]; then
+            echo "::error::Could not check the tag v$VERSION: $tag_answer"
+            exit 1
+          fi
+          # A draft a failed run left has no tag yet; publishing would find two releases for it.
+          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')
+          if grep --quiet --line-regexp --fixed-strings "v$VERSION" <<<"$releases"; then
+            echo "::error::A release for v$VERSION already exists, perhaps a draft: delete it first."
             exit 1
           fi
       - run: pnpm install --frozen-lockfile

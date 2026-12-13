@@ -21,9 +21,12 @@ export class ChecksumsError extends Error {
 
 const SUM_LINE = /^([0-9a-f]{64}) {2}([^/\n\r]+)$/;
 
-/** SHA256SUMS and the signature beside it, which SHA256SUMS never lists. */
+/**
+ * SHA256SUMS and the signature beside it, which SHA256SUMS never lists. Any other name, however
+ * alike, is a release file that must be listed.
+ */
 function isSumsFile(name: string): boolean {
-  return name.startsWith(SUMS_FILE);
+  return name === SUMS_FILE || name === `${SUMS_FILE}.sig`;
 }
 
 function byName(left: FileSum, right: FileSum): number {
@@ -74,7 +77,7 @@ export async function sha256OfFile(file: string): Promise<string> {
   return hash.digest("hex");
 }
 
-/** The files SHA256SUMS covers: every file in the folder but SHA256SUMS*; anything else fails. */
+/** The files SHA256SUMS covers: every file in the folder but SHA256SUMS(.sig); anything else fails. */
 export async function releaseFiles(folder: string): Promise<string[]> {
   const entries = await readdir(folder, { withFileTypes: true });
   const others = entries.filter((entry) => !entry.isFile()).map((entry) => entry.name);

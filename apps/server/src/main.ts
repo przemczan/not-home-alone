@@ -17,7 +17,7 @@ import { takeInstanceLock, type InstanceLock } from "./platform/instance-lock.ts
 import { dataPaths, ensureDataFolders, type DataPaths } from "./platform/paths.ts";
 import { readRelease, type ReleaseFiles } from "./platform/release.ts";
 import { assertNoInterruptedRestore } from "./platform/restore-marker.ts";
-import { loadSecretKey } from "./platform/secret-key.ts";
+import { assertNoPendingRestoredKey, loadSecretKey } from "./platform/secret-key.ts";
 import { LocalDiskFileStorage } from "./platform/storage/local-disk-file-storage.ts";
 import { notifyReady } from "./platform/systemd-notify.ts";
 
@@ -76,6 +76,7 @@ export async function startServer(
     lock = holdDataFolder(paths, config.dataDir);
     ensureDataFolders(paths);
     const secretKey = loadSecretKey({ environment, dataDir: config.dataDir });
+    assertNoPendingRestoredKey(config.dataDir, secretKey);
     database = prepareDatabase(paths, {
       migrationsFolder: options.migrationsFolder ?? defaultMigrationsFolder,
       logger,

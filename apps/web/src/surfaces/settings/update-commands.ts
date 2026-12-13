@@ -9,7 +9,7 @@ import type { UpdateRunStep } from "@nothomealone/contracts";
 /** Switches updating from Settings back on (docs/installation/decisions/0005-helper-service.md). */
 export const updateFromUiOn = "sudo nothomealone update-from-ui on";
 
-/** Finishes an interrupted run: completes the update or puts the version before back. */
+/** Finishes an interrupted run: starts the version before again, or rolls back to it. */
 export const recover = "sudo nothomealone update-recover";
 
 /** Pulls the image on the Compose file's tag track. */

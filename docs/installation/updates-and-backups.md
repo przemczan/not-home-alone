@@ -39,15 +39,18 @@ server. Then the Settings screens, the alerts to admins and restore.
 2. **Verify:** signature against the installed release's keys, checksum,
    version (newer only) and architecture; unpacks with a reader that refuses
    links out, devices and setuid bits; starts apply.
-3. **Apply:** runs the new installer with `--apply-update`; the service
-   takes a full backup and migrates at start
-   ([0006](decisions/0006-update-rollback-with-files.md)); apply checks it
-   stays up and its health endpoint answers.
-4. **Rollback** on any failure: stop, restore the database **and the files**
-   from the pre-update backup, rerun the previous release's installer,
-   start. If that fails too, the service is left stopped.
+3. **Apply:** stops the service, takes a `pre-update` backup of the
+   database **and the files** with the installed release
+   ([0006](decisions/0006-update-rollback-with-files.md)), runs the new
+   installer with `--apply-update` and starts the service, which migrates at
+   start; apply checks it stays up and its health endpoint answers.
+4. **Rollback** on any failure: stop, rerun the previous release's
+   installer, then, if the new release had started, restore the database
+   and the files from the pre-update backup; start. If that fails too, the
+   service is left stopped.
 5. The result goes to a status file the app reads.
-   `sudo nothomealone update-recover` resumes after an interruption.
+   `sudo nothomealone update-recover` starts the previous release again, or
+   rolls back to it, after an interruption.
 
 ### As built
 
@@ -210,7 +213,8 @@ server. Then the Settings screens, the alerts to admins and restore.
   ([0006](decisions/0006-update-rollback-with-files.md)); how the port does it
   is [architecture 0017](../architecture/decisions/0017-write-once-storage-port.md).
 - **Kept on the server:** in `/var/lib/nothomealone/backups/`, the newest 7
-  daily snapshots, and the newest 3 pre-update ones apart.
+  daily or manual snapshots, and apart from them the newest 3 pre-update
+  and the newest 3 pre-restore ones.
 - **Off the server:** `sudo nothomealone backup-target <folder>` sets a folder
   the admin has mounted (USB disk, NAS). After each daily snapshot the app
   writes it there as one `.tar` **archive**, keeping the newest 7. In the
@@ -225,7 +229,7 @@ server. Then the Settings screens, the alerts to admins and restore.
 - **Run time:** 03:00 in the family's time zone, once per local day; a start
   after 03:00 that missed the day catches up 5 minutes later.
 - **Snapshot folders:** `backups/<kind>-<UTC timestamp>/`, kind `daily`,
-  `manual` (`nothomealone backup`) or `pre-update`, such as
+  `manual` (`nothomealone backup`), `pre-update` or `pre-restore`, such as
   `daily-20261213T020000000Z/`, holding `nothomealone.sqlite` and `files/`.
   One is built in `.incoming-<name>/` and renamed once whole.
 - **Kept:** daily and manual snapshots share one pool of the newest 7, so
@@ -348,13 +352,14 @@ or the backup-target mount.
   backups folder as they were.
 - **Kept:** the newest 3 `pre-restore` snapshots, in a pool of their own;
   a snapshot being restored is never pruned by the one the restore takes.
-- **Key:** a key in the data folder is replaced by a differing archive key,
-  and the old one is kept as `secret.key` in the `pre-restore` folder.
-  Restoring that folder puts it back. A key given as a credential or a
-  Docker secret is never written. A differing key is written as
+- **Key:** a differing archive key keeps the old one as `secret.key` in the
+  `pre-restore` folder, so restoring that folder puts it back. A key in the
+  data folder is replaced. A key given as a credential or a Docker secret is
+  never written: a differing key is written as
   `<DATA_DIR>/restored-secret.key` (0600): the root step installs it over
   `/etc/nothomealone/credentials/secret.key`; in the container the admin
-  replaces the secret with it before `start`.
+  replaces the secret with it before `start`. The server refuses to start
+  while that file differs from its key, and removes it once they match.
 - **Refused, changing nothing:** a damaged database (current or backup), a
   backup whose database has a migration this release doesn't know ("taken
   by a newer release"), an unsafe or malformed archive (`..`, absolute

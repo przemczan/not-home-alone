@@ -1,4 +1,4 @@
-# Caddy (2.8 or later) in front of NotHomeAlone (deploy/README.md, "Outside access"). Replace
+# Caddy (2.8 or later) in front of NotHomeAlone (docs/guides/reach-it-with-a-domain-caddy.md). Replace
 # home.example.org with the host in PUBLIC_ORIGIN, and 8470 with LISTEN_PORT if you changed it.
 # `sudo bash install.sh --with-caddy` sets this up for you instead.
 # Caddy gets the certificate and sends X-Forwarded-For and -Proto itself.

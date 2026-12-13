@@ -4,7 +4,8 @@
 // (docs/installation/decisions/0013-release-signing.md,
 // docs/architecture/decisions/0015-openapi-file-published.md, docs/installation/install-script.md).
 //
-//   node --conditions=@nothomealone/source scripts/release/assemble.ts --repository owner/name
+//   node --conditions=@nothomealone/source scripts/release/assemble.ts
+//     [--repository owner/name]   (GITHUB_REPOSITORY's by default)
 //     [--version X.Y.Z] [--out dist/release]
 import { access, chmod, copyFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -22,7 +23,7 @@ import { releaseName } from "./stage.ts";
 
 const checkout = fileURLToPath(new URL("../../", import.meta.url));
 const USAGE =
-  "Usage: node --conditions=@nothomealone/source scripts/release/assemble.ts --repository owner/name [--version X.Y.Z] [--out dist/release]";
+  "Usage: node --conditions=@nothomealone/source scripts/release/assemble.ts [--repository owner/name] [--version X.Y.Z] [--out dist/release]";
 
 export class AssembleError extends Error {
   override readonly name = "AssembleError";
@@ -111,8 +112,10 @@ async function main(): Promise<number> {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n${USAGE}\n`);
     return 2;
   }
-  if (values.repository === undefined) {
-    process.stderr.write(`--repository is required\n${USAGE}\n`);
+  // The one-line installer downloads from this repository, so a release can't be assembled without it.
+  const repository = values.repository ?? process.env["GITHUB_REPOSITORY"];
+  if (repository === undefined || repository === "") {
+    process.stderr.write(`--repository is required when GITHUB_REPOSITORY isn't set\n${USAGE}\n`);
     return 2;
   }
   const version =
@@ -122,11 +125,7 @@ async function main(): Promise<number> {
     version,
     out,
     openApi: openApiAssets(apiVersions, openApiFiles),
-    bootstrap: renderBootstrap(
-      await readBootstrapTemplate(),
-      await loadPinnedKeys(),
-      values.repository,
-    ),
+    bootstrap: renderBootstrap(await readBootstrapTemplate(), await loadPinnedKeys(), repository),
   });
   process.stdout.write(`Wrote ${join(out, "SHA256SUMS")}:\n${sums}`);
   return 0;

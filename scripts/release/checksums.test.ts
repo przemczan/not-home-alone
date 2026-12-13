@@ -70,7 +70,14 @@ describe("a release folder's SHA256SUMS", () => {
     await rm(folder, { recursive: true, force: true });
   });
 
-  it("lists every file but SHA256SUMS*, with its hash", async () => {
+  it("names an unlisted file whose name only starts like SHA256SUMS", async () => {
+    const text = await writeSums(folder);
+    await writeFile(join(folder, "SHA256SUMS.txt"), "an unsigned extra");
+
+    await expect(checkSums(folder, text)).rejects.toThrow("not listed: SHA256SUMS.txt");
+  });
+
+  it("lists every file but SHA256SUMS and its .sig, with its hash", async () => {
     const text = await writeSums(folder);
 
     expect(text).toBe(

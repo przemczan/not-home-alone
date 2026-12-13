@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, existsSync, openSync, readFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { join } from "node:path";
+import { RESTORED_SECRET_KEY } from "./backups/layout.ts";
 
 /** The instance's secret key is exactly this long (docs/installation/decisions/0008). */
 export const SECRET_KEY_BYTES = 32;
@@ -60,6 +61,24 @@ export function readSecretKey(path: string): Buffer {
     );
   }
   return key;
+}
+
+/**
+ * A restore leaves a differing backup key as `<DATA_DIR>/restored-secret.key` when the key is a
+ * credential it can't write. Started with the old key, the server couldn't read members' second
+ * factors and would seal new ones with the wrong key, so it refuses until the key is in place; a
+ * leftover that matches is removed.
+ */
+export function assertNoPendingRestoredKey(dataDir: string, key: Buffer): void {
+  const pending = join(dataDir, RESTORED_SECRET_KEY);
+  if (!existsSync(pending)) return;
+  if (readSecretKey(pending).equals(key)) {
+    rmSync(pending, { force: true });
+    return;
+  }
+  throw new SecretKeyError(
+    `A restore left the backup's secret key as ${pending}: put it in place of the secret key given to the server before starting it.`,
+  );
 }
 
 /** `wx` fails when another process made the file first, which then is the key both read. */

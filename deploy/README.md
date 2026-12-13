@@ -44,7 +44,8 @@ sudo bash nothomealone-X.Y.Z-linux-arm64/installer/install.sh
 The installer exits 0 when done, 1 when it failed or refused, and 2 for a wrong option. The
 service runs the release's own Node, `/opt/nothomealone/current/node/bin/node`, never the system's.
 Settings live in `/etc/nothomealone/config.env` (`PUBLIC_ORIGIN`, `DEFAULT_LANGUAGE`, and
-`LISTEN_PORT` and `LOG_LEVEL` commented out), written once; restart the service after changing it.
+`LISTEN_PORT`, `LOG_LEVEL` and `UPDATE_CHECK` commented out), written once; restart the service
+after changing it.
 
 ## Upgrading
 
@@ -117,7 +118,7 @@ with its secret key:
 | `sudo nothomealone backup-target [<folder> \| --clear]` | Shows, sets or clears the folder snapshots are copied to            |
 | `sudo nothomealone restore <source>`                    | Restores a snapshot or an archive                                   |
 | `sudo nothomealone update-from-ui [on \| off]`          | Shows, or switches on or off, updates from Settings                 |
-| `sudo nothomealone update-recover`                      | Finishes or rolls back an update from Settings that was cut off     |
+| `sudo nothomealone update-recover`                      | Brings back the previous release after an update that was cut off   |
 
 In a development checkout, `pnpm setup-link`, `pnpm reset-admin <username>`, `pnpm backup`,
 `pnpm backup-target` and `pnpm restore <source>` run the same commands after `pnpm build`.

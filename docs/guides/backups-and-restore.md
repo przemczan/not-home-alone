@@ -9,7 +9,8 @@ script and the Compose install.
 - **A snapshot every night** at 03:00 in the family's time zone: the database
   and every uploaded file. The newest 7 are kept on the server, in
   `/var/lib/nothomealone/backups/` (in the data volume for Compose).
-- **Before each update** a `pre-update` snapshot; the newest 3 are kept.
+- **Before each update** with the install script, a `pre-update` snapshot; the
+  newest 3 are kept. With Compose, take one yourself first (`backup`).
 - **Before each restore** the data it replaces, as a `pre-restore` snapshot;
   the newest 3 are kept.
 - **Settings › Backups** shows the last snapshot, the kept ones with the

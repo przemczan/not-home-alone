@@ -93,7 +93,7 @@ Updates screen says it was interrupted. Then run:
 sudo nothomealone update-recover
 ```
 
-It finishes the update or rolls it back. More in
+It starts the previous release again, or rolls back to it. More in
 [Updating from Settings](../../deploy/README.md#updating-from-settings).
 
 ## Change the address
