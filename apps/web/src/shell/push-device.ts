@@ -93,6 +93,18 @@ async function sendSubscription(subscription: PushSubscription): Promise<void> {
   }
 }
 
+let pushChanges: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs push changes on this device one after another: a reconcile reading the subscription while a
+ * turn-on is still telling the server would find the server without it, and drop it.
+ */
+function oneAtATime<T>(change: () => Promise<T>): Promise<T> {
+  const running = pushChanges.then(change);
+  pushChanges = running.catch(() => undefined);
+  return running;
+}
+
 function subscribe(
   registration: ServiceWorkerRegistration,
   key: Uint8Array<ArrayBuffer>,
@@ -105,52 +117,64 @@ function subscribe(
  * server's `publicKey` and tells the server. A browser asks only within a click, so call it there,
  * or ask in the click and give the answer as `permission`.
  */
-export async function turnOn(
+export function turnOn(
   registration: ServiceWorkerRegistration,
   publicKey: string,
   permission: Promise<NotificationPermission> = Notification.requestPermission(),
 ): Promise<void> {
-  if ((await permission) !== "granted") throw new PushPermissionNotGranted();
-  const key = base64UrlToBytes(publicKey);
-  let subscription = await registration.pushManager.getSubscription();
-  if (subscription !== null && madeWithKey(subscription, key) !== true) {
-    await subscription.unsubscribe();
-    subscription = null;
-  }
-  await sendSubscription(subscription ?? (await subscribe(registration, key)));
+  return oneAtATime(async () => {
+    if ((await permission) !== "granted") throw new PushPermissionNotGranted();
+    const key = base64UrlToBytes(publicKey);
+    let subscription = await registration.pushManager.getSubscription();
+    if (subscription !== null && madeWithKey(subscription, key) !== true) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+    await sendSubscription(subscription ?? (await subscribe(registration, key)));
+  });
 }
 
 /** Turns push off for this device: the browser drops the subscription, then the server. */
-export async function turnOff(registration: ServiceWorkerRegistration): Promise<void> {
-  const subscription = await registration.pushManager.getSubscription().catch(() => null);
-  // The server's is what sends; a subscription the browser keeps receives nothing once it is gone.
-  await subscription?.unsubscribe().catch(() => false);
-  await deletePushSubscription();
+export function turnOff(registration: ServiceWorkerRegistration): Promise<void> {
+  return oneAtATime(async () => {
+    const subscription = await registration.pushManager.getSubscription().catch(() => null);
+    // The server's is what sends; a subscription the browser keeps receives nothing once it is gone.
+    await subscription?.unsubscribe().catch(() => false);
+    await deletePushSubscription();
+  });
 }
 
 /**
- * Once after sign-in, puts this device's subscription in step with the server's: one the server
- * doesn't know for this session is dropped, and one made with an earlier key of the server's, as
- * after a new `secret.key`, is made again with the current one. Best effort: never throws.
+ * Once after sign-in, puts this device's subscription in step with the server's. When they differ,
+ * both are dropped, so the page never shows push on for a device that gets none: one the browser
+ * keeps that the server doesn't know for this session, and one the server keeps for an endpoint
+ * the browser no longer has, as after a renewal the server never heard of or a turn-off whose
+ * delete failed. One made with an earlier key of the server's, as after a new `secret.key`, is made
+ * again with the current one. Best effort: never throws.
  */
 export async function reconcile(): Promise<void> {
-  try {
-    if (pushSupport() !== "granted") return;
-    const registration = await pushRegistration();
-    const subscription = await registration?.pushManager.getSubscription();
-    if (registration === undefined || subscription === null || subscription === undefined) return;
-    const server = await getWebPush();
-    if (server.subscription?.endpoint !== subscription.endpoint) {
+  if (pushSupport() !== "granted") return;
+  // Waited for outside the queue: a worker that never activates mustn't hold up a turn-on.
+  const registration = await pushRegistration().catch(() => undefined);
+  if (registration === undefined) return;
+  await oneAtATime(async () => {
+    try {
+      const subscription = await registration.pushManager.getSubscription();
+      const server = await getWebPush();
+      if (server.subscription?.endpoint !== subscription?.endpoint) {
+        await subscription?.unsubscribe();
+        if (server.subscription !== null) await deletePushSubscription();
+        return;
+      }
+      if (subscription === null) return;
+      const key = base64UrlToBytes(server.vapidPublicKey);
+      if (madeWithKey(subscription, key) !== false) return;
       await subscription.unsubscribe();
-      return;
+      await sendSubscription(await subscribe(registration, key));
+    } catch {
+      // Offline or refused: the next sign-in tries again, and the page shows push as it stands.
     }
-    const key = base64UrlToBytes(server.vapidPublicKey);
-    if (madeWithKey(subscription, key) !== false) return;
-    await subscription.unsubscribe();
-    await sendSubscription(await subscribe(registration, key));
-  } catch {
-    // Offline or refused: the next sign-in tries again, and the page shows push as it stands.
-  }
+  });
 }
 
 /**

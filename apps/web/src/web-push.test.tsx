@@ -6,7 +6,7 @@ import {
 } from "@nothomealone/contracts";
 import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { reconcile } from "./shell/push-device.ts";
+import { reconcile, turnOn } from "./shell/push-device.ts";
 import { registerServiceWorker } from "./shell/service-worker.ts";
 import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
 
@@ -344,7 +344,7 @@ describe("reconcile", () => {
     notification.permission = "granted";
   });
 
-  it("drops a subscription the server doesn't know for this session", async () => {
+  it("drops both subscriptions when the server's is for another endpoint", async () => {
     const stale = fakeSubscription("https://fcm.googleapis.com/fcm/send/old", currentKey.bytes);
     pushManager.current = stale;
     const calls = pushApi({
@@ -356,16 +356,64 @@ describe("reconcile", () => {
     expect(stale.unsubscribe).toHaveBeenCalledOnce();
     expect(pushManager.subscribe).not.toHaveBeenCalled();
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
+    expect(calls.some((call) => call.method === "DELETE" && call.path === subscriptionUrl)).toBe(
+      true,
+    );
   });
 
   it("drops a subscription when the server has none", async () => {
     const stale = fakeSubscription("https://fcm.googleapis.com/fcm/send/old", currentKey.bytes);
     pushManager.current = stale;
-    pushApi();
+    const calls = pushApi();
 
     await reconcile();
 
     expect(stale.unsubscribe).toHaveBeenCalledOnce();
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+  });
+
+  it("drops the server's subscription when the browser has none", async () => {
+    const calls = pushApi({ subscription: { endpoint: "https://fcm.googleapis.com/fcm/send/d" } });
+
+    await reconcile();
+
+    expect(calls.some((call) => call.method === "DELETE" && call.path === subscriptionUrl)).toBe(
+      true,
+    );
+  });
+
+  it("waits for a turn-on still telling the server, and keeps its subscription", async () => {
+    let serverEndpoint: string | null = null;
+    const put: { answer?: () => void } = {};
+    const calls = pushApi(
+      {},
+      {
+        [`GET ${pushUrl}`]: (): WebPush => ({
+          vapidPublicKey: currentKey.text,
+          sharedDevice: false,
+          subscription: serverEndpoint === null ? null : { endpoint: serverEndpoint },
+        }),
+        [`PUT ${subscriptionUrl}`]: (call) =>
+          new Promise<Response>((resolve) => {
+            put.answer = () => {
+              serverEndpoint = pushSubscriptionSchema.parse(call.body).endpoint;
+              resolve(new Response(null, { status: 204 }));
+            };
+          }),
+      },
+    );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake of the parts it uses.
+    const turningOn = turnOn(registration as unknown as ServiceWorkerRegistration, currentKey.text);
+    const reconciling = reconcile();
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "PUT")).toBe(true);
+    });
+    put.answer?.();
+    await Promise.all([turningOn, reconciling]);
+
+    expect(pushManager.current?.unsubscribe).not.toHaveBeenCalled();
+    expect(serverEndpoint).toBe(pushManager.current?.endpoint);
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
   });
 
   it("subscribes again when the server's key changed, and tells the server", async () => {

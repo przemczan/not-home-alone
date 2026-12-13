@@ -343,7 +343,6 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     logger: deps.logger,
   });
   hourlyChores.start();
-  void notifications.reminderTimer.start();
   app.addHook("onClose", async () => {
     hourlyChores.stop();
     await startedNotifications().reminderTimer.stop();
@@ -371,6 +370,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     apiVersionLifecycle,
     ...deps.liveUpdatesTiming,
   });
+  // Only once the stream is registered: a reminder already due fires at once, and its delivery
+  // tells the recipients' screens through it.
+  void notifications.reminderTimer.start();
 
   const uploads = new TusUploads({
     files: deps.files,

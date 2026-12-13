@@ -105,9 +105,12 @@ Push text would show on a lock screen others see.
 
 **The web app** (`apps/web/src/shell/push-device.ts`) asks permission inside
 the click, subscribes with `userVisibleOnly`, then sends the subscription. On
-every load while signed in it reconciles: a local subscription the server
-doesn't know for this session is unsubscribed, and one made with another key is
-subscribed again. Signing out unsubscribes locally, best effort.
+every load while signed in it reconciles. When the browser's subscription and
+the server's for this session differ, both are dropped, so the page never
+shows push on for a device that gets none. One made with another key is
+subscribed again. Turning on, turning off and reconciling run one at a time, so
+a reconcile never drops a subscription a turn-on is still sending. Signing out
+unsubscribes locally, best effort.
 
 **Routes**, all `access: "member"`:
 
