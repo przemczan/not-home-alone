@@ -99,6 +99,8 @@ describe("deleting the module's data", () => {
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
+      notifications: { notify: async () => undefined, withdraw: () => undefined },
+      reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     });
 
     const removed = opened.db.transaction((tx) =>

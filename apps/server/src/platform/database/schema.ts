@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
 /**
  * The families of the instance, which every module table points to with its `family_id`
@@ -218,5 +226,195 @@ export const uploads = sqliteTable(
   (table) => [
     index("uploads_family_id_member_id_idx").on(table.familyId, table.memberId),
     index("uploads_expires_at_idx").on(table.expiresAt),
+  ],
+);
+
+/**
+ * Members' in-app notifications (docs/notifications/decisions/0004-delivery-as-built.md): stored as
+ * translation keys and their params, never rendered text, so each reader sees one in their own
+ * language. Deleted once older than the retention, read or not.
+ */
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    /** A random UUID, shared by every channel the notification went through. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The recipient; no foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The full type: `<moduleKey>.<name>`, or a platform type's name with no prefix. */
+    type: text("type").notNull(),
+    /** The module it belongs to; null for a platform type. */
+    moduleKey: text("module_key"),
+    /** The module's item it is about, which a withdrawal finds it by. */
+    itemId: text("item_id"),
+    /** The translation namespace its keys are in. */
+    namespace: text("namespace").notNull(),
+    titleKey: text("title_key").notNull(),
+    bodyKey: text("body_key"),
+    /** The keys' params, as a JSON object. */
+    params: text("params").notNull().default("{}"),
+    /** The app's path it opens, starting with `/`. */
+    link: text("link"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`; null while unread. */
+    readAt: integer("read_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("notifications_family_id_member_id_created_at_idx").on(
+      table.familyId,
+      table.memberId,
+      table.createdAt,
+    ),
+    index("notifications_unread_idx")
+      .on(table.familyId, table.memberId)
+      .where(sql`${table.readAt} IS NULL`),
+    index("notifications_family_id_module_key_item_id_idx").on(
+      table.familyId,
+      table.moduleKey,
+      table.itemId,
+    ),
+  ],
+);
+
+/**
+ * Members' reminders waiting for their moment (docs/notifications/decisions/0006-reminders-as-built.md):
+ * a module replaces an item's rows in the transaction of its change, and the reminder timer deletes
+ * each row as it fires. A repeating item has only its next occurrence's rows.
+ */
+export const reminders = sqliteTable(
+  "reminders",
+  {
+    /** A random UUID. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The module whose item it is; no foreign key, as modules come and go in code. */
+    moduleKey: text("module_key").notNull(),
+    /** The module's item; no foreign key, as the platform never reads a module's tables. */
+    itemId: text("item_id").notNull(),
+    /** The member to remind; no foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The full notification type, `<moduleKey>.<name>`. */
+    type: text("type").notNull(),
+    /** When it is due: milliseconds since the epoch, UTC, read as a `Date`. */
+    moment: integer("moment", { mode: "timestamp_ms" }).notNull(),
+    /** The notification's params, as a JSON object; null for none. */
+    params: text("params"),
+    /** The app's path the notification opens, starting with `/`. */
+    link: text("link"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("reminders_family_id_moment_idx").on(table.familyId, table.moment),
+    index("reminders_family_id_module_key_item_id_member_id_idx").on(
+      table.familyId,
+      table.moduleKey,
+      table.itemId,
+      table.memberId,
+    ),
+  ],
+);
+
+/**
+ * Which free-space lines have fired (docs/installation/decisions/0017-free-space-alert.md), so a
+ * restart doesn't alert again; a line's moment clears once free space recovers past it.
+ */
+export const freeSpaceAlerts = sqliteTable("free_space_alerts", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  /** When free space fell under twice the reserve, in milliseconds since the epoch; null while armed. */
+  twiceReserveFiredAt: integer("twice_reserve_fired_at", { mode: "timestamp_ms" }),
+  /** When free space fell under the reserve, in milliseconds since the epoch; null while armed. */
+  reserveFiredAt: integer("reserve_fired_at", { mode: "timestamp_ms" }),
+});
+
+/**
+ * Devices' web push subscriptions (docs/notifications/decisions/0005-web-push.md): one per session,
+ * so a device has at most one, and it ends with its session.
+ */
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    /** A random UUID. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The subscribed member; no foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The session it was made in; no foreign key, as sessions are accounts'. */
+    sessionId: text("session_id").notNull().unique(),
+    /** The push service's address, which identifies the browser's subscription. */
+    endpoint: text("endpoint").notNull().unique(),
+    /** The browser's P-256 public key, 65 bytes uncompressed. */
+    p256dh: blob("p256dh", { mode: "buffer" }).notNull(),
+    /** The browser's authentication secret, 16 bytes. */
+    auth: blob("auth", { mode: "buffer" }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When the push service last took a notification for it; null before the first. */
+    lastSentAt: integer("last_sent_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("push_subscriptions_family_id_member_id_idx").on(table.familyId, table.memberId),
+  ],
+);
+
+/**
+ * A member's notification settings for one type, where they differ from the default of in-app and
+ * push both on (docs/notifications/decisions/0007-settings-as-built.md): setting both on again
+ * deletes the row. A row for a type that no longer reaches the member, such as one of a switched-off
+ * module, is kept and applies again once it does.
+ */
+export const notificationTypeSettings = sqliteTable(
+  "notification_type_settings",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The full type: `<moduleKey>.<name>`, or a platform type's name. */
+    type: text("type").notNull(),
+    inApp: integer("in_app", { mode: "boolean" }).notNull(),
+    push: integer("push", { mode: "boolean" }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId, table.type] })],
+);
+
+/**
+ * A member's quiet hours, during which nothing is pushed to them
+ * (docs/notifications/decisions/0007-settings-as-built.md), in minutes after midnight in their own
+ * time zone; a range whose end is before its start crosses midnight. No row means off.
+ */
+export const notificationQuietHours = sqliteTable(
+  "notification_quiet_hours",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull(),
+    startMinute: integer("start_minute").notNull(),
+    endMinute: integer("end_minute").notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.memberId] }),
+    check(
+      "notification_quiet_hours_minutes_check",
+      sql`${table.startMinute} BETWEEN 0 AND 1439 AND ${table.endMinute} BETWEEN 0 AND 1439 AND ${table.startMinute} <> ${table.endMinute}`,
+    ),
   ],
 );

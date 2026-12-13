@@ -7,8 +7,10 @@ import {
   noFilesToRemove,
   type ModuleDefinition,
   type ModuleFactory,
+  type ModuleNotificationType,
   type RoleDefaults,
 } from "../../src/platform/modules/index.ts";
+import type { ModuleNotifications } from "../../src/platform/notifications/index.ts";
 
 /**
  * A module for tests only, as a worked example of the module contract: one route that needs view
@@ -26,6 +28,17 @@ export const noteAddedEvent = defineLiveEvent("fixture-notes.note-added", { note
 export const noteTypingEvent = defineLiveEvent("fixture-notes.note-typing", {
   memberId: z.uuid(),
 });
+
+/** A note was added: a notification type tests may give the fixture to declare. */
+export const noteAddedNotification: ModuleNotificationType = {
+  name: "note-added",
+  titleKey: "notifications.noteAdded.title",
+  bodyKey: "notifications.noteAdded.body",
+  audience: "members",
+};
+
+/** The full type of {@link noteAddedNotification}. */
+export const NOTE_ADDED_NOTIFICATION = `${FIXTURE_MODULE_KEY}.${noteAddedNotification.name}`;
 
 export type FixtureLiveEvent = LiveEventPayload<typeof noteAddedEvent | typeof noteTypingEvent>;
 
@@ -53,11 +66,12 @@ export const fixtureRoutes = {
 
 /**
  * Parents edit and Children view, unless a test gives its own defaults. Given the live events port,
- * adding a note tells everyone with view.
+ * adding a note tells everyone with view. It declares no notification type unless given some.
  */
 export function fixtureModule(
   roleDefaults: RoleDefaults = { parent: "edit", child: "view" },
   liveEvents?: LiveEvents<FixtureLiveEvent>,
+  notificationTypes?: readonly ModuleNotificationType[],
 ): ModuleDefinition {
   const notes: { text: string }[] = [];
   return {
@@ -78,26 +92,42 @@ export function fixtureModule(
     eventTypes: [noteAddedEvent, noteTypingEvent],
     memberRemoved: () => noFilesToRemove,
     deleteData: () => noFilesToRemove,
+    ...(notificationTypes === undefined ? {} : { notificationTypes }),
   };
 }
 
-/** The fixture as its composition root builds it, keeping the port it gets for tests to publish through. */
+/**
+ * The fixture as its composition root builds it, keeping the ports it gets for tests to publish
+ * and notify through.
+ */
 export interface ComposedFixtureModule {
   readonly create: ModuleFactory;
-  /** The port the platform gave it; throws before the app is built. */
+  /** The live events port the platform gave it; throws before the app is built. */
   liveEvents(): LiveEvents<FixtureLiveEvent>;
+  /** The notifications port the platform gave it; throws before the app is built. */
+  notifications(): ModuleNotifications;
 }
 
-export function composedFixtureModule(roleDefaults?: RoleDefaults): ComposedFixtureModule {
-  let given: LiveEvents<FixtureLiveEvent> | undefined;
-  return {
-    create: ({ liveEvents }) => {
-      given = liveEvents;
-      return fixtureModule(roleDefaults, liveEvents);
-    },
-    liveEvents: () => {
-      if (given === undefined) throw new Error("The fixture module was not built yet");
-      return given;
-    },
+export function composedFixtureModule(
+  roleDefaults?: RoleDefaults,
+  options: { readonly notificationTypes?: readonly ModuleNotificationType[] } = {},
+): ComposedFixtureModule {
+  let given: Pick<ModulePlatformPorts, "liveEvents" | "notifications"> | undefined;
+  const built = (): Pick<ModulePlatformPorts, "liveEvents" | "notifications"> => {
+    if (given === undefined) throw new Error("The fixture module was not built yet");
+    return given;
   };
+  return {
+    create: ({ liveEvents, notifications }) => {
+      given = { liveEvents, notifications };
+      return fixtureModule(roleDefaults, liveEvents, options.notificationTypes);
+    },
+    liveEvents: () => built().liveEvents,
+    notifications: () => built().notifications,
+  };
+}
+
+interface ModulePlatformPorts {
+  readonly liveEvents: LiveEvents<FixtureLiveEvent>;
+  readonly notifications: ModuleNotifications;
 }

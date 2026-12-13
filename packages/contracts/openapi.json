@@ -8598,6 +8598,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -8611,7 +8615,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -8661,7 +8666,7 @@
       },
       "patch": {
         "operationId": "updateOwnProfile",
-        "description": "Changes the caller's display name, username, language, colour or birthday. A username in use is `username-taken`.",
+        "description": "Changes the caller's display name, username, language, time zone, colour or birthday. A username in use is `username-taken`; a time zone the server doesn't know is `validation-failed`.",
         "x-access": "member",
         "requestBody": {
           "required": true,
@@ -8731,6 +8736,10 @@
                       },
                       { "type": "null" }
                     ]
+                  },
+                  "timeZone": {
+                    "description": "The member's IANA time zone, such as `Europe/Warsaw`; null follows the family's. A zone the server doesn't know is `validation-failed`.",
+                    "anyOf": [{ "type": "string", "maxLength": 64 }, { "type": "null" }]
                   }
                 },
                 "additionalProperties": false,
@@ -8848,6 +8857,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -8861,7 +8874,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -9054,6 +9068,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -9067,7 +9085,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -9252,6 +9271,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -9265,7 +9288,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -9426,6 +9450,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -9439,7 +9467,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -9616,6 +9645,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -9629,7 +9662,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -9697,7 +9731,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "The member's profile fields to change; a field left out stays as it is. Their email and language are theirs alone to change.",
+          "description": "The member's profile fields to change; a field left out stays as it is. Their email, language and time zone are theirs alone to change.",
           "content": {
             "application/json": {
               "schema": {
@@ -9755,7 +9789,7 @@
                   }
                 },
                 "additionalProperties": false,
-                "description": "The member's profile fields to change; a field left out stays as it is. Their email and language are theirs alone to change."
+                "description": "The member's profile fields to change; a field left out stays as it is. Their email, language and time zone are theirs alone to change."
               }
             }
           }
@@ -9869,6 +9903,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -9882,7 +9920,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -10081,6 +10120,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -10094,7 +10137,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -10269,6 +10313,10 @@
                         { "type": "null" }
                       ],
                       "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
@@ -10282,7 +10330,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
-                    "language"
+                    "language",
+                    "timeZone"
                   ],
                   "additionalProperties": false,
                   "description": "A member's profile."
@@ -13166,6 +13215,7 @@
                                         "displayName",
                                         "username",
                                         "language",
+                                        "timeZone",
                                         "colour",
                                         "birthday"
                                       ]
@@ -16826,6 +16876,7 @@
                                         "displayName",
                                         "username",
                                         "language",
+                                        "timeZone",
                                         "colour",
                                         "birthday"
                                       ]
@@ -18713,6 +18764,1079 @@
               }
             }
           },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "description": "Lists the caller's notifications, newest first, a page at a time. Notifications of a module that is switched off, or that the caller has permission none on, are left out until that changes.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Where the page starts, from `nextCursor`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Where the page starts, from `nextCursor`."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the caller's notifications, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notifications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The notification's id."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "The notification's type: `<moduleKey>.<name>` for a module's, a name with no prefix for the platform's."
+                          },
+                          "moduleKey": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The module it belongs to; null for the platform's."
+                          },
+                          "itemId": {
+                            "description": "The module's item it is about, when it is about one.",
+                            "type": ["string", "null"]
+                          },
+                          "namespace": {
+                            "type": "string",
+                            "description": "The translation namespace its keys are in: the module's key, or `notifications`."
+                          },
+                          "titleKey": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The title's translation key, in `namespace`."
+                          },
+                          "bodyKey": {
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 200 },
+                              { "type": "null" }
+                            ],
+                            "description": "The body's translation key, in `namespace`; null for a title alone."
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": { "type": "string" },
+                            "additionalProperties": { "type": ["string", "number"] },
+                            "description": "The values the title and body put in their placeholders."
+                          },
+                          "link": {
+                            "anyOf": [
+                              { "type": "string", "format": "starts_with", "pattern": "^\\/.*" },
+                              { "type": "null" }
+                            ],
+                            "description": "The app's path that opens what it is about; null for none."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was sent."
+                          },
+                          "readAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When the member read it; null while unread."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "moduleKey",
+                          "itemId",
+                          "namespace",
+                          "titleKey",
+                          "bodyKey",
+                          "params",
+                          "link",
+                          "createdAt",
+                          "readAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A notification the caller received."
+                      },
+                      "description": "The notifications, newest first."
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next, older page; null when this is the last.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": ["notifications", "nextCursor"],
+                  "additionalProperties": false,
+                  "description": "A page of the caller's notifications, newest first."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "countUnreadNotifications",
+        "description": "Counts the caller's unread notifications, leaving out those the list leaves out.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "The caller's unread notifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many are unread."
+                    }
+                  },
+                  "required": ["count"],
+                  "additionalProperties": false,
+                  "description": "The caller's unread notifications."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{notificationId}/read": {
+      "put": {
+        "operationId": "markNotificationRead",
+        "description": "Marks one of the caller's notifications read; one already read stays as it was. Another member's notification is `not-found`.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "notificationId",
+            "in": "path",
+            "description": "The notification's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The notification's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The notification is read." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read": {
+      "put": {
+        "operationId": "markAllNotificationsRead",
+        "description": "Marks every unread notification of the caller sent at or before `until` read, so one that arrives meanwhile isn't marked read unseen. Those the list leaves out stay unread.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "Up to which notification to mark read.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "until": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                    "description": "The newest notification's `createdAt` the caller has shown."
+                  }
+                },
+                "required": ["until"],
+                "additionalProperties": false,
+                "description": "Up to which notification to mark read."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The notifications are read." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/notification-settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "description": "Answers the caller's notification settings: their time zone, their quiet hours, and in-app and push for each type they may receive.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "The caller's notification settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timeZone": {
+                      "type": "string",
+                      "description": "The caller's time zone, which quiet hours follow: their own, or the family's while they picked none."
+                    },
+                    "quietHours": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean",
+                          "description": "Whether quiet hours are on; off by default."
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "When quiet hours start, as `HH:MM` in the member's time zone."
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "When quiet hours end, as `HH:MM` in the member's time zone; before `from`, they cross midnight."
+                        }
+                      },
+                      "required": ["enabled", "from", "to"],
+                      "additionalProperties": false,
+                      "description": "The caller's quiet hours, during which nothing is pushed to them."
+                    },
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The notification type: `<moduleKey>.<name>` for a module's, a name with no prefix for the platform's."
+                          },
+                          "moduleKey": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The module it belongs to; null for the platform's, such as an admin alert."
+                          },
+                          "namespace": {
+                            "type": "string",
+                            "description": "The translation namespace its label is in: the module's key, or `notifications`."
+                          },
+                          "labelKey": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The translation key of the type's name on the settings page, in `namespace`."
+                          },
+                          "inApp": {
+                            "type": "boolean",
+                            "description": "Whether it lands in the caller's in-app list."
+                          },
+                          "push": {
+                            "type": "boolean",
+                            "description": "Whether it is pushed to the caller's devices."
+                          }
+                        },
+                        "required": ["type", "moduleKey", "namespace", "labelKey", "inApp", "push"],
+                        "additionalProperties": false,
+                        "description": "The caller's settings for one notification type."
+                      },
+                      "description": "Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on."
+                    }
+                  },
+                  "required": ["timeZone", "quietHours", "types"],
+                  "additionalProperties": false,
+                  "description": "The caller's notification settings."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/notification-settings/types/{type}": {
+      "put": {
+        "operationId": "setNotificationTypeSetting",
+        "description": "Switches in-app and push on or off for one notification type; answers the caller's settings now. A type that doesn't exist, or one the caller may not receive, is `notification-type-not-found`.",
+        "x-access": "member",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "description": "The notification type: `<moduleKey>.<name>` for a module's, a name with no prefix for the platform's.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "The notification type: `<moduleKey>.<name>` for a module's, a name with no prefix for the platform's."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The caller's settings for the type.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inApp": {
+                    "type": "boolean",
+                    "description": "Whether it lands in the caller's in-app list."
+                  },
+                  "push": {
+                    "type": "boolean",
+                    "description": "Whether it is pushed to the caller's devices."
+                  }
+                },
+                "required": ["inApp", "push"],
+                "additionalProperties": false,
+                "description": "The caller's settings for the type."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's notification settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timeZone": {
+                      "type": "string",
+                      "description": "The caller's time zone, which quiet hours follow: their own, or the family's while they picked none."
+                    },
+                    "quietHours": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean",
+                          "description": "Whether quiet hours are on; off by default."
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "When quiet hours start, as `HH:MM` in the member's time zone."
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "When quiet hours end, as `HH:MM` in the member's time zone; before `from`, they cross midnight."
+                        }
+                      },
+                      "required": ["enabled", "from", "to"],
+                      "additionalProperties": false,
+                      "description": "The caller's quiet hours, during which nothing is pushed to them."
+                    },
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The notification type: `<moduleKey>.<name>` for a module's, a name with no prefix for the platform's."
+                          },
+                          "moduleKey": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The module it belongs to; null for the platform's, such as an admin alert."
+                          },
+                          "namespace": {
+                            "type": "string",
+                            "description": "The translation namespace its label is in: the module's key, or `notifications`."
+                          },
+                          "labelKey": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The translation key of the type's name on the settings page, in `namespace`."
+                          },
+                          "inApp": {
+                            "type": "boolean",
+                            "description": "Whether it lands in the caller's in-app list."
+                          },
+                          "push": {
+                            "type": "boolean",
+                            "description": "Whether it is pushed to the caller's devices."
+                          }
+                        },
+                        "required": ["type", "moduleKey", "namespace", "labelKey", "inApp", "push"],
+                        "additionalProperties": false,
+                        "description": "The caller's settings for one notification type."
+                      },
+                      "description": "Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on."
+                    }
+                  },
+                  "required": ["timeZone", "quietHours", "types"],
+                  "additionalProperties": false,
+                  "description": "The caller's notification settings."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/notification-settings/quiet-hours": {
+      "put": {
+        "operationId": "setQuietHours",
+        "description": "Sets the caller's quiet hours; answers the caller's settings now. `from` and `to` the same time is `validation-failed`.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "The caller's quiet hours, during which nothing is pushed to them.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Whether quiet hours are on; off by default."
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                    "description": "When quiet hours start, as `HH:MM` in the member's time zone."
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                    "description": "When quiet hours end, as `HH:MM` in the member's time zone; before `from`, they cross midnight."
+                  }
+                },
+                "required": ["enabled", "from", "to"],
+                "additionalProperties": false,
+                "description": "The caller's quiet hours, during which nothing is pushed to them."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's notification settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timeZone": {
+                      "type": "string",
+                      "description": "The caller's time zone, which quiet hours follow: their own, or the family's while they picked none."
+                    },
+                    "quietHours": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean",
+                          "description": "Whether quiet hours are on; off by default."
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "When quiet hours start, as `HH:MM` in the member's time zone."
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "When quiet hours end, as `HH:MM` in the member's time zone; before `from`, they cross midnight."
+                        }
+                      },
+                      "required": ["enabled", "from", "to"],
+                      "additionalProperties": false,
+                      "description": "The caller's quiet hours, during which nothing is pushed to them."
+                    },
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The notification type: `<moduleKey>.<name>` for a module's, a name with no prefix for the platform's."
+                          },
+                          "moduleKey": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The module it belongs to; null for the platform's, such as an admin alert."
+                          },
+                          "namespace": {
+                            "type": "string",
+                            "description": "The translation namespace its label is in: the module's key, or `notifications`."
+                          },
+                          "labelKey": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The translation key of the type's name on the settings page, in `namespace`."
+                          },
+                          "inApp": {
+                            "type": "boolean",
+                            "description": "Whether it lands in the caller's in-app list."
+                          },
+                          "push": {
+                            "type": "boolean",
+                            "description": "Whether it is pushed to the caller's devices."
+                          }
+                        },
+                        "required": ["type", "moduleKey", "namespace", "labelKey", "inApp", "push"],
+                        "additionalProperties": false,
+                        "description": "The caller's settings for one notification type."
+                      },
+                      "description": "Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on."
+                    }
+                  },
+                  "required": ["timeZone", "quietHours", "types"],
+                  "additionalProperties": false,
+                  "description": "The caller's notification settings."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/push": {
+      "get": {
+        "operationId": "getWebPush",
+        "description": "Answers the server's VAPID public key and whether the caller's session, that is this device, has a push subscription.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "Web push on the caller's device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vapidPublicKey": {
+                      "type": "string",
+                      "description": "The server's VAPID public key, base64url, which the browser subscribes with as `applicationServerKey`."
+                    },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the caller's session is on a shared device, where push isn't offered."
+                    },
+                    "subscription": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "endpoint": {
+                              "type": "string",
+                              "description": "The push service's address of the subscription."
+                            }
+                          },
+                          "required": ["endpoint"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's session's push subscription; null while push is off on this device."
+                    }
+                  },
+                  "required": ["vapidPublicKey", "sharedDevice", "subscription"],
+                  "additionalProperties": false,
+                  "description": "Web push on the caller's device."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/push/subscription": {
+      "put": {
+        "operationId": "putPushSubscription",
+        "description": "Turns push on for the caller's session, that is this device, replacing the session's subscription; an address another session had moves to this one. A session on a shared device is `push-not-on-shared-device`; an address that isn't https on a known push service is `push-service-not-allowed`.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "The device's push subscription, as `PushSubscription.toJSON()` gives it.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "format": "uri",
+                    "description": "The push service's address of the subscription; https on a known push service."
+                  },
+                  "expirationTime": {
+                    "description": "When the browser says the subscription expires; ignored.",
+                    "type": ["number", "null"]
+                  },
+                  "keys": {
+                    "type": "object",
+                    "properties": {
+                      "p256dh": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "description": "The browser's P-256 public key, base64url."
+                      },
+                      "auth": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "description": "The browser's authentication secret, base64url."
+                      }
+                    },
+                    "required": ["p256dh", "auth"],
+                    "description": "The keys the push is encrypted for."
+                  }
+                },
+                "required": ["endpoint", "keys"],
+                "description": "The device's push subscription, as `PushSubscription.toJSON()` gives it."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Push is on for this device." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePushSubscription",
+        "description": "Turns push off for the caller's session, that is this device; nothing changes while it is off.",
+        "x-access": "member",
+        "responses": {
+          "204": { "description": "Push is off for this device." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

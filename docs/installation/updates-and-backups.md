@@ -131,7 +131,19 @@ push, settings per type, quiet hours):
 - **Free space low** ([0017](decisions/0017-free-space-alert.md)): checked
   hourly and after each backup. It fires under twice the reserve (4 GB by
   default), and again under the reserve, when uploads stop. Each line fires
-  once until space recovers past it.
+  once until space recovers past it by 5% of the reserve. Also checked at
+  start and when an upload is refused for the reserve. Which lines fired is
+  kept in the `free_space_alerts` table, so a restart doesn't alert again.
+
+The types, their params and their texts already exist
+([notifications › Admin alerts](../notifications/spec.md#admin-alerts)); the
+backup run only fires them:
+
+- `backup-failed`, params `context` (the reason: `target-missing`,
+  `not-mounted`, `not-writable`, `out-of-space` or `snapshot-failed`) and
+  `day` (`YYYY-MM-DD`).
+- `backups-work-again`, no params.
+- After each backup, the run calls `FreeSpaceWatch.check()`.
 
 ## Restore
 

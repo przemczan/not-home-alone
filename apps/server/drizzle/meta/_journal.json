@@ -113,6 +113,41 @@
       "when": 1797160844285,
       "tag": "0015_members_removed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797164710843,
+      "tag": "0016_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797165728048,
+      "tag": "0017_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797167581859,
+      "tag": "0018_free_space_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797168396845,
+      "tag": "0019_push_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797169816962,
+      "tag": "0020_notification_settings",
+      "breakpoints": true
     }
   ]
 }

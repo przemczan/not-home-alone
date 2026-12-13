@@ -152,6 +152,25 @@ export {
   type Permission,
 } from "./modules.ts";
 export {
+  notificationSettingsRoutes,
+  notificationSettingsSchema,
+  notificationTypeSettingChangeSchema,
+  notificationTypeSettingSchema,
+  quietHoursSchema,
+  TIME_OF_DAY_PATTERN,
+  type NotificationSettings,
+  type NotificationTypeSetting,
+  type NotificationTypeSettingChange,
+  type QuietHours,
+} from "./notification-settings.ts";
+export {
+  NOTIFICATIONS_PAGE_SIZE,
+  notificationSchema,
+  notificationsRoutes,
+  type Notification,
+  type NotificationPage,
+} from "./notifications.ts";
+export {
   apiMetaSchema,
   healthSchema,
   instanceSchema,
@@ -293,3 +312,11 @@ export {
   type SsoStarted,
 } from "./sso.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";
+export {
+  PUSH_ENDPOINT_MAX_LENGTH,
+  pushSubscriptionSchema,
+  webPushRoutes,
+  webPushSchema,
+  type PushSubscriptionJson,
+  type WebPush,
+} from "./web-push.ts";

@@ -133,6 +133,14 @@ colour is not-unreachable's, unchanged
   counts show as a badge.
 - **From 768px:** a side bar with every destination.
 
+## Header
+
+- For a signed-in member, the notifications bell sits in the header before the
+  avatar menu: an `IconButton` with the `bell` icon, linking to
+  `/notifications`.
+- An accent `Badge` shows the unread count, "99+" above 99, and nothing at zero.
+- The accessible name carries the count, such as "Notifications, 3 unread".
+
 ## Family name screens
 
 - **Header:** the logo, then the family name, or "NotHomeAlone" without one,

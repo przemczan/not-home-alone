@@ -1,3 +1,6 @@
+import type { Language } from "@nothomealone/translations";
+import { accountRecipients } from "./account-recipients.ts";
+import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
 import {
   createAccountsModule,
   type IssuedSetupLink,
@@ -10,6 +13,15 @@ import type { Clock } from "./platform/clock.ts";
 import type { Database } from "./platform/database/open.ts";
 import { FamilySettings } from "./platform/family-settings.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
+import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
+import type { Logger } from "./platform/logger.ts";
+import { ModuleRegistry } from "./platform/modules/index.ts";
+import {
+  createNotificationChannels,
+  createNotificationsPlatform,
+  createWebPushPlatform,
+  type PushSender,
+} from "./platform/notifications/index.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
 
@@ -32,6 +44,15 @@ const noMemberDataRemover: MemberDataRemover = {
   },
 };
 
+/**
+ * The commands send the platform's admin alerts alone, which skip the module gate; a module's
+ * notification would be a bug here, so every module reads as off.
+ */
+const noModuleAccess: ModuleAccess = {
+  isOn: () => false,
+  permissionFor: () => "none",
+};
+
 /** A server command comes from no address and no browser. */
 const SERVER_COMMAND_ORIGIN = { ip: null, userAgent: null } as const;
 
@@ -46,6 +67,11 @@ export interface ServerCommandsDependencies {
   readonly passwordHasher?: PasswordHasher;
   /** The instance's secret key, loaded as the running server loads it. */
   readonly secretKey: Uint8Array;
+  /** The language of a member who chose none, which their alerts are in. */
+  readonly defaultLanguage: Language;
+  /** web-push's by default; tests pass a fake, which reaches no push service. */
+  readonly pushSender?: PushSender;
+  readonly logger: Logger;
 }
 
 /**
@@ -56,24 +82,63 @@ export interface ServerCommandsDependencies {
 export interface ServerCommands {
   /** The first admin's one-time set-up link, while no admin exists. */
   setupLink(): IssuedSetupLink;
-  /** A locked-out admin's one-time, 1-hour link to set a new password. */
-  resetAdmin(username: string): IssuedSetupLink;
+  /**
+   * A locked-out admin's one-time, 1-hour link to set a new password; settles once every other
+   * enabled admin's alert is sent, its pushes included.
+   */
+  resetAdmin(username: string): Promise<IssuedSetupLink>;
 }
 
 export function createServerCommands(dependencies: ServerCommandsDependencies): ServerCommands {
-  const { database, familyId, clock } = dependencies;
+  const { database, familyId, clock, logger } = dependencies;
+  // Sockets of the running server are another process's: they close at their next session check.
+  // A session the command ends still ends its push subscription here.
+  const sessionEnded = new SessionEndedHook();
+  const familySettings = new FamilySettings({ db: database.db, familyId });
+  const webPush = createWebPushPlatform({
+    db: database.db,
+    familyId,
+    clock,
+    secretKey: dependencies.secretKey,
+    origin: dependencies.origin,
+    defaultLanguage: dependencies.defaultLanguage,
+    sessionEnded,
+    activeSessionIds: { list: () => accounts.sessionIds(familyId) },
+    ...(dependencies.pushSender === undefined ? {} : { sender: dependencies.pushSender }),
+    logger,
+  });
+  // Its own notifications on the same database, through the same channels and gate as the server's.
+  // No signal reaches the server's open screens: they show an alert on their next fetch
+  // (docs/notifications/spec.md#admin-alerts).
+  const notifications = createNotificationsPlatform({
+    db: database.db,
+    familyId,
+    clock,
+    registry: new ModuleRegistry([]),
+    moduleAccess: noModuleAccess,
+    // Accounts is built next; recipients are read only at delivery.
+    recipients: accountRecipients(
+      () => accounts.listMembers,
+      familyId,
+      dependencies.defaultLanguage,
+      () => familySettings.current().timeZone,
+    ),
+    publishChanged: () => undefined,
+    logger,
+    channels: createNotificationChannels({ db: database.db, familyId, clock, webPush }),
+  });
   const accounts = createAccountsModule({
     database,
     clock,
     origin: dependencies.origin,
-    // Sockets of the running server are another process's: they close at their next session check.
-    sessionEnded: new SessionEndedHook(),
+    sessionEnded,
     audit: new AuditLog({ db: database.db, familyId, clock }),
     securitySettings: new SecuritySettings({ db: database.db, familyId, clock }),
-    familyProfile: new FamilySettings({ db: database.db, familyId }),
+    familyProfile: familySettings,
     files: dependencies.files,
     modulePermissions: noModulePermissions,
     memberData: noMemberDataRemover,
+    adminResetAlert: deliveredAdminResetAlert(notifications.delivery, logger),
     secretKey: dependencies.secretKey,
     ...(dependencies.passwordHasher === undefined
       ? {}
@@ -81,7 +146,11 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
   });
   return {
     setupLink: () => accounts.issueFirstAdminSetupLink.execute(familyId, SERVER_COMMAND_ORIGIN),
-    resetAdmin: (username) =>
-      accounts.resetAdmin.execute(familyId, username, SERVER_COMMAND_ORIGIN),
+    resetAdmin: async (username) => {
+      const link = await accounts.resetAdmin.execute(familyId, username, SERVER_COMMAND_ORIGIN);
+      // The alerts' pushes are queued; the process exits once the command answers.
+      await webPush.idle();
+      return link;
+    },
   };
 }

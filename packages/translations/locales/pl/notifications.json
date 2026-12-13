@@ -1,0 +1,88 @@
+{
+  "bell": {
+    "label": "Powiadomienia",
+    "labelWithUnread_one": "Powiadomienia, {{count}} nieprzeczytane",
+    "labelWithUnread_few": "Powiadomienia, {{count}} nieprzeczytane",
+    "labelWithUnread_many": "Powiadomienia, {{count}} nieprzeczytanych",
+    "labelWithUnread_other": "Powiadomienia, {{count}} nieprzeczytanego"
+  },
+  "page": {
+    "title": "Powiadomienia",
+    "markAllRead": "Oznacz wszystkie jako przeczytane",
+    "loadMore": "Pokaż więcej",
+    "empty": "Nie masz jeszcze powiadomień. Gdy coś będzie wymagać Twojej uwagi, pojawi się tutaj.",
+    "loadFailed": "Nie udało się wczytać powiadomień. Spróbuj ponownie.",
+    "unread": "Nieprzeczytane",
+    "markReadFailed": "Nie udało się oznaczyć powiadomienia jako przeczytanego. Spróbuj ponownie."
+  },
+  "admin-reset": {
+    "title": "Zresetowano konto administratora",
+    "body": "Hasło i drugi składnik konta {{adminName}} zresetowano z serwera. Jeśli to nie było zaplanowane, sprawdź dziennik zdarzeń."
+  },
+  "free-space-low": {
+    "title_twiceReserve": "Kończy się wolne miejsce",
+    "title_reserve": "Wolnego miejsca jest mniej niż rezerwa",
+    "body_twiceReserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż dwukrotność rezerwy wolnego miejsca ({{reserve, number}} GB). Zwolnij miejsce, zanim przesyłanie zostanie wstrzymane.",
+    "body_reserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż rezerwa wolnego miejsca ({{reserve, number}} GB). Przesyłanie będzie odrzucane, dopóki nie zwolni się więcej miejsca."
+  },
+  "backup-failed": {
+    "title": "Kopia zapasowa się nie udała",
+    "body_target-missing": "Kopia z {{day}} nie została skopiowana poza serwer: nie znaleziono miejsca docelowego kopii.",
+    "body_not-mounted": "Kopia z {{day}} nie została skopiowana poza serwer: miejsce docelowe kopii nie jest zamontowane.",
+    "body_not-writable": "Kopia z {{day}} nie została skopiowana poza serwer: nie można zapisywać w miejscu docelowym kopii.",
+    "body_out-of-space": "Kopia z {{day}} nie została skopiowana poza serwer: w miejscu docelowym kopii brakuje miejsca.",
+    "body_snapshot-failed": "Codzienna kopia z {{day}} nie udała się na serwerze."
+  },
+  "backups-work-again": {
+    "title": "Kopie zapasowe znów działają",
+    "body": "Codzienna kopia i jej kopia poza serwerem udały się."
+  },
+  "settings": {
+    "title": "Powiadomienia",
+    "intro": "Jak aplikacja daje Ci znać, że coś wymaga Twojej uwagi.",
+    "push": {
+      "title": "Powiadomienia push na tym urządzeniu",
+      "label": "Powiadomienia push",
+      "on": "Dostajesz powiadomienia na tym urządzeniu, nawet gdy aplikacja jest zamknięta.",
+      "off": "Włącz, aby dostawać powiadomienia na tym urządzeniu, nawet gdy aplikacja jest zamknięta.",
+      "unsupported": "Ta przeglądarka nie obsługuje powiadomień push.",
+      "iosNeedsInstall": "Na iPhonie i iPadzie powiadomienia push działają tylko w aplikacji dodanej do ekranu początkowego. W Safari stuknij Udostępnij, a potem Do ekranu początkowego. Otwórz aplikację z ekranu początkowego i tam włącz powiadomienia.",
+      "blocked": "Powiadomienia dla tej aplikacji są zablokowane. Aby je włączyć, otwórz ustawienia strony w przeglądarce (zwykle pod ikoną obok adresu), zezwól na powiadomienia i wróć tutaj.",
+      "sharedDevice": "Na współdzielonym urządzeniu powiadomienia push są niedostępne, bo mogłyby się pojawić na ekranie, który widzą inni.",
+      "notAllowed": "Nie zezwolono na powiadomienia. Włącz przełącznik jeszcze raz i wybierz Zezwól.",
+      "serviceNotAllowed": "Aplikacja nie może wysyłać powiadomień przez usługę push tej przeglądarki. Spróbuj w innej przeglądarce.",
+      "browserFailed": "Przeglądarka nie włączyła powiadomień push. Spróbuj ponownie.",
+      "loadFailed": "Nie udało się wczytać ustawień powiadomień push. Spróbuj ponownie."
+    },
+    "loadFailed": "Nie udało się wczytać ustawień powiadomień. Spróbuj ponownie.",
+    "quietHours": {
+      "title": "Godziny ciszy",
+      "label": "Godziny ciszy",
+      "on": "Od {{from}} do {{to}} nie dostajesz powiadomień push. W aplikacji powiadomienia nadal się pojawiają.",
+      "off": "Włącz, aby wstrzymać powiadomienia push na noc lub w wybranych godzinach.",
+      "from": "Od",
+      "to": "Do",
+      "save": "Zapisz godziny ciszy",
+      "saved": "Zapisano godziny ciszy",
+      "sameTimes": "Godziny „Od” i „Do” nie mogą być takie same.",
+      "invalidTime": "Wpisz godzinę, np. 22:00.",
+      "timeZone": "Według Twojej strefy czasowej ({{zone}}).",
+      "changeTimeZone": "Zmień ją w profilu"
+    },
+    "types": {
+      "title": "Rodzaje powiadomień",
+      "intro": "Wybierz, co ma się pojawiać w aplikacji, a co trafiać na Twoje urządzenia jako push.",
+      "adminAlerts": "Alerty administratora",
+      "inApp": "W aplikacji",
+      "push": "Push",
+      "empty": "Nie ma jeszcze powiadomień do ustawienia.",
+      "notFound": "Ten rodzaj powiadomień nie jest już dostępny. Odśwież stronę."
+    }
+  },
+  "types": {
+    "admin-reset": "Reset administratora",
+    "free-space-low": "Kończy się wolne miejsce",
+    "backup-failed": "Nieudana kopia zapasowa",
+    "backups-work-again": "Kopie zapasowe znów działają"
+  }
+}

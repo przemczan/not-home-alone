@@ -29,6 +29,12 @@ export const profileSchema = memberSchema
     language: languageSchema
       .nullable()
       .describe("The member's language; null means the instance's default language."),
+    timeZone: z
+      .string()
+      .nullable()
+      .describe(
+        "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+      ),
   })
   .describe("A member's profile.");
 
@@ -54,6 +60,14 @@ export const ownProfileChangeSchema = z
       .nullable()
       .optional()
       .describe("The member's language; null follows the instance's default language."),
+    timeZone: z
+      .string()
+      .max(64)
+      .nullable()
+      .optional()
+      .describe(
+        "The member's IANA time zone, such as `Europe/Warsaw`; null follows the family's. A zone the server doesn't know is `validation-failed`.",
+      ),
   })
   .describe("The profile fields to change; a field left out stays as it is.");
 
@@ -62,7 +76,7 @@ export type OwnProfileChange = z.infer<typeof ownProfileChangeSchema>;
 export const memberProfileChangeSchema = z
   .strictObject(managedProfileFields)
   .describe(
-    "The member's profile fields to change; a field left out stays as it is. Their email and language are theirs alone to change.",
+    "The member's profile fields to change; a field left out stays as it is. Their email, language and time zone are theirs alone to change.",
   );
 
 export type MemberProfileChange = z.infer<typeof memberProfileChangeSchema>;
@@ -101,7 +115,7 @@ export const profileRoutes = {
     path: "/api/v1/account/profile",
     operationId: "updateOwnProfile",
     description:
-      "Changes the caller's display name, username, language, colour or birthday. A username in use is `username-taken`.",
+      "Changes the caller's display name, username, language, time zone, colour or birthday. A username in use is `username-taken`; a time zone the server doesn't know is `validation-failed`.",
     access: "member",
     request: { body: ownProfileChangeSchema },
     responses: { 200: profileSchema },

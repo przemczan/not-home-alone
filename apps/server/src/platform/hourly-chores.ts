@@ -6,7 +6,8 @@ const HOUR_MS = 60 * 60 * 1000;
 export interface HourlyChore {
   /** What the chore does, for the log. */
   readonly name: string;
-  run(): void;
+  /** May answer a promise, whose rejection is logged as a throw is. */
+  run(): void | Promise<void>;
 }
 
 export interface HourlyChoresDependencies {
@@ -17,9 +18,9 @@ export interface HourlyChoresDependencies {
 }
 
 /**
- * Runs each chore at start and then every hour. A chore that fails is logged, and the others still
- * run; the next round tries it again. The timer doesn't keep the process alive;
- * {@link HourlyChores.stop} clears it.
+ * Runs each chore at start and then every hour. A chore that fails, by throwing or by rejecting, is
+ * logged, and the others still run; the next round tries it again. An async chore isn't waited
+ * for. The timer doesn't keep the process alive; {@link HourlyChores.stop} clears it.
  */
 export class HourlyChores {
   readonly #dependencies: HourlyChoresDependencies;
@@ -44,11 +45,19 @@ export class HourlyChores {
 
   runAll(): void {
     const { chores, logger } = this.#dependencies;
+    const logFailure = (chore: HourlyChore, error: unknown): void => {
+      logger.error({ err: error, chore: chore.name }, "An hourly chore failed");
+    };
     for (const chore of chores) {
       try {
-        chore.run();
+        const running = chore.run();
+        if (running instanceof Promise) {
+          running.catch((error: unknown) => {
+            logFailure(chore, error);
+          });
+        }
       } catch (error) {
-        logger.error({ err: error, chore: chore.name }, "An hourly chore failed");
+        logFailure(chore, error);
       }
     }
   }

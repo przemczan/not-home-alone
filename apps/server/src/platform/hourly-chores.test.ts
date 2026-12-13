@@ -4,7 +4,7 @@ import { HourlyChores, type HourlyChore } from "./hourly-chores.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-function chore(name: string, run: () => void): HourlyChore {
+function chore(name: string, run: () => void | Promise<void>): HourlyChore {
   return { name, run };
 }
 
@@ -67,5 +67,23 @@ describe("HourlyChores", () => {
       expect.any(String),
     );
     expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs an async chore that rejects and still runs the others", async () => {
+    const error = vi.spyOn(silentLogger, "error");
+    const after = vi.fn<() => void>();
+    const chores = new HourlyChores({
+      chores: [chore("rejecting", () => Promise.reject(new Error("disk"))), chore("after", after)],
+      logger: silentLogger,
+    });
+
+    chores.runAll();
+    expect(after).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(error).toHaveBeenCalledWith(
+        expect.objectContaining({ chore: "rejecting" }),
+        expect.any(String),
+      );
+    });
   });
 });

@@ -104,6 +104,8 @@ function renderProvider(session: () => Session, surfaces: readonly WebSurface[] 
     ["notes", "note", "n1"],
     ["notes", "note", "n2"],
     ["other-module"],
+    ["notifications", "list"],
+    ["notifications", "unread-count"],
   ];
   for (const key of seeded) queryClient.setQueryData(key, { seeded: key });
   const client = fakeClient();
@@ -133,6 +135,7 @@ describe("liveEventTypes", () => {
     expect(liveEventTypes([fixtureSurface, notesSurface])).toEqual([
       "module-switched",
       "permissions-changed",
+      "notifications-changed",
       "fixture-notes.note-added",
       "notes.note-changed",
     ]);
@@ -188,6 +191,23 @@ describe("LiveUpdatesProvider", () => {
     expect(invalidated(queryClient, ["other-module"])).toBe(false);
     expect(invalidated(queryClient, modulesQueryKey)).toBe(false);
     expect(invalidated(queryClient, sessionQueryKey)).toBe(false);
+    expect(invalidated(queryClient, ["notifications", "list"])).toBe(false);
+  });
+
+  it("invalidates the notifications and their unread count on notifications-changed", async () => {
+    const { queryClient, record, server } = renderProvider(() => signedInAs());
+    await waitFor(() => {
+      expect(record.running).toBe(true);
+    });
+
+    act(() => {
+      server().onEvent({ type: "notifications-changed", occurredAt: OCCURRED_AT, sequence: 4 });
+    });
+
+    expect(invalidated(queryClient, ["notifications", "list"])).toBe(true);
+    expect(invalidated(queryClient, ["notifications", "unread-count"])).toBe(true);
+    expect(invalidated(queryClient, ["notes", "list"])).toBe(false);
+    expect(invalidated(queryClient, modulesQueryKey)).toBe(false);
   });
 
   it("never patches the cached data, which stays as it was until refetched", async () => {
@@ -230,7 +250,7 @@ describe("LiveUpdatesProvider", () => {
     for (const query of queryClient.getQueryCache().findAll({ type: "inactive" })) {
       expect(query.state.isInvalidated, JSON.stringify(query.queryKey)).toBe(true);
     }
-    expect(queryClient.getQueryCache().findAll({ type: "inactive" })).toHaveLength(5);
+    expect(queryClient.getQueryCache().findAll({ type: "inactive" })).toHaveLength(7);
   });
 
   it.each([
@@ -242,21 +262,26 @@ describe("LiveUpdatesProvider", () => {
       on: false,
     },
     { type: "permissions-changed", occurredAt: OCCURRED_AT, sequence: 3, moduleKey: "notes" },
-  ])("invalidates the modules and the module's queries on $type", async (event) => {
-    const { queryClient, record, server } = renderProvider(() => signedInAs());
-    await waitFor(() => {
-      expect(record.running).toBe(true);
-    });
+  ])(
+    "invalidates the modules, the module's queries and the notifications on $type",
+    async (event) => {
+      const { queryClient, record, server } = renderProvider(() => signedInAs());
+      await waitFor(() => {
+        expect(record.running).toBe(true);
+      });
 
-    act(() => {
-      server().onEvent(event);
-    });
+      act(() => {
+        server().onEvent(event);
+      });
 
-    expect(invalidated(queryClient, modulesQueryKey)).toBe(true);
-    expect(invalidated(queryClient, ["notes", "list"])).toBe(true);
-    expect(invalidated(queryClient, ["notes", "note", "n2"])).toBe(true);
-    expect(invalidated(queryClient, ["other-module"])).toBe(false);
-  });
+      expect(invalidated(queryClient, modulesQueryKey)).toBe(true);
+      expect(invalidated(queryClient, ["notes", "list"])).toBe(true);
+      expect(invalidated(queryClient, ["notes", "note", "n2"])).toBe(true);
+      expect(invalidated(queryClient, ["notifications", "list"])).toBe(true);
+      expect(invalidated(queryClient, ["notifications", "unread-count"])).toBe(true);
+      expect(invalidated(queryClient, ["other-module"])).toBe(false);
+    },
+  );
 
   it("refetches the session when the server says it ended, and starts again on sign-in", async () => {
     let session = signedInAs();

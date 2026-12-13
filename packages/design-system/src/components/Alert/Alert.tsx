@@ -37,7 +37,7 @@ export interface AlertProps {
   title?: React.ReactNode;
   /** The message: what happened and what to do. */
   children?: React.ReactNode;
-  /** An inline Button or link on the right, such as "Try again". */
+  /** An inline Button or link on the right, or under the text where it is narrow, such as "Try again". */
   action?: React.ReactNode;
   /** Shows a "Dismiss" button that calls it. */
   onClose?: () => void;
@@ -61,12 +61,15 @@ export function Alert({ tone = "info", title, children, action, onClose, classNa
       <span className={cn("mt-0.5 grid", icon.className)}>
         <Icon name={icon.name} size={16} />
       </span>
-      <div className="min-w-0 flex-1">
-        {/* type-body-sm sets the 13px size; the weight goes on the text, as the font shorthand would override it. */}
-        {title != null && <p className="m-0 type-body-sm font-semibold text-fg-1">{title}</p>}
-        {children != null && <div className="type-body-sm text-fg-2">{children}</div>}
+      {/* The action wraps under the text once the text would get narrower than 16rem, as on a phone. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2.5 gap-y-2">
+        <div className="min-w-0 grow basis-64">
+          {/* type-body-sm sets the 13px size; the weight goes on the text, as the font shorthand would override it. */}
+          {title != null && <p className="m-0 type-body-sm font-semibold text-fg-1">{title}</p>}
+          {children != null && <div className="type-body-sm text-fg-2">{children}</div>}
+        </div>
+        {action != null && <div className="max-w-full flex-none">{action}</div>}
       </div>
-      {action != null && <div className="flex-none">{action}</div>}
       {onClose && (
         <button
           type="button"

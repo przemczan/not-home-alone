@@ -5,6 +5,7 @@ export {
   liveEventSchema,
   MODULE_EVENT_TYPE_PATTERN,
   moduleSwitchedEvent,
+  notificationsChangedEvent,
   permissionsChangedEvent,
   PLATFORM_EVENT_TYPE_PATTERN,
   platformLiveEvents,

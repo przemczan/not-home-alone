@@ -161,6 +161,7 @@ describe("who may see and change a profile", () => {
       birthday: null,
       email: null,
       language: null,
+      timeZone: null,
     });
 
     const changed = profileOf(
@@ -255,6 +256,71 @@ describe("who may see and change a profile", () => {
       problemTypes.validationFailed,
     );
     expect(await ownProfile(child)).toMatchObject({ language: null, email: null });
+  });
+});
+
+describe("the time zone", () => {
+  it("is set by the member to a zone or back to the family's with null, and shown on their profile", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    const zoned = profileOf(
+      await request("PATCH", "/api/v1/account/profile", child.cookie, {
+        timeZone: "Europe/Warsaw",
+      }),
+    );
+    expect(zoned.timeZone).toBe("Europe/Warsaw");
+    expect(await ownProfile(child)).toMatchObject({ timeZone: "Europe/Warsaw" });
+
+    const followed = profileOf(
+      await request("PATCH", "/api/v1/account/profile", child.cookie, { timeZone: null }),
+    );
+    expect(followed.timeZone).toBeNull();
+    expect(await ownProfile(child)).toMatchObject({ timeZone: null });
+  });
+
+  it("refuses a zone the server doesn't know with 400, keeping the one set", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    profileOf(await request("PATCH", "/api/v1/account/profile", child.cookie, { timeZone: "UTC" }));
+
+    for (const timeZone of ["Europe/Atlantis", "", "x".repeat(65)]) {
+      expectProblem(
+        await request("PATCH", "/api/v1/account/profile", child.cookie, { timeZone }),
+        400,
+        problemTypes.validationFailed,
+      );
+    }
+    expect(await ownProfile(child)).toMatchObject({ timeZone: "UTC" });
+  });
+
+  it("is the member's own to change: a manager's change is refused, and they see it", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    profileOf(
+      await request("PATCH", "/api/v1/account/profile", child.cookie, {
+        timeZone: "Europe/Warsaw",
+      }),
+    );
+
+    for (const [manager, target] of [
+      [parent, child],
+      [admin, parent],
+    ] as const) {
+      expectProblem(
+        await request("PATCH", `/api/v1/members/${target.member.id}/profile`, manager.cookie, {
+          timeZone: "America/New_York",
+        }),
+        400,
+        problemTypes.validationFailed,
+      );
+    }
+    expect(await ownProfile(parent)).toMatchObject({ timeZone: null });
+    const seen = profileOf(
+      await request("GET", `/api/v1/members/${child.member.id}/profile`, parent.cookie),
+    );
+    expect(seen.timeZone).toBe("Europe/Warsaw");
   });
 });
 

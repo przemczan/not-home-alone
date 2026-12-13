@@ -25,7 +25,8 @@
     "profile": "Profile",
     "signIns": "Sign-in history",
     "sessions": "Sessions",
-    "signInMethods": "Sign-in methods"
+    "signInMethods": "Sign-in methods",
+    "notifications": "Notifications"
   },
   "theme": {
     "label": "Theme",

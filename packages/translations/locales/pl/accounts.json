@@ -483,6 +483,7 @@
         "displayName": "nazwa wyświetlana",
         "username": "nazwa użytkownika",
         "language": "język",
+        "timeZone": "strefa czasowa",
         "colour": "kolor",
         "birthday": "urodziny"
       },
@@ -617,6 +618,13 @@
       "label": "Język",
       "familyDefault": "Język rodziny",
       "familyDefaultNamed": "Język rodziny ({{language}})"
+    },
+    "timeZone": {
+      "label": "Strefa czasowa",
+      "hint": "Według niej działają Twoje godziny ciszy i przypomnienia.",
+      "family": "Strefa czasowa rodziny",
+      "familyNamed": "Strefa rodziny ({{zone}})",
+      "useDevice": "Użyj strefy tego urządzenia ({{zone}})"
     },
     "birthday": {
       "label": "Urodziny",

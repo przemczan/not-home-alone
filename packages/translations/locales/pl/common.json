@@ -25,7 +25,8 @@
     "profile": "Profil",
     "signIns": "Historia logowania",
     "sessions": "Sesje",
-    "signInMethods": "Metody logowania"
+    "signInMethods": "Metody logowania",
+    "notifications": "Powiadomienia"
   },
   "theme": {
     "label": "Motyw",

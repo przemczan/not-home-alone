@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NotAnAdmin } from "../domain/errors.ts";
 import type { Member } from "../domain/member.ts";
 import { ADMIN_RESET_LINK_LIFETIME_MS, setupLinkUrl } from "../domain/setup-link.ts";
+import type { AdminResetAlert } from "../ports/admin-reset-alert.ts";
 import type { AdminResetPart, AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
@@ -19,7 +20,8 @@ import type { IssuedSetupLink } from "./issue-first-admin-setup-link.ts";
  * docs/accounts-and-access/decisions/0024-server-commands-in-audit-log.md). In one transaction it
  * removes the admin's password and second factor, ends their sessions, voids their older unused
  * links and issues a one-time, 1-hour link where they set a new password; one `admin.reset` entry
- * by the server command records it, never with the link.
+ * by the server command records it, never with the link. Once committed, it alerts every other
+ * enabled admin, as 0024 asks.
  */
 export class ResetAdmin {
   readonly #members: MemberRepository;
@@ -32,6 +34,7 @@ export class ResetAdmin {
   readonly #clock: Clock;
   readonly #publicOrigin: string;
   readonly #audit: AuditRecorder;
+  readonly #alert: AdminResetAlert;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -44,6 +47,7 @@ export class ResetAdmin {
     readonly clock: Clock;
     readonly publicOrigin: string;
     readonly audit: AuditRecorder;
+    readonly alert: AdminResetAlert;
   }) {
     this.#members = dependencies.members;
     this.#sessions = dependencies.sessions;
@@ -55,11 +59,15 @@ export class ResetAdmin {
     this.#clock = dependencies.clock;
     this.#publicOrigin = dependencies.publicOrigin;
     this.#audit = dependencies.audit;
+    this.#alert = dependencies.alert;
   }
 
-  /** Throws `NotAnAdmin` for an unknown username, a member who isn't an admin, or a disabled one. */
-  execute(familyId: string, username: string, origin: AuditOrigin): IssuedSetupLink {
-    const { link, ended } = this.#transactions.run(() => {
+  /**
+   * Rejects with `NotAnAdmin` for an unknown username, a member who isn't an admin, or a disabled
+   * one. Settles once the other admins' alert is sent, so a command's process may exit then.
+   */
+  async execute(familyId: string, username: string, origin: AuditOrigin): Promise<IssuedSetupLink> {
+    const { link, ended, resetAdmin, otherAdminIds } = this.#transactions.run(() => {
       const admin = this.#enabledAdmin(familyId, username);
       this.#members.clearPassword(familyId, admin.id);
       const reset: AdminResetPart[] = ["password"];
@@ -74,11 +82,33 @@ export class ResetAdmin {
         outcome: "succeeded",
         origin,
       });
-      // Part 5 (Notifications) alerts every other admin here, as 0024 asks.
-      return { link: issued, ended: endedSessions };
+      return {
+        link: issued,
+        ended: endedSessions,
+        resetAdmin: admin,
+        otherAdminIds: this.#otherEnabledAdminIds(familyId, admin.id),
+      };
     });
     for (const sessionId of ended) this.#notifier.sessionEnded(sessionId);
+    await this.#alert.adminReset({
+      familyId,
+      admin: { id: resetAdmin.id, displayName: resetAdmin.displayName },
+      otherAdminIds,
+    });
     return link;
+  }
+
+  #otherEnabledAdminIds(familyId: string, resetAdminId: string): string[] {
+    return this.#members
+      .list(familyId)
+      .filter(
+        (member) =>
+          member.isAdmin &&
+          member.id !== resetAdminId &&
+          member.disabledAt === null &&
+          member.removedAt === null,
+      )
+      .map((member) => member.id);
   }
 
   #enabledAdmin(familyId: string, username: string): Member {

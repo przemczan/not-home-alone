@@ -9,6 +9,8 @@ import {
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
+import { accountRecipients } from "./account-recipients.ts";
+import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
 import {
   createAccountsModule,
   type AvatarProcessor,
@@ -48,7 +50,15 @@ import {
   type EventStream,
   type LiveUpdatesTiming,
 } from "./platform/live-updates/event-stream.ts";
+import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
+import {
+  createNotificationChannels,
+  createNotificationsPlatform,
+  createWebPushPlatform,
+  type NotificationsPlatform,
+  type PushSender,
+} from "./platform/notifications/index.ts";
 import { registerApiRateLimit } from "./platform/http/api-rate-limit.ts";
 import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
@@ -58,6 +68,7 @@ import { FileSettings } from "./platform/storage/file-settings.ts";
 import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
 import { StatfsFreeSpace, type FreeSpace } from "./platform/storage/free-space.ts";
+import { FreeSpaceWatch } from "./platform/storage/free-space-watch.ts";
 import { UploadRecords } from "./platform/storage/uploads/upload-records.ts";
 import {
   createUploadHandlers,
@@ -121,6 +132,8 @@ export interface AppDependencies {
    * pass a fake, as they have no authenticator.
    */
   readonly passkeyVerifier?: PasskeyVerifier;
+  /** web-push's, reaching the push services, by default; tests pass a fake, which reaches none. */
+  readonly pushSender?: PushSender;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -159,9 +172,15 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const auditLog = new AuditLog({ db: deps.db.db, familyId: deps.familyId, clock });
   const securitySettings = new SecuritySettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const familySettings = new FamilySettings({ db: deps.db.db, familyId: deps.familyId });
-  // The stream needs the modules' definitions, and they its port: the port forwards to it, which
-  // is safe as modules publish only once the app serves.
+  // The stream and the notifications need the modules' definitions, and the modules their ports:
+  // each port forwards to them, which is safe as modules publish and notify only once the app
+  // serves.
   let eventStream: EventStream | undefined;
+  let notifications: NotificationsPlatform | undefined;
+  const startedNotifications = (): NotificationsPlatform => {
+    if (notifications === undefined) throw new Error("Notifications were used before start");
+    return notifications;
+  };
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
@@ -172,6 +191,21 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         eventStream.publish(event, options);
       },
     },
+    notifications: {
+      // Not async: an undeclared type or a bad link throws at the call, as delivery does.
+      notify: (request) => startedNotifications().modulePort.notify(request),
+      withdraw: (withdrawal) => {
+        startedNotifications().modulePort.withdraw(withdrawal);
+      },
+    },
+    reminders: {
+      replaceForItem: (tx, replacement) => {
+        startedNotifications().reminders.replaceForItem(tx, replacement);
+      },
+      removeForItem: (tx, scope) => {
+        startedNotifications().reminders.removeForItem(tx, scope);
+      },
+    },
   };
   const modules = createModulesPlatform({
     modules: deps.modules.map((createModule) => createModule(platform)),
@@ -180,6 +214,51 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     events: deps.events,
     clock,
     auditLog,
+  });
+  const moduleAccess: ModuleAccess = {
+    isOn: (moduleKey) => modules.switches.isOn(moduleKey),
+    permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
+  };
+  const webPush = createWebPushPlatform({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    clock,
+    secretKey: deps.secretKey,
+    origin,
+    defaultLanguage: config.defaultLanguage,
+    sessionEnded,
+    // Accounts is built below; the sweep runs only once the app is built.
+    activeSessionIds: { list: () => accounts.sessionIds(deps.familyId) },
+    ...(deps.pushSender === undefined ? {} : { sender: deps.pushSender }),
+    logger: deps.logger,
+  });
+  notifications = createNotificationsPlatform({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    clock,
+    registry: modules.registry,
+    moduleAccess,
+    // Accounts is built next and the stream once the app has its hooks; both run only at delivery.
+    recipients: accountRecipients(
+      () => accounts.listMembers,
+      deps.familyId,
+      config.defaultLanguage,
+      () => familySettings.current().timeZone,
+    ),
+    publishChanged: (memberIds) => {
+      if (eventStream === undefined) throw new Error("A live event was published before start");
+      eventStream.publishPlatform(
+        { type: "notifications-changed" },
+        { kind: "members", memberIds },
+      );
+    },
+    logger: deps.logger,
+    channels: createNotificationChannels({
+      db: deps.db.db,
+      familyId: deps.familyId,
+      clock,
+      webPush,
+    }),
   });
   const accounts = createAccountsModule({
     database: deps.db,
@@ -196,8 +275,10 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       db: deps.db.db,
       files: deps.files,
       permissions: modules.permissions,
+      notifications,
       logger: deps.logger,
     }),
+    adminResetAlert: deliveredAdminResetAlert(notifications.delivery, deps.logger),
     secretKey: deps.secretKey,
     ssoProtocol: deps.ssoProtocol,
     // A local test provider listens on loopback without TLS; never in production.
@@ -205,6 +286,17 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
     ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),
+  });
+  const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
+  const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);
+  const freeSpaceWatch = new FreeSpaceWatch({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    freeSpace,
+    fileSettings,
+    delivery: notifications.delivery,
+    clock,
+    logger: deps.logger,
   });
   const hourlyChores = new HourlyChores({
     chores: [
@@ -233,17 +325,27 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         },
       },
       {
+        name: "old notifications",
+        run: () => {
+          const removed = startedNotifications().pruneOld();
+          if (removed > 0) deps.logger.info({ removed }, "Removed old notifications");
+        },
+      },
+      {
         name: "ended SSO flows",
         run: () => {
           accounts.removeEndedSsoFlows.execute(deps.familyId);
         },
       },
+      webPush.orphansChore,
+      { name: "free space", run: () => freeSpaceWatch.check() },
     ],
     logger: deps.logger,
   });
   hourlyChores.start();
   app.addHook("onClose", async () => {
     hourlyChores.stop();
+    await startedNotifications().reminderTimer.stop();
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });
@@ -257,10 +359,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     origin,
     callers: accounts.callers,
     sessionEnded,
-    modules: {
-      isOn: (moduleKey) => modules.switches.isOn(moduleKey),
-      permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
-    },
+    modules: moduleAccess,
     eventTypes: modules.registry
       .all()
       .flatMap((module) =>
@@ -271,14 +370,16 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     apiVersionLifecycle,
     ...deps.liveUpdatesTiming,
   });
+  // Only once the stream is registered: a reminder already due fires at once, and its delivery
+  // tells the recipients' screens through it.
+  void notifications.reminderTimer.start();
 
-  const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
-  const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);
   const uploads = new TusUploads({
     files: deps.files,
     records: new UploadRecords(deps.db.db, deps.familyId),
     settings: fileSettings,
     freeSpace,
+    freeSpaceWatch,
     clock,
     creationLimiter: new RateLimiter([UPLOAD_CREATION_LIMIT], clock),
     familyId: deps.familyId,
@@ -304,6 +405,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
       ...createFamilySettingsHandlers({ familySettings, auditLog }),
       ...createAuditLogHandlers(auditLog),
+      ...notifications.handlers,
+      ...webPush.handlers,
       ...createUploadHandlers(uploads),
       ...createDownloadHandlers(deps.files),
     },

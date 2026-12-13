@@ -14,6 +14,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useSignOut } from "../api/session.ts";
 import { membersDestination, settingsDestination } from "./navigation.ts";
+import { NotificationsBell } from "./notifications-bell.tsx";
 import { useLeaveSignedOut } from "./use-leave-signed-out.ts";
 
 export interface AppHeaderAccount {
@@ -33,7 +34,10 @@ interface AppHeaderProps {
   readonly account?: AppHeaderAccount | undefined;
 }
 
-/** The top of every page: the mark, the family name, and the member's avatar menu. */
+/**
+ * The top of every page: the mark, the family name, and, signed in, the notifications bell and the
+ * member's avatar menu.
+ */
 export function AppHeader({ familyName, account }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-sticky border-0 border-b border-solid border-border bg-surface pt-safe pr-safe pl-safe">
@@ -48,7 +52,12 @@ export function AppHeader({ familyName, account }: AppHeaderProps) {
           </span>
           <span className="min-w-0 truncate type-section-title">{familyName ?? PRODUCT_NAME}</span>
         </Link>
-        {account !== undefined && <AccountMenu account={account} />}
+        {account !== undefined && (
+          <div className="flex flex-none items-center gap-1">
+            <NotificationsBell />
+            <AccountMenu account={account} />
+          </div>
+        )}
       </div>
     </header>
   );
@@ -84,6 +93,13 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
       icon: <Icon name="key-round" size={14} />,
       onSelect: () => {
         void navigate({ to: "/account/sign-in-methods" });
+      },
+    },
+    {
+      label: t("accountMenu.notifications"),
+      icon: <Icon name="bell" size={14} />,
+      onSelect: () => {
+        void navigate({ to: "/account/notifications" });
       },
     },
     {

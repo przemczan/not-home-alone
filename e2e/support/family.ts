@@ -172,3 +172,26 @@ function setupLinkOf(answer: unknown): string {
   }
   throw new Error("The added member's answer has no set-up link");
 }
+
+/** The id of the family's member with the username, from the members list the page's member reads. */
+export async function memberIdByUsername(page: Page, username: string): Promise<string> {
+  const answer: unknown = await (await page.request.get("/api/v1/members")).json();
+  if (typeof answer === "object" && answer !== null && "members" in answer) {
+    const members: unknown = answer.members;
+    if (Array.isArray(members)) {
+      for (const member of members as unknown[]) {
+        if (
+          typeof member === "object" &&
+          member !== null &&
+          "username" in member &&
+          member.username === username &&
+          "id" in member &&
+          typeof member.id === "string"
+        ) {
+          return member.id;
+        }
+      }
+    }
+  }
+  throw new Error(`No member ${username} in the family's members`);
+}

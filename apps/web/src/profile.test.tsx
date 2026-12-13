@@ -19,7 +19,17 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
+
+/** Makes the browser say this device is in `zone`. */
+function deviceTimeZone(zone: string) {
+  const resolved = new Intl.DateTimeFormat().resolvedOptions();
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+    ...resolved,
+    timeZone: zone,
+  });
+}
 
 const anna: Member = {
   id: "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e",
@@ -59,6 +69,7 @@ const profileOf = (member: Member, extra: Partial<Profile> = {}): Profile => ({
   ...member,
   email: null,
   language: null,
+  timeZone: null,
   ...extra,
 });
 
@@ -77,6 +88,7 @@ function changed(profile: Profile, change: OwnProfileChange): Profile {
     colour: change.colour ?? profile.colour,
     birthday: change.birthday === undefined ? profile.birthday : change.birthday,
     language: change.language === undefined ? profile.language : change.language,
+    timeZone: change.timeZone === undefined ? profile.timeZone : change.timeZone,
   };
 }
 
@@ -228,6 +240,62 @@ describe("the own profile page", () => {
     expect(await screen.findByRole("heading", { name: "Profil", level: 1 })).toBeVisible();
     expect(document.documentElement.lang).toBe("pl");
     expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ language: "pl" });
+  });
+
+  it("follows the family's time zone until the member picks their own", async () => {
+    const { calls, user } = await openOwnProfile();
+
+    const timeZone = screen.getByLabelText("Time zone");
+    expect(timeZone).toHaveDisplayValue("The family's (Europe/Warsaw)");
+    await user.selectOptions(timeZone, "Asia/Tokyo");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Profile saved")).toBeVisible();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      timeZone: "Asia/Tokyo",
+    });
+  });
+
+  it("sends null for the family's time zone", async () => {
+    const { calls, user } = await openOwnProfile(
+      {},
+      profileOf(anna, { timeZone: "Europe/London" }),
+    );
+
+    const timeZone = screen.getByLabelText("Time zone");
+    expect(timeZone).toHaveDisplayValue("Europe/London");
+    await user.selectOptions(timeZone, "The family's (Europe/Warsaw)");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ timeZone: null });
+    });
+  });
+
+  it("offers this device's time zone when it differs from the member's", async () => {
+    deviceTimeZone("America/New_York");
+    const { calls, user } = await openOwnProfile();
+
+    await user.click(
+      screen.getByRole("button", { name: "Use this device's zone (America/New York)" }),
+    );
+
+    expect(screen.getByLabelText("Time zone")).toHaveDisplayValue("America/New York");
+    expect(screen.queryByRole("button", { name: /Use this device's zone/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+        timeZone: "America/New_York",
+      });
+    });
+  });
+
+  it("offers no device time zone when the device is in the member's", async () => {
+    deviceTimeZone("Europe/Warsaw");
+    await openOwnProfile();
+
+    expect(screen.getByLabelText("Time zone")).toHaveDisplayValue("The family's (Europe/Warsaw)");
+    expect(screen.queryByRole("button", { name: /Use this device's zone/ })).toBeNull();
   });
 
   it("asks for the password before saving the email", async () => {
@@ -416,6 +484,7 @@ describe("the Profile section of a member's page", () => {
     expect(within(colours).getByRole("radio", { name: "Pink" })).toBeChecked();
     expect(screen.queryByLabelText("Email address")).toBeNull();
     expect(screen.queryByLabelText("Language")).toBeNull();
+    expect(screen.queryByLabelText("Time zone")).toBeNull();
 
     await user.click(within(colours).getByRole("radio", { name: "Green" }));
     await user.type(screen.getByLabelText("Year (optional)"), "2015");

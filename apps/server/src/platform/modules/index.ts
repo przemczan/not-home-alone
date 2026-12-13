@@ -26,6 +26,7 @@ export type {
   StoredFile,
 } from "../storage/file-storage.ts";
 export { MemberRemoval } from "./member-removal.ts";
+export { ModuleDataDeletion } from "./module-data-deletion.ts";
 export { MemberPermissionChanged } from "./member-permission-changed.ts";
 export {
   ModulePermissions,

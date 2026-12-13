@@ -9,6 +9,8 @@ export interface SessionRepository {
   updateLastUsed(familyId: string, sessionId: string, lastUsedAt: Date): void;
   /** Swaps the session's token and renews its recent sign-in, after a confirmed password. */
   renew(familyId: string, sessionId: string, tokenHash: Uint8Array, recentSignInAt: Date): void;
+  /** Every session's id, ended ones not yet swept included. */
+  listIds(familyId: string): readonly string[];
   remove(familyId: string, sessionId: string): void;
   /** Removes every session of the member; answers their ids. */
   removeAllForMember(familyId: string, memberId: string): readonly string[];

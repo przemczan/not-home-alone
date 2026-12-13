@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GIB } from "@nothomealone/contracts";
 import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
@@ -18,9 +19,11 @@ import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
 import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
+import type { FreeSpace } from "../platform/storage/free-space.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
 import { createServerCommands } from "../server-commands.ts";
 import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
+import { FakePushSender } from "./fake-push-sender.ts";
 import { FakeSsoProtocol } from "./fake-sso-protocol.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
@@ -75,9 +78,14 @@ export interface TestApp {
   /** The first admin's set-up link, as the `setup-link` server command issues it. */
   issueFirstAdminSetupLink(): IssuedSetupLink;
   /** A locked-out admin's link, as the `reset-admin` server command issues it. */
-  resetAdmin(username: string): IssuedSetupLink;
+  resetAdmin(username: string): Promise<IssuedSetupLink>;
+  /** Every push the server and its commands sent; no push service is reached. */
+  readonly pushSender: FakePushSender;
   close(): Promise<void>;
 }
+
+/** Far above any reserve: the free space a test sees unless it passes its own. */
+const ampleFreeSpace: FreeSpace = { availableBytes: () => Promise.resolve(1024 * GIB) };
 
 /** The app on a migrated in-memory database, for `inject()`. */
 export async function buildTestApp(
@@ -98,6 +106,8 @@ export async function buildTestApp(
     readonly ssoProtocol?: SsoProtocol;
     /** A {@link FakePasskeyVerifier} of its own when left out: no test has an authenticator. */
     readonly passkeyVerifier?: PasskeyVerifier;
+    /** A {@link FakePushSender} of its own when left out: no test reaches a push service. */
+    readonly pushSender?: FakePushSender;
     /** `0.0.0-test` when left out. */
     readonly release?: string;
     readonly config?: Config;
@@ -124,6 +134,7 @@ export async function buildTestApp(
   const { files } = storage;
   // The server and its commands share the instance's secret key, as they do from its file.
   const secretKey = randomBytes(SECRET_KEY_BYTES);
+  const pushSender = options.pushSender ?? new FakePushSender();
   const app = await buildApp(config, {
     logger: silentLogger,
     db: database,
@@ -135,6 +146,7 @@ export async function buildTestApp(
     secretKey,
     ssoProtocol: options.ssoProtocol ?? new FakeSsoProtocol(),
     passkeyVerifier: options.passkeyVerifier ?? new FakePasskeyVerifier(),
+    pushSender,
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),
@@ -145,7 +157,8 @@ export async function buildTestApp(
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),
     ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
-    ...(options.freeSpace === undefined ? {} : { freeSpace: options.freeSpace }),
+    // Ample by default, so the free space check at start never alerts whatever the machine's disk.
+    freeSpace: options.freeSpace ?? ampleFreeSpace,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
     ...(options.avatarProcessor === undefined ? {} : { avatarProcessor: options.avatarProcessor }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
@@ -158,6 +171,9 @@ export async function buildTestApp(
     origin: instanceOrigin(config),
     files,
     secretKey,
+    defaultLanguage: config.defaultLanguage,
+    pushSender,
+    logger: silentLogger,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
   });
   return {
@@ -168,6 +184,7 @@ export async function buildTestApp(
     origin: instanceOrigin(config),
     issueFirstAdminSetupLink: () => serverCommands.setupLink(),
     resetAdmin: (username) => serverCommands.resetAdmin(username),
+    pushSender,
     async close() {
       await app.close();
       await storage.close();

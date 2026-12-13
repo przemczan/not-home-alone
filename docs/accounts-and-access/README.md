@@ -31,6 +31,7 @@ see and do through roles and permissions.
 - [0022-ical-feed-rate-limit.md](decisions/0022-ical-feed-rate-limit.md): the iCal feed allows 60 fetches an hour per link; wrong links block an IP.
 - [0023-integration-session.md](decisions/0023-integration-session.md): an integration session has a name, its own permissions and a token, built later.
 - [0024-server-commands-in-audit-log.md](decisions/0024-server-commands-in-audit-log.md): `reset-admin` and `setup-link` are in the audit log; other admins are alerted.
+- [0025-member-time-zone.md](decisions/0025-member-time-zone.md): a member may set their own time zone in their profile; without one it is the family's.
 
 ## Research
 

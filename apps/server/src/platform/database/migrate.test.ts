@@ -63,6 +63,11 @@ describe("migrate", () => {
         "0013_sso",
         "0014_passkeys",
         "0015_members_removed_at",
+        "0016_notifications",
+        "0017_reminders",
+        "0018_free_space_alerts",
+        "0019_push_subscriptions",
+        "0020_notification_settings",
       ],
       snapshot: undefined,
     });
@@ -84,6 +89,12 @@ describe("migrate", () => {
         "sso_links",
         "sso_flows",
         "webauthn_challenges",
+        "notifications",
+        "reminders",
+        "free_space_alerts",
+        "push_subscriptions",
+        "notification_type_settings",
+        "notification_quiet_hours",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -104,6 +115,11 @@ describe("migrate", () => {
       "0013_sso",
       "0014_passkeys",
       "0015_members_removed_at",
+      "0016_notifications",
+      "0017_reminders",
+      "0018_free_space_alerts",
+      "0019_push_subscriptions",
+      "0020_notification_settings",
     ]);
     database.sqlite.close();
   });

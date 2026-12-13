@@ -73,7 +73,7 @@ function familyApi(routes: ApiRoutes = {}) {
     ...Object.fromEntries(
       [anna, piotr, ola].map((member) => [
         `GET /api/v1/members/${member.id}/profile`,
-        () => ({ ...member, email: null, language: null }),
+        () => ({ ...member, email: null, language: null, timeZone: null }),
       ]),
     ),
     [`GET ${permissionsUrl(ola)}`]: () => olaPermissions,

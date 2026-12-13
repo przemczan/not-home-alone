@@ -1,8 +1,10 @@
 import enAccounts from "../locales/en/accounts.json" with { type: "json" };
 import enCommon from "../locales/en/common.json" with { type: "json" };
+import enNotifications from "../locales/en/notifications.json" with { type: "json" };
 import enShoppingList from "../locales/en/shopping-list.json" with { type: "json" };
 import plAccounts from "../locales/pl/accounts.json" with { type: "json" };
 import plCommon from "../locales/pl/common.json" with { type: "json" };
+import plNotifications from "../locales/pl/notifications.json" with { type: "json" };
 import plShoppingList from "../locales/pl/shopping-list.json" with { type: "json" };
 
 /** The UI's languages (docs/product/decisions/0003-ui-languages.md), Polish first. */
@@ -18,8 +20,18 @@ export function isLanguage(value: string): value is Language {
  * (docs/architecture/decisions/0012-translations.md). A module adds its own namespace here.
  */
 export const resources = {
-  pl: { common: plCommon, accounts: plAccounts, "shopping-list": plShoppingList },
-  en: { common: enCommon, accounts: enAccounts, "shopping-list": enShoppingList },
+  pl: {
+    common: plCommon,
+    accounts: plAccounts,
+    notifications: plNotifications,
+    "shopping-list": plShoppingList,
+  },
+  en: {
+    common: enCommon,
+    accounts: enAccounts,
+    notifications: enNotifications,
+    "shopping-list": enShoppingList,
+  },
 } as const satisfies Record<Language, Record<string, unknown>>;
 
 export type Namespace = keyof (typeof resources)[Language];

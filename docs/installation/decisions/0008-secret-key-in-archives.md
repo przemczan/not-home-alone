@@ -30,6 +30,14 @@ has no `LoadCredential=` until the install script makes the credential file
 ([deploy/README.md](../../../deploy/README.md#the-secret-key)), so a hand
 install keeps its key in the data folder.
 
+## Note, 2026-12-13: web push keys
+
+The VAPID keys of web push are derived from `secret.key` and stored nowhere
+([notifications 0005](../../notifications/decisions/0005-web-push.md)). A
+restore from an archive keeps them, so devices keep their push. A new
+`secret.key` makes every subscription invalid, and devices subscribe again
+when their member signs in.
+
 ## Reasons
 
 - Families lose a separately kept key; an archive that restores alone is what
