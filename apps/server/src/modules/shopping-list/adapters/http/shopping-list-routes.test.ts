@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import {
+  boughtItemsClearedEvent,
+  CATEGORY_KEYS,
+  categoryOrderChangedEvent,
   itemAddedEvent,
+  itemChangedEvent,
+  itemDeletedEvent,
   itemTickedEvent,
   itemUntickedEvent,
   listCreatedEvent,
@@ -9,6 +14,7 @@ import {
   problemTypes,
   SHOPPING_LIST_MODULE_KEY,
   type ProblemType,
+  type ShoppingCategoryOrder,
   type ShoppingItem,
   type ShoppingList,
   type ShoppingListDetails,
@@ -98,10 +104,34 @@ const calls = {
     url: `/api/v1/shopping-list/lists/${listId}`,
     payload: { name },
   }),
-  addItem: (listId: string, name: string): Call => ({
+  addItem: (listId: string, name: string, fields: object = {}): Call => ({
     method: "POST",
     url: `/api/v1/shopping-list/lists/${listId}/items`,
-    payload: { name },
+    payload: { name, ...fields },
+  }),
+  addItems: (listId: string, names: readonly string[]): Call => ({
+    method: "POST",
+    url: `/api/v1/shopping-list/lists/${listId}/items/batch`,
+    payload: { names },
+  }),
+  editItem: (itemId: string, changes: object): Call => ({
+    method: "PATCH",
+    url: `/api/v1/shopping-list/items/${itemId}`,
+    payload: changes,
+  }),
+  deleteItem: (itemId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/shopping-list/items/${itemId}`,
+  }),
+  clearBought: (listId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/shopping-list/lists/${listId}/bought-items`,
+  }),
+  getCategoryOrder: (): Call => ({ method: "GET", url: "/api/v1/shopping-list/category-order" }),
+  changeCategoryOrder: (categories: readonly string[]): Call => ({
+    method: "PUT",
+    url: "/api/v1/shopping-list/category-order",
+    payload: { categories },
   }),
   tick: (itemId: string): Call => ({
     method: "PUT",
@@ -113,7 +143,7 @@ const calls = {
   }),
 };
 
-/** The seven routes, each on the given list and item. */
+/** The thirteen routes, each on the given list and item. */
 function everyRoute(
   listId: string,
   itemId: string,
@@ -126,6 +156,16 @@ function everyRoute(
     { name: "addShoppingItem", call: calls.addItem(listId, "milk"), writes: true },
     { name: "tickShoppingItem", call: calls.tick(itemId), writes: true },
     { name: "untickShoppingItem", call: calls.untick(itemId), writes: true },
+    { name: "addShoppingItems", call: calls.addItems(listId, ["eggs"]), writes: true },
+    { name: "editShoppingItem", call: calls.editItem(itemId, { quantity: 2 }), writes: true },
+    { name: "deleteShoppingItem", call: calls.deleteItem(itemId), writes: true },
+    { name: "clearBoughtShoppingItems", call: calls.clearBought(listId), writes: true },
+    { name: "getShoppingCategoryOrder", call: calls.getCategoryOrder(), writes: false },
+    {
+      name: "changeShoppingCategoryOrder",
+      call: calls.changeCategoryOrder(["dairy"]),
+      writes: true,
+    },
   ];
 }
 
@@ -214,6 +254,10 @@ describe("the shopping list routes", () => {
     expect(milk).toEqual({
       id: expect.any(String),
       name: "milk",
+      quantity: 1,
+      unit: null,
+      category: "other",
+      note: null,
       addedBy: child.member.id,
       addedAt: family.clock.now().toISOString(),
       boughtBy: null,
@@ -323,7 +367,7 @@ describe("permissions", () => {
     }
   });
 
-  it("refuses none on all seven routes", async () => {
+  it("refuses none on all thirteen routes", async () => {
     const family = await shoppingFamily({ parent: "edit", child: "none" });
     const parent = await family.makeSignedInMember({ role: "parent" });
     const child = await family.makeSignedInMember({ role: "child" });
@@ -341,7 +385,7 @@ describe("permissions", () => {
 });
 
 describe("switched off", () => {
-  it("answers all seven routes module-switched-off, and keeps the data for when it is on", async () => {
+  it("answers all thirteen routes module-switched-off, and keeps the data for when it is on", async () => {
     const family = await shoppingFamily();
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const list = await created<ShoppingList>(call(family, admin, calls.createList("Shop")));
@@ -436,7 +480,17 @@ describe("another family's rows", () => {
 
     expect(await created(call(family, parent, calls.listLists()), 200)).toEqual({ lists: [] });
     for (const route of everyRoute(otherList, otherItem)) {
-      if (route.name === "listShoppingLists" || route.name === "createShoppingList") continue;
+      // These name no list or item of theirs.
+      if (
+        [
+          "listShoppingLists",
+          "createShoppingList",
+          "getShoppingCategoryOrder",
+          "changeShoppingCategoryOrder",
+        ].includes(route.name)
+      ) {
+        continue;
+      }
       expectProblem(await call(family, parent, route.call), 404, problemTypes.notFound);
     }
     // Nothing of theirs changed.
@@ -496,5 +550,391 @@ describe("live events", () => {
       problemTypes.notFound,
     );
     expect(family.published).toEqual([]);
+  });
+});
+
+describe("item fields", () => {
+  it("adds an item with its fields, and gives them back on the list", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const flour = await created<ShoppingItem>(
+      call(
+        family,
+        parent,
+        calls.addItem(list.id, "flour", {
+          quantity: 0.5,
+          unit: "kg",
+          category: "pantry",
+          note: " wholemeal ",
+        }),
+      ),
+    );
+    expect(flour).toMatchObject({
+      quantity: 0.5,
+      unit: "kg",
+      category: "pantry",
+      note: "wholemeal",
+    });
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items).toEqual([flour]);
+    expectProblem(
+      await call(family, parent, calls.addItem(list.id, "x", { quantity: 0.0001 })),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await call(family, parent, calls.addItem(list.id, "x", { unit: "litre" })),
+      400,
+      problemTypes.validationFailed,
+    );
+  });
+
+  it("edits one field at a time, null clears the unit or the note, and an empty body is refused", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(
+      call(family, parent, calls.addItem(list.id, "milk", { unit: "l", note: "cold" })),
+    );
+
+    // A Child edits another member's item too: edit is all it needs.
+    const quantity = await created<ShoppingItem>(
+      call(family, child, calls.editItem(milk.id, { quantity: 2 })),
+      200,
+    );
+    expect(quantity).toEqual({ ...milk, quantity: 2 });
+    const category = await created<ShoppingItem>(
+      call(family, child, calls.editItem(milk.id, { category: "dairy" })),
+      200,
+    );
+    expect(category).toEqual({ ...quantity, category: "dairy" });
+    const cleared = await created<ShoppingItem>(
+      call(family, parent, calls.editItem(milk.id, { unit: null, note: null })),
+      200,
+    );
+    expect(cleared).toEqual({ ...category, unit: null, note: null });
+    const renamed = await created<ShoppingItem>(
+      call(family, parent, calls.editItem(milk.id, { name: " oat milk " })),
+      200,
+    );
+    expect(renamed).toEqual({ ...cleared, name: "oat milk" });
+
+    expectProblem(
+      await call(family, parent, calls.editItem(milk.id, {})),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await call(family, parent, calls.editItem(milk.id, { category: "toys" })),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await call(family, parent, calls.editItem(milk.id, { quantity: 10_000 })),
+      400,
+      problemTypes.validationFailed,
+    );
+  });
+});
+
+describe("deleting an item", () => {
+  it("lets its owner, a Parent or an admin delete it, and answers not-found after", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+
+    for (const [owner, deleter] of [
+      [child, child],
+      [child, parent],
+      [child, admin],
+    ] as const) {
+      const item = await created<ShoppingItem>(call(family, owner, calls.addItem(list.id, "jam")));
+      const deleted = await call(family, deleter, calls.deleteItem(item.id));
+      expect(deleted.statusCode, deleted.body).toBe(204);
+      for (const after of [
+        calls.tick(item.id),
+        calls.untick(item.id),
+        calls.editItem(item.id, { quantity: 3 }),
+        calls.deleteItem(item.id),
+      ]) {
+        expectProblem(await call(family, deleter, after), 404, problemTypes.notFound);
+      }
+    }
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items).toEqual([]);
+  });
+
+  it("refuses a Child deleting another member's item as forbidden", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const otherChild = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    for (const owner of [parent, otherChild]) {
+      const item = await created<ShoppingItem>(call(family, owner, calls.addItem(list.id, "jam")));
+      expectProblem(
+        await call(family, child, calls.deleteItem(item.id)),
+        403,
+        problemTypes.forbidden,
+      );
+    }
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items).toHaveLength(2);
+  });
+
+  it("refuses a view-only member even their own item", async () => {
+    const family = await shoppingFamily({ parent: "edit", child: "view" });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const item = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "jam")));
+    expectProblem(
+      await call(family, child, calls.deleteItem(item.id)),
+      403,
+      problemTypes.modulePermissionTooLow,
+    );
+  });
+});
+
+describe("clearing bought items", () => {
+  it("clears every bought item of the list, other members' too, and keeps unbought ones", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const other = await created<ShoppingList>(call(family, parent, calls.createList("Other")));
+    const parentsItem = await created<ShoppingItem>(
+      call(family, parent, calls.addItem(list.id, "milk")),
+    );
+    const childsItem = await created<ShoppingItem>(
+      call(family, child, calls.addItem(list.id, "jam")),
+    );
+    const open = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "eggs")));
+    const elsewhere = await created<ShoppingItem>(
+      call(family, parent, calls.addItem(other.id, "bread")),
+    );
+    for (const item of [parentsItem, childsItem, elsewhere]) {
+      await created(call(family, parent, calls.tick(item.id)), 200);
+    }
+
+    // A Child clears a Parent's bought item too: clearing needs edit only.
+    expect(await created(call(family, child, calls.clearBought(list.id)), 200)).toEqual({
+      clearedCount: 2,
+    });
+    expect(await created(call(family, child, calls.clearBought(list.id)), 200)).toEqual({
+      clearedCount: 0,
+    });
+
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items.map((item) => item.id)).toEqual([open.id]);
+    const otherDetails = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(other.id)),
+      200,
+    );
+    expect(otherDetails.items.map((item) => item.id)).toEqual([elsewhere.id]);
+    expectProblem(
+      await call(family, parent, calls.tick(childsItem.id)),
+      404,
+      problemTypes.notFound,
+    );
+  });
+});
+
+describe("quick add", () => {
+  it("adds each name once with the defaults, dropping empty names and repeats", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+
+    const added = await created<{ items: ShoppingItem[] }>(
+      call(family, parent, calls.addItems(list.id, [" milk", "", "Bread", "MILK ", "  ", "eggs"])),
+      200,
+    );
+    expect(added.items.map((item) => item.name)).toEqual(["milk", "Bread", "eggs"]);
+    for (const item of added.items) {
+      expect(item).toMatchObject({
+        quantity: 1,
+        unit: null,
+        category: "other",
+        note: null,
+        addedBy: parent.member.id,
+        boughtBy: null,
+      });
+    }
+    expect(family.published.slice(1)).toEqual(
+      added.items.map((item) => ({
+        event: { type: itemAddedEvent.type, listId: list.id, itemId: item.id },
+        options: { audience: { kind: "module" } },
+      })),
+    );
+  });
+
+  it("refuses more than 50 names, no name left, or a name too long, adding none", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const names = Array.from({ length: 51 }, (_, index) => `item ${String(index)}`);
+    expectProblem(
+      await call(family, parent, calls.addItems(list.id, names)),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await call(family, parent, calls.addItems(list.id, ["", "  "])),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await call(family, parent, calls.addItems(list.id, ["milk", "x".repeat(121)])),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await call(family, parent, calls.addItems(randomUUID(), ["milk"])),
+      404,
+      problemTypes.notFound,
+    );
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items).toEqual([]);
+    expect(family.published).toHaveLength(1);
+  });
+});
+
+describe("the category order", () => {
+  it("starts as the default, is changed and read back with missing keys at the end", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    expect(
+      await created<ShoppingCategoryOrder>(call(family, child, calls.getCategoryOrder()), 200),
+    ).toEqual({ categories: [...CATEGORY_KEYS] });
+
+    const expected = [
+      "household",
+      "dairy",
+      ...CATEGORY_KEYS.filter((key) => key !== "household" && key !== "dairy"),
+    ];
+    expect(
+      await created(call(family, child, calls.changeCategoryOrder(["household", "dairy"])), 200),
+    ).toEqual({ categories: expected });
+    expect(await created(call(family, parent, calls.getCategoryOrder()), 200)).toEqual({
+      categories: expected,
+    });
+
+    for (const bad of [
+      ["household", "toys"],
+      ["dairy", "produce", "dairy"],
+    ]) {
+      expectProblem(
+        await call(family, parent, calls.changeCategoryOrder(bad)),
+        400,
+        problemTypes.validationFailed,
+      );
+    }
+    expect(await created(call(family, parent, calls.getCategoryOrder()), 200)).toEqual({
+      categories: expected,
+    });
+  });
+
+  it("groups a list's unbought items by it", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const add = async (name: string, category: string): Promise<void> => {
+      family.clock.advance({ minutes: 1 });
+      await created(call(family, parent, calls.addItem(list.id, name, { category })));
+    };
+    await add("soap", "household");
+    await add("apples", "produce");
+    await add("jam", "other");
+    await add("milk", "dairy");
+    await add("pears", "produce");
+    const names = async (): Promise<string[]> =>
+      (
+        await created<ShoppingListDetails>(call(family, parent, calls.getList(list.id)), 200)
+      ).items.map((item) => item.name);
+
+    expect(await names()).toEqual(["apples", "pears", "milk", "soap", "jam"]);
+    await created(call(family, parent, calls.changeCategoryOrder(["other", "household"])), 200);
+    expect(await names()).toEqual(["jam", "soap", "apples", "pears", "milk"]);
+  });
+});
+
+describe("live events for item fields, deleting, clearing and the category order", () => {
+  it("publishes each change, and none for a change that alters nothing or is refused", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const toModule = { audience: { kind: "module" } };
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "milk")));
+    const jam = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "jam")));
+    await created(call(family, parent, calls.tick(jam.id)), 200);
+    family.published.splice(0);
+
+    await created(call(family, parent, calls.editItem(milk.id, { quantity: 2 })), 200);
+    // The same values again change nothing.
+    await created(
+      call(family, parent, calls.editItem(milk.id, { quantity: 2, name: "milk" })),
+      200,
+    );
+    // Refused: a Child deleting a Parent's item, and a bad order.
+    expectProblem(
+      await call(family, child, calls.deleteItem(milk.id)),
+      403,
+      problemTypes.forbidden,
+    );
+    expectProblem(
+      await call(family, parent, calls.changeCategoryOrder(["toys"])),
+      400,
+      problemTypes.validationFailed,
+    );
+    await created(call(family, parent, calls.clearBought(list.id)), 200);
+    await created(call(family, parent, calls.clearBought(list.id)), 200);
+    await created(call(family, parent, calls.changeCategoryOrder(["dairy"])), 200);
+    // The same order again, here as the full order it reads as, changes nothing.
+    await created(
+      call(
+        family,
+        parent,
+        calls.changeCategoryOrder(["dairy", ...CATEGORY_KEYS.filter((key) => key !== "dairy")]),
+      ),
+      200,
+    );
+    expect((await call(family, parent, calls.deleteItem(milk.id))).statusCode).toBe(204);
+    await created(call(family, parent, calls.getCategoryOrder()), 200);
+
+    expect(family.published).toEqual([
+      {
+        event: { type: itemChangedEvent.type, listId: list.id, itemId: milk.id },
+        options: toModule,
+      },
+      { event: { type: boughtItemsClearedEvent.type, listId: list.id }, options: toModule },
+      { event: { type: categoryOrderChangedEvent.type }, options: toModule },
+      {
+        event: { type: itemDeletedEvent.type, listId: list.id, itemId: milk.id },
+        options: toModule,
+      },
+    ]);
   });
 });

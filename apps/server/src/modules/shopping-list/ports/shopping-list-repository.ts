@@ -21,4 +21,15 @@ export interface ShoppingListRepository {
   addItem(item: ShoppingItem): void;
   /** Saves who bought the item and when, and its `updatedAt`. */
   updatePurchase(item: ShoppingItem): void;
+  /** Saves the item's name, quantity, unit, category and note, and its `updatedAt`. */
+  updateFields(item: ShoppingItem): void;
+  /** Deletes the item for good; an item not of the family is left. */
+  deleteItem(familyId: string, itemId: string): void;
+  /** Deletes the list's bought items for good, and says how many. */
+  deleteBoughtItems(familyId: string, listId: string): number;
+
+  /** The family's stored category order, as saved; undefined when it has none (the default). */
+  categoryOrder(familyId: string): readonly string[] | undefined;
+  /** Saves the family's category order, replacing any before it. */
+  saveCategoryOrder(familyId: string, categories: readonly string[], at: Date): void;
 }

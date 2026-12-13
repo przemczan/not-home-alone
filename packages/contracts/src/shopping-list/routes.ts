@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineRoute } from "../route.ts";
+import { defineRoute, noContent } from "../route.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
 export const SHOPPING_LIST_MODULE_KEY = "shopping-list";
@@ -7,6 +7,55 @@ export const SHOPPING_LIST_MODULE_KEY = "shopping-list";
 /** docs/shopping-list/spec.md, Lists and Items: names are trimmed, duplicates allowed. */
 export const LIST_NAME_MAX_LENGTH = 80;
 export const ITEM_NAME_MAX_LENGTH = 120;
+export const ITEM_NOTE_MAX_LENGTH = 500;
+
+/** An item's quantity: a positive decimal with at most 3 places, stored exactly. */
+export const QUANTITY_DECIMAL_PLACES = 3;
+export const QUANTITY_MAX = 9999;
+export const DEFAULT_QUANTITY = 1;
+
+/** How many names one quick add takes. */
+export const QUICK_ADD_MAX_NAMES = 50;
+
+/**
+ * The fixed categories, as stable keys; their labels come from the translations. Their order here
+ * is the family's order until a member changes it.
+ */
+export const CATEGORY_KEYS = [
+  "produce",
+  "dairy",
+  "meat-seafood",
+  "bakery",
+  "frozen",
+  "pantry",
+  "beverages",
+  "snacks",
+  "household",
+  "personal-care",
+  "other",
+] as const;
+
+export type CategoryKey = (typeof CATEGORY_KEYS)[number];
+
+/** The category a new or quick-added item takes. */
+export const DEFAULT_CATEGORY: CategoryKey = "other";
+
+/** The fixed units, as stable keys; their labels come from the translations. */
+export const UNIT_KEYS = [
+  "pieces",
+  "pack",
+  "bag",
+  "can",
+  "bottle",
+  "jar",
+  "g",
+  "dag",
+  "kg",
+  "ml",
+  "l",
+] as const;
+
+export type UnitKey = (typeof UNIT_KEYS)[number];
 
 export const listIdSchema = z.uuid().describe("The list's id.");
 export const itemIdSchema = z.uuid().describe("The item's id.");
@@ -26,6 +75,27 @@ export const itemNameSchema = z
   .max(ITEM_NAME_MAX_LENGTH)
   .describe("The item's name, 1–120 characters once trimmed; two items may share one.");
 
+export const categoryKeySchema = z
+  .enum(CATEGORY_KEYS)
+  .describe("The item's category, as a stable key; the label comes from the translations.");
+
+export const unitKeySchema = z
+  .enum(UNIT_KEYS)
+  .describe("The quantity's unit, as a stable key; the label comes from the translations.");
+
+export const quantitySchema = z
+  .number()
+  .positive()
+  .max(QUANTITY_MAX)
+  .multipleOf(10 ** -QUANTITY_DECIMAL_PLACES)
+  .describe("How much to buy: a positive decimal with at most 3 places, up to 9999.");
+
+export const noteSchema = z
+  .string()
+  .trim()
+  .max(ITEM_NOTE_MAX_LENGTH)
+  .describe("A note on the item, at most 500 characters once trimmed; an empty note is none.");
+
 export const shoppingListSchema = z
   .strictObject({
     id: listIdSchema,
@@ -42,6 +112,10 @@ export const shoppingItemSchema = z
   .strictObject({
     id: itemIdSchema,
     name: z.string().describe("The item's name."),
+    quantity: quantitySchema,
+    unit: unitKeySchema.nullable().describe("The quantity's unit, or null for none."),
+    category: categoryKeySchema,
+    note: z.string().nullable().describe("A note on the item, or null for none."),
     addedBy: memberIdSchema.describe("The member who added the item."),
     addedAt: z.iso.datetime().describe("When the item was added."),
     boughtBy: memberIdSchema
@@ -59,12 +133,47 @@ export const shoppingListDetailsSchema = z
     items: z
       .array(shoppingItemSchema)
       .describe(
-        "Items not bought yet first, oldest added first; then bought ones, last bought first.",
+        "Items not bought yet first, by the family's category order, then oldest added first; then bought ones, last bought first.",
       ),
   })
   .describe("A list with its items.");
 
 export type ShoppingListDetails = z.infer<typeof shoppingListDetailsSchema>;
+
+export const shoppingCategoryOrderSchema = z
+  .strictObject({
+    categories: z
+      .array(categoryKeySchema)
+      .describe("Every category key once, in the order unbought items are grouped by."),
+  })
+  .describe("The family's category order.");
+
+export type ShoppingCategoryOrder = z.infer<typeof shoppingCategoryOrderSchema>;
+
+const newItemSchema = z
+  .strictObject({
+    name: itemNameSchema,
+    quantity: quantitySchema.optional().describe("How much to buy; 1 when left out."),
+    unit: unitKeySchema.nullable().optional().describe("The quantity's unit; none when left out."),
+    category: categoryKeySchema.optional().describe("The item's category; `other` when left out."),
+    note: noteSchema.nullable().optional().describe("A note on the item; none when left out."),
+  })
+  .describe("The new item.");
+
+const itemChangesSchema = z
+  .strictObject({
+    name: itemNameSchema.optional(),
+    quantity: quantitySchema.optional(),
+    unit: unitKeySchema.nullable().optional().describe("The quantity's unit, or null to clear it."),
+    category: categoryKeySchema.optional(),
+    note: noteSchema.nullable().optional().describe("A note on the item, or null to clear it."),
+  })
+  .refine((changes) => Object.keys(changes).length > 0, {
+    message: "Give at least one field to change.",
+  })
+  .describe("The fields to change, at least one; a field left out stays as it is.");
+
+export type ShoppingItemChanges = z.infer<typeof itemChangesSchema>;
 
 const listParams = z.strictObject({ listId: listIdSchema });
 const itemParams = z.strictObject({ itemId: itemIdSchema });
@@ -123,14 +232,100 @@ export const shoppingListRoutes = {
     method: "post",
     path: "/api/v1/shopping-list/lists/:listId/items",
     operationId: "addShoppingItem",
-    description: "Adds an item to a list by its name, as added by the caller.",
+    description:
+      "Adds an item to a list, as added by the caller; the fields left out take their defaults.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: listParams, body: newItemSchema },
+    responses: { 201: shoppingItemSchema.describe("The item added.") },
+  }),
+  addShoppingItems: defineRoute({
+    method: "post",
+    path: "/api/v1/shopping-list/lists/:listId/items/batch",
+    operationId: "addShoppingItems",
+    description:
+      "Quick add: adds several items by name at once, as added by the caller, each with quantity 1 and category `other`. Empty names and repeats (trimmed, whatever the case) are dropped.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: {
       params: listParams,
-      body: z.strictObject({ name: itemNameSchema }).describe("The new item."),
+      body: z
+        .strictObject({
+          names: z
+            .array(z.string().describe("A name; an empty one is dropped."))
+            .min(1)
+            .max(QUICK_ADD_MAX_NAMES)
+            .describe("The names to add, 1–50."),
+        })
+        .describe("The items to add."),
     },
-    responses: { 201: shoppingItemSchema.describe("The item added.") },
+    responses: {
+      200: z
+        .strictObject({
+          items: z.array(shoppingItemSchema).describe("The items added, in the order given."),
+        })
+        .describe("The items added."),
+    },
+  }),
+  editShoppingItem: defineRoute({
+    method: "patch",
+    path: "/api/v1/shopping-list/items/:itemId",
+    operationId: "editShoppingItem",
+    description:
+      "Changes an item's fields, each on its own; a change that alters nothing sends no live event.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: itemParams, body: itemChangesSchema },
+    responses: { 200: shoppingItemSchema.describe("The item as it is now.") },
+  }),
+  deleteShoppingItem: defineRoute({
+    method: "delete",
+    path: "/api/v1/shopping-list/items/:itemId",
+    operationId: "deleteShoppingItem",
+    description:
+      "Deletes an item for good. Only its owner, a Parent or an admin may; anyone else is `forbidden`.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: itemParams },
+    responses: { 204: noContent("The item is deleted.") },
+  }),
+  clearBoughtShoppingItems: defineRoute({
+    method: "delete",
+    path: "/api/v1/shopping-list/lists/:listId/bought-items",
+    operationId: "clearBoughtShoppingItems",
+    description:
+      "Clears every bought item from a list for good, other members' items included; unbought items stay.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: listParams },
+    responses: {
+      200: z
+        .strictObject({
+          clearedCount: z.int().min(0).describe("How many bought items were cleared."),
+        })
+        .describe("What was cleared."),
+    },
+  }),
+  getShoppingCategoryOrder: defineRoute({
+    method: "get",
+    path: "/api/v1/shopping-list/category-order",
+    operationId: "getShoppingCategoryOrder",
+    description:
+      "Gives the family's category order; a category the stored order lacks comes at the end.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "view",
+    responses: { 200: shoppingCategoryOrderSchema },
+  }),
+  changeShoppingCategoryOrder: defineRoute({
+    method: "put",
+    path: "/api/v1/shopping-list/category-order",
+    operationId: "changeShoppingCategoryOrder",
+    description:
+      "Changes the family's category order. Each key at most once; a key left out comes at the end.",
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { body: shoppingCategoryOrderSchema.describe("The new order.") },
+    responses: { 200: shoppingCategoryOrderSchema.describe("The order as it is now.") },
   }),
   tickShoppingItem: defineRoute({
     method: "put",

@@ -24,3 +24,23 @@ function normalizeName(input: string, maxLength: number, what: string): string {
   }
   return name;
 }
+
+/**
+ * The names a quick add adds, in the order given: each trimmed, the empty ones dropped, and a name
+ * given again (trimmed, whatever the case) dropped after its first. Each kept name is checked
+ * against the name rules; no name left is refused too.
+ */
+export function quickAddNames(inputs: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const input of inputs) {
+    const name = input.trim();
+    if (name === "") continue;
+    const key = name.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    names.push(normalizeItemName(name));
+  }
+  if (names.length === 0) throw new InvalidName("Give at least one name that isn't empty.");
+  return names;
+}

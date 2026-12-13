@@ -6,7 +6,10 @@ import type { Actor } from "./actor.ts";
 
 export interface ListWithItems {
   readonly summary: ShoppingListSummary;
-  /** Unbought first, oldest added first; then bought, last bought first. */
+  /**
+   * Unbought first, by the family's category order, then oldest added first; then bought, last
+   * bought first.
+   */
   readonly items: readonly ShoppingItem[];
 }
 
@@ -24,6 +27,7 @@ export class GetList {
     if (list === undefined) throw new ShoppingListNotFound();
     const items = this.#lists.itemsOf(actor.familyId, listId);
     const openItemCount = items.filter((item) => item.bought === null).length;
-    return { summary: { list, openItemCount }, items: inShoppingOrder(items) };
+    const categoryOrder = this.#lists.categoryOrder(actor.familyId);
+    return { summary: { list, openItemCount }, items: inShoppingOrder(items, categoryOrder) };
   }
 }

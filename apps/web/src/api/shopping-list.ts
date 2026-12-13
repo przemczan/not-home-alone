@@ -1,4 +1,10 @@
-import { shoppingListRoutes } from "@nothomealone/contracts";
+import {
+  shoppingListRoutes,
+  type CategoryKey,
+  type ShoppingCategoryOrder,
+  type ShoppingItemChanges,
+  type UnitKey,
+} from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { callRoute } from "./client.ts";
 
@@ -49,13 +55,102 @@ export function useRenameShoppingList(listId: string) {
   });
 }
 
+/** A new item: its name, and the fields that take their defaults when left out. */
+export interface NewShoppingItem {
+  readonly name: string;
+  readonly quantity?: number;
+  readonly unit?: UnitKey | null;
+  readonly category?: CategoryKey;
+  readonly note?: string | null;
+}
+
 /** Adds an item to a list; the list's open item count changes with it. */
 export function useAddShoppingItem(listId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) =>
-      callRoute(shoppingListRoutes.addShoppingItem, { params: { listId }, body: { name } }),
+    mutationFn: (item: NewShoppingItem) =>
+      callRoute(shoppingListRoutes.addShoppingItem, { params: { listId }, body: item }),
     onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/** Quick add: several items by name in one call, each with the defaults. */
+export function useAddShoppingItems(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (names: readonly string[]) =>
+      callRoute(shoppingListRoutes.addShoppingItems, {
+        params: { listId },
+        body: { names: [...names] },
+      }),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+export interface ItemEdit {
+  readonly itemId: string;
+  /** Only the fields that changed; a null unit or note clears it. */
+  readonly changes: ShoppingItemChanges;
+}
+
+/** Changes an item's fields, each on its own. */
+export function useEditShoppingItem(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, changes }: ItemEdit) =>
+      callRoute(shoppingListRoutes.editShoppingItem, { params: { itemId }, body: changes }),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/** Deletes an item for good: its owner, a Parent or an admin may. */
+export function useDeleteShoppingItem(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId: string) =>
+      callRoute(shoppingListRoutes.deleteShoppingItem, { params: { itemId } }),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/** Clears every bought item from a list; answers how many went. */
+export function useClearBoughtItems(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      callRoute(shoppingListRoutes.clearBoughtShoppingItems, { params: { listId } }),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/** The family's category order, which every list groups its unbought items by. */
+export const shoppingCategoryOrderQueryKey = ["shopping-list", "category-order"] as const;
+
+/** Every list's query, whatever its id: their items are sorted by the category order. */
+export const shoppingListQueriesKey = ["shopping-list", "list"] as const;
+
+export function useShoppingCategoryOrder() {
+  return useQuery({
+    queryKey: shoppingCategoryOrderQueryKey,
+    queryFn: () => callRoute(shoppingListRoutes.getShoppingCategoryOrder),
+  });
+}
+
+/** Changes the family's category order; every list regroups by it. */
+export function useChangeShoppingCategoryOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (categories: readonly CategoryKey[]) =>
+      callRoute(shoppingListRoutes.changeShoppingCategoryOrder, {
+        body: { categories: [...categories] },
+      }),
+    onSuccess: (order) => {
+      queryClient.setQueryData<ShoppingCategoryOrder>(shoppingCategoryOrderQueryKey, order);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: shoppingCategoryOrderQueryKey }),
+        queryClient.invalidateQueries({ queryKey: shoppingListQueriesKey }),
+      ]);
+    },
   });
 }
 

@@ -29,6 +29,29 @@ export const itemUntickedEvent = defineLiveEvent("shopping-list.item-unticked", 
   itemId: itemIdSchema,
 });
 
+/** An item's fields were changed; a change that alters nothing sends none. */
+export const itemChangedEvent = defineLiveEvent("shopping-list.item-changed", {
+  listId: listIdSchema,
+  itemId: itemIdSchema,
+});
+
+/** An item was deleted for good. */
+export const itemDeletedEvent = defineLiveEvent("shopping-list.item-deleted", {
+  listId: listIdSchema,
+  itemId: itemIdSchema,
+});
+
+/** A list's bought items were cleared for good; clearing none sends none. */
+export const boughtItemsClearedEvent = defineLiveEvent("shopping-list.bought-items-cleared", {
+  listId: listIdSchema,
+});
+
+/** The family's category order was changed. */
+export const categoryOrderChangedEvent = defineLiveEvent(
+  "shopping-list.category-order-changed",
+  {},
+);
+
 /** Every live event of the shopping list; they carry ids only. */
 export const shoppingListEvents = [
   listCreatedEvent,
@@ -36,6 +59,10 @@ export const shoppingListEvents = [
   itemAddedEvent,
   itemTickedEvent,
   itemUntickedEvent,
+  itemChangedEvent,
+  itemDeletedEvent,
+  boughtItemsClearedEvent,
+  categoryOrderChangedEvent,
 ] as const;
 
 export type ShoppingListLiveEvent = LiveEventPayload<(typeof shoppingListEvents)[number]>;

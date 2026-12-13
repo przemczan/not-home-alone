@@ -1,9 +1,16 @@
-import { and, asc, count, eq, getTableColumns, isNull } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns, isNotNull, isNull } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
+import {
+  DEFAULT_CATEGORY,
+  isCategoryKey,
+  isUnitKey,
+  quantityFromThousandths,
+  quantityToThousandths,
+} from "../../domain/item-fields.ts";
 import type { ShoppingItem } from "../../domain/shopping-item.ts";
 import type { ShoppingList, ShoppingListSummary } from "../../domain/shopping-list.ts";
 import type { ShoppingListRepository } from "../../ports/shopping-list-repository.ts";
-import { shoppingItems, shoppingLists } from "./schema.ts";
+import { shoppingCategoryOrder, shoppingItems, shoppingLists } from "./schema.ts";
 
 type ListRow = typeof shoppingLists.$inferSelect;
 type ItemRow = typeof shoppingItems.$inferSelect;
@@ -101,13 +108,60 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
       .where(and(eq(shoppingItems.familyId, item.familyId), eq(shoppingItems.id, item.id)))
       .run();
   }
+
+  updateFields(item: ShoppingItem): void {
+    const { name, quantityThousandths, unit, category, note, updatedAt } = toItemRow(item);
+    this.#db
+      .update(shoppingItems)
+      .set({ name, quantityThousandths, unit, category, note, updatedAt })
+      .where(and(eq(shoppingItems.familyId, item.familyId), eq(shoppingItems.id, item.id)))
+      .run();
+  }
+
+  deleteItem(familyId: string, itemId: string): void {
+    this.#db
+      .delete(shoppingItems)
+      .where(and(eq(shoppingItems.familyId, familyId), eq(shoppingItems.id, itemId)))
+      .run();
+  }
+
+  deleteBoughtItems(familyId: string, listId: string): number {
+    return this.#db
+      .delete(shoppingItems)
+      .where(
+        and(
+          eq(shoppingItems.familyId, familyId),
+          eq(shoppingItems.listId, listId),
+          isNotNull(shoppingItems.boughtAt),
+        ),
+      )
+      .run().changes;
+  }
+
+  categoryOrder(familyId: string): readonly string[] | undefined {
+    return this.#db
+      .select({ categories: shoppingCategoryOrder.categories })
+      .from(shoppingCategoryOrder)
+      .where(eq(shoppingCategoryOrder.familyId, familyId))
+      .get()?.categories;
+  }
+
+  saveCategoryOrder(familyId: string, categories: readonly string[], at: Date): void {
+    const saved = { categories: [...categories], updatedAt: at };
+    this.#db
+      .insert(shoppingCategoryOrder)
+      .values({ familyId, ...saved })
+      .onConflictDoUpdate({ target: shoppingCategoryOrder.familyId, set: saved })
+      .run();
+  }
 }
 
 /**
- * Deletes every list and item of the family through `db`, the platform's open transaction: items
- * first, as they point at their lists.
+ * Deletes every list, item and the category order of the family through `db`, the platform's open
+ * transaction: items first, as they point at their lists.
  */
 export function deleteShoppingListData(db: Db, familyId: string): void {
+  db.delete(shoppingCategoryOrder).where(eq(shoppingCategoryOrder.familyId, familyId)).run();
   db.delete(shoppingItems).where(eq(shoppingItems.familyId, familyId)).run();
   db.delete(shoppingLists).where(eq(shoppingLists.familyId, familyId)).run();
 }
@@ -117,15 +171,24 @@ function toList(row: ListRow): ShoppingList {
 }
 
 function toItem(row: ItemRow): ShoppingItem {
-  const { boughtBy, boughtAt, ...rest } = row;
-  // The table's CHECK keeps the two both null or both set.
+  const { boughtBy, boughtAt, quantityThousandths, unit, category, ...rest } = row;
+  // The table's CHECK keeps the two both null or both set. Only the domain's keys are written, so
+  // an unknown key is never there; were one, it reads as no unit, or as `other`.
   return {
     ...rest,
+    quantity: quantityFromThousandths(quantityThousandths),
+    unit: unit !== null && isUnitKey(unit) ? unit : null,
+    category: isCategoryKey(category) ? category : DEFAULT_CATEGORY,
     bought: boughtBy === null || boughtAt === null ? null : { by: boughtBy, at: boughtAt },
   };
 }
 
 function toItemRow(item: ShoppingItem): ItemRow {
-  const { bought, ...rest } = item;
-  return { ...rest, boughtBy: bought?.by ?? null, boughtAt: bought?.at ?? null };
+  const { bought, quantity, ...rest } = item;
+  return {
+    ...rest,
+    quantityThousandths: quantityToThousandths(quantity),
+    boughtBy: bought?.by ?? null,
+    boughtAt: bought?.at ?? null,
+  };
 }

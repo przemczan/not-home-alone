@@ -9,7 +9,13 @@ import type { RequestContext } from "../../../../platform/http/request-context.t
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import type { Actor } from "../../application/actor.ts";
 import type { AddItem } from "../../application/add-item.ts";
+import type { AddItems } from "../../application/add-items.ts";
+import type { ChangeCategoryOrder } from "../../application/change-category-order.ts";
+import type { ClearBoughtItems } from "../../application/clear-bought-items.ts";
 import type { CreateList } from "../../application/create-list.ts";
+import type { DeleteItem } from "../../application/delete-item.ts";
+import type { EditItem } from "../../application/edit-item.ts";
+import type { GetCategoryOrder } from "../../application/get-category-order.ts";
 import type { GetList } from "../../application/get-list.ts";
 import type { ListLists } from "../../application/list-lists.ts";
 import type { RenameList } from "../../application/rename-list.ts";
@@ -27,9 +33,15 @@ export interface ShoppingListServices {
   readonly addItem: AddItem;
   readonly tickItem: TickItem;
   readonly untickItem: UntickItem;
+  readonly addItems: AddItems;
+  readonly editItem: EditItem;
+  readonly deleteItem: DeleteItem;
+  readonly clearBoughtItems: ClearBoughtItems;
+  readonly getCategoryOrder: GetCategoryOrder;
+  readonly changeCategoryOrder: ChangeCategoryOrder;
 }
 
-/** The module's seven routes, each answered by its application service. */
+/** The module's thirteen routes, each answered by its application service. */
 export function shoppingListRouteHandlers(services: ShoppingListServices): ModuleRoute[] {
   return [
     moduleRoute(shoppingListRoutes.listShoppingLists, async (_input, context) =>
@@ -59,7 +71,51 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
     moduleRoute(shoppingListRoutes.addShoppingItem, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 201,
-        body: itemBody(services.addItem.execute(actorOf(context), params.listId, body.name)),
+        body: itemBody(services.addItem.execute(actorOf(context), params.listId, body)),
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.addShoppingItems, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          items: services.addItems
+            .execute(actorOf(context), params.listId, body.names)
+            .map(itemBody),
+        },
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.editShoppingItem, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: itemBody(services.editItem.execute(actorOf(context), params.itemId, body)),
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.deleteShoppingItem, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.deleteItem.execute(actorOf(context), params.itemId);
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(shoppingListRoutes.clearBoughtShoppingItems, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          clearedCount: services.clearBoughtItems.execute(actorOf(context), params.listId),
+        },
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.getShoppingCategoryOrder, async (_input, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: { categories: services.getCategoryOrder.execute(actorOf(context)) },
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.changeShoppingCategoryOrder, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          categories: services.changeCategoryOrder.execute(actorOf(context), body.categories),
+        },
       })),
     ),
     moduleRoute(shoppingListRoutes.tickShoppingItem, async ({ params }, context) =>
@@ -83,7 +139,8 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
  */
 function actorOf(context: RequestContext): Actor {
   if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
-  return { familyId: context.caller.familyId, memberId: context.caller.memberId };
+  const { familyId, memberId, role, isAdmin } = context.caller;
+  return { familyId, memberId, role, isAdmin };
 }
 
 function listBody({ list, openItemCount }: ShoppingListSummary): ShoppingListBody {
@@ -100,6 +157,10 @@ function itemBody(item: ShoppingItem): ShoppingItemBody {
   return {
     id: item.id,
     name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    category: item.category,
+    note: item.note,
     addedBy: item.addedBy,
     addedAt: item.addedAt.toISOString(),
     boughtBy: item.bought?.by ?? null,

@@ -45,6 +45,17 @@ export const shoppingItems = sqliteTable(
       .references(() => shoppingLists.id),
     /** Trimmed, 1–120 characters; two items may share one. */
     name: text("name").notNull(),
+    /**
+     * How much to buy, in thousandths, so a decimal with up to 3 places is stored exactly
+     * (1000 is 1, 500 is 0.5); the repository converts it at its edge.
+     */
+    quantityThousandths: integer("quantity_thousandths").notNull().default(1000),
+    /** A unit key (docs/shopping-list/decisions/0002-item-fields.md), or null for none. */
+    unit: text("unit"),
+    /** A category key; `other` unless chosen. */
+    category: text("category").notNull().default("other"),
+    /** Trimmed, at most 500 characters; null for none. */
+    note: text("note"),
     addedBy: text("added_by")
       .notNull()
       .references(() => membersTable.id),
@@ -60,5 +71,18 @@ export const shoppingItems = sqliteTable(
       "shopping_items_bought_check",
       sql`(${table.boughtBy} IS NULL) = (${table.boughtAt} IS NULL)`,
     ),
+    check("shopping_items_quantity_check", sql`${table.quantityThousandths} > 0`),
   ],
 );
+
+/**
+ * The family's category order, one row per family; no row means the default order. Its keys are
+ * a JSON array of category keys, each at most once; a key it lacks comes at the end when read.
+ */
+export const shoppingCategoryOrder = sqliteTable("shopping_category_order", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  categories: text("categories", { mode: "json" }).$type<string[]>().notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});

@@ -63,6 +63,7 @@ describe("migrate", () => {
         "0013_sso",
         "0014_passkeys",
         "0015_members_removed_at",
+        "0016_shopping_item_fields",
       ],
       snapshot: undefined,
     });
@@ -84,6 +85,7 @@ describe("migrate", () => {
         "sso_links",
         "sso_flows",
         "webauthn_challenges",
+        "shopping_category_order",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -104,6 +106,7 @@ describe("migrate", () => {
       "0013_sso",
       "0014_passkeys",
       "0015_members_removed_at",
+      "0016_shopping_item_fields",
     ]);
     database.sqlite.close();
   });
@@ -207,6 +210,55 @@ describe("migrate", () => {
       expect(upgrade.applied).toEqual([newest]);
       expect(appliedTags(database)).toEqual(tags);
       expect(database.sqlite.prepare("SELECT id FROM families").all()).toEqual([{ id: "family" }]);
+      database.sqlite.close();
+    });
+
+    it("gives the shopping items there before item fields the defaults, keeping their rows", async () => {
+      const before = "0016_shopping_item_fields";
+      const previousRelease = join(root, "before-shopping-item-fields");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 0, 0, 'red');
+        INSERT INTO shopping_lists (id, family_id, name, owner_id, created_at, updated_at)
+          VALUES ('list', 'family', 'Shop', 'member', 0, 0);
+        INSERT INTO shopping_items (id, family_id, list_id, name, added_by, added_at, bought_by,
+          bought_at, updated_at) VALUES ('item', 'family', 'list', 'milk', 'member', 0, 'member', 5, 5);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM shopping_items").all()).toEqual([
+        {
+          id: "item",
+          family_id: "family",
+          list_id: "list",
+          name: "milk",
+          quantity_thousandths: 1000,
+          unit: null,
+          category: "other",
+          note: null,
+          added_by: "member",
+          added_at: 0,
+          bought_by: "member",
+          bought_at: 5,
+          updated_at: 5,
+        },
+      ]);
+      expect(tables(database)).toContain("shopping_category_order");
       database.sqlite.close();
     });
 

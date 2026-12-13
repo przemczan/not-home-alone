@@ -19694,6 +19694,57 @@
                             "description": "The item's id."
                           },
                           "name": { "type": "string", "description": "The item's name." },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9999,
+                            "multipleOf": 0.001,
+                            "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pieces",
+                                  "pack",
+                                  "bag",
+                                  "can",
+                                  "bottle",
+                                  "jar",
+                                  "g",
+                                  "dag",
+                                  "kg",
+                                  "ml",
+                                  "l"
+                                ],
+                                "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The quantity's unit, or null for none."
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "produce",
+                              "dairy",
+                              "meat-seafood",
+                              "bakery",
+                              "frozen",
+                              "pantry",
+                              "beverages",
+                              "snacks",
+                              "household",
+                              "personal-care",
+                              "other"
+                            ],
+                            "description": "The item's category, as a stable key; the label comes from the translations."
+                          },
+                          "note": {
+                            "description": "A note on the item, or null for none.",
+                            "type": ["string", "null"]
+                          },
                           "addedBy": {
                             "type": "string",
                             "format": "uuid",
@@ -19729,11 +19780,22 @@
                             "description": "When it was ticked, or null."
                           }
                         },
-                        "required": ["id", "name", "addedBy", "addedAt", "boughtBy", "boughtAt"],
+                        "required": [
+                          "id",
+                          "name",
+                          "quantity",
+                          "unit",
+                          "category",
+                          "note",
+                          "addedBy",
+                          "addedAt",
+                          "boughtBy",
+                          "boughtAt"
+                        ],
                         "additionalProperties": false,
                         "description": "An item on a list."
                       },
-                      "description": "Items not bought yet first, oldest added first; then bought ones, last bought first."
+                      "description": "Items not bought yet first, by the family's category order, then oldest added first; then bought ones, last bought first."
                     }
                   },
                   "required": ["list", "items"],
@@ -19909,7 +19971,7 @@
     "/api/v1/shopping-list/lists/{listId}/items": {
       "post": {
         "operationId": "addShoppingItem",
-        "description": "Adds an item to a list by its name, as added by the caller.",
+        "description": "Adds an item to a list, as added by the caller; the fields left out take their defaults.",
         "x-module": "shopping-list",
         "x-access": "edit",
         "parameters": [
@@ -19939,6 +20001,64 @@
                     "minLength": 1,
                     "maxLength": 120,
                     "description": "The item's name, 1–120 characters once trimmed; two items may share one."
+                  },
+                  "quantity": {
+                    "description": "How much to buy; 1 when left out.",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9999,
+                    "multipleOf": 0.001
+                  },
+                  "unit": {
+                    "description": "The quantity's unit; none when left out.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "pieces",
+                          "pack",
+                          "bag",
+                          "can",
+                          "bottle",
+                          "jar",
+                          "g",
+                          "dag",
+                          "kg",
+                          "ml",
+                          "l"
+                        ],
+                        "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "category": {
+                    "description": "The item's category; `other` when left out.",
+                    "type": "string",
+                    "enum": [
+                      "produce",
+                      "dairy",
+                      "meat-seafood",
+                      "bakery",
+                      "frozen",
+                      "pantry",
+                      "beverages",
+                      "snacks",
+                      "household",
+                      "personal-care",
+                      "other"
+                    ]
+                  },
+                  "note": {
+                    "description": "A note on the item; none when left out.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "A note on the item, at most 500 characters once trimmed; an empty note is none."
+                      },
+                      { "type": "null" }
+                    ]
                   }
                 },
                 "required": ["name"],
@@ -19963,6 +20083,57 @@
                       "description": "The item's id."
                     },
                     "name": { "type": "string", "description": "The item's name." },
+                    "quantity": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9999,
+                      "multipleOf": 0.001,
+                      "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                    },
+                    "unit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "pieces",
+                            "pack",
+                            "bag",
+                            "can",
+                            "bottle",
+                            "jar",
+                            "g",
+                            "dag",
+                            "kg",
+                            "ml",
+                            "l"
+                          ],
+                          "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The quantity's unit, or null for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "produce",
+                        "dairy",
+                        "meat-seafood",
+                        "bakery",
+                        "frozen",
+                        "pantry",
+                        "beverages",
+                        "snacks",
+                        "household",
+                        "personal-care",
+                        "other"
+                      ],
+                      "description": "The item's category, as a stable key; the label comes from the translations."
+                    },
+                    "note": {
+                      "description": "A note on the item, or null for none.",
+                      "type": ["string", "null"]
+                    },
                     "addedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -19998,9 +20169,844 @@
                       "description": "When it was ticked, or null."
                     }
                   },
-                  "required": ["id", "name", "addedBy", "addedAt", "boughtBy", "boughtAt"],
+                  "required": [
+                    "id",
+                    "name",
+                    "quantity",
+                    "unit",
+                    "category",
+                    "note",
+                    "addedBy",
+                    "addedAt",
+                    "boughtBy",
+                    "boughtAt"
+                  ],
                   "additionalProperties": false,
                   "description": "The item added."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping-list/lists/{listId}/items/batch": {
+      "post": {
+        "operationId": "addShoppingItems",
+        "description": "Quick add: adds several items by name at once, as added by the caller, each with quantity 1 and category `other`. Empty names and repeats (trimmed, whatever the case) are dropped.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "listId",
+            "in": "path",
+            "description": "The list's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The list's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The items to add.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "names": {
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "A name; an empty one is dropped."
+                    },
+                    "description": "The names to add, 1–50."
+                  }
+                },
+                "required": ["names"],
+                "additionalProperties": false,
+                "description": "The items to add."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The items added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The item's id."
+                          },
+                          "name": { "type": "string", "description": "The item's name." },
+                          "quantity": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9999,
+                            "multipleOf": 0.001,
+                            "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pieces",
+                                  "pack",
+                                  "bag",
+                                  "can",
+                                  "bottle",
+                                  "jar",
+                                  "g",
+                                  "dag",
+                                  "kg",
+                                  "ml",
+                                  "l"
+                                ],
+                                "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The quantity's unit, or null for none."
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "produce",
+                              "dairy",
+                              "meat-seafood",
+                              "bakery",
+                              "frozen",
+                              "pantry",
+                              "beverages",
+                              "snacks",
+                              "household",
+                              "personal-care",
+                              "other"
+                            ],
+                            "description": "The item's category, as a stable key; the label comes from the translations."
+                          },
+                          "note": {
+                            "description": "A note on the item, or null for none.",
+                            "type": ["string", "null"]
+                          },
+                          "addedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added the item."
+                          },
+                          "addedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the item was added."
+                          },
+                          "boughtBy": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The member who ticked the item as bought, or null while it is not bought."
+                          },
+                          "boughtAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it was ticked, or null."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "quantity",
+                          "unit",
+                          "category",
+                          "note",
+                          "addedBy",
+                          "addedAt",
+                          "boughtBy",
+                          "boughtAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "An item on a list."
+                      },
+                      "description": "The items added, in the order given."
+                    }
+                  },
+                  "required": ["items"],
+                  "additionalProperties": false,
+                  "description": "The items added."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping-list/items/{itemId}": {
+      "patch": {
+        "operationId": "editShoppingItem",
+        "description": "Changes an item's fields, each on its own; a change that alters nothing sends no live event.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "description": "The item's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The item's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The fields to change, at least one; a field left out stays as it is.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "The item's name, 1–120 characters once trimmed; two items may share one."
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9999,
+                    "multipleOf": 0.001,
+                    "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                  },
+                  "unit": {
+                    "description": "The quantity's unit, or null to clear it.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "pieces",
+                          "pack",
+                          "bag",
+                          "can",
+                          "bottle",
+                          "jar",
+                          "g",
+                          "dag",
+                          "kg",
+                          "ml",
+                          "l"
+                        ],
+                        "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "produce",
+                      "dairy",
+                      "meat-seafood",
+                      "bakery",
+                      "frozen",
+                      "pantry",
+                      "beverages",
+                      "snacks",
+                      "household",
+                      "personal-care",
+                      "other"
+                    ],
+                    "description": "The item's category, as a stable key; the label comes from the translations."
+                  },
+                  "note": {
+                    "description": "A note on the item, or null to clear it.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "A note on the item, at most 500 characters once trimmed; an empty note is none."
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "The fields to change, at least one; a field left out stays as it is."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The item as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The item's id."
+                    },
+                    "name": { "type": "string", "description": "The item's name." },
+                    "quantity": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9999,
+                      "multipleOf": 0.001,
+                      "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                    },
+                    "unit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "pieces",
+                            "pack",
+                            "bag",
+                            "can",
+                            "bottle",
+                            "jar",
+                            "g",
+                            "dag",
+                            "kg",
+                            "ml",
+                            "l"
+                          ],
+                          "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The quantity's unit, or null for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "produce",
+                        "dairy",
+                        "meat-seafood",
+                        "bakery",
+                        "frozen",
+                        "pantry",
+                        "beverages",
+                        "snacks",
+                        "household",
+                        "personal-care",
+                        "other"
+                      ],
+                      "description": "The item's category, as a stable key; the label comes from the translations."
+                    },
+                    "note": {
+                      "description": "A note on the item, or null for none.",
+                      "type": ["string", "null"]
+                    },
+                    "addedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added the item."
+                    },
+                    "addedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the item was added."
+                    },
+                    "boughtBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member who ticked the item as bought, or null while it is not bought."
+                    },
+                    "boughtAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was ticked, or null."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "quantity",
+                    "unit",
+                    "category",
+                    "note",
+                    "addedBy",
+                    "addedAt",
+                    "boughtBy",
+                    "boughtAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The item as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteShoppingItem",
+        "description": "Deletes an item for good. Only its owner, a Parent or an admin may; anyone else is `forbidden`.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "description": "The item's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The item's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The item is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping-list/lists/{listId}/bought-items": {
+      "delete": {
+        "operationId": "clearBoughtShoppingItems",
+        "description": "Clears every bought item from a list for good, other members' items included; unbought items stay.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "listId",
+            "in": "path",
+            "description": "The list's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The list's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What was cleared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clearedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many bought items were cleared."
+                    }
+                  },
+                  "required": ["clearedCount"],
+                  "additionalProperties": false,
+                  "description": "What was cleared."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping-list/category-order": {
+      "get": {
+        "operationId": "getShoppingCategoryOrder",
+        "description": "Gives the family's category order; a category the stored order lacks comes at the end.",
+        "x-module": "shopping-list",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "The family's category order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "produce",
+                          "dairy",
+                          "meat-seafood",
+                          "bakery",
+                          "frozen",
+                          "pantry",
+                          "beverages",
+                          "snacks",
+                          "household",
+                          "personal-care",
+                          "other"
+                        ],
+                        "description": "The item's category, as a stable key; the label comes from the translations."
+                      },
+                      "description": "Every category key once, in the order unbought items are grouped by."
+                    }
+                  },
+                  "required": ["categories"],
+                  "additionalProperties": false,
+                  "description": "The family's category order."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeShoppingCategoryOrder",
+        "description": "Changes the family's category order. Each key at most once; a key left out comes at the end.",
+        "x-module": "shopping-list",
+        "x-access": "edit",
+        "requestBody": {
+          "required": true,
+          "description": "The new order.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "categories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "produce",
+                        "dairy",
+                        "meat-seafood",
+                        "bakery",
+                        "frozen",
+                        "pantry",
+                        "beverages",
+                        "snacks",
+                        "household",
+                        "personal-care",
+                        "other"
+                      ],
+                      "description": "The item's category, as a stable key; the label comes from the translations."
+                    },
+                    "description": "Every category key once, in the order unbought items are grouped by."
+                  }
+                },
+                "required": ["categories"],
+                "additionalProperties": false,
+                "description": "The new order."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "produce",
+                          "dairy",
+                          "meat-seafood",
+                          "bakery",
+                          "frozen",
+                          "pantry",
+                          "beverages",
+                          "snacks",
+                          "household",
+                          "personal-care",
+                          "other"
+                        ],
+                        "description": "The item's category, as a stable key; the label comes from the translations."
+                      },
+                      "description": "Every category key once, in the order unbought items are grouped by."
+                    }
+                  },
+                  "required": ["categories"],
+                  "additionalProperties": false,
+                  "description": "The order as it is now."
                 }
               }
             }
@@ -20081,6 +21087,57 @@
                       "description": "The item's id."
                     },
                     "name": { "type": "string", "description": "The item's name." },
+                    "quantity": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9999,
+                      "multipleOf": 0.001,
+                      "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                    },
+                    "unit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "pieces",
+                            "pack",
+                            "bag",
+                            "can",
+                            "bottle",
+                            "jar",
+                            "g",
+                            "dag",
+                            "kg",
+                            "ml",
+                            "l"
+                          ],
+                          "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The quantity's unit, or null for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "produce",
+                        "dairy",
+                        "meat-seafood",
+                        "bakery",
+                        "frozen",
+                        "pantry",
+                        "beverages",
+                        "snacks",
+                        "household",
+                        "personal-care",
+                        "other"
+                      ],
+                      "description": "The item's category, as a stable key; the label comes from the translations."
+                    },
+                    "note": {
+                      "description": "A note on the item, or null for none.",
+                      "type": ["string", "null"]
+                    },
                     "addedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -20116,7 +21173,18 @@
                       "description": "When it was ticked, or null."
                     }
                   },
-                  "required": ["id", "name", "addedBy", "addedAt", "boughtBy", "boughtAt"],
+                  "required": [
+                    "id",
+                    "name",
+                    "quantity",
+                    "unit",
+                    "category",
+                    "note",
+                    "addedBy",
+                    "addedAt",
+                    "boughtBy",
+                    "boughtAt"
+                  ],
                   "additionalProperties": false,
                   "description": "The item as it is now."
                 }
@@ -20197,6 +21265,57 @@
                       "description": "The item's id."
                     },
                     "name": { "type": "string", "description": "The item's name." },
+                    "quantity": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9999,
+                      "multipleOf": 0.001,
+                      "description": "How much to buy: a positive decimal with at most 3 places, up to 9999."
+                    },
+                    "unit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "pieces",
+                            "pack",
+                            "bag",
+                            "can",
+                            "bottle",
+                            "jar",
+                            "g",
+                            "dag",
+                            "kg",
+                            "ml",
+                            "l"
+                          ],
+                          "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The quantity's unit, or null for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "produce",
+                        "dairy",
+                        "meat-seafood",
+                        "bakery",
+                        "frozen",
+                        "pantry",
+                        "beverages",
+                        "snacks",
+                        "household",
+                        "personal-care",
+                        "other"
+                      ],
+                      "description": "The item's category, as a stable key; the label comes from the translations."
+                    },
+                    "note": {
+                      "description": "A note on the item, or null for none.",
+                      "type": ["string", "null"]
+                    },
                     "addedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -20232,7 +21351,18 @@
                       "description": "When it was ticked, or null."
                     }
                   },
-                  "required": ["id", "name", "addedBy", "addedAt", "boughtBy", "boughtAt"],
+                  "required": [
+                    "id",
+                    "name",
+                    "quantity",
+                    "unit",
+                    "category",
+                    "note",
+                    "addedBy",
+                    "addedAt",
+                    "boughtBy",
+                    "boughtAt"
+                  ],
                   "additionalProperties": false,
                   "description": "The item as it is now."
                 }

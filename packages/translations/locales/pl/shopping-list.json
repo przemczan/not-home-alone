@@ -7,7 +7,8 @@
     "openItemCount_few": "{{count}} pozycje do kupienia",
     "openItemCount_many": "{{count}} pozycji do kupienia",
     "openItemCount_other": "{{count}} pozycji do kupienia",
-    "loadFailed": "Nie udało się wczytać list. Spróbuj ponownie."
+    "loadFailed": "Nie udało się wczytać list. Spróbuj ponownie.",
+    "categoryOrder": "Kolejność kategorii"
   },
   "newList": {
     "title": "Nowa lista",
@@ -29,6 +30,124 @@
     "boughtBy": "Kupione przez {{name}}",
     "unknownMember": "osobę, której nie ma już w rodzinie",
     "notFound": "Nie ma takiej listy.",
-    "loadFailed": "Nie udało się wczytać listy. Spróbuj ponownie."
+    "loadFailed": "Nie udało się wczytać listy. Spróbuj ponownie.",
+    "bought": "Kupione",
+    "newBadge": "Nowe"
+  },
+  "item": {
+    "openDetails": "Szczegóły: {{name}}",
+    "close": "Zamknij",
+    "addedBy": "Dodane przez {{name}}",
+    "boughtBy": "Kupione przez {{name}}",
+    "name": "Nazwa pozycji",
+    "quantity": "Ilość",
+    "quantityInvalid": "Podaj liczbę większą od 0 i nie większą niż 9999, z najwyżej 3 miejscami po przecinku.",
+    "unit": "Jednostka",
+    "noUnit": "Bez jednostki",
+    "category": "Kategoria",
+    "note": "Notatka",
+    "edit": "Edytuj pozycję",
+    "save": "Zapisz pozycję",
+    "cancel": "Anuluj",
+    "delete": "Usuń pozycję",
+    "deleteConfirmTitle": "Usunąć: {{name}}?",
+    "deleteConfirmBody": "Pozycja zniknie z listy na dobre, u wszystkich.",
+    "deleteConfirm": "Usuń",
+    "deleteCancel": "Zostaw"
+  },
+  "units": {
+    "pieces": "sztuki",
+    "pack": "opakowanie",
+    "bag": "torebka",
+    "can": "puszka",
+    "bottle": "butelka",
+    "jar": "słoik",
+    "g": "g",
+    "dag": "dag",
+    "kg": "kg",
+    "ml": "ml",
+    "l": "l"
+  },
+  "amounts": {
+    "pieces": "{{amount}} szt.",
+    "pack_one": "{{amount}} opakowanie",
+    "pack_few": "{{amount}} opakowania",
+    "pack_many": "{{amount}} opakowań",
+    "pack_other": "{{amount}} opakowania",
+    "bag_one": "{{amount}} torebka",
+    "bag_few": "{{amount}} torebki",
+    "bag_many": "{{amount}} torebek",
+    "bag_other": "{{amount}} torebki",
+    "can_one": "{{amount}} puszka",
+    "can_few": "{{amount}} puszki",
+    "can_many": "{{amount}} puszek",
+    "can_other": "{{amount}} puszki",
+    "bottle_one": "{{amount}} butelka",
+    "bottle_few": "{{amount}} butelki",
+    "bottle_many": "{{amount}} butelek",
+    "bottle_other": "{{amount}} butelki",
+    "jar_one": "{{amount}} słoik",
+    "jar_few": "{{amount}} słoiki",
+    "jar_many": "{{amount}} słoików",
+    "jar_other": "{{amount}} słoika",
+    "g": "{{amount}} g",
+    "dag": "{{amount}} dag",
+    "kg": "{{amount}} kg",
+    "ml": "{{amount}} ml",
+    "l": "{{amount}} l"
+  },
+  "categories": {
+    "produce": "Warzywa i owoce",
+    "dairy": "Nabiał",
+    "meat-seafood": "Mięso i ryby",
+    "bakery": "Pieczywo",
+    "frozen": "Mrożonki",
+    "pantry": "Spiżarnia",
+    "beverages": "Napoje",
+    "snacks": "Przekąski",
+    "household": "Dom i chemia",
+    "personal-care": "Higiena i kosmetyki",
+    "other": "Inne"
+  },
+  "quickAdd": {
+    "moreDetails": "Więcej szczegółów",
+    "several": "Dodaj kilka",
+    "one": "Dodaj jedną",
+    "names": "Pozycje, każda w osobnym wierszu",
+    "namesHint": "Najwyżej {{max}} naraz. Każda trafi na listę jako 1, w kategorii Inne.",
+    "tooMany_one": "To {{count}} pozycja; dodaj najwyżej {{max}} naraz.",
+    "tooMany_few": "To {{count}} pozycje; dodaj najwyżej {{max}} naraz.",
+    "tooMany_many": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
+    "tooMany_other": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
+    "addAll": "Dodaj wszystkie"
+  },
+  "clearBought": {
+    "button": "Usuń kupione",
+    "title_one": "Usunąć {{count}} kupioną pozycję?",
+    "title_few": "Usunąć {{count}} kupione pozycje?",
+    "title_many": "Usunąć {{count}} kupionych pozycji?",
+    "title_other": "Usunąć {{count}} kupionej pozycji?",
+    "body": "Znikną z listy u wszystkich, także te dodane przez innych. Pozycje do kupienia zostaną.",
+    "confirm": "Usuń",
+    "cancel": "Anuluj"
+  },
+  "showBought": {
+    "label": "Pokazuj kupione",
+    "hidden_one": "Ukryto {{count}} kupioną pozycję",
+    "hidden_few": "Ukryto {{count}} kupione pozycje",
+    "hidden_many": "Ukryto {{count}} kupionych pozycji",
+    "hidden_other": "Ukryto {{count}} kupionej pozycji"
+  },
+  "shoppingMode": {
+    "label": "Tryb zakupów",
+    "description": "Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz."
+  },
+  "categoryOrder": {
+    "title": "Kolejność kategorii",
+    "description": "Pozycje do kupienia są pogrupowane według kategorii w tej kolejności, na każdej liście, dla całej rodziny.",
+    "viewOnly": "Kolejność kategorii mogą zmieniać tylko osoby, które mogą edytować listę zakupów.",
+    "moveUp": "Przesuń w górę: {{name}}",
+    "moveDown": "Przesuń w dół: {{name}}",
+    "loadFailed": "Nie udało się wczytać kolejności kategorii. Spróbuj ponownie."
   }
 }

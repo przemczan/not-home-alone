@@ -1,0 +1,87 @@
+import type { CategoryKey } from "@nothomealone/contracts";
+import { Alert, Card, Icon, IconButton, PageHeader } from "@nothomealone/design-system";
+import { useId } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  useChangeShoppingCategoryOrder,
+  useShoppingCategoryOrder,
+} from "../../api/shopping-list.ts";
+import { commonErrorKey } from "../../shell/errors.ts";
+import { BackLink } from "./back-link.tsx";
+import { orderedCategories } from "./item-text.ts";
+import { useCanEdit } from "./use-can-edit.ts";
+
+/** The order with the category at `from` swapped with its neighbour `by` places away. */
+function moved(order: readonly CategoryKey[], from: number, by: -1 | 1): CategoryKey[] {
+  const next = [...order];
+  const to = from + by;
+  [next[from], next[to]] = [next[to]!, next[from]!];
+  return next;
+}
+
+/**
+ * The family's category order, which every list groups its items to buy by: a member who may edit
+ * moves each category up or down, one place at a time.
+ */
+export function CategoryOrderPage() {
+  const { t } = useTranslation("shopping-list");
+  const headingId = useId();
+  const order = useShoppingCategoryOrder();
+  const change = useChangeShoppingCategoryOrder();
+  const canEdit = useCanEdit();
+  const categories = orderedCategories(order.data?.categories);
+
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        eyebrow={<BackLink />}
+        title={<span id={headingId}>{t("categoryOrder.title")}</span>}
+        description={t("categoryOrder.description")}
+      />
+      {order.isError ? <Alert tone="danger">{t("categoryOrder.loadFailed")}</Alert> : null}
+      {!canEdit && order.isSuccess ? (
+        <p className="m-0 type-body-sm text-fg-3">{t("categoryOrder.viewOnly")}</p>
+      ) : null}
+      {order.isSuccess ? (
+        <Card padding="none">
+          <ol aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
+            {categories.map((category, index) => {
+              const name = t(`categories.${category}`);
+              return (
+                <li
+                  key={category}
+                  className="flex min-h-row items-center gap-2 border-t border-solid border-border px-4 py-1 first:border-t-0"
+                >
+                  <span className="min-w-0 flex-1 type-body text-fg-1">{name}</span>
+                  {canEdit ? (
+                    <>
+                      <IconButton
+                        label={t("categoryOrder.moveUp", { name })}
+                        icon={<Icon name="chevron-up" size={16} />}
+                        disabled={index === 0 || change.isPending}
+                        onClick={() => {
+                          change.mutate(moved(categories, index, -1));
+                        }}
+                      />
+                      <IconButton
+                        label={t("categoryOrder.moveDown", { name })}
+                        icon={<Icon name="chevron-down" size={16} />}
+                        disabled={index === categories.length - 1 || change.isPending}
+                        onClick={() => {
+                          change.mutate(moved(categories, index, 1));
+                        }}
+                      />
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      ) : null}
+      {change.isError ? (
+        <Alert tone="danger">{t(commonErrorKey(change.error), { ns: "common" })}</Alert>
+      ) : null}
+    </div>
+  );
+}

@@ -8,4 +8,8 @@ export interface ShoppingListChanges {
   itemAdded(listId: string, itemId: string): void;
   itemTicked(listId: string, itemId: string): void;
   itemUnticked(listId: string, itemId: string): void;
+  itemChanged(listId: string, itemId: string): void;
+  itemDeleted(listId: string, itemId: string): void;
+  boughtItemsCleared(listId: string): void;
+  categoryOrderChanged(): void;
 }

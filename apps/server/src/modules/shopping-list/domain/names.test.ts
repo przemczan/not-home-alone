@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InvalidName } from "./errors.ts";
-import { normalizeItemName, normalizeListName } from "./names.ts";
+import { normalizeItemName, normalizeListName, quickAddNames } from "./names.ts";
 
 describe("list names", () => {
   it("are trimmed", () => {
@@ -25,5 +25,20 @@ describe("item names", () => {
     expect(normalizeItemName(` ${"b".repeat(120)} `)).toBe("b".repeat(120));
     expect(() => normalizeItemName("b".repeat(121))).toThrow(InvalidName);
     expect(() => normalizeItemName(" ")).toThrow(InvalidName);
+  });
+});
+
+describe("quick add names", () => {
+  it("are trimmed, with empty ones and repeats (whatever the case) dropped, in the order given", () => {
+    expect(quickAddNames([" milk", "", "Bread ", "MILK", "  ", "bread", "eggs", "Milk "])).toEqual([
+      "milk",
+      "Bread",
+      "eggs",
+    ]);
+  });
+
+  it("refuse a batch with no name left, or a name too long", () => {
+    expect(() => quickAddNames(["", "  "])).toThrow(InvalidName);
+    expect(() => quickAddNames(["milk", "b".repeat(121)])).toThrow(InvalidName);
   });
 });

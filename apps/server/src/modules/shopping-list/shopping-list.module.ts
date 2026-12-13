@@ -12,7 +12,13 @@ import {
 } from "./adapters/sqlite/sqlite-shopping-list-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddItem } from "./application/add-item.ts";
+import { AddItems } from "./application/add-items.ts";
+import { ChangeCategoryOrder } from "./application/change-category-order.ts";
+import { ClearBoughtItems } from "./application/clear-bought-items.ts";
 import { CreateList } from "./application/create-list.ts";
+import { DeleteItem } from "./application/delete-item.ts";
+import { EditItem } from "./application/edit-item.ts";
+import { GetCategoryOrder } from "./application/get-category-order.ts";
 import { GetList } from "./application/get-list.ts";
 import { ListLists } from "./application/list-lists.ts";
 import { RenameList } from "./application/rename-list.ts";
@@ -39,6 +45,12 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       addItem: new AddItem(writing),
       tickItem: new TickItem(writing),
       untickItem: new UntickItem(writing),
+      addItems: new AddItems(writing),
+      editItem: new EditItem(writing),
+      deleteItem: new DeleteItem(writing),
+      clearBoughtItems: new ClearBoughtItems(writing),
+      getCategoryOrder: new GetCategoryOrder(lists),
+      changeCategoryOrder: new ChangeCategoryOrder(writing),
     }),
     eventTypes: shoppingListEvents,
     // Every list is shared for now, and a removed member's shared lists and items stay under their

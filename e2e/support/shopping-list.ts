@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { apiHeaders } from "./instance.ts";
 
 /**
@@ -58,11 +58,64 @@ export async function makeList(page: Page, name: string): Promise<string> {
   throw new Error("The list made has no id");
 }
 
-/** Adds an item to a list through the API, as the page's member. */
-export async function addItem(page: Page, listId: string, name: string): Promise<void> {
+/** An item's fields but its name, as the API takes them; those left out take their defaults. */
+export interface ItemFields {
+  readonly quantity?: number;
+  readonly unit?: string;
+  readonly category?: string;
+  readonly note?: string;
+}
+
+/** Adds an item to a list through the API, as the page's member; answers its id. */
+export async function addItem(
+  page: Page,
+  listId: string,
+  name: string,
+  fields: ItemFields = {},
+): Promise<string> {
   const response = await page.request.post(`/api/v1/shopping-list/lists/${listId}/items`, {
     headers: apiHeaders,
-    data: { name },
+    data: { name, ...fields },
   });
   expect(response.status(), "adding an item").toBe(201);
+  const item: unknown = await response.json();
+  if (typeof item === "object" && item !== null && "id" in item && typeof item.id === "string") {
+    return item.id;
+  }
+  throw new Error("The item added has no id");
+}
+
+/** Ticks an item as bought through the API, as the page's member. */
+export async function tickItem(page: Page, itemId: string): Promise<void> {
+  const response = await page.request.put(`/api/v1/shopping-list/items/${itemId}/bought`, {
+    headers: apiHeaders,
+  });
+  expect(response.status(), "ticking an item").toBe(200);
+}
+
+/** An item's row on a list's screen, found by its checkbox, whose name is the item's. */
+export function itemRow(page: Page, item: string): Locator {
+  return page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("checkbox", { name: item, exact: true }) });
+}
+
+/** Opens an item's details from its row; answers the dialog, named by the item. */
+export async function openDetails(page: Page, item: string): Promise<Locator> {
+  await page.getByRole("button", { name: `Szczegóły: ${item}`, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: item, exact: true });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+/**
+ * Sets the family's category order through the API, as the page's member: the keys given first,
+ * the others after them.
+ */
+export async function setCategoryOrder(page: Page, categories: readonly string[]): Promise<void> {
+  const response = await page.request.put("/api/v1/shopping-list/category-order", {
+    headers: apiHeaders,
+    data: { categories },
+  });
+  expect(response.status(), "setting the category order").toBe(200);
 }

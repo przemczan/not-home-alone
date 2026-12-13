@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { newItem } from "../../domain/shopping-item.ts";
 import { shoppingListModule } from "../../index.ts";
+import { SqliteShoppingListRepository } from "./sqlite-shopping-list-repository.ts";
 
 const databases: Database[] = [];
 
@@ -46,12 +48,30 @@ function familyWithRows({ sqlite }: Database, username: string): FamilyRows {
   return rows;
 }
 
-function countsOf({ sqlite }: Database, familyId: string): { lists: number; items: number } {
+function countsOf(
+  { sqlite }: Database,
+  familyId: string,
+): { lists: number; items: number; orders: number } {
   const count = (table: string): number =>
     sqlite
       .prepare<[string], { n: number }>(`SELECT count(*) AS n FROM ${table} WHERE family_id = ?`)
       .get(familyId)?.n ?? 0;
-  return { lists: count("shopping_lists"), items: count("shopping_items") };
+  return {
+    lists: count("shopping_lists"),
+    items: count("shopping_items"),
+    orders: count("shopping_category_order"),
+  };
+}
+
+/** A second list of the family, for clearing scoped to one list. */
+function anotherList({ sqlite }: Database, rows: FamilyRows): string {
+  const listId = randomUUID();
+  sqlite
+    .prepare(
+      "INSERT INTO shopping_lists (id, family_id, name, owner_id, created_at, updated_at) VALUES (?, ?, 'Other', ?, 1, 1)",
+    )
+    .run(listId, rows.familyId, rows.memberId);
+  return listId;
 }
 
 describe("the shopping list's migration", () => {
@@ -87,11 +107,151 @@ describe("the shopping list's migration", () => {
   });
 });
 
-describe("deleting the module's data", () => {
-  it("removes the family's lists and items only, with no files to remove", async () => {
+describe("the item fields", () => {
+  it("give an item there before them quantity 1, no unit, category other and no note", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "old");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    for (const each of repository.itemsOf(rows.familyId, rows.listId)) {
+      expect(each).toEqual(
+        expect.objectContaining({ quantity: 1, unit: null, category: "other", note: null }),
+      );
+    }
+    expect(
+      opened.sqlite
+        .prepare(
+          "SELECT DISTINCT quantity_thousandths AS q FROM shopping_items WHERE family_id = ?",
+        )
+        .all(rows.familyId),
+    ).toEqual([{ q: 1000 }]);
+  });
+
+  it("store the quantity exactly as thousandths, and save each field", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "fields");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const at = new Date("2026-03-01T09:00:00.000Z");
+    const added = newItem({
+      id: randomUUID(),
+      familyId: rows.familyId,
+      listId: rows.listId,
+      name: "flour",
+      quantity: 0.5,
+      unit: "kg",
+      category: "pantry",
+      note: "wholemeal",
+      addedBy: rows.memberId,
+      at,
+    });
+    repository.addItem(added);
+    expect(repository.findItem(rows.familyId, added.id)).toEqual(added);
+    expect(
+      opened.sqlite
+        .prepare("SELECT quantity_thousandths AS q FROM shopping_items WHERE id = ?")
+        .get(added.id),
+    ).toEqual({ q: 500 });
+
+    const changed = {
+      ...added,
+      name: "rye flour",
+      quantity: 1.125,
+      unit: null,
+      category: "bakery",
+      note: null,
+      updatedAt: new Date(at.getTime() + 1000),
+    } as const;
+    repository.updateFields(changed);
+    expect(repository.findItem(rows.familyId, added.id)).toEqual(changed);
+  });
+
+  it("refuse a quantity of 0 or less", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "zero");
+    expect(() =>
+      opened.sqlite
+        .prepare(
+          "INSERT INTO shopping_items (id, family_id, list_id, name, quantity_thousandths, added_by, added_at, updated_at) VALUES (?, ?, ?, 'x', 0, ?, 1, 1)",
+        )
+        .run(randomUUID(), rows.familyId, rows.listId, rows.memberId),
+    ).toThrow(/CHECK constraint failed/);
+  });
+});
+
+describe("deleting items", () => {
+  it("deletes one item of the family, and never another family's", () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const [ourItem] = repository.itemsOf(ours.familyId, ours.listId);
+    const [theirItem] = repository.itemsOf(theirs.familyId, theirs.listId);
+    if (ourItem === undefined || theirItem === undefined) throw new Error("No items");
+
+    repository.deleteItem(ours.familyId, theirItem.id);
+    repository.deleteItem(ours.familyId, ourItem.id);
+
+    expect(repository.findItem(ours.familyId, ourItem.id)).toBeUndefined();
+    expect(repository.findItem(theirs.familyId, theirItem.id)).toEqual(theirItem);
+    expect(countsOf(opened, ours.familyId).items).toBe(1);
+  });
+
+  it("clears the bought items of one list of one family, and says how many", () => {
+    const opened = openDatabase();
+    const ours = familyWithRows(opened, "ours");
+    const theirs = familyWithRows(opened, "theirs");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const otherListId = anotherList(opened, ours);
+    const at = new Date();
+    const boughtElsewhere = {
+      ...newItem({
+        id: randomUUID(),
+        familyId: ours.familyId,
+        listId: otherListId,
+        name: "jam",
+        addedBy: ours.memberId,
+        at,
+      }),
+      bought: { by: ours.memberId, at },
+    };
+    repository.addItem(boughtElsewhere);
+
+    expect(repository.deleteBoughtItems(ours.familyId, ours.listId)).toBe(1);
+    expect(repository.deleteBoughtItems(ours.familyId, ours.listId)).toBe(0);
+    // Another family's list by its id is never cleared.
+    expect(repository.deleteBoughtItems(ours.familyId, theirs.listId)).toBe(0);
+
+    const left = repository.itemsOf(ours.familyId, ours.listId);
+    expect(left.map((each) => each.bought)).toEqual([null]);
+    expect(repository.findItem(ours.familyId, boughtElsewhere.id)).toEqual(boughtElsewhere);
+    expect(countsOf(opened, theirs.familyId).items).toBe(2);
+  });
+});
+
+describe("the category order", () => {
+  it("is none until saved, then read as saved, per family", () => {
+    const opened = openDatabase();
+    const ours = familyWithRows(opened, "ours");
+    const theirs = familyWithRows(opened, "theirs");
+    const repository = new SqliteShoppingListRepository(opened.db);
+
+    expect(repository.categoryOrder(ours.familyId)).toBeUndefined();
+    repository.saveCategoryOrder(ours.familyId, ["frozen", "produce"], new Date(1));
+    expect(repository.categoryOrder(ours.familyId)).toEqual(["frozen", "produce"]);
+    repository.saveCategoryOrder(ours.familyId, ["other"], new Date(2));
+    expect(repository.categoryOrder(ours.familyId)).toEqual(["other"]);
+    expect(repository.categoryOrder(theirs.familyId)).toBeUndefined();
+    expect(countsOf(opened, ours.familyId).orders).toBe(1);
+  });
+});
+
+describe("deleting the module's data", () => {
+  it("removes the family's lists, items and category order only, with no files to remove", async () => {
+    const opened = openDatabase();
+    const ours = familyWithRows(opened, "ours");
+    const theirs = familyWithRows(opened, "theirs");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    repository.saveCategoryOrder(ours.familyId, ["dairy"], new Date());
+    repository.saveCategoryOrder(theirs.familyId, ["dairy"], new Date());
     const storage = await temporaryFileStorage(opened);
     onTestFinished(() => storage.close());
     const definition = shoppingListModule({
@@ -106,7 +266,7 @@ describe("deleting the module's data", () => {
     );
 
     expect(removed).toEqual({ filesToRemove: [] });
-    expect(countsOf(opened, ours.familyId)).toEqual({ lists: 0, items: 0 });
-    expect(countsOf(opened, theirs.familyId)).toEqual({ lists: 1, items: 2 });
+    expect(countsOf(opened, ours.familyId)).toEqual({ lists: 0, items: 0, orders: 0 });
+    expect(countsOf(opened, theirs.familyId)).toEqual({ lists: 1, items: 2, orders: 1 });
   });
 });

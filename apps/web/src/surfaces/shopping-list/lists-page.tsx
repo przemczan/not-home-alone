@@ -13,7 +13,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateShoppingList, useShoppingLists } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
-import { listPath } from "./paths.ts";
+import { categoryOrderPath, listPath } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
 
 /** The family's lists, each leading to its screen, and a form to make another. */
@@ -25,7 +25,18 @@ export function ListsPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title={<span id={headingId}>{t("lists.title")}</span>} />
+      <PageHeader
+        title={<span id={headingId}>{t("lists.title")}</span>}
+        actions={
+          <Link
+            to={categoryOrderPath}
+            className="inline-flex min-h-control-md items-center gap-1.5 type-label text-fg-2 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+          >
+            <Icon name="sliders-horizontal" size={16} />
+            {t("lists.categoryOrder")}
+          </Link>
+        }
+      />
       {lists.isError ? <Alert tone="danger">{t("lists.loadFailed")}</Alert> : null}
       {lists.isSuccess && lists.data.lists.length === 0 ? (
         <Card padding="none">
