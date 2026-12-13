@@ -50,6 +50,7 @@
       "modules": "Moduły",
       "family": "Rodzina",
       "files": "Pliki",
+      "backups": "Kopie zapasowe",
       "signIn": "Logowanie",
       "auditLog": "Dziennik zdarzeń"
     },
@@ -108,6 +109,75 @@
       "forbidden": "Tylko administrator może zmieniać ustawienia plików.",
       "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia plików.",
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
+    },
+    "backups": {
+      "title": "Kopie zapasowe",
+      "intro": "Serwer co noc o 03:00 robi migawkę i kopiuje ją do folderu poza serwerem, gdy jest ustawiony. Sprawdź, czy kopie zapasowe działają, i zrób kopię teraz.",
+      "loadFailed": "Nie udało się wczytać kopii zapasowych. Spróbuj ponownie.",
+      "none": "Jeszcze żadnej",
+      "unknown": "Nieznane",
+      "momentAndSize": "{{moment}}, {{size}}",
+      "copyCommand": "Kopiuj polecenie",
+      "copied": "Skopiowano",
+      "copyFailed": "Kopiowanie nie zadziałało. Zaznacz polecenie i skopiuj je ręcznie.",
+      "failing": {
+        "title": "Codzienna kopia zapasowa z {{day}} nie powiodła się",
+        "targetMissing": "Folder poza serwerem zniknął. Sprawdź dysk albo ustaw folder ponownie poleceniem backup-target.",
+        "notMounted": "Dysk z folderem poza serwerem nie jest zamontowany. Podłącz go lub zamontuj; następna codzienna kopia znów się skopiuje.",
+        "notWritable": "Nie można zapisać w folderze poza serwerem. Sprawdź dysk i jego uprawnienia.",
+        "outOfSpace": "Folder poza serwerem jest pełny. Zwolnij na nim trochę miejsca.",
+        "snapshotFailed": "Nie udało się zrobić migawki. Przyczynę podaje dziennik serwera."
+      },
+      "outcome": {
+        "ok": "OK",
+        "failed": "Nieudana",
+        "skipped": "Pominięta"
+      },
+      "kind": {
+        "daily": "Codzienna",
+        "manual": "Ręczna",
+        "preUpdate": "Przed aktualizacją",
+        "preRestore": "Przed przywróceniem"
+      },
+      "onServer": {
+        "title": "Na serwerze",
+        "lastSnapshot": "Ostatnia migawka",
+        "nextRun": "Następne uruchomienie",
+        "notScheduled": "Nie zaplanowano",
+        "kept": "Przechowywane migawki",
+        "noneKept": "Nie ma jeszcze żadnych migawek.",
+        "restoreHint": "Przywracanie to polecenie serwera. Aby przywrócić migawkę, uruchom jej polecenie na serwerze.",
+        "restoreCommand": "Polecenie przywrócenia"
+      },
+      "backUpNow": {
+        "button": "Zrób kopię teraz",
+        "running": "Robię kopię…",
+        "done": "Migawka gotowa.",
+        "busy": "Inna kopia zapasowa jest w toku. Spróbuj ponownie, gdy się skończy.",
+        "failed": "Nie udało się zrobić migawki. Przyczynę podaje dziennik serwera."
+      },
+      "offServer": {
+        "title": "Poza serwerem",
+        "folder": "Folder",
+        "notSet": "Nie ustawiono",
+        "freeSpace": "Wolne miejsce",
+        "lastCopy": "Ostatnia kopia",
+        "setWithScript": "Gdy ustawisz folder na innym dysku, każda codzienna kopia zostanie tam skopiowana. Ustaw go na serwerze tym poleceniem:",
+        "setInContainer": "Gdy ustawisz folder na innym dysku, każda codzienna kopia zostanie tam skopiowana. Dodaj opcjonalne zamontowanie kopii zapasowych z pliku Compose, a potem ustaw folder tym poleceniem:",
+        "setCommand": "Polecenie ustawienia folderu"
+      },
+      "archiveReason": {
+        "targetMissing": "Folder zniknął.",
+        "notMounted": "Dysk nie jest zamontowany.",
+        "notWritable": "Nie można zapisać w folderze.",
+        "outOfSpace": "Folder jest pełny."
+      },
+      "dataVolume": {
+        "title": "Wolne miejsce",
+        "free": "Wolne na wolumenie danych",
+        "reserve": "Rezerwa wolnego miejsca",
+        "belowReserve": "Wolnego miejsca jest mniej niż rezerwa: przesyłanie jest wstrzymane, dopóki miejsce się nie zwolni."
+      }
     },
     "signIn": {
       "title": "Logowanie",

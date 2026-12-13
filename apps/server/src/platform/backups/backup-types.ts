@@ -6,8 +6,15 @@ import type { SnapshotKind } from "./layout.ts";
  */
 export type TargetProblem = "target-missing" | "not-mounted" | "not-writable" | "out-of-space";
 
-/** The `backup-failed` alert's `context`. */
-export type BackupFailedContext = TargetProblem | "snapshot-failed";
+/** The `backup-failed` alert's `context`s. */
+export const BACKUP_FAILED_CONTEXTS = [
+  "target-missing",
+  "not-mounted",
+  "not-writable",
+  "out-of-space",
+  "snapshot-failed",
+] as const satisfies readonly (TargetProblem | "snapshot-failed")[];
+export type BackupFailedContext = (typeof BACKUP_FAILED_CONTEXTS)[number];
 
 /** A snapshot in `<data>/backups/`. */
 export interface Snapshot {
@@ -62,8 +69,8 @@ export interface BackupStatus {
     | undefined;
   /** The last day the daily backup ran, `YYYY-MM-DD` in the family's time zone. */
   readonly lastDailyDay: string | undefined;
-  /** Whether the last daily backup failed. */
-  readonly dailyFailing: boolean;
+  /** Why the last daily backup failed; undefined when it succeeded or none ran yet. */
+  readonly dailyFailure: BackupFailedContext | undefined;
 }
 
 /** Another backup holds the lock: one runs at a time, across the server and the command. */

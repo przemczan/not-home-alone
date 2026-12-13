@@ -35,7 +35,7 @@ class FakeBackups {
       lastSnapshot: undefined,
       lastArchive: undefined,
       lastDailyDay: this.lastDailyDay,
-      dailyFailing: false,
+      dailyFailure: undefined,
     };
   }
 }

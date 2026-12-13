@@ -238,8 +238,8 @@ export class BackupService {
    * keeps failing must not make every later run alert again.
    */
   async #recordDay(day: string, failure: BackupFailedContext | undefined): Promise<void> {
-    const wasFailing = this.#status.status().dailyFailing;
-    this.#status.recordDailyRun(day, failure !== undefined);
+    const wasFailing = this.#status.status().dailyFailure !== undefined;
+    this.#status.recordDailyRun(day, failure);
     if (failure !== undefined) {
       if (this.#status.alertedDay() === day) return;
       this.#status.recordAlertedDay(day);

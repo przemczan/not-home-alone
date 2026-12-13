@@ -8,6 +8,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { BACKUP_FAILED_CONTEXTS } from "../backups/backup-types.ts";
 import { SNAPSHOT_KINDS } from "../backups/layout.ts";
 
 /**
@@ -465,8 +466,12 @@ export const backupStatus = sqliteTable(
     lastArchiveReason: text("last_archive_reason"),
     /** The last day the daily backup ran, `YYYY-MM-DD` in the family's time zone. */
     lastDailyDay: text("last_daily_day"),
-    /** Whether the last daily backup failed, so the next success sends `backups-work-again`. */
-    dailyFailing: integer("daily_failing", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Why the last daily backup failed, as the `backup-failed` alert's context names it, for
+     * Settings › Backups; null when it succeeded. A failing day makes the next success send
+     * `backups-work-again`.
+     */
+    dailyFailure: text("daily_failure", { enum: BACKUP_FAILED_CONTEXTS }),
     /** The last day `backup-failed` was sent for, so a day alerts once. */
     alertedDay: text("alerted_day"),
   },

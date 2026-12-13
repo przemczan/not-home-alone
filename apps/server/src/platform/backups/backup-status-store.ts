@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "../database/open.ts";
 import { backupStatus } from "../database/schema.ts";
-import type { ArchiveOutcome, BackupStatus } from "./backup-types.ts";
+import type { ArchiveOutcome, BackupFailedContext, BackupStatus } from "./backup-types.ts";
 import type { SnapshotKind } from "./layout.ts";
 
 const STATUS_ROW_ID = 1;
@@ -29,7 +29,7 @@ export class BackupStatusStore {
         lastSnapshot: undefined,
         lastArchive: undefined,
         lastDailyDay: undefined,
-        dailyFailing: false,
+        dailyFailure: undefined,
       };
     }
     const { lastSnapshotAt, lastSnapshotKind, lastSnapshotOutcome } = row;
@@ -50,7 +50,7 @@ export class BackupStatusStore {
           ? undefined
           : { at: lastArchiveAt, outcome: lastArchiveOutcome, reason: row.lastArchiveReason },
       lastDailyDay: row.lastDailyDay ?? undefined,
-      dailyFailing: row.dailyFailing,
+      dailyFailure: row.dailyFailure ?? undefined,
     };
   }
 
@@ -87,9 +87,9 @@ export class BackupStatusStore {
     });
   }
 
-  /** Marks the day's daily run done, failed or not. */
-  recordDailyRun(day: string, failing: boolean): void {
-    this.#update({ lastDailyDay: day, dailyFailing: failing });
+  /** Marks the day's daily run done, with why it failed; undefined when it succeeded. */
+  recordDailyRun(day: string, failure: BackupFailedContext | undefined): void {
+    this.#update({ lastDailyDay: day, dailyFailure: failure ?? null });
   }
 
   recordAlertedDay(day: string): void {

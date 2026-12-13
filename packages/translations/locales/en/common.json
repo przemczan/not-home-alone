@@ -50,6 +50,7 @@
       "modules": "Modules",
       "family": "Family",
       "files": "Files",
+      "backups": "Backups",
       "signIn": "Sign-in",
       "auditLog": "Audit log"
     },
@@ -108,6 +109,75 @@
       "forbidden": "Only an admin can change the file settings.",
       "confirmNeeded": "Confirm your password to change the file settings.",
       "invalid": "The server refused these values. Check them and try again."
+    },
+    "backups": {
+      "title": "Backups",
+      "intro": "The server takes a snapshot every night at 03:00 and copies it to a folder off the server, once one is set. See whether backups work, and take one now.",
+      "loadFailed": "Couldn't load the backups. Try again.",
+      "none": "None yet",
+      "unknown": "Unknown",
+      "momentAndSize": "{{moment}}, {{size}}",
+      "copyCommand": "Copy command",
+      "copied": "Copied",
+      "copyFailed": "Copying didn't work. Select the command and copy it by hand.",
+      "failing": {
+        "title": "The daily backup of {{day}} failed",
+        "targetMissing": "The folder off the server is gone. Check the disk, or set the folder again with the backup-target command.",
+        "notMounted": "The disk with the folder off the server isn't mounted. Connect or mount it; the next daily backup copies again.",
+        "notWritable": "The folder off the server can't be written. Check the disk and its permissions.",
+        "outOfSpace": "The folder off the server is full. Free some space on it.",
+        "snapshotFailed": "The snapshot couldn't be taken. The server's log says why."
+      },
+      "outcome": {
+        "ok": "OK",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "kind": {
+        "daily": "Daily",
+        "manual": "By hand",
+        "preUpdate": "Before an update",
+        "preRestore": "Before a restore"
+      },
+      "onServer": {
+        "title": "On the server",
+        "lastSnapshot": "Last snapshot",
+        "nextRun": "Next run",
+        "notScheduled": "Not scheduled",
+        "kept": "Kept snapshots",
+        "noneKept": "No snapshots are kept yet.",
+        "restoreHint": "Restore is a server command. To put a snapshot back, run its command on the server.",
+        "restoreCommand": "Restore command"
+      },
+      "backUpNow": {
+        "button": "Back up now",
+        "running": "Backing up…",
+        "done": "Snapshot taken.",
+        "busy": "A backup is already running. Try again once it is done.",
+        "failed": "The snapshot failed. The server's log says why."
+      },
+      "offServer": {
+        "title": "Off the server",
+        "folder": "Folder",
+        "notSet": "Not set",
+        "freeSpace": "Free space",
+        "lastCopy": "Last copy",
+        "setWithScript": "Once a folder on another disk is set, every daily backup is copied there. Set it on the server with this command:",
+        "setInContainer": "Once a folder on another disk is set, every daily backup is copied there. Add the optional backup mount from the Compose file, then set the folder with this command:",
+        "setCommand": "Command to set the folder"
+      },
+      "archiveReason": {
+        "targetMissing": "The folder is gone.",
+        "notMounted": "The disk isn't mounted.",
+        "notWritable": "The folder can't be written.",
+        "outOfSpace": "The folder is full."
+      },
+      "dataVolume": {
+        "title": "Free space",
+        "free": "Free on the data volume",
+        "reserve": "Free-space reserve",
+        "belowReserve": "Free space is below the reserve: uploads are refused until more space is free."
+      }
     },
     "signIn": {
       "title": "Sign-in",

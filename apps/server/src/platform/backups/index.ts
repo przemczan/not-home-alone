@@ -18,6 +18,7 @@ export {
   type TargetProblem,
   type TargetRefusal,
 } from "./backup-types.ts";
+export { createBackupsHandlers, type BackupsHandlersDependencies } from "./backups-routes.ts";
 export {
   DAILY_BACKUP_HOUR,
   DailyBackupTimer,

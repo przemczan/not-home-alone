@@ -21,6 +21,7 @@ describe("loadConfig", () => {
       logLevel: "info",
       defaultLanguage: "pl",
       production: false,
+      installMethod: "script",
     });
   });
 
@@ -34,6 +35,7 @@ describe("loadConfig", () => {
         PUBLIC_ORIGIN: "https://home.example.org/",
         LOG_LEVEL: "debug",
         DEFAULT_LANGUAGE: "en",
+        INSTALL_METHOD: "container",
       }),
     ).toEqual({
       dataDir: "/srv/family",
@@ -43,16 +45,24 @@ describe("loadConfig", () => {
       logLevel: "debug",
       defaultLanguage: "en",
       production: true,
+      installMethod: "container",
     });
   });
 
   it("takes an empty variable as unset", () => {
-    expect(loadConfig({ LISTEN_PORT: "", DEFAULT_LANGUAGE: "" }).listenPort).toBe(8470);
+    const config = loadConfig({ LISTEN_PORT: "", DEFAULT_LANGUAGE: "", INSTALL_METHOD: "" });
+    expect(config.listenPort).toBe(8470);
+    expect(config.installMethod).toBe("script");
   });
 
   it("names every bad key in one error", () => {
-    const error = configErrorOf({ DATA_DIR: "data", DEFAULT_LANGUAGE: "de" });
-    expect(error.keys).toEqual(["DATA_DIR", "DEFAULT_LANGUAGE"]);
+    const error = configErrorOf({
+      DATA_DIR: "data",
+      DEFAULT_LANGUAGE: "de",
+      INSTALL_METHOD: "snap",
+    });
+    expect(error.keys).toEqual(["DATA_DIR", "DEFAULT_LANGUAGE", "INSTALL_METHOD"]);
+    expect(error.message).toContain("INSTALL_METHOD");
     expect(error.message).toContain("DATA_DIR");
     expect(error.message).toContain("DEFAULT_LANGUAGE");
   });

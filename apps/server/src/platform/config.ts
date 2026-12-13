@@ -1,4 +1,5 @@
 import { isAbsolute } from "node:path";
+import { installMethods, type InstallMethod } from "@nothomealone/contracts";
 import { languages, type Language } from "@nothomealone/translations";
 import { z } from "zod";
 
@@ -18,6 +19,11 @@ export interface Config {
   readonly defaultLanguage: Language;
   /** `NODE_ENV` is `production`; outside it, an SSO provider may be a local test one. */
   readonly production: boolean;
+  /**
+   * How the instance was installed, so Settings › Backups shows the commands in the form the admin
+   * runs them; the container image sets `container`.
+   */
+  readonly installMethod: InstallMethod;
 }
 
 /** Thrown when the environment holds a bad setting; its message names every bad key at once. */
@@ -62,6 +68,9 @@ const environmentSchema = z.object({
   DEFAULT_LANGUAGE: optional(
     z.enum(languages, { message: `must be one of ${languages.join(", ")}` }),
   ),
+  INSTALL_METHOD: optional(
+    z.enum(installMethods, { message: `must be one of ${installMethods.join(", ")}` }),
+  ),
 });
 
 /** Reads the config from `process.env` or the like; throws a {@link ConfigError} naming every bad key. */
@@ -88,6 +97,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     logLevel: values.LOG_LEVEL ?? "info",
     defaultLanguage: values.DEFAULT_LANGUAGE ?? "pl",
     production,
+    installMethod: values.INSTALL_METHOD ?? "script",
   };
 }
 

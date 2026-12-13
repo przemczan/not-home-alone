@@ -50,6 +50,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.pushNotOnSharedDevice]: "Push isn't offered on a shared device",
   [problemTypes.pushServiceNotAllowed]: "The push service is not allowed",
   [problemTypes.notificationTypeNotFound]: "No such notification type",
+  [problemTypes.backupBusy]: "A backup is already running",
+  [problemTypes.backupFailed]: "The backup failed",
 };
 
 export interface ProblemDetails {

@@ -104,6 +104,10 @@ export const problemTypes = {
   pushServiceNotAllowed: "/problems/push-service-not-allowed",
   /** No notification type has this name, or the caller may not receive it now. */
   notificationTypeNotFound: "/problems/notification-type-not-found",
+  /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
+  backupBusy: "/problems/backup-busy",
+  /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */
+  backupFailed: "/problems/backup-failed",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

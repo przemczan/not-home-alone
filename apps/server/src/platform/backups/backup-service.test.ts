@@ -127,7 +127,7 @@ describe("the daily backup", () => {
       },
       lastArchive: { at: clock.now(), outcome: "ok", reason: null },
       lastDailyDay: "2026-12-12",
-      dailyFailing: false,
+      dailyFailure: undefined,
     });
     expect(await service.listArchives()).toEqual([result.archive]);
     expect(await service.listSnapshots()).toEqual([result.snapshot]);
@@ -168,7 +168,7 @@ describe("the daily backup", () => {
         bytes: null,
       },
       lastDailyDay: "2026-12-12",
-      dailyFailing: true,
+      dailyFailure: "snapshot-failed",
     });
 
     nextDay();
@@ -268,7 +268,7 @@ describe("the daily backup", () => {
       recipients: { kind: "admins" },
       link: "/settings/backups",
     });
-    expect(service.status().dailyFailing).toBe(false);
+    expect(service.status().dailyFailure).toBeUndefined();
   });
 
   it("logs a delivery that fails, and still alerts the day once", async () => {
@@ -299,7 +299,7 @@ describe("the daily backup", () => {
       lastSnapshot: undefined,
       lastArchive: undefined,
       lastDailyDay: undefined,
-      dailyFailing: false,
+      dailyFailure: undefined,
     });
     expect(checks).toBe(0);
     expect(delivered).toEqual([]);
@@ -348,7 +348,7 @@ describe("a manual or pre-update snapshot", () => {
       expect(newService().status()).toMatchObject({
         lastSnapshot: { kind, outcome: "failed" },
         lastDailyDay: undefined,
-        dailyFailing: false,
+        dailyFailure: undefined,
       });
       expect(checks).toBe(1);
       expect(delivered).toEqual([]);

@@ -71,6 +71,8 @@ export interface TestApp {
   readonly app: FastifyInstance;
   readonly database: Database;
   readonly files: FileStorage;
+  /** The data folder the server keeps its backups in. */
+  readonly dataDir: string;
   /** The instance's family. */
   readonly familyId: string;
   /** Where members reach the instance, which set-up links point to. */
@@ -125,13 +127,16 @@ export async function buildTestApp(
   } = {},
 ): Promise<TestApp> {
   const database = options.database ?? migratedDatabase();
-  const config = options.config ?? loadConfig({});
   const familyId = ensureInstanceFamily(database.db);
   const storage =
     options.files === undefined
       ? await temporaryFileStorage(database)
       : { files: options.files, close: async () => undefined };
   const { files } = storage;
+  // As in the server, its storage, its backups and its commands share one data folder: the
+  // storage's own, so a backup never reaches the default data folder of the machine running tests.
+  const givenConfig = options.config ?? loadConfig({});
+  const config = "dataDir" in storage ? { ...givenConfig, dataDir: storage.dataDir } : givenConfig;
   // The server and its commands share the instance's secret key, as they do from its file.
   const secretKey = randomBytes(SECRET_KEY_BYTES);
   const pushSender = options.pushSender ?? new FakePushSender();
@@ -163,17 +168,15 @@ export async function buildTestApp(
     ...(options.avatarProcessor === undefined ? {} : { avatarProcessor: options.avatarProcessor }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
   });
-  // As the server commands run: their own accounts module on the same database, and the storage's
-  // own data folder for backups.
-  const commandsDataFolder = "dataDir" in storage ? storage.dataDir : config.dataDir;
+  // As the server commands run: their own accounts module on the same database and data folder.
   const serverCommands = createServerCommands({
     database,
     familyId,
     clock: options.clock ?? systemClock,
     origin: instanceOrigin(config),
     files,
-    dataFolder: commandsDataFolder,
-    paths: dataPaths(commandsDataFolder),
+    dataFolder: config.dataDir,
+    paths: dataPaths(config.dataDir),
     release: options.release ?? "0.0.0-test",
     secretKey,
     defaultLanguage: config.defaultLanguage,
@@ -185,6 +188,7 @@ export async function buildTestApp(
     app,
     database,
     files,
+    dataDir: config.dataDir,
     familyId,
     origin: instanceOrigin(config),
     issueFirstAdminSetupLink: () => serverCommands.setupLink(),

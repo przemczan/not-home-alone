@@ -23,6 +23,7 @@ import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
 import { AuditRetention } from "./platform/audit/audit-retention.ts";
 import {
   BackupService,
+  createBackupsHandlers,
   DailyBackupTimer,
   type DailyBackupTimerTiming,
 } from "./platform/backups/index.ts";
@@ -435,6 +436,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...accounts.handlers,
       ...modules.handlers,
       ...createFileSettingsHandlers({ fileSettings, freeSpace, auditLog }),
+      ...createBackupsHandlers({
+        backups,
+        timer: dailyBackupTimer,
+        freeSpace,
+        fileSettings,
+        installMethod: config.installMethod,
+      }),
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
       ...createFamilySettingsHandlers({ familySettings, auditLog }),
       ...createAuditLogHandlers(auditLog),

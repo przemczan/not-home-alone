@@ -69,6 +69,7 @@ describe("migrate", () => {
         "0019_push_subscriptions",
         "0020_notification_settings",
         "0021_backups",
+        "0022_backup_failure",
       ],
       snapshot: undefined,
     });
@@ -122,6 +123,7 @@ describe("migrate", () => {
       "0019_push_subscriptions",
       "0020_notification_settings",
       "0021_backups",
+      "0022_backup_failure",
     ]);
     database.sqlite.close();
   });

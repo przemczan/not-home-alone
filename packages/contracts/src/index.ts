@@ -82,6 +82,21 @@ export {
   type SsoProviderField,
 } from "./audit-log.ts";
 export {
+  archiveOutcomes,
+  backupFailedContexts,
+  backupsRoutes,
+  backupStatusSchema,
+  installMethods,
+  snapshotKinds,
+  snapshotSchema,
+  type ArchiveOutcome,
+  type BackupFailedContext,
+  type BackupStatus,
+  type InstallMethod,
+  type Snapshot,
+  type SnapshotKind,
+} from "./backups.ts";
+export {
   FILE_SIZE_LIMIT_MAX_BYTES,
   FILE_SIZE_LIMIT_MIN_BYTES,
   fileSettingsRoutes,

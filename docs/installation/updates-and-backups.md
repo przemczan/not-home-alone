@@ -142,6 +142,21 @@ server. Then the Settings screens, the alerts to admins and restore.
 - Free space on the data volume against the upload reserve.
 - No restore button: restore stays a server command.
 
+As built:
+
+- **API:** `GET /api/v1/settings/backups` answers the screen whole;
+  `POST /api/v1/settings/backups/snapshots` takes a `manual` snapshot, waits
+  for it and answers the new status with 201, `backup-busy` (409) while a
+  backup runs, or `backup-failed` (500), whose detail names no path. Both are
+  admin only; Back up now needs no recent sign-in and writes no audit entry.
+- **`INSTALL_METHOD`:** `script` by default; the container image sets
+  `container`. The screen builds the `restore` and `backup-target` commands
+  in that form (`sudo nothomealone …`, or `docker compose …`).
+- **Target:** shown only; it is set and cleared by `backup-target` alone.
+- **Failure:** `backup_status.daily_failure` keeps the last daily run's
+  failure context (`target-missing`, `not-mounted`, `not-writable`,
+  `out-of-space`, `snapshot-failed`), null once a run succeeds.
+
 ### Alerts to admins
 
 Platform notification types, for admins only, delivered by
