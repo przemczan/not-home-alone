@@ -2,21 +2,38 @@ import { RECOVERY_CODE_COUNT, type SignInMethods } from "@nothomealone/contracts
 import { Alert, Button, Card, Dialog } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSession } from "../../../api/session.ts";
 import { useRegenerateRecoveryCodes } from "../../../api/sign-in-methods.ts";
 import { RecoveryCodes } from "../../../shell/second-factor/recovery-codes.tsx";
+import { SaveRecoveryCodes } from "../../../shell/second-factor/save-recovery-codes.tsx";
 import { writeErrorOf } from "./write-error.ts";
 
 /**
- * The member's recovery codes, which sign in when their authenticator app is out of reach: how
- * many are left, and new ones in place of them all, shown only this once.
+ * The member's recovery codes, which sign in when their passkey or authenticator app is out of
+ * reach: how many are left, and new ones in place of them all, shown only this once. They exist
+ * only while signing in asks for a second step; an admin whose passkey came before their admin
+ * mark saves their first ones here.
  */
 export function RecoveryCodesSection({ methods }: { readonly methods: SignInMethods }) {
   const { t } = useTranslation("accounts");
+  const session = useSession();
   const regenerate = useRegenerateRecoveryCodes();
   const [confirming, setConfirming] = useState(false);
   const [newCodes, setNewCodes] = useState<readonly string[] | undefined>(undefined);
-  // They come with the first second factor, and go with the last.
-  const hasSecondFactor = methods.secondFactors.length > 0;
+  // They come with the second step, and go with it.
+  const hasSecondFactor = methods.secondStepRequired;
+  const required = session.data?.signedIn === true && session.data.member.recoveryCodesRequired;
+
+  if (required) {
+    return (
+      <Card title={t("recoveryCodes.title")}>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Alert tone="warning">{t("recoveryCodesPrompt.body", { ns: "common" })}</Alert>
+          <SaveRecoveryCodes />
+        </div>
+      </Card>
+    );
+  }
 
   function close() {
     setConfirming(false);
@@ -27,6 +44,9 @@ export function RecoveryCodesSection({ methods }: { readonly methods: SignInMeth
       <div className="flex min-w-0 flex-col gap-4">
         {newCodes === undefined ? (
           <>
+            <p className="m-0 type-body break-words text-fg-2">
+              {t("signInMethods.recoveryCodes.when")}
+            </p>
             <p className="m-0 type-body break-words text-fg-2">
               {hasSecondFactor
                 ? t("signInMethods.recoveryCodes.left", {

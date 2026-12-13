@@ -37,6 +37,7 @@ const withPhone: SignInMethods = {
   secondFactors: [phone],
   recoveryCodesLeft: 7,
   secondFactorRequired: true,
+  secondStepRequired: true,
 };
 
 const enrolment: TotpEnrolment = {
@@ -150,6 +151,7 @@ describe("Account › Sign-in methods", () => {
       secondFactors: [],
       recoveryCodesLeft: 0,
       secondFactorRequired: false,
+      secondStepRequired: false,
     };
     stubApi({
       "GET /api/v1/session": () => signedInAs({ isAdmin: false }),
@@ -189,7 +191,7 @@ describe("Account › Sign-in methods", () => {
     const remove = await screen.findByRole("button", { name: "Remove Phone" });
     expect(remove).toBeDisabled();
     expect(remove).toHaveAccessibleDescription(
-      "As an admin, you must keep at least one authenticator app. Add another before removing this one.",
+      "As an admin, you must keep at least one passkey or authenticator app. Add another before removing this one.",
     );
   });
 
@@ -209,7 +211,7 @@ describe("Account › Sign-in methods", () => {
 
     expect(
       await screen.findByText(
-        "As an admin, you must keep at least one authenticator app. Add another before removing this one.",
+        "As an admin, you must keep at least one passkey or authenticator app. Add another before removing this one.",
       ),
     ).toBeVisible();
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
@@ -324,10 +326,12 @@ describe("Account › Sign-in methods", () => {
   it("removes the password while the member has another way of signing in", async () => {
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
-      // Only passwords exist yet; a second method stands for a passkey or SSO sign-in to come.
       [`GET ${url}`]: () => ({
         ...withPhone,
-        methods: [{ kind: "password" }, { kind: "password" }],
+        methods: [
+          { kind: "password" },
+          { kind: "passkey", passkey: { ...phone, kind: "passkey", name: "Laptop" } },
+        ],
       }),
       "DELETE /api/v1/account/password": () => problem(problemTypes.lastSignInMethod, 409),
     });

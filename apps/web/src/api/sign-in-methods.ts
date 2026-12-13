@@ -1,7 +1,8 @@
-import { signInMethodsRoutes } from "@nothomealone/contracts";
+import { passkeysRoutes, signInMethodsRoutes } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ownSignInsQueryKey } from "./audit-log.ts";
 import { callRoute } from "./client.ts";
+import { makePasskey } from "./passkey-ceremony.ts";
 import { sessionQueryKey } from "./session.ts";
 import { ownSessionsQueryKey } from "./sessions.ts";
 
@@ -59,7 +60,45 @@ export function useAddTotp() {
   });
 }
 
-/** Removes one of the member's second factors; an admin's last one is refused. */
+/**
+ * Adds a passkey the browser makes now, under the member's name for it. An admin's first second
+ * factor also answers their recovery codes, shown only this once. Answers null when the member
+ * cancelled.
+ */
+export function useAddPasskey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      makePasskey(
+        () => callRoute(passkeysRoutes.startOwnPasskeyRegistration),
+        (response) => callRoute(passkeysRoutes.addOwnPasskey, { body: { response, name } }),
+      ),
+    gcTime: 0,
+    onSuccess: async (added) => {
+      if (added !== null) await refresh(queryClient);
+    },
+  });
+}
+
+export interface PasskeyRename {
+  readonly secondFactorId: string;
+  readonly name: string;
+}
+
+/** Renames one of the member's passkeys. */
+export function useRenamePasskey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ secondFactorId, name }: PasskeyRename) =>
+      callRoute(passkeysRoutes.renameOwnPasskey, { params: { secondFactorId }, body: { name } }),
+    onSuccess: () => refresh(queryClient),
+  });
+}
+
+/**
+ * Removes one of the member's second factors, an authenticator app or a passkey; an admin's last
+ * one is refused, as is a passkey that is the member's last way of signing in.
+ */
 export function useRemoveSecondFactor() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -67,6 +106,25 @@ export function useRemoveSecondFactor() {
       callRoute(signInMethodsRoutes.removeOwnSecondFactor, { params: { secondFactorId } }),
     onSuccess: () => refresh(queryClient),
   });
+}
+
+/**
+ * Makes an admin's first recovery codes, as one whose passkey came before their admin mark must
+ * before acting as an admin; shown only this once. The session is asked again only once the member
+ * says they saved them (`useRefreshSignInMethods`), as it then lets them act as an admin and the
+ * prompt that shows the codes goes.
+ */
+export function useSaveRequiredRecoveryCodes() {
+  return useMutation({
+    mutationFn: () => callRoute(signInMethodsRoutes.regenerateOwnRecoveryCodes),
+    gcTime: 0,
+  });
+}
+
+/** Asks again for the methods, the session and the sign-in history, as after a change. */
+export function useRefreshSignInMethods(): () => Promise<void> {
+  const queryClient = useQueryClient();
+  return () => refresh(queryClient);
 }
 
 /** Replaces the member's recovery codes with 10 new ones, shown only this once. */

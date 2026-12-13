@@ -16,7 +16,7 @@ test("a member sees both their devices in Account › Sessions and signs the sha
     await shared.getByLabel("Nazwa użytkownika").fill(credentials.username);
     await shared.getByLabel("Hasło", { exact: true }).fill(credentials.password);
     await shared.getByRole("checkbox", { name: "To jest wspólne urządzenie" }).check();
-    await shared.getByRole("button", { name: "Zaloguj się" }).click();
+    await shared.getByRole("button", { name: "Zaloguj się", exact: true }).click();
     await expect(shared.getByRole("button", { name: /^Konto: / })).toBeVisible();
 
     await own.goto("/");

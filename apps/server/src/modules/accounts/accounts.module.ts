@@ -27,7 +27,9 @@ import { SqliteSsoFlowRepository } from "./adapters/sqlite/sqlite-sso-flow-repos
 import { SqliteSsoLinkRepository } from "./adapters/sqlite/sqlite-sso-link-repository.ts";
 import { SqliteSsoProviderRepository } from "./adapters/sqlite/sqlite-sso-provider-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { SqliteWebauthnChallengeRepository } from "./adapters/sqlite/sqlite-webauthn-challenge-repository.ts";
 import { StorageAvatarFiles } from "./adapters/storage/storage-avatar-files.ts";
+import { SimpleWebauthnPasskeys } from "./adapters/webauthn/simplewebauthn-passkeys.ts";
 import { AcceptInvitation, InvitationJoining } from "./application/accept-invitation.ts";
 import { AddMember } from "./application/add-member.ts";
 import { RemoveAvatar, SetAvatar } from "./application/avatars.ts";
@@ -56,6 +58,19 @@ import {
   RemoveSecondFactor,
   StartTotpEnrolment,
 } from "./application/own-second-factors.ts";
+import { PasskeyCeremonies } from "./application/passkey-ceremonies.ts";
+import {
+  AddPasskey,
+  ConfirmSignInWithPasskey,
+  RenamePasskey,
+  SignInWithPasskey,
+  StartJoinPasskey,
+  StartPasskeyConfirm,
+  StartPasskeyRegistration,
+  StartPasskeySecondFactor,
+  StartPasskeySignIn,
+  StartSetupPasskey,
+} from "./application/passkeys.ts";
 import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
 import { ReplaceOneTimePassword } from "./application/replace-one-time-password.ts";
 import { ResetAdmin } from "./application/reset-admin.ts";
@@ -96,6 +111,7 @@ import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
+import type { PasskeyVerifier } from "./ports/passkey-verifier.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
 import {
@@ -139,6 +155,11 @@ export interface AccountsModuleDependencies {
   readonly ssoProtocol?: SsoProtocol;
   /** Whether an SSO provider's issuer may be a loopback `http://` URL: outside production only. */
   readonly allowLoopbackSsoIssuer?: boolean;
+  /**
+   * WebAuthn for passkeys; @simplewebauthn/server's for the instance's origin by default, tests a
+   * fake, as no test has an authenticator.
+   */
+  readonly passkeyVerifier?: PasskeyVerifier;
 }
 
 /** The protocol of a composition that signs no one in with SSO. */
@@ -165,6 +186,8 @@ export interface AccountsModule {
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
   readonly removeEndedSsoFlows: RemoveEndedSsoFlows;
+  /** Sweeps the passkey ceremonies' challenges used or expired; the server runs it every hour. */
+  readonly passkeyCeremonies: PasskeyCeremonies;
 }
 
 /** The composition root of accounts: members, sessions and set-up links. */
@@ -186,11 +209,13 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const factors = new SqliteSecondFactorRepository(database.db);
   const codes = new SqliteRecoveryCodeRepository(database.db);
   const challengeRepository = new SqliteSignInChallengeRepository(database.db);
+  const webauthnChallenges = new SqliteWebauthnChallengeRepository(database.db);
   const codeHasher = new SecretKeyRecoveryCodeHasher(dependencies.secretKey);
   const keeper = new SecondFactorKeeper({
     factors,
     codes,
     challenges: challengeRepository,
+    webauthnChallenges,
     totpSecrets: new SecretKeySealer(dependencies.secretKey, "totp-secret"),
     codeHasher,
     audit,
@@ -203,7 +228,15 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const signInChallenges = new SignInChallenges({
     challenges: challengeRepository,
     factors,
+    codes,
     tokens,
+    clock,
+  });
+  const passkeyCeremonies = new PasskeyCeremonies({
+    challenges: webauthnChallenges,
+    factors,
+    members,
+    verifier: dependencies.passkeyVerifier ?? new SimpleWebauthnPasskeys(origin),
     clock,
   });
 
@@ -218,6 +251,11 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   });
   const counter = new SignInMethodCounter([
     { countFor: (familyId, memberId) => ssoLinks.countForMember(familyId, memberId) },
+    {
+      countFor: (familyId, memberId) =>
+        factors.listForMember(familyId, memberId).filter((factor) => factor.kind === "passkey")
+          .length,
+    },
   ]);
 
   const starter = new SessionStarter({ sessions, tokens, clock, lifetimes });
@@ -270,6 +308,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       codes,
       codeHasher,
       keeper,
+      passkeys: passkeyCeremonies,
       starter,
       attempts,
       transactions,
@@ -291,7 +330,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     listSessions: new ListSessions({ sessions, clock, lifetimes }),
     endSession: new EndSession({ sessions, notifier, audit }),
     endAllSessions: new EndAllSessions({ sessions, notifier, audit }),
-    sessionStatus: new SessionStatus(members, factors),
+    sessionStatus: new SessionStatus(members, factors, codes),
     inspectSetupLink,
     completeSetup: new CompleteSetup({
       inspect: inspectSetupLink,
@@ -307,6 +346,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       family: familyProfile,
       enrolments,
       keeper,
+      passkeys: passkeyCeremonies,
     }),
     startSetupSecondFactor: new StartSetupSecondFactor({
       inspect: inspectSetupLink,
@@ -334,6 +374,9 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       hasher,
       starter,
       transactions,
+      passkeys: passkeyCeremonies,
+      keeper,
+      clock,
     }),
     issueMemberSetupLink: new IssueMemberSetupLink({ members, setupLinks, transactions, clock }),
     setOneTimePassword: new SetOneTimePassword({
@@ -353,7 +396,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       transactions,
       audit,
     }),
-    setAdmin: new SetAdmin({ members, transactions, clock, audit }),
+    setAdmin: new SetAdmin({ members, secondFactors: keeper, transactions, clock, audit }),
     setMemberDisabled: new SetMemberDisabled({
       members,
       sessions,
@@ -393,7 +436,14 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     listSignInMethods: new ListSignInMethods({ members, factors, codes, links: ssoLinks }),
     startTotpEnrolment: new StartTotpEnrolment({ members, enrolments, clock }),
     addTotp: new AddTotp({ members, keeper, enrolments, transactions, clock }),
-    removeSecondFactor: new RemoveSecondFactor({ members, factors, keeper, transactions, clock }),
+    removeSecondFactor: new RemoveSecondFactor({
+      members,
+      factors,
+      keeper,
+      counter,
+      transactions,
+      clock,
+    }),
     regenerateRecoveryCodes: new RegenerateRecoveryCodes({
       members,
       factors,
@@ -429,12 +479,69 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     listMemberSsoLinks: new ListMemberSsoLinks({ members, links: ssoLinks }),
     unlinkSso: new UnlinkSso({ members, links: ssoLinks, counter, transactions, clock, audit }),
     signInMethods: counter,
+    startPasskeySignIn: new StartPasskeySignIn({ ceremonies: passkeyCeremonies, attempts }),
+    signInWithPasskey: new SignInWithPasskey({
+      members,
+      ceremonies: passkeyCeremonies,
+      starter,
+      attempts,
+      transactions,
+      audit,
+    }),
+    startPasskeySecondFactor: new StartPasskeySecondFactor({
+      challenges: signInChallenges,
+      ceremonies: passkeyCeremonies,
+    }),
+    startPasskeyConfirm: new StartPasskeyConfirm(passkeyCeremonies),
+    confirmSignInWithPasskey: new ConfirmSignInWithPasskey({
+      members,
+      sessions,
+      ceremonies: passkeyCeremonies,
+      tokens,
+      attempts,
+      transactions,
+      clock,
+      audit,
+      lifetimes,
+    }),
+    startPasskeyRegistration: new StartPasskeyRegistration({
+      members,
+      factors,
+      ceremonies: passkeyCeremonies,
+      clock,
+    }),
+    addPasskey: new AddPasskey({
+      members,
+      factors,
+      ceremonies: passkeyCeremonies,
+      keeper,
+      transactions,
+      clock,
+    }),
+    renamePasskey: new RenamePasskey({ members, factors, transactions, clock, audit }),
+    startSetupPasskey: new StartSetupPasskey({
+      inspect: inspectSetupLink,
+      ceremonies: passkeyCeremonies,
+    }),
+    startJoinPasskey: new StartJoinPasskey({
+      inspect: inspectInvitation,
+      ceremonies: passkeyCeremonies,
+    }),
   };
 
   return {
     handlers: createAccountsHandlers(services, clock),
     callers: sessionCallerResolver(
-      new ResolveSession({ sessions, members, factors, tokens, notifier, clock, lifetimes }),
+      new ResolveSession({
+        sessions,
+        members,
+        factors,
+        codes,
+        tokens,
+        notifier,
+        clock,
+        lifetimes,
+      }),
     ),
     issueFirstAdminSetupLink: new IssueFirstAdminSetupLink({
       members,
@@ -461,5 +568,6 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
+    passkeyCeremonies,
   };
 }

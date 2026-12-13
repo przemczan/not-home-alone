@@ -163,7 +163,7 @@ function SignedInFrame({ member, familyName, surfaces, theme, children }: Signed
             {member.secondFactorEnrolmentRequired &&
             pathname !== signInMethodsPath &&
             !pathname.startsWith(settingsPathPrefix) ? (
-              <SecondFactorBanner />
+              <SecondFactorBanner recoveryCodesRequired={member.recoveryCodesRequired} />
             ) : null}
             {children}
           </div>

@@ -34,6 +34,7 @@ const signedInAs = (): Session => ({
     avatarUrl: null,
     passwordChangeRequired: false,
     secondFactorEnrolmentRequired: false,
+    recoveryCodesRequired: false,
   },
   sharedDevice: false,
   recentSignInUntil: OCCURRED_AT,

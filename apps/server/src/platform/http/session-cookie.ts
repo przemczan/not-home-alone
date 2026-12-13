@@ -1,3 +1,4 @@
+import { WEBAUTHN_COOKIE_NAME } from "@nothomealone/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 /**
@@ -51,6 +52,32 @@ export function setChallengeCookie(reply: FastifyReply, token: string): void {
 
 export function clearChallengeCookie(reply: FastifyReply): void {
   void reply.clearCookie(CHALLENGE_COOKIE, attributes);
+}
+
+/**
+ * A WebAuthn ceremony between its options and its finish: the challenge's id, for as long as the
+ * challenge lives (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md). The same
+ * flags as the session cookie; the id alone opens nothing, as the challenge is used once.
+ */
+export const WEBAUTHN_COOKIE = WEBAUTHN_COOKIE_NAME;
+
+/** A WebAuthn challenge lives 5 minutes; the server refuses it after, whatever the browser keeps. */
+export const WEBAUTHN_COOKIE_MAX_AGE_SECONDS = 5 * 60;
+
+export function webauthnChallengeIdOf(request: FastifyRequest): string | undefined {
+  const id = request.cookies[WEBAUTHN_COOKIE];
+  return id === undefined || id === "" ? undefined : id;
+}
+
+export function setWebauthnCookie(reply: FastifyReply, challengeId: string): void {
+  void reply.setCookie(WEBAUTHN_COOKIE, challengeId, {
+    ...attributes,
+    maxAge: WEBAUTHN_COOKIE_MAX_AGE_SECONDS,
+  });
+}
+
+export function clearWebauthnCookie(reply: FastifyReply): void {
+  void reply.clearCookie(WEBAUTHN_COOKIE, attributes);
 }
 
 /**

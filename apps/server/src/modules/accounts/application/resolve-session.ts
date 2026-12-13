@@ -1,4 +1,5 @@
 import type { Member } from "../domain/member.ts";
+import type { AdminEnrolmentDue } from "../domain/sign-in-methods.ts";
 import {
   hasEnded,
   needsLastUsedUpdate,
@@ -7,16 +8,23 @@ import {
 } from "../domain/session.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
-import type { SecondFactorRepository } from "../ports/second-factor-repository.ts";
+import type {
+  RecoveryCodeRepository,
+  SecondFactorRepository,
+} from "../ports/second-factor-repository.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
+import { adminEnrolmentDueOf } from "./session-status.ts";
 
 export interface ResolvedSession {
   readonly member: Member;
   readonly session: Session;
-  /** Whether the member has a second factor, which a member marked admin needs to act as one. */
-  readonly hasSecondFactor: boolean;
+  /**
+   * Why the member, marked admin, acts as a Parent for now: no second factor or no recovery codes
+   * yet; null when they act as an admin or aren't one.
+   */
+  readonly adminEnrolmentDue: AdminEnrolmentDue | null;
 }
 
 /** Finds the member a session token signs in, and marks the session used. */
@@ -24,6 +32,7 @@ export class ResolveSession {
   readonly #sessions: SessionRepository;
   readonly #members: MemberRepository;
   readonly #factors: SecondFactorRepository;
+  readonly #codes: RecoveryCodeRepository;
   readonly #tokens: TokenGenerator;
   readonly #notifier: SessionEndedNotifier;
   readonly #clock: Clock;
@@ -33,6 +42,7 @@ export class ResolveSession {
     readonly sessions: SessionRepository;
     readonly members: MemberRepository;
     readonly factors: SecondFactorRepository;
+    readonly codes: RecoveryCodeRepository;
     readonly tokens: TokenGenerator;
     readonly notifier: SessionEndedNotifier;
     readonly clock: Clock;
@@ -42,6 +52,7 @@ export class ResolveSession {
     this.#sessions = dependencies.sessions;
     this.#members = dependencies.members;
     this.#factors = dependencies.factors;
+    this.#codes = dependencies.codes;
     this.#tokens = dependencies.tokens;
     this.#notifier = dependencies.notifier;
     this.#clock = dependencies.clock;
@@ -64,9 +75,9 @@ export class ResolveSession {
     const member = this.#members.findById(familyId, session.memberId);
     // Disabling ends every session already; this covers a request that raced it.
     if (member === undefined || member.disabledAt !== null) return null;
-    const hasSecondFactor = this.#factors.hasAny(familyId, member.id);
-    if (!needsLastUsedUpdate(session, now)) return { member, session, hasSecondFactor };
+    const adminEnrolmentDue = adminEnrolmentDueOf(member, this.#factors, this.#codes);
+    if (!needsLastUsedUpdate(session, now)) return { member, session, adminEnrolmentDue };
     this.#sessions.updateLastUsed(familyId, session.id, now);
-    return { member, session: { ...session, lastUsedAt: now }, hasSecondFactor };
+    return { member, session: { ...session, lastUsedAt: now }, adminEnrolmentDue };
   }
 }

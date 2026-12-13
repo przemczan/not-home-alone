@@ -5,15 +5,17 @@ import { useTranslation } from "react-i18next";
 import { useOwnSignInMethods } from "../../../api/sign-in-methods.ts";
 import { AuthenticatorAppsSection } from "./authenticator-apps-section.tsx";
 import { LinkedSignInsSection } from "./linked-sign-ins-section.tsx";
+import { PasskeysSection } from "./passkeys-section.tsx";
 import { PasswordSection } from "./password-section.tsx";
 import { RecoveryCodesSection } from "./recovery-codes-section.tsx";
 
-/** A section of the page, given the member's methods; passkeys add their own. */
+/** A section of the page, given the member's methods. */
 export type SignInMethodsSection = ComponentType<{ readonly methods: SignInMethods }>;
 
 /** The page's sections, in order: the ways of signing in, then the second factors. */
 const sections: readonly (readonly [key: string, Section: SignInMethodsSection])[] = [
   ["password", PasswordSection],
+  ["passkeys", PasskeysSection],
   ["linked-sign-ins", LinkedSignInsSection],
   ["authenticator-apps", AuthenticatorAppsSection],
   ["recovery-codes", RecoveryCodesSection],

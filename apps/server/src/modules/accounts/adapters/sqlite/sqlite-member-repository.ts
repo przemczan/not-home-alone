@@ -93,6 +93,19 @@ export class SqliteMemberRepository implements MemberRepository {
     this.#update(familyId, memberId, { isAdmin });
   }
 
+  findWebauthnUserId(familyId: string, memberId: string): Buffer | null {
+    const row = this.#db
+      .select({ webauthnUserId: members.webauthnUserId })
+      .from(members)
+      .where(and(eq(members.familyId, familyId), eq(members.id, memberId)))
+      .get();
+    return row?.webauthnUserId ?? null;
+  }
+
+  setWebauthnUserId(familyId: string, memberId: string, webauthnUserId: Buffer): void {
+    this.#update(familyId, memberId, { webauthnUserId });
+  }
+
   setDisabled(familyId: string, memberId: string, disabledAt: Date | null): void {
     this.#update(familyId, memberId, { disabledAt });
   }
@@ -151,7 +164,8 @@ export class SqliteMemberRepository implements MemberRepository {
 }
 
 function toMember(row: MemberRow): Member {
-  const { birthdayDay, birthdayMonth, birthdayYear, ...rest } = row;
+  // The WebAuthn user handle is read only where a passkey ceremony needs it.
+  const { birthdayDay, birthdayMonth, birthdayYear, webauthnUserId: _handle, ...rest } = row;
   return { ...rest, birthday: toBirthday(birthdayDay, birthdayMonth, birthdayYear) };
 }
 
@@ -176,7 +190,7 @@ function birthdayColumns(
 }
 
 /** better-sqlite3's error for a UNIQUE constraint, whose message names the column. */
-function isUniqueViolationOf(error: unknown, column: string): boolean {
+export function isUniqueViolationOf(error: unknown, column: string): boolean {
   return (
     error instanceof Error &&
     "code" in error &&

@@ -10,7 +10,7 @@ import type { Caller } from "../../../../platform/http/caller.ts";
 import type { Invitation } from "../../domain/invitation.ts";
 import type { FamilyDetails } from "../../ports/family-profile.ts";
 import { memberState, type Member } from "../../domain/member.ts";
-import type { SignInMethodCount } from "../../domain/sign-in-methods.ts";
+import type { AdminEnrolmentDue, SignInMethodCount } from "../../domain/sign-in-methods.ts";
 import type { SsoLinkView } from "../../domain/sso.ts";
 
 /** The caller of a route whose access needs one; the guard has checked that already. */
@@ -26,14 +26,14 @@ export type SessionAnswer = (
 ) => SignedInSession;
 
 /**
- * @param secondFactorEnrolmentRequired - the member is marked admin but has no second factor, so
- *   acts as a Parent until they add one.
+ * @param adminEnrolmentDue - why the member, marked admin, acts as a Parent for now: no second
+ *   factor, or no recovery codes yet; null when neither.
  */
 export function signedInSession(
   member: Member,
   session: { readonly sharedDevice: boolean; readonly recentSignInUntil: Date },
   family: FamilyDetails,
-  secondFactorEnrolmentRequired: boolean,
+  adminEnrolmentDue: AdminEnrolmentDue | null,
 ): SignedInSession {
   return {
     signedIn: true,
@@ -47,7 +47,8 @@ export function signedInSession(
       colour: member.colour,
       avatarUrl: avatarUrlOf(member),
       passwordChangeRequired: member.passwordChangeRequired,
-      secondFactorEnrolmentRequired,
+      secondFactorEnrolmentRequired: adminEnrolmentDue !== null,
+      recoveryCodesRequired: adminEnrolmentDue === "save-recovery-codes",
     },
     sharedDevice: session.sharedDevice,
     recentSignInUntil: session.recentSignInUntil.toISOString(),

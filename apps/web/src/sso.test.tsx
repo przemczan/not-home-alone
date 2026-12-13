@@ -119,7 +119,7 @@ describe("joining with a provider", () => {
     const join = await screen.findByRole("button", { name: "Join with Google" });
     expect(
       screen.getByText(
-        "You're joining as a Child. Choose your username and your name, then set a password or join with a provider below.",
+        "You're joining as a Child. Choose your username and your name, then a passkey or a password, or join with a provider below.",
       ),
     ).toBeVisible();
     await user.click(join);
@@ -409,6 +409,7 @@ const withPassword: SignInMethods = {
   secondFactors: [],
   recoveryCodesLeft: 0,
   secondFactorRequired: false,
+  secondStepRequired: false,
 };
 const methodsUrl = "/api/v1/account/sign-in-methods";
 

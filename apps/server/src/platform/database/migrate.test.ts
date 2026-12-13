@@ -61,6 +61,7 @@ describe("migrate", () => {
         "0011_member_module_permissions",
         "0012_second_factors",
         "0013_sso",
+        "0014_passkeys",
       ],
       snapshot: undefined,
     });
@@ -81,6 +82,7 @@ describe("migrate", () => {
         "sso_providers",
         "sso_links",
         "sso_flows",
+        "webauthn_challenges",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -99,6 +101,7 @@ describe("migrate", () => {
       "0011_member_module_permissions",
       "0012_second_factors",
       "0013_sso",
+      "0014_passkeys",
     ]);
     database.sqlite.close();
   });

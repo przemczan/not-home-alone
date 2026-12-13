@@ -48,10 +48,17 @@
       "useRecoveryCode": "Use a recovery code",
       "useTotp": "Use your authenticator app",
       "cancel": "Start over",
-      "expired": "Signing in took too long or had too many wrong codes. Enter your password again."
+      "expired": "Signing in took too long or had too many wrong codes. Enter your password again.",
+      "passkeyTitle": "Confirm it's you",
+      "passkeyIntro": "Use one of your passkeys to finish signing in.",
+      "usePasskey": "Use a passkey",
+      "passkeyUnsupported": "This browser can't use passkeys. Use another way."
     },
     "withProvider": "Continue with {{name}}",
-    "ssoFailed": "Signing in with that provider didn't work. Use a sign-in that's linked to your account, or your username and password."
+    "ssoFailed": "Signing in with that provider didn't work. Use a sign-in that's linked to your account, or your username and password.",
+    "withPasskey": "Sign in with a passkey",
+    "passkeyFailed": "That passkey didn't sign you in. Try another, or sign in with your username and password.",
+    "passkeyUnsupported": "This browser can't use passkeys."
   },
   "setup": {
     "title": "Set up your account",
@@ -69,7 +76,7 @@
     },
     "firstAdmin": {
       "title": "Set up NotHomeAlone",
-      "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you add an authenticator app, name your family and check its time zone.",
+      "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you add a passkey or an authenticator app, name your family and check its time zone.",
       "submit": "Create account"
     },
     "family": {
@@ -87,18 +94,31 @@
     },
     "member": {
       "title": "Welcome, {{displayName}}",
-      "intro": "Your username is {{username}}. Choose a password to finish setting up your account.",
-      "submit": "Set password"
+      "intro": "Your username is {{username}}. Set a passkey or a password to finish setting up your account.",
+      "submit": "Set password",
+      "submitPasskey": "Set passkey"
     },
     "adminReset": {
       "title": "Set a new password",
-      "intro": "Your admin account {{username}} was reset on the server. Choose a new password, then add an authenticator app, to sign in again.",
+      "intro": "Your admin account {{username}} was reset on the server. Choose a new password, then add a passkey or an authenticator app, to sign in again.",
       "submit": "Set password"
     },
     "authenticator": {
       "title": "Add an authenticator app",
       "intro": "As an admin, you prove each sign-in with a code from an authenticator app on your phone, such as Aegis, Google Authenticator or 1Password. Scan the QR code with it, then enter the code it shows.",
       "starting": "Preparing your QR code…"
+    },
+    "passkey": {
+      "title": "Add a passkey",
+      "intro": "As an admin, you prove each sign-in a second time. A passkey does it with this device's fingerprint, face or screen lock. Continue, and your browser asks you to create it.",
+      "created": "Your passkey is created. Continue to go on."
+    },
+    "secondStep": {
+      "label": "Your second step",
+      "passkey": "Passkey",
+      "passkeyHint": "This device's fingerprint, face or screen lock.",
+      "totp": "Authenticator app",
+      "totpHint": "A 6-digit code from an app on your phone."
     }
   },
   "members": {
@@ -295,9 +315,9 @@
       "title": "This invitation doesn't work",
       "body": "It may have been used already, revoked, or it has expired. Ask whoever gave it to you for a new one."
     },
-    "intro": "You're joining as a {{role}}. Choose your username, your name and a password.",
+    "intro": "You're joining as a {{role}}. Choose your username and your name, then a passkey or a password.",
     "submit": "Join",
-    "introWithSso": "You're joining as a {{role}}. Choose your username and your name, then set a password or join with a provider below.",
+    "introWithSso": "You're joining as a {{role}}. Choose your username and your name, then a passkey or a password, or join with a provider below.",
     "withProvider": "Join with {{name}}",
     "sso": {
       "already-linked": "That account is already linked to a member. Join with another one, or set a password.",
@@ -360,14 +380,17 @@
         "reset": "Admin reset"
       },
       "second-factor": {
-        "added": "Authenticator app added",
-        "removed": "Authenticator app removed"
+        "added": "Authenticator app or passkey added",
+        "removed": "Authenticator app or passkey removed"
       },
       "recovery-codes": {
         "generated": "Recovery codes made"
       },
       "recovery-code": {
         "used": "Recovery code used"
+      },
+      "passkey": {
+        "renamed": "Passkey renamed"
       }
     },
     "areas": {
@@ -381,9 +404,10 @@
       "member": "All member changes",
       "password": "All password changes",
       "admin": "All admin resets",
-      "second-factor": "All authenticator app changes",
+      "second-factor": "All authenticator app and passkey changes",
       "recovery-codes": "All new recovery codes",
-      "recovery-code": "All recovery codes used"
+      "recovery-code": "All recovery codes used",
+      "passkey": "All passkey renames"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -472,31 +496,42 @@
       "secondFactorFailed": {
         "totp": "With an authenticator app's code.",
         "recovery-code": "With a recovery code.",
-        "voided": "Too many wrong codes: the sign-in starts again with the password."
+        "voided": "Too many wrong codes: the sign-in starts again with the password.",
+        "passkey": "With a passkey."
       },
       "signedInWith": {
         "totp": "Proved with an authenticator app.",
-        "recovery-code": "Proved with a recovery code."
+        "recovery-code": "Proved with a recovery code.",
+        "passkey": "Proved with a passkey."
       },
       "passwordChanged": {
         "one-time-password-replaced": "Replaced the one-time password.",
         "changed": "Changed in sign-in methods."
       },
       "recoveryCodesGenerated": {
-        "first-second-factor": "With the first authenticator app.",
+        "first-second-factor": "With the first passkey or authenticator app.",
         "regenerated": "In place of the old ones."
       },
       "recoveryCodesLeft_one": "{{count}} code left.",
       "recoveryCodesLeft_other": "{{count}} codes left.",
       "otherSessionsEnded_one": "{{count}} other session ended.",
-      "otherSessionsEnded_other": "{{count}} other sessions ended."
+      "otherSessionsEnded_other": "{{count}} other sessions ended.",
+      "withPasskey": "With a passkey.",
+      "recoveryCodesDeleted": "Their recovery codes were deleted, as signing in no longer asks them for a second step."
     },
     "today": "Today",
     "yesterday": "Yesterday",
     "eventCount_one": "{{count}} event",
     "eventCount_other": "{{count}} events",
     "loadOlder": "Load older events",
-    "loadOlderFailed": "Couldn't load older events. Try again."
+    "loadOlderFailed": "Couldn't load older events. Try again.",
+    "titles": {
+      "totp-added": "Authenticator app added",
+      "totp-removed": "Authenticator app removed",
+      "passkey-added": "Passkey added",
+      "passkey-removed": "Passkey removed",
+      "sign-in-confirmed": "Sign-in confirmed"
+    }
   },
   "signInHistory": {
     "title": "Sign-in history",
@@ -606,14 +641,14 @@
   },
   "recoveryCodes": {
     "title": "Recovery codes",
-    "intro": "If you lose your phone, sign in with one of these codes instead of a code from the app. Each works once. Keep them somewhere safe: they're shown only now.",
+    "intro": "If your passkey or authenticator app is out of reach, sign in with one of these codes instead. Each works once. Keep them somewhere safe: they're shown only now.",
     "listLabel": "Your recovery codes",
     "copy": "Copy codes",
     "copied": "Copied the recovery codes.",
     "copyFailed": "Couldn't copy the codes. Select them and copy them yourself, or download them.",
     "download": "Download as text file",
     "fileHeading": "NotHomeAlone recovery codes",
-    "fileNote": "Each code signs you in once, instead of a code from your authenticator app.",
+    "fileNote": "Each code signs you in once, instead of a passkey or a code from your authenticator app.",
     "saved": "I saved my recovery codes"
   },
   "signInMethods": {
@@ -661,7 +696,6 @@
       "remove": "Remove",
       "removeNamed": "Remove {{name}}",
       "removed": "Authenticator app removed",
-      "lastForAdmin": "As an admin, you must keep at least one authenticator app. Add another before removing this one.",
       "removeDialog": {
         "title": "Remove {{name}}?",
         "body": "Its codes no longer sign you in.",
@@ -678,7 +712,8 @@
         "title": "Make new recovery codes?",
         "body": "Your old recovery codes stop working at once. Save the new ones somewhere safe.",
         "confirm": "Make new codes"
-      }
+      },
+      "when": "Recovery codes exist only while signing in asks for a second step: when you're an admin, or have an authenticator app. A passkey alone brings none."
     },
     "linked": {
       "title": "Linked sign-ins",
@@ -698,9 +733,46 @@
       },
       "already-linked": "That account is already linked to a member, so it can't be linked to you.",
       "sso-failed": "That didn't work: the provider refused, or it took too long. Try again."
+    },
+    "lastForAdmin": "As an admin, you must keep at least one passkey or authenticator app. Add another before removing this one.",
+    "passkeys": {
+      "title": "Passkeys",
+      "body": "Sign in with your device's fingerprint, face or screen lock instead of a password. When signing in asks for a second step, a passkey answers it too.",
+      "add": "Add passkey",
+      "addTitle": "New passkey",
+      "nameLabel": "Name",
+      "nameHint": "So you can tell your passkeys apart, such as \"Laptop\". Up to {{max}} characters.",
+      "nameInvalid": "Enter a name of up to {{max}} characters.",
+      "defaultName": "Passkey",
+      "create": "Create passkey",
+      "added": "Passkey added",
+      "unsupported": "This browser can't use passkeys, so you can't add one here. You can still rename or remove the ones you have.",
+      "rename": "Rename",
+      "renameNamed": "Rename {{name}}",
+      "renameDialog": {
+        "title": "Rename {{name}}",
+        "save": "Save name"
+      },
+      "renamed": "Passkey renamed",
+      "remove": "Remove",
+      "removeNamed": "Remove {{name}}",
+      "removed": "Passkey removed",
+      "onlyMethod": "This passkey is your only way of signing in, so it can't be removed. Set a password or add another passkey first.",
+      "removeDialog": {
+        "title": "Remove {{name}}?",
+        "body": "You can no longer sign in with it. Delete it from your device or password manager too."
+      }
     }
   },
   "sso": {
     "or": "or"
+  },
+  "credentialChoice": {
+    "label": "How you sign in",
+    "passkey": "Set a passkey",
+    "passkeyHint": "Sign in with your fingerprint, face or screen lock. There's no password to remember.",
+    "password": "Set a password",
+    "passwordHint": "Sign in with your username and a password.",
+    "unsupported": "This browser can't use passkeys."
   }
 }

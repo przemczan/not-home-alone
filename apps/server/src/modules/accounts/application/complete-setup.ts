@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   InvalidMemberDetails,
+  PasskeyFailed,
   PasswordRejected,
   SecondFactorFailed,
   SetupLinkInvalid,
@@ -13,38 +14,56 @@ import {
 } from "../domain/member.ts";
 import { passwordRejections } from "../domain/password-rules.ts";
 import { nextColour } from "../domain/profile.ts";
+import type { WebauthnChallenge } from "../domain/sign-in-methods.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { FamilyDetails, FamilyProfile } from "../ports/family-profile.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { PasskeyRegistration, VerifiedPasskey } from "../ports/passkey-verifier.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { SetupLinkRepository } from "../ports/setup-link-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { InspectSetupLink, UsableSetupLink } from "./inspect-setup-link.ts";
+import type { PasskeyCeremonies } from "./passkey-ceremonies.ts";
 import type { SecondFactorKeeper } from "./second-factor-keeper.ts";
 import type { SessionStarter, SignedIn } from "./session-starter.ts";
 import type { TotpEnrolments } from "./totp-enrolment.ts";
 
 /** The name an admin's authenticator app gets at set-up; they may add others with their own. */
 export const SETUP_AUTHENTICATOR_NAME = "Authenticator app";
+/** The name a passkey added at set-up or on joining gets; the member may rename it. */
+export const SETUP_PASSKEY_NAME = "Passkey";
+
+/** A new passkey from `navigator.credentials.create()`, made with a set-up link's options. */
+export interface NewPasskeyAnswer {
+  readonly response: PasskeyRegistration;
+}
 
 export interface SetupDetails {
   readonly token: string;
   /** The first admin's own; a member added beforehand keeps the ones they were added with. */
   readonly username?: string | undefined;
   readonly displayName?: string | undefined;
-  readonly password: string;
+  /** Required, except for a member's link given `passkey` instead. */
+  readonly password?: string | undefined;
+  /** A member's link only: a passkey instead of a password, which leaves them with none. */
+  readonly passkey?: NewPasskeyAnswer | undefined;
   /** The first admin's name for the family; empty or left out for none. */
   readonly familyName?: string | undefined;
   /** The family's time zone, which the first admin confirms. */
   readonly timeZone?: string | undefined;
   /**
-   * The authenticator app a first-admin or admin-reset link enrols, as `StartSetupSecondFactor`
-   * or `CheckSetupSecondFactor` answered it, with its code.
+   * The second factor a first-admin or admin-reset link enrols: an authenticator app, as
+   * `StartSetupSecondFactor` or `CheckSetupSecondFactor` answered it, with its code, or a passkey.
    */
-  readonly secondFactor?: { readonly enrolmentToken: string; readonly code: string } | undefined;
+  readonly secondFactor?:
+    | { readonly enrolmentToken: string; readonly code: string }
+    | { readonly passkey: NewPasskeyAnswer }
+    | undefined;
+  /** The WebAuthn challenge `StartSetupPasskey` stored, as its cookie names it. */
+  readonly webauthnChallengeId?: string | undefined;
 }
 
 /** The member set up and signed in, with an admin's recovery codes, shown only this once. */
@@ -60,6 +79,19 @@ interface SetupTotp {
   readonly firstStep: number;
 }
 
+/** A passkey verified against the link's challenge, with the user handle it was made for. */
+interface SetupPasskey {
+  readonly verified: VerifiedPasskey;
+  readonly userHandle: Buffer | null;
+}
+
+/** What the link adds besides the member's password: their passkey, or an admin's second factor. */
+type SetupAddition =
+  | { readonly kind: "member-passkey" }
+  | { readonly kind: "admin-totp"; readonly totp: SetupTotp }
+  | { readonly kind: "admin-passkey" }
+  | null;
+
 interface FirstAdminDetails {
   readonly username: string;
   readonly displayName: string;
@@ -69,8 +101,9 @@ interface FirstAdminDetails {
 /**
  * Uses a set-up link once: the first admin becomes a Parent marked admin and gives the family's
  * name and time zone, or a member or a reset admin gets their password, which ends their other
- * sessions and any one-time password's change still due. Either is then signed in. A first admin
- * and a reset admin enrol an authenticator app as well, and get their 10 recovery codes
+ * sessions and any one-time password's change still due; a member may set a passkey instead,
+ * which leaves them with no password. Either is then signed in. A first admin and a reset admin
+ * enrol an authenticator app or a passkey as well, and get their 10 recovery codes
  * (docs/accounts-and-access/decisions/0005-first-admin.md), in the same transaction.
  */
 export class CompleteSetup {
@@ -87,6 +120,7 @@ export class CompleteSetup {
   readonly #family: FamilyProfile;
   readonly #enrolments: TotpEnrolments;
   readonly #keeper: SecondFactorKeeper;
+  readonly #passkeys: PasskeyCeremonies;
 
   constructor(dependencies: {
     readonly inspect: InspectSetupLink;
@@ -102,7 +136,9 @@ export class CompleteSetup {
     readonly family: FamilyProfile;
     readonly enrolments: TotpEnrolments;
     readonly keeper: SecondFactorKeeper;
+    readonly passkeys: PasskeyCeremonies;
   }) {
+    this.#passkeys = dependencies.passkeys;
     this.#enrolments = dependencies.enrolments;
     this.#keeper = dependencies.keeper;
     this.#audit = dependencies.audit;
@@ -126,10 +162,15 @@ export class CompleteSetup {
     const usable = this.#inspect.execute(familyId, details.token);
     const firstAdmin =
       usable.link.purpose === "first-admin" ? this.#firstAdminDetails(details) : null;
-    const totp = this.#setupTotp(usable, details);
-    const rejections = passwordRejections(details.password);
-    if (rejections.length > 0) throw new PasswordRejected(rejections);
-    const passwordHash = await this.#hasher.hash(details.password);
+    const addition = this.#setupAddition(usable, details);
+    const password = addition?.kind === "member-passkey" ? null : details.password;
+    if (password === undefined) throw new InvalidMemberDetails("Set a password.");
+    if (password !== null) {
+      const rejections = passwordRejections(password);
+      if (rejections.length > 0) throw new PasswordRejected(rejections);
+    }
+    const passkey = await this.#setupPasskey(familyId, usable, details, addition);
+    const passwordHash = password === null ? null : await this.#hasher.hash(password);
 
     // Checked again in the transaction: another request may have used the link while hashing.
     const { signedIn, recoveryCodes, ended } = this.#transactions.run(() => {
@@ -138,8 +179,8 @@ export class CompleteSetup {
       const member =
         firstAdmin === null
           ? this.#setPassword(usable, passwordHash)
-          : this.#addFirstAdmin(familyId, firstAdmin, passwordHash, now);
-      const codes = totp === null ? null : this.#addTotp(member, totp, now, origin);
+          : this.#addFirstAdmin(familyId, firstAdmin, adminPasswordHash(passwordHash), now);
+      const codes = this.#addSecondFactor(member, addition, passkey, now, origin);
       const endedSessions = this.#sessions.removeAllForMember(familyId, member.id);
       this.#audit.record({
         type: "setup-link.used",
@@ -161,20 +202,40 @@ export class CompleteSetup {
   }
 
   /**
-   * The authenticator app an admin's link enrols, checked before the link is used: required for a
+   * What the link adds besides a password, checked before the link is used: a member's passkey
+   * instead of their password, exactly one of them; an admin's second factor, required for a
    * first-admin or admin-reset link, refused for a member's.
    */
-  #setupTotp(usable: UsableSetupLink, details: SetupDetails): SetupTotp | null {
+  #setupAddition(usable: UsableSetupLink, details: SetupDetails): SetupAddition {
     const { secondFactor } = details;
     if (usable.link.purpose === "member") {
       if (secondFactor !== undefined) {
         throw new InvalidMemberDetails("A member's set-up link enrols no second factor.");
       }
-      return null;
+      if ((details.password === undefined) === (details.passkey === undefined)) {
+        throw new InvalidMemberDetails("Set either a password or a passkey.");
+      }
+      return details.passkey === undefined ? null : { kind: "member-passkey" };
+    }
+    if (details.passkey !== undefined) {
+      throw new InvalidMemberDetails(
+        "An admin sets a password, and may add a passkey as their second factor.",
+      );
     }
     if (secondFactor === undefined) {
-      throw new InvalidMemberDetails("An admin enrols an authenticator app at set-up.");
+      throw new InvalidMemberDetails(
+        "An admin enrols an authenticator app or a passkey at set-up.",
+      );
     }
+    if ("passkey" in secondFactor) return { kind: "admin-passkey" };
+    return { kind: "admin-totp", totp: this.#setupTotp(usable, secondFactor) };
+  }
+
+  /** The authenticator app an admin's link enrols, its code checked. */
+  #setupTotp(
+    usable: UsableSetupLink,
+    secondFactor: { readonly enrolmentToken: string; readonly code: string },
+  ): SetupTotp {
     const enrolment = this.#enrolments.open(
       { kind: "setup-link", linkId: usable.link.id },
       secondFactor.enrolmentToken,
@@ -187,18 +248,79 @@ export class CompleteSetup {
     return { secret: enrolment.secret, firstStep };
   }
 
-  /** The admin's only second factor from now on, and their new recovery codes. */
-  #addTotp(member: Member, totp: SetupTotp, now: Date, origin: AuditOrigin): string[] {
-    const owner = { familyId: member.familyId, memberId: member.id };
+  /**
+   * The passkey the link adds, verified against the challenge `StartSetupPasskey` bound to this
+   * link, before the link is used. Throws `PasskeyFailed`.
+   */
+  async #setupPasskey(
+    familyId: string,
+    usable: UsableSetupLink,
+    details: SetupDetails,
+    addition: SetupAddition,
+  ): Promise<SetupPasskey | null> {
+    const answer =
+      addition?.kind === "member-passkey"
+        ? details.passkey
+        : addition?.kind === "admin-passkey" &&
+            details.secondFactor !== undefined &&
+            "passkey" in details.secondFactor
+          ? details.secondFactor.passkey
+          : undefined;
+    if (answer === undefined) return null;
+    const challenge: WebauthnChallenge = this.#passkeys.use(
+      familyId,
+      details.webauthnChallengeId,
+      "setup",
+    );
+    if (challenge.setupLinkId !== usable.link.id) throw new PasskeyFailed("challenge-invalid");
+    const verified = await this.#passkeys.verifyRegistration(familyId, challenge, answer.response);
+    return { verified, userHandle: challenge.userHandle };
+  }
+
+  /**
+   * Adds what the link enrols: a member's passkey, or an admin's only second factor from now on,
+   * which brings their new recovery codes; answers the codes, null when none came.
+   */
+  #addSecondFactor(
+    member: Member,
+    addition: SetupAddition,
+    passkey: SetupPasskey | null,
+    now: Date,
+    origin: AuditOrigin,
+  ): string[] | null {
+    if (addition === null) return null;
+    const owner = { familyId: member.familyId, memberId: member.id, isAdmin: member.isAdmin };
+    if (addition.kind === "member-passkey") {
+      if (passkey === null) throw new Error("A member's passkey came unverified");
+      this.#passkeys.keepUserHandle(member, passkey.userHandle);
+      return this.#keeper.addPasskey(owner, {
+        verified: passkey.verified,
+        name: SETUP_PASSKEY_NAME,
+        now,
+        origin,
+      }).recoveryCodes;
+    }
     // `reset-admin` removed them already; a factor added since the reset goes too.
     this.#keeper.removeAll(owner);
-    const added = this.#keeper.addTotp(owner, {
-      secret: totp.secret,
-      name: SETUP_AUTHENTICATOR_NAME,
-      firstStep: totp.firstStep,
-      now,
-      origin,
-    });
+    let added;
+    if (addition.kind === "admin-totp") {
+      added = this.#keeper.addTotp(owner, {
+        secret: addition.totp.secret,
+        name: SETUP_AUTHENTICATOR_NAME,
+        firstStep: addition.totp.firstStep,
+        now,
+        origin,
+      });
+    } else {
+      if (passkey === null) throw new Error("An admin's passkey came unverified");
+      this.#passkeys.keepUserHandle(member, passkey.userHandle);
+      added = this.#keeper.addPasskey(owner, {
+        verified: passkey.verified,
+        name: SETUP_PASSKEY_NAME,
+        now,
+        origin,
+      });
+    }
     if (added.recoveryCodes === null) throw new Error("A first second factor came without codes");
     return added.recoveryCodes;
   }
@@ -243,10 +365,21 @@ export class CompleteSetup {
     return admin;
   }
 
-  #setPassword(usable: UsableSetupLink, passwordHash: string): Member {
+  /** Sets the member's password, or with null, for a member who chose a passkey, removes it. */
+  #setPassword(usable: UsableSetupLink, passwordHash: string | null): Member {
     if (!("member" in usable)) throw new SetupLinkInvalid();
     const { member } = usable;
-    this.#members.setPasswordHash(member.familyId, member.id, passwordHash);
+    if (passwordHash === null) {
+      this.#members.clearPassword(member.familyId, member.id);
+    } else {
+      this.#members.setPasswordHash(member.familyId, member.id, passwordHash);
+    }
     return { ...member, passwordHash, passwordChangeRequired: false };
   }
+}
+
+/** An admin's link always sets a password; only a member's may set a passkey instead. */
+function adminPasswordHash(passwordHash: string | null): string {
+  if (passwordHash === null) throw new Error("An admin's set-up came without a password");
+  return passwordHash;
 }

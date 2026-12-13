@@ -1,5 +1,7 @@
 import {
   accountsRoutes,
+  passkeysRoutes,
+  type PasskeyAssertion,
   type SecondFactorAnswer,
   type SecondFactorPending,
   type Session,
@@ -9,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { callRoute } from "./client.ts";
 import { instanceQueryKey } from "./instance.ts";
+import { signWithPasskey } from "./passkey-ceremony.ts";
 
 export const sessionQueryKey = ["session"] as const;
 
@@ -83,6 +86,66 @@ export function useSignIn() {
   });
 }
 
+export interface PasskeySignIn {
+  /** Whether the member said the device is shared, which ends the session sooner. */
+  readonly sharedDevice: boolean;
+  /** The passkey the member already picked in the username field's autofill, if they did. */
+  readonly response?: PasskeyAssertion | undefined;
+}
+
+/**
+ * Signs in with a passkey alone, with no username and no second step: the browser asks for one of
+ * the instance's passkeys, or sends the one picked in autofill. Answers null when the member
+ * cancelled.
+ */
+export function useSignInWithPasskey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sharedDevice, response }: PasskeySignIn) => {
+      const finish = (answer: PasskeyAssertion) =>
+        callRoute(passkeysRoutes.signInWithPasskey, { body: { response: answer, sharedDevice } });
+      return response === undefined
+        ? signWithPasskey(() => callRoute(passkeysRoutes.startPasskeySignIn), finish)
+        : finish(response);
+    },
+    onSuccess: (session: SignedInSession | null) => {
+      if (session !== null) rememberSession(queryClient, session);
+    },
+  });
+}
+
+/**
+ * Offers the instance's passkeys in the username field's autofill, which needs an
+ * `autocomplete="username webauthn"` field on the page: answers the passkey the member picks, or
+ * null when the offer is cancelled, as when the page goes or another ceremony starts.
+ */
+export function passkeyFromAutofill(): Promise<PasskeyAssertion | null> {
+  return signWithPasskey(
+    () => callRoute(passkeysRoutes.startPasskeySignIn),
+    (response) => Promise.resolve(response),
+    { autofill: true },
+  );
+}
+
+/**
+ * Finishes a sign-in waiting for its second step with one of the member's passkeys. Answers null
+ * when the member cancelled.
+ */
+export function usePasskeySecondFactor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      signWithPasskey(
+        () => callRoute(passkeysRoutes.startPasskeySecondFactor),
+        (response) =>
+          callRoute(accountsRoutes.verifySecondFactor, { body: { method: "passkey", response } }),
+      ),
+    onSuccess: (session: SignedInSession | null) => {
+      if (session !== null) rememberSession(queryClient, session);
+    },
+  });
+}
+
 /** Finishes a sign-in waiting for its second factor, with an app's code or a recovery code. */
 export function useVerifySecondFactor() {
   const queryClient = useQueryClient();
@@ -108,6 +171,24 @@ export function useConfirmSignIn() {
       callRoute(accountsRoutes.confirmSignIn, { body: { password } }),
     onSuccess: (session: SignedInSession) => {
       rememberSession(queryClient, session);
+    },
+  });
+}
+
+/**
+ * Confirms the member's sign-in with one of their passkeys, which counts as a recent sign-in for a
+ * while. Answers null when the member cancelled.
+ */
+export function useConfirmSignInWithPasskey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      signWithPasskey(
+        () => callRoute(passkeysRoutes.startPasskeyConfirm),
+        (response) => callRoute(passkeysRoutes.confirmSignInWithPasskey, { body: { response } }),
+      ),
+    onSuccess: (session: SignedInSession | null) => {
+      if (session !== null) rememberSession(queryClient, session);
     },
   });
 }

@@ -48,10 +48,17 @@
       "useRecoveryCode": "Użyj kodu odzyskiwania",
       "useTotp": "Użyj aplikacji uwierzytelniającej",
       "cancel": "Zacznij od nowa",
-      "expired": "Logowanie trwało za długo albo było za dużo błędnych kodów. Wpisz hasło ponownie."
+      "expired": "Logowanie trwało za długo albo było za dużo błędnych kodów. Wpisz hasło ponownie.",
+      "passkeyTitle": "Potwierdź, że to Ty",
+      "passkeyIntro": "Użyj jednego ze swoich kluczy dostępu, aby dokończyć logowanie.",
+      "usePasskey": "Użyj klucza dostępu",
+      "passkeyUnsupported": "Ta przeglądarka nie obsługuje kluczy dostępu. Użyj innego sposobu."
     },
     "withProvider": "Zaloguj się przez {{name}}",
-    "ssoFailed": "Nie udało się zalogować przez tego dostawcę. Użyj logowania połączonego z Twoim kontem albo nazwy użytkownika i hasła."
+    "ssoFailed": "Nie udało się zalogować przez tego dostawcę. Użyj logowania połączonego z Twoim kontem albo nazwy użytkownika i hasła.",
+    "withPasskey": "Zaloguj się kluczem dostępu",
+    "passkeyFailed": "Ten klucz dostępu Cię nie zalogował. Użyj innego albo zaloguj się nazwą użytkownika i hasłem.",
+    "passkeyUnsupported": "Ta przeglądarka nie obsługuje kluczy dostępu."
   },
   "setup": {
     "title": "Konfiguracja konta",
@@ -69,7 +76,7 @@
     },
     "firstAdmin": {
       "title": "Skonfiguruj NotHomeAlone",
-      "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem dodasz aplikację uwierzytelniającą, nazwiesz rodzinę i sprawdzisz jej strefę czasową.",
+      "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem dodasz klucz dostępu lub aplikację uwierzytelniającą, nazwiesz rodzinę i sprawdzisz jej strefę czasową.",
       "submit": "Załóż konto"
     },
     "family": {
@@ -87,18 +94,31 @@
     },
     "member": {
       "title": "Witaj, {{displayName}}",
-      "intro": "Twoja nazwa użytkownika to {{username}}. Wybierz hasło, aby dokończyć zakładanie konta.",
-      "submit": "Ustaw hasło"
+      "intro": "Twoja nazwa użytkownika to {{username}}. Ustaw klucz dostępu albo hasło, aby dokończyć zakładanie konta.",
+      "submit": "Ustaw hasło",
+      "submitPasskey": "Ustaw klucz dostępu"
     },
     "adminReset": {
       "title": "Ustaw nowe hasło",
-      "intro": "Twoje konto administratora {{username}} zostało zresetowane na serwerze. Wybierz nowe hasło i dodaj aplikację uwierzytelniającą, aby znów się zalogować.",
+      "intro": "Twoje konto administratora {{username}} zostało zresetowane na serwerze. Wybierz nowe hasło i dodaj klucz dostępu lub aplikację uwierzytelniającą, aby znów się zalogować.",
       "submit": "Ustaw hasło"
     },
     "authenticator": {
       "title": "Dodaj aplikację uwierzytelniającą",
       "intro": "Jako administrator potwierdzasz każde logowanie kodem z aplikacji uwierzytelniającej w telefonie, na przykład Aegis, Google Authenticator albo 1Password. Zeskanuj nią kod QR, a potem wpisz kod, który pokaże.",
       "starting": "Przygotowujemy Twój kod QR…"
+    },
+    "passkey": {
+      "title": "Dodaj klucz dostępu",
+      "intro": "Jako administrator potwierdzasz każde logowanie drugi raz. Klucz dostępu robi to odciskiem palca, rozpoznawaniem twarzy albo blokadą ekranu tego urządzenia. Kliknij Dalej, a przeglądarka poprosi Cię o jego utworzenie.",
+      "created": "Klucz dostępu jest utworzony. Kliknij Dalej, aby kontynuować."
+    },
+    "secondStep": {
+      "label": "Twój drugi krok",
+      "passkey": "Klucz dostępu",
+      "passkeyHint": "Odcisk palca, rozpoznawanie twarzy albo blokada ekranu tego urządzenia.",
+      "totp": "Aplikacja uwierzytelniająca",
+      "totpHint": "6-cyfrowy kod z aplikacji w telefonie."
     }
   },
   "members": {
@@ -299,9 +319,9 @@
       "title": "To zaproszenie nie działa",
       "body": "Mogło już zostać użyte, unieważnione albo wygasło. Poproś osobę, od której je masz, o nowe."
     },
-    "intro": "Dołączasz jako {{role}}. Wybierz nazwę użytkownika, swoją nazwę i hasło.",
+    "intro": "Dołączasz jako {{role}}. Wybierz nazwę użytkownika i swoją nazwę, a potem klucz dostępu albo hasło.",
     "submit": "Dołącz",
-    "introWithSso": "Dołączasz jako {{role}}. Wybierz nazwę użytkownika i swoją nazwę, a potem ustaw hasło albo dołącz przez jednego z dostawców poniżej.",
+    "introWithSso": "Dołączasz jako {{role}}. Wybierz nazwę użytkownika i swoją nazwę, a potem klucz dostępu albo hasło, albo dołącz przez jednego z dostawców poniżej.",
     "withProvider": "Dołącz przez {{name}}",
     "sso": {
       "already-linked": "To konto jest już połączone z kimś z rodziny. Dołącz przez inne albo ustaw hasło.",
@@ -364,14 +384,17 @@
         "reset": "Reset administratora"
       },
       "second-factor": {
-        "added": "Dodano aplikację uwierzytelniającą",
-        "removed": "Usunięto aplikację uwierzytelniającą"
+        "added": "Dodano aplikację uwierzytelniającą lub klucz dostępu",
+        "removed": "Usunięto aplikację uwierzytelniającą lub klucz dostępu"
       },
       "recovery-codes": {
         "generated": "Utworzono kody odzyskiwania"
       },
       "recovery-code": {
         "used": "Użyto kodu odzyskiwania"
+      },
+      "passkey": {
+        "renamed": "Zmieniono nazwę klucza dostępu"
       }
     },
     "areas": {
@@ -385,9 +408,10 @@
       "member": "Wszystkie zmiany członków",
       "password": "Wszystkie zmiany haseł",
       "admin": "Wszystkie resety administratorów",
-      "second-factor": "Wszystkie zmiany aplikacji uwierzytelniających",
+      "second-factor": "Wszystkie zmiany aplikacji uwierzytelniających i kluczy dostępu",
       "recovery-codes": "Wszystkie nowe kody odzyskiwania",
-      "recovery-code": "Wszystkie użyte kody odzyskiwania"
+      "recovery-code": "Wszystkie użyte kody odzyskiwania",
+      "passkey": "Wszystkie zmiany nazw kluczy dostępu"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -480,18 +504,20 @@
       "secondFactorFailed": {
         "totp": "Kodem z aplikacji uwierzytelniającej.",
         "recovery-code": "Kodem odzyskiwania.",
-        "voided": "Za dużo błędnych kodów: logowanie zaczyna się od nowa od hasła."
+        "voided": "Za dużo błędnych kodów: logowanie zaczyna się od nowa od hasła.",
+        "passkey": "Kluczem dostępu."
       },
       "signedInWith": {
         "totp": "Potwierdzone aplikacją uwierzytelniającą.",
-        "recovery-code": "Potwierdzone kodem odzyskiwania."
+        "recovery-code": "Potwierdzone kodem odzyskiwania.",
+        "passkey": "Potwierdzone kluczem dostępu."
       },
       "passwordChanged": {
         "one-time-password-replaced": "Zastąpiono hasło jednorazowe.",
         "changed": "Zmienione w metodach logowania."
       },
       "recoveryCodesGenerated": {
-        "first-second-factor": "Z pierwszą aplikacją uwierzytelniającą.",
+        "first-second-factor": "Z pierwszym kluczem dostępu lub pierwszą aplikacją uwierzytelniającą.",
         "regenerated": "W miejsce starych."
       },
       "recoveryCodesLeft_one": "Został {{count}} kod.",
@@ -501,7 +527,9 @@
       "otherSessionsEnded_one": "Zakończono {{count}} inną sesję.",
       "otherSessionsEnded_few": "Zakończono {{count}} inne sesje.",
       "otherSessionsEnded_many": "Zakończono {{count}} innych sesji.",
-      "otherSessionsEnded_other": "Zakończono {{count}} innej sesji."
+      "otherSessionsEnded_other": "Zakończono {{count}} innej sesji.",
+      "withPasskey": "Kluczem dostępu.",
+      "recoveryCodesDeleted": "Usunięto kody odzyskiwania tej osoby, bo logowanie nie wymaga już od niej drugiego kroku."
     },
     "today": "Dziś",
     "yesterday": "Wczoraj",
@@ -510,7 +538,14 @@
     "eventCount_many": "{{count}} zdarzeń",
     "eventCount_other": "{{count}} zdarzenia",
     "loadOlder": "Wczytaj starsze zdarzenia",
-    "loadOlderFailed": "Nie udało się wczytać starszych zdarzeń. Spróbuj ponownie."
+    "loadOlderFailed": "Nie udało się wczytać starszych zdarzeń. Spróbuj ponownie.",
+    "titles": {
+      "totp-added": "Dodano aplikację uwierzytelniającą",
+      "totp-removed": "Usunięto aplikację uwierzytelniającą",
+      "passkey-added": "Dodano klucz dostępu",
+      "passkey-removed": "Usunięto klucz dostępu",
+      "sign-in-confirmed": "Potwierdzenie logowania"
+    }
   },
   "signInHistory": {
     "title": "Historia logowania",
@@ -622,14 +657,14 @@
   },
   "recoveryCodes": {
     "title": "Kody odzyskiwania",
-    "intro": "Jeśli zgubisz telefon, zaloguj się jednym z tych kodów zamiast kodu z aplikacji. Każdy działa raz. Przechowuj je w bezpiecznym miejscu: widać je tylko teraz.",
+    "intro": "Jeśli klucz dostępu albo aplikacja uwierzytelniająca będą poza zasięgiem, zaloguj się jednym z tych kodów. Każdy działa raz. Przechowuj je w bezpiecznym miejscu: widać je tylko teraz.",
     "listLabel": "Twoje kody odzyskiwania",
     "copy": "Kopiuj kody",
     "copied": "Skopiowano kody odzyskiwania.",
     "copyFailed": "Nie udało się skopiować kodów. Zaznacz je i skopiuj samodzielnie albo je pobierz.",
     "download": "Pobierz jako plik tekstowy",
     "fileHeading": "Kody odzyskiwania NotHomeAlone",
-    "fileNote": "Każdy kod raz loguje Cię zamiast kodu z aplikacji uwierzytelniającej.",
+    "fileNote": "Każdy kod raz loguje Cię zamiast klucza dostępu albo kodu z aplikacji uwierzytelniającej.",
     "saved": "Moje kody odzyskiwania są zapisane"
   },
   "signInMethods": {
@@ -677,7 +712,6 @@
       "remove": "Usuń",
       "removeNamed": "Usuń {{name}}",
       "removed": "Usunięto aplikację uwierzytelniającą",
-      "lastForAdmin": "Jako administrator musisz mieć co najmniej jedną aplikację uwierzytelniającą. Dodaj inną, zanim usuniesz tę.",
       "removeDialog": {
         "title": "Usunąć {{name}}?",
         "body": "Jej kody nie będą Cię już logować.",
@@ -696,7 +730,8 @@
         "title": "Utworzyć nowe kody odzyskiwania?",
         "body": "Stare kody odzyskiwania od razu przestaną działać. Zapisz nowe w bezpiecznym miejscu.",
         "confirm": "Utwórz nowe kody"
-      }
+      },
+      "when": "Kody odzyskiwania istnieją tylko wtedy, gdy logowanie wymaga drugiego kroku: gdy jesteś administratorem albo masz aplikację uwierzytelniającą. Sam klucz dostępu ich nie daje."
     },
     "linked": {
       "title": "Połączone logowania",
@@ -716,9 +751,46 @@
       },
       "already-linked": "To konto jest już połączone z kimś z rodziny, więc nie można go połączyć z Twoim.",
       "sso-failed": "Nie udało się: dostawca odmówił albo trwało to za długo. Spróbuj ponownie."
+    },
+    "lastForAdmin": "Jako administrator musisz mieć co najmniej jeden klucz dostępu lub jedną aplikację uwierzytelniającą. Dodaj kolejny, zanim usuniesz ten.",
+    "passkeys": {
+      "title": "Klucze dostępu",
+      "body": "Loguj się odciskiem palca, rozpoznawaniem twarzy albo blokadą ekranu urządzenia zamiast hasłem. Gdy logowanie wymaga drugiego kroku, klucz dostępu też go potwierdza.",
+      "add": "Dodaj klucz dostępu",
+      "addTitle": "Nowy klucz dostępu",
+      "nameLabel": "Nazwa",
+      "nameHint": "Aby odróżnić swoje klucze, na przykład „Laptop”. Najwyżej {{max}} znaków.",
+      "nameInvalid": "Wpisz nazwę o długości do {{max}} znaków.",
+      "defaultName": "Klucz dostępu",
+      "create": "Utwórz klucz dostępu",
+      "added": "Dodano klucz dostępu",
+      "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu, więc nie dodasz tu nowego. Nadal możesz zmieniać nazwy swoich kluczy i je usuwać.",
+      "rename": "Zmień nazwę",
+      "renameNamed": "Zmień nazwę: {{name}}",
+      "renameDialog": {
+        "title": "Zmień nazwę: {{name}}",
+        "save": "Zapisz nazwę"
+      },
+      "renamed": "Zmieniono nazwę klucza dostępu",
+      "remove": "Usuń",
+      "removeNamed": "Usuń {{name}}",
+      "removed": "Usunięto klucz dostępu",
+      "onlyMethod": "Ten klucz dostępu to Twój jedyny sposób logowania, więc nie można go usunąć. Najpierw ustaw hasło albo dodaj inny klucz dostępu.",
+      "removeDialog": {
+        "title": "Usunąć {{name}}?",
+        "body": "Nie zalogujesz się już nim. Usuń go też z urządzenia albo menedżera haseł."
+      }
     }
   },
   "sso": {
     "or": "lub"
+  },
+  "credentialChoice": {
+    "label": "Jak będziesz się logować",
+    "passkey": "Ustaw klucz dostępu",
+    "passkeyHint": "Logujesz się odciskiem palca, rozpoznawaniem twarzy albo blokadą ekranu. Nie musisz pamiętać hasła.",
+    "password": "Ustaw hasło",
+    "passwordHint": "Logujesz się nazwą użytkownika i hasłem.",
+    "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu."
   }
 }

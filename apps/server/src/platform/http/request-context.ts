@@ -6,11 +6,14 @@ import {
   clearChallengeCookie,
   clearSessionCookie,
   clearSsoFlowCookie,
+  clearWebauthnCookie,
   sessionTokenOf,
   setChallengeCookie,
   setSessionCookie,
   setSsoFlowCookie,
+  setWebauthnCookie,
   ssoFlowTokenOf,
+  webauthnChallengeIdOf,
 } from "./session-cookie.ts";
 
 /** A longer user agent is cut, so no client fills the audit log with one header. */
@@ -39,6 +42,14 @@ export interface SsoFlowCookie {
   clear(): void;
 }
 
+/** Reads, sets or clears the cookie naming a WebAuthn ceremony's challenge. */
+export interface WebauthnCookie {
+  /** The request's challenge id, or undefined without one. */
+  readonly challengeId: string | undefined;
+  set(challengeId: string): void;
+  clear(): void;
+}
+
 /** What a route handler knows about the request it answers, besides its input. */
 export interface RequestContext {
   /** The family whose data the request reads and changes (0010-family-key.md). */
@@ -52,6 +63,7 @@ export interface RequestContext {
   readonly sessionCookie: SessionCookie;
   readonly challengeCookie: ChallengeCookie;
   readonly ssoFlowCookie: SsoFlowCookie;
+  readonly webauthnCookie: WebauthnCookie;
   /** The request's logger, which tags each line with the request's id. */
   readonly log: FastifyBaseLogger;
 }
@@ -104,6 +116,15 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
         },
         clear: () => {
           clearSsoFlowCookie(reply);
+        },
+      },
+      webauthnCookie: {
+        challengeId: request.url.startsWith("/api/") ? webauthnChallengeIdOf(request) : undefined,
+        set: (challengeId) => {
+          setWebauthnCookie(reply, challengeId);
+        },
+        clear: () => {
+          clearWebauthnCookie(reply);
         },
       },
       log: caller === null ? request.log : request.log.child({ memberId: caller.memberId }),

@@ -26,6 +26,9 @@ sign-in for a child or a shared tablet.
 - A passkey sign-in always requires **user verification** (fingerprint, face
   or device PIN), so it counts as two factors and meets the admin's
   second-factor rule on its own.
+- For a member who isn't an admin, a passkey is a sign-in method only. It
+  counts as a second factor only for admins, or once the member has an
+  authenticator app.
 
 ## Reasons
 

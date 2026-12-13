@@ -75,6 +75,12 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The link in a react-i18next console warning about a missing Suspense boundary: text, never fetched.",
   },
   {
+    url: "https://simplewebauthn.dev/docs/packages/browser",
+    files: /\.js$/,
+    reason:
+      "The link in a @simplewebauthn/browser console warning about an outdated call shape: text, never fetched.",
+  },
+  {
     url: "http://localhost",
     files: /\.js$/,
     reason:

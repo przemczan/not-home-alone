@@ -1,13 +1,14 @@
 import { problemTypes, type EnabledSsoProvider, type SignInMethods } from "@nothomealone/contracts";
-import { Alert, Button, Dialog, PasswordInput } from "@nothomealone/design-system";
+import { Alert, Button, Dialog, Icon, PasswordInput } from "@nothomealone/design-system";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { setSignInConfirmer } from "../api/client.ts";
-import { useConfirmSignIn } from "../api/session.ts";
+import { passkeysSupported } from "../api/passkey-ceremony.ts";
+import { useConfirmSignIn, useConfirmSignInWithPasskey } from "../api/session.ts";
 import { useOwnSignInMethods } from "../api/sign-in-methods.ts";
 import { useStartSsoConfirm } from "../api/sso.ts";
-import { commonErrorKey, problemTypeOf } from "./errors.ts";
+import { commonErrorKey, passkeyErrorKey, problemTypeOf } from "./errors.ts";
 import { usePasswordRevealLabels } from "./password-reveal-labels.ts";
 import { safeNextPath } from "./safe-path.ts";
 import { SsoProviderButtons } from "./sso-provider-buttons.tsx";
@@ -26,11 +27,11 @@ function linkedProvidersOf(methods: SignInMethods): EnabledSsoProvider[] {
 }
 
 /**
- * Asks for the member's password when a request needs a recent sign-in, or has them sign in again
- * with one of their linked providers, which leaves the page and comes back to it confirmed (a
- * member without a password has only that). The API client waits for the answer: confirmed, it
- * sends the request once more; cancelled, the request fails as it was. The Dialog stays mounted,
- * so closing it returns focus to where the member was.
+ * Asks for the member's password when a request needs a recent sign-in, or for one of their
+ * passkeys, or has them sign in again with one of their linked providers, which leaves the page and
+ * comes back to it confirmed (a member without a password has only the others). The API client
+ * waits for the answer: confirmed, it sends the request once more; cancelled, the request fails as
+ * it was. The Dialog stays mounted, so closing it returns focus to where the member was.
  */
 export function ConfirmSignInDialog() {
   const { t } = useTranslation();
@@ -40,7 +41,9 @@ export function ConfirmSignInDialog() {
   const [answer, setAnswer] = useState<Answer | undefined>(undefined);
   const [password, setPassword] = useState("");
   const confirm = useConfirmSignIn();
+  const confirmWithPasskey = useConfirmSignInWithPasskey();
   const startSso = useStartSsoConfirm();
+  const [passkeys] = useState(passkeysSupported);
   const here = useLocation({ select: (location) => location.href });
   const open = answer !== undefined;
   const methods = useOwnSignInMethods({ enabled: open });
@@ -48,6 +51,8 @@ export function ConfirmSignInDialog() {
   const hasPassword =
     !methods.isSuccess || methods.data.methods.some((method) => method.kind === "password");
   const providers = methods.isSuccess ? linkedProvidersOf(methods.data) : [];
+  const hasPasskey =
+    methods.isSuccess && methods.data.methods.some((method) => method.kind === "passkey");
 
   useEffect(() => {
     let pending: Answer | undefined;
@@ -73,13 +78,26 @@ export function ConfirmSignInDialog() {
     answer?.(confirmed);
     setPassword("");
     confirm.reset();
+    confirmWithPasskey.reset();
     startSso.reset();
+  }
+
+  function confirmByPasskey() {
+    confirm.reset();
+    startSso.reset();
+    confirmWithPasskey.mutate(undefined, {
+      onSuccess: (session) => {
+        // Null: the member closed the browser's prompt, so the dialog stays for another way.
+        if (session !== null) finish(true);
+      },
+    });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (password === "") return;
     startSso.reset();
+    confirmWithPasskey.reset();
     confirm.mutate(password, {
       onSuccess: () => {
         finish(true);
@@ -96,12 +114,21 @@ export function ConfirmSignInDialog() {
   // Leaving for the provider: its button spins until the page goes.
   const leavingFor =
     startSso.isPending || startSso.isSuccess ? startSso.variables.providerId : undefined;
+  const passkeyError =
+    confirmWithPasskey.error === null ? undefined : t(passkeyErrorKey(confirmWithPasskey.error));
+  const description = hasPassword
+    ? t("confirmSignIn.body")
+    : !hasPasskey
+      ? t("confirmSignIn.ssoBody")
+      : providers.length === 0
+        ? t("confirmSignIn.passkeyBody")
+        : t("confirmSignIn.passkeyOrSsoBody");
 
   return (
     <Dialog
       open={open}
       title={hasPassword ? t("confirmSignIn.title") : t("confirmSignIn.ssoTitle")}
-      description={hasPassword ? t("confirmSignIn.body") : t("confirmSignIn.ssoBody")}
+      description={description}
       closeLabel={t("confirmSignIn.close")}
       {...(hasPassword ? { initialFocus: passwordField } : {})}
       onClose={() => {
@@ -122,7 +149,7 @@ export function ConfirmSignInDialog() {
               type="submit"
               form={formId}
               loading={confirm.isPending}
-              disabled={leavingFor !== undefined}
+              disabled={leavingFor !== undefined || confirmWithPasskey.isPending}
             >
               {t("confirmSignIn.confirm")}
             </Button>
@@ -146,18 +173,35 @@ export function ConfirmSignInDialog() {
             />
           </form>
         ) : null}
+        {hasPasskey ? (
+          <div className="flex flex-col gap-3">
+            <Button
+              variant="secondary"
+              fullWidth
+              iconLeft={<Icon name="key-round" size={14} />}
+              loading={confirmWithPasskey.isPending}
+              disabled={!passkeys || confirm.isPending || leavingFor !== undefined}
+              onClick={confirmByPasskey}
+            >
+              {t("confirmSignIn.withPasskey")}
+            </Button>
+            {passkeys ? null : <Alert tone="warning">{t("passkeys.unsupported")}</Alert>}
+            {passkeyError === undefined ? null : <Alert tone="danger">{passkeyError}</Alert>}
+          </div>
+        ) : null}
         <SsoProviderButtons
           providers={providers}
           label={(provider) => t("confirmSignIn.withProvider", { name: provider.name })}
           pendingId={leavingFor}
-          disabled={confirm.isPending}
-          divider={hasPassword}
+          disabled={confirm.isPending || confirmWithPasskey.isPending}
+          divider={hasPassword || hasPasskey}
           onPick={(provider) => {
             confirm.reset();
+            confirmWithPasskey.reset();
             startSso.mutate({ providerId: provider.id, returnTo: safeNextPath(here) });
           }}
         />
-        {!hasPassword && providers.length === 0 ? (
+        {!hasPassword && !hasPasskey && providers.length === 0 ? (
           <Alert tone="warning">{t("confirmSignIn.noWay")}</Alert>
         ) : null}
         {startSso.error === null ? null : (

@@ -24,7 +24,7 @@ async function openMemberPage(page: Page, displayName: string): Promise<string> 
 async function signIn(page: Page, username: string, password: string): Promise<void> {
   await page.getByLabel("Nazwa użytkownika").fill(username);
   await page.getByLabel("Hasło", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
 }
 
 test("an admin invites a Parent, who joins from the link, then marks them admin", async ({
@@ -115,7 +115,7 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
       await invitee.goto("/members");
       await expect(invitee.getByRole("heading", { level: 1, name: "Osoby" })).toBeVisible();
       await expect(invitee.getByRole("heading", { level: 2, name: "Zaproszenia" })).toHaveCount(0);
-      await invitee.getByRole("link", { name: "Dodaj aplikację uwierzytelniającą" }).click();
+      await invitee.getByRole("link", { name: "Dodaj klucz dostępu lub aplikację" }).click();
       await expect(invitee).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
       await invitee.getByRole("button", { name: "Dodaj aplikację uwierzytelniającą" }).click();
       const { code } = await nextTotpCode(await readSetupKey(invitee), null);

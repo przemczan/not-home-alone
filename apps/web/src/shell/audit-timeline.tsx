@@ -63,11 +63,32 @@ function iconOf(entry: AuditEntry): IconName {
       return "shield";
     case "second-factor.added":
     case "second-factor.removed":
+    case "passkey.renamed":
     case "recovery-codes.generated":
     case "recovery-code.used":
       return "key-round";
     default:
       return "log-in";
+  }
+}
+
+/**
+ * What happened, as the entry's title: its event's name, or a closer one where its details tell,
+ * such as which kind of second factor was added.
+ */
+function titleOf(entry: AuditEntry, t: TFunction<"accounts">): string {
+  switch (entry.type) {
+    case "second-factor.added":
+      return t(`audit.titles.${entry.details.kind}-added`);
+    case "second-factor.removed":
+      return t(`audit.titles.${entry.details.kind}-removed`);
+    case "sign-in.confirmed":
+      // Confirmed without the password: with a passkey or a provider.
+      return entry.details.method === undefined || entry.details.method === "password"
+        ? t("audit.events.sign-in.confirmed")
+        : t("audit.titles.sign-in-confirmed");
+    default:
+      return t(`audit.events.${entry.type}`);
   }
 }
 
@@ -129,7 +150,7 @@ export function AuditTimeline({
     }
     group.items.push({
       id: entry.id,
-      title: <span className="font-semibold text-fg-1">{t(`audit.events.${entry.type}`)}</span>,
+      title: <span className="font-semibold text-fg-1">{titleOf(entry, t)}</span>,
       time: timeFormat.format(at),
       dateTime: entry.at,
       icon: iconOf(entry),
@@ -316,6 +337,7 @@ function detailsOf(
       });
     case "sign-in.succeeded": {
       const lines = [
+        entry.details.method === "passkey" ? t("audit.details.withPasskey") : undefined,
         entry.details.secondFactor === undefined
           ? undefined
           : t(`audit.details.signedInWith.${entry.details.secondFactor}`),
@@ -323,6 +345,13 @@ function detailsOf(
       ].filter((line) => line !== undefined);
       return lines.length === 0 ? undefined : lines.join(" ");
     }
+    case "sign-in.failed":
+    case "sign-in.confirmed":
+      return entry.details.method === "passkey" ? t("audit.details.withPasskey") : undefined;
+    case "member.admin-unmarked":
+      return entry.details.recoveryCodesDeleted === true
+        ? t("audit.details.recoveryCodesDeleted")
+        : undefined;
     case "sign-in.second-factor-failed": {
       const how = t(`audit.details.secondFactorFailed.${entry.details.method}`);
       return entry.details.challengeVoided

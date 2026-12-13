@@ -42,6 +42,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.secondFactorFailed]: "The code is not right",
   [problemTypes.lastSecondFactor]: "An admin keeps at least one second factor",
   [problemTypes.lastSignInMethod]: "A member keeps at least one way of signing in",
+  [problemTypes.passkeyFailed]: "The passkey was refused",
   [problemTypes.secondFactorEnrolmentRequired]: "Add a second factor first",
   [problemTypes.ssoProviderInUse]: "The provider has linked sign-ins",
   [problemTypes.ssoIssuerLocked]: "The provider's issuer can't change while sign-ins are linked",

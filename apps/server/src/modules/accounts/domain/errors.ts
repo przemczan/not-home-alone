@@ -135,6 +135,29 @@ export class SecondFactorFailed extends AccountsError {
   }
 }
 
+/**
+ * Why a passkey was refused while adding it, at set-up, on joining or confirming, as the contracts'
+ * `passkeyFailures` name them.
+ */
+export type PasskeyFailure =
+  | "challenge-invalid"
+  | "verification-failed"
+  | "unknown-passkey"
+  | "sign-count-went-back"
+  | "already-added"
+  | "too-many-passkeys";
+
+/** A passkey was refused (0003); signing in with one fails as {@link SignInFailed} instead. */
+export class PasskeyFailed extends AccountsError {
+  override readonly name = "PasskeyFailed";
+  readonly reason: PasskeyFailure;
+
+  constructor(reason: PasskeyFailure) {
+    super(`The passkey is refused: ${reason}`);
+    this.reason = reason;
+  }
+}
+
 /** No live sign-in challenge: none, expired, used, or void after 5 wrong codes. */
 export class SignInChallengeInvalid extends AccountsError {
   override readonly name = "SignInChallengeInvalid";

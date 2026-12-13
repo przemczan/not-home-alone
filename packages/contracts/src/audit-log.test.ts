@@ -33,7 +33,7 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "invitation.accepted": { invitationId: "invitation-1", role: "child" },
   "member.added": { role: "child" },
   "member.admin-marked": {},
-  "member.admin-unmarked": {},
+  "member.admin-unmarked": { recoveryCodesDeleted: true },
   "member.disabled": { sessionsEnded: 2 },
   "member.enabled": {},
   "member.sessions-ended": { count: 1 },
@@ -51,6 +51,7 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "password.removed": {},
   "second-factor.added": { secondFactorId: "factor-1", kind: "totp" },
   "second-factor.removed": { secondFactorId: "factor-1", kind: "totp" },
+  "passkey.renamed": { secondFactorId: "factor-2" },
   "sso-provider.added": { providerId: "provider-1", kind: "google", name: "Google" },
   "sso-provider.changed": {
     providerId: "provider-1",

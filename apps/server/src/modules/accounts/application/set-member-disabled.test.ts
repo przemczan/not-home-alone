@@ -33,6 +33,8 @@ function useCases() {
     transactions: new SqliteTransactionRunner(family.database.sqlite),
     clock: family.clock,
     audit: new AuditLog({ db: family.database.db, familyId: family.familyId, clock: family.clock }),
+    // These members have no second factors, so no recovery codes to remove.
+    secondFactors: { removeCodesUnlessSecondStep: () => false },
   };
   return {
     setMemberDisabled: new SetMemberDisabled(dependencies),

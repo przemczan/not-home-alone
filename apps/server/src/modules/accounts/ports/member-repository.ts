@@ -23,6 +23,9 @@ export interface MemberRepository {
   /** Removes the member's password, so they can't sign in until they set a new one. */
   clearPassword(familyId: string, memberId: string): void;
   setAdmin(familyId: string, memberId: string, isAdmin: boolean): void;
+  /** The member's WebAuthn user handle; null until their first passkey ceremony. */
+  findWebauthnUserId(familyId: string, memberId: string): Buffer | null;
+  setWebauthnUserId(familyId: string, memberId: string, webauthnUserId: Buffer): void;
   /** Disables the member as of `disabledAt`, or enables them with null. */
   setDisabled(familyId: string, memberId: string, disabledAt: Date | null): void;
   /** The colours the family's members have, so a new member gets the first free one. */

@@ -1,11 +1,13 @@
 import {
   invitationsRoutes,
+  passkeysRoutes,
   type InvitationLifetimeInDays,
   type Role,
   type SignedInSession,
 } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { callRoute } from "./client.ts";
+import { makePasskey } from "./passkey-ceremony.ts";
 import { rememberSession } from "./session.ts";
 
 export const invitationsQueryKey = ["invitations"] as const;
@@ -55,10 +57,13 @@ export function useInvitation(token: string) {
   });
 }
 
-export interface Acceptance {
+export interface Joining {
   readonly token: string;
   readonly username: string;
   readonly displayName: string;
+}
+
+export interface Acceptance extends Joining {
   readonly password: string;
 }
 
@@ -70,6 +75,28 @@ export function useAcceptInvitation() {
       callRoute(invitationsRoutes.acceptInvitation, { body: acceptance }),
     onSuccess: (session: SignedInSession) => {
       rememberSession(queryClient, session);
+    },
+  });
+}
+
+/**
+ * Joins with a passkey instead of a password: the browser makes it for the names given, and the
+ * invitation is used with it, which signs the new member in. Answers null when the member
+ * cancelled.
+ */
+export function useJoinWithPasskey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (joining: Joining) =>
+      makePasskey(
+        () => callRoute(passkeysRoutes.startJoinPasskey, { body: joining }),
+        (response) =>
+          callRoute(invitationsRoutes.acceptInvitation, {
+            body: { ...joining, passkey: { response } },
+          }),
+      ),
+    onSuccess: (session: SignedInSession | null) => {
+      if (session !== null) rememberSession(queryClient, session);
     },
   });
 }

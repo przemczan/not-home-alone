@@ -20,6 +20,7 @@ import type { SetAdmin } from "../../application/set-admin.ts";
 import type { SetMemberDisabled } from "../../application/set-member-disabled.ts";
 import type { SetOneTimePassword } from "../../application/set-one-time-password.ts";
 import { invitationBody, memberBody, signedInCaller, type SessionAnswer } from "./bodies.ts";
+import { takeWebauthnChallenge } from "./passkeys-handlers.ts";
 import { answeringProblems } from "./problems.ts";
 
 /** Invitations, and managing another member (docs/accounts-and-access/spec.md#joining). */
@@ -107,7 +108,7 @@ export function createMembersHandlers(
         usingSetupLink(context);
         const signedIn = await services.acceptInvitation.execute(
           context.familyId,
-          body,
+          { ...body, webauthnChallengeId: takeWebauthnChallenge(context) },
           auditOriginOf(context),
         );
         return { status: 200, body: startSession(context, signedIn) };

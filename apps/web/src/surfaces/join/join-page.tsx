@@ -9,9 +9,10 @@ import { Alert, Button, Input, PasswordInput } from "@nothomealone/design-system
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useAcceptInvitation, useInvitation } from "../../api/invitations.ts";
+import { useAcceptInvitation, useInvitation, useJoinWithPasskey } from "../../api/invitations.ts";
 import { useEnabledSsoProviders, useStartSsoJoin } from "../../api/sso.ts";
-import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { CredentialChoice } from "../../shell/credential-choice.tsx";
+import { commonErrorKey, passkeyErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useTokenFromAddress } from "../../shell/fragment-token.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { SignedOutCard } from "../../shell/signed-out-card.tsx";
@@ -36,7 +37,8 @@ type JoinError = (typeof joinErrors)[number];
 
 /**
  * Joining the family by an invitation (`/join#<token>`): the invitee picks a username and a display
- * name, then a password or an enabled SSO provider, and is signed in with the invitation's role.
+ * name, then a passkey, a password or an enabled SSO provider, and is signed in with the
+ * invitation's role.
  * A failed join with a provider comes back without the link's fragment, so the page takes the
  * token and what was typed from the draft kept before leaving.
  */
@@ -124,11 +126,13 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
   const { t } = useTranslation("accounts");
   const navigate = useNavigate();
   const accept = useAcceptInvitation();
+  const joinWithPasskey = useJoinWithPasskey();
   const providers = useEnabledSsoProviders();
   const startJoin = useStartSsoJoin();
   const revealLabels = usePasswordRevealLabels();
   const [username, setUsername] = useState(draft?.username ?? "");
   const [displayName, setDisplayName] = useState(draft?.displayName ?? "");
+  const [credential, setCredential] = useState<"passkey" | "password">("password");
   const [password, setPassword] = useState("");
   const [checked, setChecked] = useState(false);
   // Joining with a provider checks the names only.
@@ -144,21 +148,26 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setChecked(true);
-    setPasswordChecked(true);
-    if (!usernameValid || !displayNameValid || lengthRejection !== undefined) return;
+    const withPasskey = credential === "passkey";
+    if (!withPasskey) setPasswordChecked(true);
+    if (!usernameValid || !displayNameValid) return;
+    if (!withPasskey && lengthRejection !== undefined) return;
     setShownCallbackError(undefined);
     startJoin.reset();
-    accept.mutate(
-      { token, username: username.trim(), displayName: displayName.trim(), password },
-      {
-        onSuccess: () => {
-          void navigate({ to: "/", replace: true });
-        },
-        onError: (error) => {
-          if (problemTypeOf(error) === problemTypes.invitationInvalid) onUsedUp();
-        },
+    accept.reset();
+    joinWithPasskey.reset();
+    const joining = { token, username: username.trim(), displayName: displayName.trim() };
+    const handlers = {
+      onSuccess: (session: unknown) => {
+        // Null: the invitee closed the browser's prompt, so the form stays as it was.
+        if (session !== null) void navigate({ to: "/", replace: true });
       },
-    );
+      onError: (error: Error) => {
+        if (problemTypeOf(error) === problemTypes.invitationInvalid) onUsedUp();
+      },
+    };
+    if (withPasskey) joinWithPasskey.mutate(joining, handlers);
+    else accept.mutate({ ...joining, password }, handlers);
   }
 
   /** Joins with the provider instead of a password, which isn't needed then. */
@@ -167,6 +176,7 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
     if (!usernameValid || !displayNameValid) return;
     setShownCallbackError(undefined);
     accept.reset();
+    joinWithPasskey.reset();
     const details = { token, username: username.trim(), displayName: displayName.trim() };
     // Kept for a failed join, which comes back without the link's fragment.
     keepSsoJoinDraft(details);
@@ -180,7 +190,7 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
     );
   }
 
-  const error = accept.error ?? startJoin.error;
+  const error = accept.error ?? joinWithPasskey.error ?? startJoin.error;
   const errorType = problemTypeOf(error);
   const rejections = passwordRejectionsOf(error);
   const usernameError =
@@ -202,7 +212,7 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
         : undefined
       : errorType === problemTypes.usernameTaken || errorType === problemTypes.passwordRejected
         ? undefined
-        : t(commonErrorKey(error), { ns: "common" });
+        : t(passkeyErrorKey(error), { ns: "common" });
   // Leaving for the provider: its button spins until the page goes.
   const leavingFor =
     startJoin.isPending || startJoin.isSuccess ? startJoin.variables.providerId : undefined;
@@ -238,24 +248,34 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
           }}
           error={checked && !displayNameValid ? t("validation.displayName") : undefined}
         />
-        <PasswordInput
-          label={t("fields.password")}
-          autoComplete="new-password"
-          revealLabels={revealLabels}
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
+        <CredentialChoice
+          value={credential}
+          onChange={(value) => {
+            setCredential(value);
+            accept.reset();
+            joinWithPasskey.reset();
           }}
-          hint={t("passwordHint")}
-          error={passwordError}
         />
+        {credential === "password" ? (
+          <PasswordInput
+            label={t("fields.password")}
+            autoComplete="new-password"
+            revealLabels={revealLabels}
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+            }}
+            hint={t("passwordHint")}
+            error={passwordError}
+          />
+        ) : null}
         {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
         <Button
           type="submit"
           variant="accent"
           size="lg"
           fullWidth
-          loading={accept.isPending}
+          loading={accept.isPending || joinWithPasskey.isPending}
           disabled={leavingFor !== undefined}
         >
           {t("join.submit")}
@@ -265,7 +285,7 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
         providers={providerList}
         label={(provider) => t("join.withProvider", { name: provider.name })}
         pendingId={leavingFor}
-        disabled={accept.isPending}
+        disabled={accept.isPending || joinWithPasskey.isPending}
         onPick={(provider) => {
           joinWith(provider.id);
         }}

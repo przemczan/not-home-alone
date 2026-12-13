@@ -16,6 +16,7 @@ const signedIn: Session = {
     avatarUrl: null,
     passwordChangeRequired: false,
     secondFactorEnrolmentRequired: false,
+    recoveryCodesRequired: false,
   },
   sharedDevice: false,
   recentSignInUntil: "2026-12-12T10:00:00.000Z",

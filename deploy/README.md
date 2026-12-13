@@ -59,6 +59,13 @@ set that to the address members use before registering it. A generic provider's 
 or `http://[::1]:<port>`) allowed too, for a local test provider; the installed service runs in
 production and refuses one.
 
+## Passkeys
+
+A passkey belongs to the host name of `PUBLIC_ORIGIN`, which is its relying-party ID, and the
+browser offers it only at that address over HTTPS. Members who open the instance at a LAN IP, or
+any other address, can't add or use passkeys there and sign in with a password or a provider
+instead. Changing `PUBLIC_ORIGIN` to another host name leaves every passkey added so far unusable.
+
 ## Resetting a locked-out admin
 
 When an admin can't sign in and no other admin can help, run the same `systemd-run` command with

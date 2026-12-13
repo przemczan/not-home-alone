@@ -4,20 +4,28 @@ import {
   type SecondFactorMethod,
   type SecondFactorPending,
 } from "@nothomealone/contracts";
-import { Alert, Button, Checkbox, Input, PasswordInput } from "@nothomealone/design-system";
+import { Alert, Button, Checkbox, Icon, Input, PasswordInput } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  cancelPasskeyCeremony,
+  passkeyAutofillSupported,
+  passkeysSupported,
+} from "../../api/passkey-ceremony.ts";
+import {
+  passkeyFromAutofill,
   rememberSecondFactorPending,
+  usePasskeySecondFactor,
   useSession,
   useSignIn,
+  useSignInWithPasskey,
   useSignOut,
   useVerifySecondFactor,
 } from "../../api/session.ts";
 import { useEnabledSsoProviders, useStartSsoSignIn } from "../../api/sso.ts";
-import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { commonErrorKey, passkeyErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { safeNextPath } from "../../shell/safe-path.ts";
 import { TotpCodeInput } from "../../shell/second-factor/totp-fields.tsx";
@@ -36,10 +44,11 @@ export function validateSignInSearch(search: Record<string, unknown>): SignInSea
 }
 
 /**
- * Sign-in: the username and password, or an enabled SSO provider; then, for a member with a second
- * factor, a code from their authenticator app or a recovery code. The signed-out session holds a
- * sign-in waiting for its code, so a reload stays on the code step, as does coming back from a
- * provider.
+ * Sign-in: the username and password, a passkey (from its button, or offered in the username
+ * field's autofill), or an enabled SSO provider; then, for a member whose sign-in asks for a second
+ * step, a passkey, a code from their authenticator app or a recovery code. A passkey alone never
+ * asks for one. The signed-out session holds a sign-in waiting for its second step, so a reload
+ * stays on it, as does coming back from a provider.
  */
 export function SignInPage() {
   const session = useSession();
@@ -98,8 +107,76 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
   const [checked, setChecked] = useState(false);
   const providers = useEnabledSsoProviders();
   const startSso = useStartSsoSignIn();
+  const passkeySignIn = useSignInWithPasskey();
+  const [passkeys] = useState(passkeysSupported);
+  const passkeyHintId = useId();
+  // Whether the username field offers the member's passkeys too, once the browser says it can.
+  const [autofill, setAutofill] = useState(false);
+  // Read when the member picks a passkey in autofill, which may be long after the offer started.
+  const sharedDeviceRef = useRef(sharedDevice);
   // The provider's sign-in came back refused.
   const ssoFailed = useSsoCallbackError(["sign-in-failed"]) !== undefined;
+
+  useEffect(() => {
+    sharedDeviceRef.current = sharedDevice;
+  }, [sharedDevice]);
+
+  useEffect(() => {
+    let active = true;
+    async function check() {
+      const supported = await passkeyAutofillSupported();
+      if (active && supported) setAutofill(true);
+    }
+    void check();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Offered once the field says `webauthn`; the passkey button's own ceremony takes its place,
+  // and leaving the page ends it.
+  const { mutate: signInWithPasskey } = passkeySignIn;
+  useEffect(() => {
+    let active = true;
+    async function offer() {
+      if (!autofill) return;
+      let response;
+      try {
+        response = await passkeyFromAutofill();
+      } catch {
+        // Autofill is only an offer: the member signs in another way.
+        return;
+      }
+      if (!active || response === null) return;
+      signInWithPasskey(
+        { response, sharedDevice: sharedDeviceRef.current },
+        {
+          onSuccess: (session) => {
+            if (session !== null) void navigate({ href: safeNextPath(next), replace: true });
+          },
+        },
+      );
+    }
+    void offer();
+    return () => {
+      active = false;
+      if (autofill) cancelPasskeyCeremony();
+    };
+  }, [autofill, navigate, next, signInWithPasskey]);
+
+  function withPasskey() {
+    onSubmit();
+    signIn.reset();
+    startSso.reset();
+    passkeySignIn.mutate(
+      { sharedDevice },
+      {
+        onSuccess: (session) => {
+          if (session !== null) void navigate({ href: safeNextPath(next), replace: true });
+        },
+      },
+    );
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,6 +184,7 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
     if (username.trim() === "" || password === "") return;
     onSubmit();
     startSso.reset();
+    passkeySignIn.reset();
     signIn.mutate(
       { username: username.trim(), password, sharedDevice },
       {
@@ -123,12 +201,16 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
       ? problemTypeOf(signIn.error) === problemTypes.signInFailed
         ? t("signIn.failed")
         : t(commonErrorKey(signIn.error), { ns: "common" })
-      : startSso.error !== null
-        ? t(commonErrorKey(startSso.error), { ns: "common" })
-        : // Said until the member tries again.
-          ssoFailed && signIn.isIdle && startSso.isIdle
-          ? t("signIn.ssoFailed")
-          : undefined;
+      : passkeySignIn.error !== null
+        ? problemTypeOf(passkeySignIn.error) === problemTypes.signInFailed
+          ? t("signIn.passkeyFailed")
+          : t(passkeyErrorKey(passkeySignIn.error), { ns: "common" })
+        : startSso.error !== null
+          ? t(commonErrorKey(startSso.error), { ns: "common" })
+          : // Said until the member tries again.
+            ssoFailed && signIn.isIdle && startSso.isIdle && passkeySignIn.isIdle
+            ? t("signIn.ssoFailed")
+            : undefined;
   // Leaving for the provider: its button spins until the page goes.
   const leavingFor =
     startSso.isPending || startSso.isSuccess ? startSso.variables.providerId : undefined;
@@ -141,7 +223,7 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
         ) : null}
         <Input
           label={t("fields.username")}
-          autoComplete="username"
+          autoComplete={autofill ? "username webauthn" : "username"}
           autoCapitalize="none"
           spellCheck={false}
           value={username}
@@ -173,18 +255,38 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
           size="lg"
           fullWidth
           loading={signIn.isPending}
-          disabled={leavingFor !== undefined}
+          disabled={leavingFor !== undefined || passkeySignIn.isPending}
         >
           {t("signIn.submit")}
         </Button>
+        <div className="flex flex-col gap-2">
+          <Button
+            variant="secondary"
+            size="lg"
+            fullWidth
+            iconLeft={<Icon name="key-round" size={16} />}
+            loading={passkeySignIn.isPending}
+            disabled={!passkeys || signIn.isPending || leavingFor !== undefined}
+            aria-describedby={passkeys ? undefined : passkeyHintId}
+            onClick={withPasskey}
+          >
+            {t("signIn.withPasskey")}
+          </Button>
+          {passkeys ? null : (
+            <p id={passkeyHintId} className="m-0 type-body-sm text-fg-3">
+              {t("signIn.passkeyUnsupported")}
+            </p>
+          )}
+        </div>
       </form>
       <SsoProviderButtons
         providers={providers.data?.providers ?? []}
         label={(provider) => t("signIn.withProvider", { name: provider.name })}
         pendingId={leavingFor}
-        disabled={signIn.isPending}
+        disabled={signIn.isPending || passkeySignIn.isPending}
         onPick={(provider) => {
           signIn.reset();
+          passkeySignIn.reset();
           startSso.mutate({
             providerId: provider.id,
             sharedDevice,
@@ -204,34 +306,57 @@ interface SecondFactorStepProps {
   readonly onExpired: () => void;
 }
 
+/** The second step's ways the code form shows; a passkey has its own button. */
+type CodeMethod = Exclude<SecondFactorMethod, "passkey">;
+
+/** The ways the member may answer, in the order their buttons show. */
+const methodOrder = ["passkey", "totp", "recovery-code"] as const satisfies SecondFactorMethod[];
+
 function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProps) {
   const { t } = useTranslation("accounts");
   const { next } = useSearch({ from: "/sign-in" });
   const navigate = useNavigate();
   const verify = useVerifySecondFactor();
+  const withPasskey = usePasskeySecondFactor();
+  const [passkeys] = useState(passkeysSupported);
+  // A member without an app starts with their passkey, if they have one, before a recovery code.
   const [method, setMethod] = useState<SecondFactorMethod>(
-    pending.methods.includes("totp") ? "totp" : "recovery-code",
+    pending.methods.includes("totp")
+      ? "totp"
+      : pending.methods.includes("passkey")
+        ? "passkey"
+        : "recovery-code",
   );
   const [code, setCode] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
   const [checked, setChecked] = useState(false);
-  const otherMethod: SecondFactorMethod = method === "totp" ? "recovery-code" : "totp";
+  const otherMethods = methodOrder.filter(
+    (candidate) => candidate !== method && pending.methods.includes(candidate),
+  );
 
   const codeValid = totpCodeSchema.safeParse(code).success;
   const recoveryCodeValid = recoveryCode.trim() !== "";
+  const busy = verify.isPending || withPasskey.isPending;
+
+  function signedIn() {
+    void navigate({ href: safeNextPath(next), replace: true });
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (method === "passkey") {
+      proveWithPasskey();
+      return;
+    }
     setChecked(true);
     if (method === "totp" ? !codeValid : !recoveryCodeValid) return;
+    withPasskey.reset();
     verify.mutate(
       method === "totp"
         ? { method: "totp", code }
         : { method: "recovery-code", code: recoveryCode.trim() },
       {
-        onSuccess: () => {
-          void navigate({ href: safeNextPath(next), replace: true });
-        },
+        onSuccess: signedIn,
         onError: (error) => {
           // The 5th wrong code voids the sign-in, as does the challenge running out.
           if (problemTypeOf(error) === problemTypes.signInRequired) onExpired();
@@ -245,10 +370,24 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
     );
   }
 
-  function switchMethod() {
-    setMethod(otherMethod);
+  /** Proves the sign-in with one of the member's passkeys, from whichever way is showing. */
+  function proveWithPasskey() {
+    verify.reset();
+    withPasskey.mutate(undefined, {
+      onSuccess: (session) => {
+        if (session !== null) signedIn();
+      },
+      onError: (error) => {
+        if (problemTypeOf(error) === problemTypes.signInRequired) onExpired();
+      },
+    });
+  }
+
+  function switchMethod(to: CodeMethod) {
+    setMethod(to);
     setChecked(false);
     verify.reset();
+    withPasskey.reset();
   }
 
   const wrongCode = problemTypeOf(verify.error) === problemTypes.secondFactorFailed;
@@ -265,17 +404,40 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
           ? t("signIn.secondFactor.wrongRecoveryCode")
           : undefined;
   const formError =
-    verify.error === null || wrongCode
-      ? undefined
-      : t(commonErrorKey(verify.error), { ns: "common" });
+    withPasskey.error !== null
+      ? t(passkeyErrorKey(withPasskey.error), { ns: "common" })
+      : verify.error === null || wrongCode
+        ? undefined
+        : t(commonErrorKey(verify.error), { ns: "common" });
+  const passkeyButton = (variant: "accent" | "secondary") => (
+    <Button
+      key="passkey"
+      type={variant === "accent" ? "submit" : "button"}
+      variant={variant}
+      size={variant === "accent" ? "lg" : "md"}
+      fullWidth
+      iconLeft={<Icon name="key-round" size={16} />}
+      loading={withPasskey.isPending}
+      disabled={!passkeys || verify.isPending}
+      onClick={variant === "accent" ? undefined : proveWithPasskey}
+    >
+      {t("signIn.secondFactor.usePasskey")}
+    </Button>
+  );
 
   return (
     <SignedOutCard
-      title={t("signIn.secondFactor.title")}
+      title={
+        method === "passkey"
+          ? t("signIn.secondFactor.passkeyTitle")
+          : t("signIn.secondFactor.title")
+      }
       description={
         method === "totp"
           ? t("signIn.secondFactor.totpIntro")
-          : t("signIn.secondFactor.recoveryCodeIntro")
+          : method === "passkey"
+            ? t("signIn.secondFactor.passkeyIntro")
+            : t("signIn.secondFactor.recoveryCodeIntro")
       }
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -290,7 +452,7 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
             error={fieldError}
             focusOnMount
           />
-        ) : (
+        ) : method === "recovery-code" ? (
           <Input
             label={t("signIn.secondFactor.recoveryCodeLabel")}
             autoComplete="off"
@@ -304,19 +466,38 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
             hint={t("signIn.secondFactor.recoveryCodeHint")}
             error={fieldError}
           />
-        )}
-        {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-        <Button type="submit" variant="accent" size="lg" fullWidth loading={verify.isPending}>
-          {t("signIn.secondFactor.submit")}
-        </Button>
-        {pending.methods.includes(otherMethod) ? (
-          <Button variant="secondary" fullWidth disabled={verify.isPending} onClick={switchMethod}>
-            {otherMethod === "totp"
-              ? t("signIn.secondFactor.useTotp")
-              : t("signIn.secondFactor.useRecoveryCode")}
-          </Button>
         ) : null}
-        <Button variant="ghost" fullWidth disabled={verify.isPending} onClick={onCancel}>
+        {pending.methods.includes("passkey") && !passkeys ? (
+          <Alert tone="warning">{t("signIn.secondFactor.passkeyUnsupported")}</Alert>
+        ) : null}
+        {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
+        {method === "passkey" ? (
+          passkeyButton("accent")
+        ) : (
+          <Button type="submit" variant="accent" size="lg" fullWidth loading={verify.isPending}>
+            {t("signIn.secondFactor.submit")}
+          </Button>
+        )}
+        {otherMethods.map((other) =>
+          other === "passkey" ? (
+            passkeyButton("secondary")
+          ) : (
+            <Button
+              key={other}
+              variant="secondary"
+              fullWidth
+              disabled={busy}
+              onClick={() => {
+                switchMethod(other);
+              }}
+            >
+              {other === "totp"
+                ? t("signIn.secondFactor.useTotp")
+                : t("signIn.secondFactor.useRecoveryCode")}
+            </Button>
+          ),
+        )}
+        <Button variant="ghost" fullWidth disabled={busy} onClick={onCancel}>
           {t("signIn.secondFactor.cancel")}
         </Button>
       </form>

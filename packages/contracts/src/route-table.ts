@@ -11,6 +11,7 @@ import { invitationsRoutes } from "./invitations.ts";
 import { memberManagementRoutes } from "./member-management.ts";
 import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
+import { passkeysRoutes } from "./passkeys.ts";
 import { platformRoutes } from "./platform.ts";
 import { profileRoutes } from "./profile.ts";
 import type { RouteDefinition } from "./route.ts";
@@ -23,6 +24,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(accountsRoutes),
   ...Object.values(sessionsRoutes),
   ...Object.values(signInMethodsRoutes),
+  ...Object.values(passkeysRoutes),
   ...Object.values(ssoRoutes),
   ...Object.values(invitationsRoutes),
   ...Object.values(memberManagementRoutes),

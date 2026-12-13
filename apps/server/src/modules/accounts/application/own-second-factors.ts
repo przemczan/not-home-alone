@@ -1,10 +1,16 @@
 import {
   LastSecondFactor,
+  LastSignInMethod,
   NotAllowed,
   SecondFactorFailed,
   SecondFactorNotFound,
 } from "../domain/errors.ts";
-import { isAdminsLastSecondFactor, type SecondFactor } from "../domain/sign-in-methods.ts";
+import {
+  isAdminsLastSecondFactor,
+  isLastSignInMethod,
+  secondStepRequired,
+  type SecondFactor,
+} from "../domain/sign-in-methods.ts";
 import type { SsoLinkView } from "../domain/sso.ts";
 import type { AuditOrigin } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -17,21 +23,26 @@ import type { SsoLinkRepository } from "../ports/sso-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, ownMember, type Actor } from "./actor.ts";
 import type { AddedTotp, SecondFactorKeeper } from "./second-factor-keeper.ts";
+import type { SignInMethodCounter } from "./sign-in-method-count.ts";
 import type { StartedTotpEnrolment, TotpEnrolments } from "./totp-enrolment.ts";
 
-/** One way the member signs in; passkeys join as a further kind. */
+/** One way the member signs in. */
 export type SignInMethodEntry =
-  { readonly kind: "password" } | { readonly kind: "sso"; readonly link: SsoLinkView };
+  | { readonly kind: "password" }
+  | { readonly kind: "passkey"; readonly passkey: SecondFactor }
+  | { readonly kind: "sso"; readonly link: SsoLinkView };
 
 /** The member's ways of signing in and their second factors, as Account › Sign-in methods shows. */
 export interface SignInMethodsOverview {
-  /** The password first, then the linked SSO sign-ins, oldest first. */
+  /** The password first, then the passkeys and the linked SSO sign-ins, each oldest first. */
   readonly methods: readonly SignInMethodEntry[];
-  /** Oldest first. */
+  /** The authenticator apps, oldest first; the passkeys are among `methods`. */
   readonly secondFactors: readonly SecondFactor[];
   readonly recoveryCodesLeft: number;
   /** An admin keeps a second factor: their last one can't be removed. */
   readonly secondFactorRequired: boolean;
+  /** Signing in with a password or SSO asks for a second step (`secondStepRequired`). */
+  readonly secondStepRequired: boolean;
 }
 
 /** What every use case of the member's own second factors reads. */
@@ -66,14 +77,19 @@ export class ListSignInMethods {
   execute(actor: Actor): SignInMethodsOverview {
     const member = ownMember(this.#members, actor);
     const links = this.#links.listForMember(member.familyId, member.id);
+    const factors = this.#factors.listForMember(member.familyId, member.id);
     return {
       methods: [
         ...(member.passwordHash === null ? [] : [{ kind: "password" } as const]),
+        ...factors
+          .filter((factor) => factor.kind === "passkey")
+          .map((passkey) => ({ kind: "passkey" as const, passkey })),
         ...links.map((link) => ({ kind: "sso" as const, link })),
       ],
-      secondFactors: this.#factors.listForMember(member.familyId, member.id),
+      secondFactors: factors.filter((factor) => factor.kind === "totp"),
       recoveryCodesLeft: this.#codes.countUnused(member.familyId, member.id),
       secondFactorRequired: member.isAdmin,
+      secondStepRequired: secondStepRequired(member, factors),
     };
   }
 }
@@ -142,7 +158,7 @@ export class AddTotp {
     if (firstStep === null) throw new SecondFactorFailed("wrong-code", { duringSignIn: false });
     return this.#transactions.run(() =>
       this.#keeper.addTotp(
-        { familyId: member.familyId, memberId: member.id },
+        { familyId: member.familyId, memberId: member.id, isAdmin: member.isAdmin },
         {
           secret: enrolment.secret,
           name: totp.name.trim(),
@@ -156,13 +172,15 @@ export class AddTotp {
 }
 
 /**
- * The member removes one of their second factors: never an admin's last one; anyone else's last
- * one takes their recovery codes with it.
+ * The member removes one of their second factors: never an admin's last one, passkeys and
+ * authenticator apps counted together, and never a passkey that is their last way of signing in.
+ * When their second step turns off with it, their recovery codes go too.
  */
 export class RemoveSecondFactor {
   readonly #members: MemberRepository;
   readonly #factors: SecondFactorRepository;
   readonly #keeper: SecondFactorKeeper;
+  readonly #counter: SignInMethodCounter;
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
 
@@ -170,11 +188,12 @@ export class RemoveSecondFactor {
     dependencies: Pick<
       OwnSecondFactorsDependencies,
       "members" | "factors" | "keeper" | "transactions" | "clock"
-    >,
+    > & { readonly counter: SignInMethodCounter },
   ) {
     this.#members = dependencies.members;
     this.#factors = dependencies.factors;
     this.#keeper = dependencies.keeper;
+    this.#counter = dependencies.counter;
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
   }
@@ -188,12 +207,26 @@ export class RemoveSecondFactor {
       const count = this.#factors.listForMember(member.familyId, member.id).length;
       // The mark, not the admin powers: an admin can't drop below the second factor 0003 asks of them.
       if (isAdminsLastSecondFactor(member.isAdmin, count)) throw new LastSecondFactor();
-      this.#keeper.remove({ familyId: member.familyId, memberId: member.id }, factor, origin);
+      if (
+        factor.kind === "passkey" &&
+        isLastSignInMethod(this.#counter.countFor(member), "passkey")
+      ) {
+        throw new LastSignInMethod();
+      }
+      this.#keeper.remove(
+        { familyId: member.familyId, memberId: member.id, isAdmin: member.isAdmin },
+        factor,
+        origin,
+      );
     });
   }
 }
 
-/** The member replaces all their recovery codes; one without a second factor has none to replace. */
+/**
+ * The member replaces all their recovery codes. Only a member whose sign-in asks for a second step
+ * keeps codes; an admin whose only passkey came before their admin mark makes their first ones
+ * here, which lets them act as an admin (0003).
+ */
 export class RegenerateRecoveryCodes {
   readonly #members: MemberRepository;
   readonly #factors: SecondFactorRepository;
@@ -219,9 +252,10 @@ export class RegenerateRecoveryCodes {
     assertRecentSignIn(actor, now);
     return this.#transactions.run(() => {
       const member = ownMember(this.#members, actor);
-      if (!this.#factors.hasAny(member.familyId, member.id)) throw new NotAllowed();
+      const factors = this.#factors.listForMember(member.familyId, member.id);
+      if (!secondStepRequired(member, factors)) throw new NotAllowed();
       return this.#keeper.replaceRecoveryCodes(
-        { familyId: member.familyId, memberId: member.id },
+        { familyId: member.familyId, memberId: member.id, isAdmin: member.isAdmin },
         "regenerated",
         now,
         origin,

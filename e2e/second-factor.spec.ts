@@ -35,7 +35,7 @@ async function signOut(page: Page, displayName: string): Promise<void> {
 async function enterPassword(page: Page, username: string, password: string): Promise<void> {
   await page.getByLabel("Nazwa użytkownika").fill(username);
   await page.getByLabel("Hasło", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
 }
 
 test("a member adds an authenticator app, signs in with its code or a recovery code, and removes it", async ({

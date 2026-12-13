@@ -431,6 +431,7 @@ describe("Account › Sign-in methods", () => {
       ],
       recoveryCodesLeft: 10,
       secondFactorRequired: true,
+      secondStepRequired: true,
     });
   });
 

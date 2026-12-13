@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { SecondFactorFailed, SignInChallengeInvalid } from "../domain/errors.ts";
+import { PasskeyFailed, SecondFactorFailed, SignInChallengeInvalid } from "../domain/errors.ts";
 import type { Member } from "../domain/member.ts";
 import { normalizeRecoveryCode } from "../domain/recovery-code.ts";
 import {
   isChallengeLive,
+  secondStepMethods,
+  secondStepRequired,
   SIGN_IN_CHALLENGE_LIFETIME_MS,
   SIGN_IN_CHALLENGE_MAX_FAILURES,
   type SecondFactorMethod,
@@ -13,6 +15,7 @@ import { matchingTotpStep } from "../domain/totp.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { PasskeyAssertion } from "../ports/passkey-verifier.ts";
 import type { RecoveryCodeHasher } from "../ports/second-factor-crypto.ts";
 import type {
   RecoveryCodeRepository,
@@ -21,6 +24,7 @@ import type {
 } from "../ports/second-factor-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { PasskeyCeremonies, VerifiedPasskeyUse } from "./passkey-ceremonies.ts";
 import type { SecondFactorKeeper } from "./second-factor-keeper.ts";
 import type { SessionStarter, SignedIn } from "./session-starter.ts";
 import type { SignInAttempt, SignInAttempts } from "./sign-in-attempts.ts";
@@ -36,17 +40,17 @@ export interface StartedChallenge extends PendingSecondFactor {
   readonly challengeToken: string;
 }
 
-/** How the member answers the second-factor step. */
-export interface SecondFactorAnswer {
-  readonly method: SecondFactorMethod;
-  readonly code: string;
-}
-
 /**
- * A member with an authenticator app answers with its code or a recovery code; passkeys add their
- * own method later.
+ * How the member answers the second-factor step: a code, or a passkey's answer to the options
+ * `StartPasskeySecondFactor` gave, whose challenge id the WebAuthn cookie named.
  */
-const METHODS: readonly SecondFactorMethod[] = ["totp", "recovery-code"];
+export type SecondFactorAnswer =
+  | { readonly method: "totp" | "recovery-code"; readonly code: string }
+  | {
+      readonly method: "passkey";
+      readonly response: PasskeyAssertion;
+      readonly challengeId: string | undefined;
+    };
 
 /**
  * The sign-ins waiting for a second factor
@@ -56,24 +60,30 @@ const METHODS: readonly SecondFactorMethod[] = ["totp", "recovery-code"];
 export class SignInChallenges {
   readonly #challenges: SignInChallengeRepository;
   readonly #factors: SecondFactorRepository;
+  readonly #codes: RecoveryCodeRepository;
   readonly #tokens: TokenGenerator;
   readonly #clock: Clock;
 
   constructor(dependencies: {
     readonly challenges: SignInChallengeRepository;
     readonly factors: SecondFactorRepository;
+    readonly codes: RecoveryCodeRepository;
     readonly tokens: TokenGenerator;
     readonly clock: Clock;
   }) {
     this.#challenges = dependencies.challenges;
     this.#factors = dependencies.factors;
+    this.#codes = dependencies.codes;
     this.#tokens = dependencies.tokens;
     this.#clock = dependencies.clock;
   }
 
-  /** Whether the member's sign-in needs a second factor after their password. */
+  /**
+   * Whether the member's sign-in with a password or SSO asks for a second step: an admin with any
+   * second factor, or anyone with an authenticator app (0003).
+   */
   isRequiredFor(member: Member): boolean {
-    return this.#factors.hasAny(member.familyId, member.id);
+    return secondStepRequired(member, this.#factors.listForMember(member.familyId, member.id));
   }
 
   /** @param ssoProviderId - the SSO provider of the sign-in's first step; null for a password. */
@@ -94,7 +104,7 @@ export class SignInChallenges {
       failedAttempts: 0,
       ssoProviderId,
     });
-    return { challengeToken, methods: METHODS, expiresAt };
+    return { challengeToken, methods: this.#methodsOf(member.familyId, member.id), expiresAt };
   }
 
   /** The live challenge the token opens, or undefined. */
@@ -109,7 +119,19 @@ export class SignInChallenges {
   pending(familyId: string, challengeToken: string | undefined): PendingSecondFactor | null {
     if (challengeToken === undefined) return null;
     const challenge = this.live(familyId, challengeToken);
-    return challenge === undefined ? null : { methods: METHODS, expiresAt: challenge.expiresAt };
+    if (challenge === undefined) return null;
+    return {
+      methods: this.#methodsOf(familyId, challenge.memberId),
+      expiresAt: challenge.expiresAt,
+    };
+  }
+
+  /** The member's factors, and recovery codes while any exist. */
+  #methodsOf(familyId: string, memberId: string): SecondFactorMethod[] {
+    return secondStepMethods(
+      this.#factors.listForMember(familyId, memberId),
+      this.#codes.hasAny(familyId, memberId),
+    );
   }
 
   /** Sweeps the challenges that expired; the server runs it every hour. */
@@ -120,14 +142,16 @@ export class SignInChallenges {
 
 /** Which second factor proved the sign-in; a recovery code also says how many are left. */
 type Proof =
-  { readonly method: "totp" } | { readonly method: "recovery-code"; readonly remaining: number };
+  | { readonly method: "totp" | "passkey" }
+  | { readonly method: "recovery-code"; readonly remaining: number };
 
 /**
  * Finishes a sign-in that waits for its second factor, within the sign-in limits: a code counts as
  * an attempt on the member's account like their password. An authenticator app's code works once
- * and never for a step before the last one used; a recovery code works once. A wrong code is
- * recorded, and the 5th voids the challenge; the right one starts the session the password asked
- * for. No audit entry holds a code.
+ * and never for a step before the last one used; a recovery code works once; a passkey answers a
+ * challenge bound to the member, once. A wrong answer is recorded, and the 5th voids the
+ * challenge; the right one starts the session the password asked for. No audit entry holds a code
+ * or a passkey's credential.
  */
 export class VerifySecondFactor {
   readonly #challenges: SignInChallenges;
@@ -137,6 +161,7 @@ export class VerifySecondFactor {
   readonly #codes: RecoveryCodeRepository;
   readonly #codeHasher: RecoveryCodeHasher;
   readonly #keeper: SecondFactorKeeper;
+  readonly #passkeys: PasskeyCeremonies;
   readonly #starter: SessionStarter;
   readonly #attempts: SignInAttempts;
   readonly #transactions: TransactionRunner;
@@ -151,6 +176,7 @@ export class VerifySecondFactor {
     readonly codes: RecoveryCodeRepository;
     readonly codeHasher: RecoveryCodeHasher;
     readonly keeper: SecondFactorKeeper;
+    readonly passkeys: PasskeyCeremonies;
     readonly starter: SessionStarter;
     readonly attempts: SignInAttempts;
     readonly transactions: TransactionRunner;
@@ -164,6 +190,7 @@ export class VerifySecondFactor {
     this.#codes = dependencies.codes;
     this.#codeHasher = dependencies.codeHasher;
     this.#keeper = dependencies.keeper;
+    this.#passkeys = dependencies.passkeys;
     this.#starter = dependencies.starter;
     this.#attempts = dependencies.attempts;
     this.#transactions = dependencies.transactions;
@@ -173,14 +200,15 @@ export class VerifySecondFactor {
 
   /**
    * Throws `SignInChallengeInvalid` without a live challenge or for the wrong code that voids it,
-   * `SignInThrottled` when a limit refuses the attempt, and `SecondFactorFailed` for a wrong code.
+   * `SignInThrottled` when a limit refuses the attempt, and `SecondFactorFailed` for a wrong code
+   * or a refused passkey.
    */
-  execute(
+  async execute(
     familyId: string,
     challengeToken: string,
     answer: SecondFactorAnswer,
     origin: AuditOrigin,
-  ): SignedIn {
+  ): Promise<SignedIn> {
     const challenge = this.#challenges.live(familyId, challengeToken);
     if (challenge === undefined) throw new SignInChallengeInvalid();
     const member = this.#members.findById(familyId, challenge.memberId);
@@ -190,9 +218,12 @@ export class VerifySecondFactor {
     }
     const attempt: SignInAttempt = { account: member.username, memberId: member.id, origin };
     this.#attempts.admit(attempt);
+    // A passkey is checked before the transaction, as its verification is asynchronous.
+    const passkeyUse = answer.method === "passkey" ? await this.#passkeyUse(member, answer) : null;
 
     const signedIn = this.#transactions.run(() => {
-      const proof = this.#prove(member, answer);
+      const proof =
+        answer.method === "passkey" ? this.#provePasskey(passkeyUse) : this.#prove(member, answer);
       if (proof === null) return null;
       this.#challengeRepository.remove(familyId, challenge.id);
       const started = this.#starter.start(member, { sharedDevice: challenge.sharedDevice, origin });
@@ -220,8 +251,37 @@ export class VerifySecondFactor {
     return signedIn;
   }
 
-  /** Which second factor the answer proves, after using it up; null when it proves none. */
-  #prove(member: Member, answer: SecondFactorAnswer): Proof | null {
+  /** The member's passkey use the answer verifies; null for a refused one. */
+  async #passkeyUse(
+    member: Member,
+    answer: Extract<SecondFactorAnswer, { readonly method: "passkey" }>,
+  ): Promise<VerifiedPasskeyUse | null> {
+    try {
+      const challenge = this.#passkeys.use(member.familyId, answer.challengeId, "second-factor");
+      if (challenge.memberId !== member.id) return null;
+      return await this.#passkeys.verifyAssertion(
+        member.familyId,
+        challenge,
+        answer.response,
+        member.id,
+      );
+    } catch (error) {
+      if (error instanceof PasskeyFailed) return null;
+      throw error;
+    }
+  }
+
+  #provePasskey(use: VerifiedPasskeyUse | null): Proof | null {
+    if (use === null) return null;
+    this.#passkeys.recordUse(use);
+    return { method: "passkey" };
+  }
+
+  /** Which second factor the code proves, after using it up; null when it proves none. */
+  #prove(
+    member: Member,
+    answer: Exclude<SecondFactorAnswer, { readonly method: "passkey" }>,
+  ): Proof | null {
     const now = this.#clock.now();
     if (answer.method === "totp") {
       for (const factor of this.#factors.listForMember(member.familyId, member.id)) {

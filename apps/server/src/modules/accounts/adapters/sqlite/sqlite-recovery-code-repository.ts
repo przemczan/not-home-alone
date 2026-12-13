@@ -66,6 +66,16 @@ export class SqliteRecoveryCodeRepository implements RecoveryCodeRepository {
     return row?.unused ?? 0;
   }
 
+  hasAny(familyId: string, memberId: string): boolean {
+    const row = this.#db
+      .select({ id: recoveryCodes.id })
+      .from(recoveryCodes)
+      .where(and(eq(recoveryCodes.familyId, familyId), eq(recoveryCodes.memberId, memberId)))
+      .limit(1)
+      .get();
+    return row !== undefined;
+  }
+
   removeAllForMember(familyId: string, memberId: string): number {
     return this.#db
       .delete(recoveryCodes)

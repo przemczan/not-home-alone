@@ -99,7 +99,7 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
     await page.getByLabel("Nazwa użytkownika").fill(credentials.username);
     await page.getByLabel("Hasło", { exact: true }).fill(credentials.password);
-    await page.getByRole("button", { name: "Zaloguj się" }).click();
+    await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Wpisz kod" })).toBeVisible();
     await expectTouchFriendly(page);
@@ -160,7 +160,7 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
 
     await child.getByLabel("Nazwa użytkownika").fill("ola");
     await child.getByLabel("Hasło", { exact: true }).fill(childPassword);
-    await child.getByRole("button", { name: "Zaloguj się" }).click();
+    await child.getByRole("button", { name: "Zaloguj się", exact: true }).click();
     await signOut(child, "Ola");
     await expect(child.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
     await child.goto("/members");

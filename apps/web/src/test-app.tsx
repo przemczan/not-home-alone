@@ -51,6 +51,7 @@ export const signedInAs = (
     avatarUrl: null,
     passwordChangeRequired: false,
     secondFactorEnrolmentRequired: false,
+    recoveryCodesRequired: false,
     ...member,
   },
   sharedDevice: false,

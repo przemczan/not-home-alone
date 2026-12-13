@@ -22,6 +22,7 @@ export {
   memberSchema,
   memberStates,
   memberStateSchema,
+  newPasskeySchema,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   roles,
@@ -113,6 +114,25 @@ export {
   type InvitationLifetimeInDays,
 } from "./invitations.ts";
 export { memberManagementRoutes } from "./member-management.ts";
+export {
+  PASSKEY_NAME_MAX_LENGTH,
+  passkeyAssertionSchema,
+  passkeyCreationOptionsSchema,
+  passkeyNameSchema,
+  passkeyRegistrationSchema,
+  passkeyRequestOptionsSchema,
+  type PasskeyAssertion,
+  type PasskeyCreationOptions,
+  type PasskeyRegistration,
+  type PasskeyRequestOptions,
+} from "./passkey-credentials.ts";
+export {
+  MAX_PASSKEYS_PER_MEMBER,
+  passkeyFailures,
+  passkeysRoutes,
+  WEBAUTHN_COOKIE_NAME,
+  type PasskeyFailure,
+} from "./passkeys.ts";
 export {
   memberModulePermissionSchema,
   memberPermissionsRoutes,

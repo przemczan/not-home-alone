@@ -12,6 +12,7 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import {
   createAccountsModule,
   type AvatarProcessor,
+  type PasskeyVerifier,
   type PasswordHasher,
   type SsoProtocol,
 } from "./modules/accounts/index.ts";
@@ -114,6 +115,11 @@ export interface AppDependencies {
    * tests, which reach no provider.
    */
   readonly ssoProtocol: SsoProtocol;
+  /**
+   * WebAuthn for passkeys: @simplewebauthn/server's for the instance's origin by default; tests
+   * pass a fake, as they have no authenticator.
+   */
+  readonly passkeyVerifier?: PasskeyVerifier;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -190,6 +196,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     allowLoopbackSsoIssuer: !config.production,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
+    ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),
   });
   const hourlyChores = new HourlyChores({
     chores: [
@@ -209,6 +216,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         name: "expired sign-in challenges",
         run: () => {
           accounts.signInChallenges.removeExpired(deps.familyId);
+        },
+      },
+      {
+        name: "expired passkey challenges",
+        run: () => {
+          accounts.passkeyCeremonies.removeExpired(deps.familyId);
         },
       },
       {

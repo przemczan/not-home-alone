@@ -61,6 +61,26 @@ integration sessions. Each fact links its ADR.
   required for admins (authenticator app or passkey, plus 10 recovery codes),
   optional for everyone else. A passkey always asks for user verification, so
   it signs in on its own and meets the admin's rule.
+  - **When the second step applies:** worked out from what the member has,
+    never stored. It applies when the member is an admin with a second factor
+    or has an authenticator app; then a password or SSO sign-in asks for it,
+    and a passkey, an authenticator app or a recovery code answers it. For anyone
+    else a passkey is a sign-in method only, and brings no recovery codes.
+  - **Passkeys:** WebAuthn, user verification always required, discoverable,
+    attestation `none`, at most 20 per member. The relying-party ID is the
+    host name of `PUBLIC_ORIGIN`, so passkeys work only there, never at a LAN
+    address. Signing in with one takes no username, never asks for a second
+    step, and honours "This is a shared device"; a sign count that goes back
+    is refused. Each ceremony's challenge lasts 5 minutes and works once.
+    Members add, name, rename and remove them in Account › Sign-in methods
+    with a recent sign-in, which a member with no password confirms with a
+    passkey. A set-up link and `/join` offer a passkey instead of a password;
+    the first and reset admin may enrol one as their second factor.
+  - **Admins:** passkeys and authenticator apps together meet the rule, and
+    the last of them can't be removed (409). A member with only a passkey who
+    is made admin has no active admin session until they save 10 recovery
+    codes. An admin with only a passkey who stops being admin loses their
+    recovery codes, as the second step turns off.
   - **Authenticator app:** RFC 6238 codes (SHA-1, 6 digits, 30 s), a code of
     the step before or after accepted too. A code works once: never for a step
     at or before the last one used. The secret is sealed with the instance's

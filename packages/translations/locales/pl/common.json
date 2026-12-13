@@ -290,7 +290,10 @@
     "sso": {
       "not-linked": "To konto nie jest jednym z Twoich połączonych logowań, więc nie potwierdziło, że to Ty.",
       "sso-failed": "Nie udało się potwierdzić przez dostawcę. Spróbuj ponownie."
-    }
+    },
+    "withPasskey": "Użyj klucza dostępu",
+    "passkeyBody": "Aby to zrobić, potwierdź, że to Ty, jednym ze swoich kluczy dostępu.",
+    "passkeyOrSsoBody": "Aby to zrobić, użyj jednego ze swoich kluczy dostępu albo zaloguj się ponownie jednym z połączonych logowań."
   },
   "errors": {
     "rateLimited": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",
@@ -298,7 +301,7 @@
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
     "moduleSwitchedOff": "Ten moduł jest wyłączony.",
     "modulePermissionTooLow": "Nie masz do tego uprawnień.",
-    "secondFactorEnrolmentRequired": "Dodaj aplikację uwierzytelniającą w Koncie › Metody logowania, aby działać jako administrator."
+    "secondFactorEnrolmentRequired": "Aby działać jako administrator, dodaj klucz dostępu lub aplikację uwierzytelniającą albo zapisz kody odzyskiwania w Koncie › Metody logowania."
   },
   "passwordReveal": {
     "show": "Pokaż hasło",
@@ -320,8 +323,24 @@
     "pink": "Różowy"
   },
   "secondFactorPrompt": {
-    "title": "Dodaj aplikację uwierzytelniającą",
-    "body": "Jako administrator potrzebujesz aplikacji uwierzytelniającej jako drugiego kroku logowania. Dopóki jej nie dodasz, działasz jak Rodzic.",
-    "action": "Dodaj aplikację uwierzytelniającą"
+    "title": "Dodaj klucz dostępu lub aplikację uwierzytelniającą",
+    "body": "Jako administrator potrzebujesz klucza dostępu lub aplikacji uwierzytelniającej jako drugiego kroku logowania. Dopóki ich nie dodasz, działasz jak Rodzic.",
+    "action": "Dodaj klucz dostępu lub aplikację"
+  },
+  "passkeys": {
+    "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu. Użyj tu innego sposobu albo aktualnej przeglądarki, na przykład Chrome, Edge, Firefox lub Safari.",
+    "alreadyOnDevice": "To urządzenie ma już klucz dostępu do Twojego konta. Użyj go albo dodaj klucz na innym urządzeniu.",
+    "alreadyAdded": "Ten klucz dostępu jest już dodany do Twojego konta.",
+    "tooMany": "Masz już najwięcej kluczy dostępu, ile można dodać. Najpierw usuń jeden z nich.",
+    "expired": "Trwało to za długo. Spróbuj ponownie.",
+    "failed": "Nie udało się użyć klucza dostępu. Spróbuj ponownie.",
+    "notAccepted": "Ten klucz dostępu nie został przyjęty. Spróbuj ponownie albo użyj innego sposobu.",
+    "browserFailed": "Przeglądarka nie mogła tu użyć klucza dostępu. Spróbuj ponownie albo użyj innego sposobu."
+  },
+  "recoveryCodesPrompt": {
+    "title": "Zapisz kody odzyskiwania",
+    "body": "Jako administrator potrzebujesz kodów odzyskiwania na wypadek, gdyby klucz dostępu był poza zasięgiem. Dopóki ich nie zapiszesz, działasz jak Rodzic.",
+    "action": "Zapisz kody odzyskiwania",
+    "done": "Gotowe"
   }
 }

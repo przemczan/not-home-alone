@@ -7,7 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
 import { modules as instanceModules } from "../modules.ts";
-import type { IssuedSetupLink, SsoProtocol } from "../modules/accounts/index.ts";
+import type { IssuedSetupLink, PasskeyVerifier, SsoProtocol } from "../modules/accounts/index.ts";
 import { systemClock } from "../platform/clock.ts";
 import { instanceOrigin, loadConfig, type Config } from "../platform/config.ts";
 import { migrate } from "../platform/database/migrate.ts";
@@ -20,6 +20,7 @@ import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
 import { createServerCommands } from "../server-commands.ts";
+import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
 import { FakeSsoProtocol } from "./fake-sso-protocol.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
@@ -95,6 +96,8 @@ export async function buildTestApp(
   > & {
     /** A {@link FakeSsoProtocol} of its own when left out. */
     readonly ssoProtocol?: SsoProtocol;
+    /** A {@link FakePasskeyVerifier} of its own when left out: no test has an authenticator. */
+    readonly passkeyVerifier?: PasskeyVerifier;
     /** `0.0.0-test` when left out. */
     readonly release?: string;
     readonly config?: Config;
@@ -131,6 +134,7 @@ export async function buildTestApp(
     files,
     secretKey,
     ssoProtocol: options.ssoProtocol ?? new FakeSsoProtocol(),
+    passkeyVerifier: options.passkeyVerifier ?? new FakePasskeyVerifier(),
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),

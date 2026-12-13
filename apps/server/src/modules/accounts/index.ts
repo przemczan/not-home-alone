@@ -12,6 +12,19 @@ export type { Member, Role } from "./domain/member.ts";
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
 export type { ModulePermissionsPort } from "./ports/module-permissions.ts";
+export {
+  PasskeySignCountWentBackError,
+  PasskeyVerificationFailedError,
+  type PasskeyAssertion,
+  type PasskeyDescriptor,
+  type PasskeyOptions,
+  type PasskeyRegistration,
+  type PasskeyUser,
+  type PasskeyVerifier,
+  type StoredPasskey,
+  type VerifiedAssertion,
+  type VerifiedPasskey,
+} from "./ports/passkey-verifier.ts";
 export type { PasswordHasher } from "./ports/password-hasher.ts";
 export {
   SsoDiscoveryFailedError,

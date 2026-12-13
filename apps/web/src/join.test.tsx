@@ -29,7 +29,7 @@ describe("joining by an invitation", () => {
 
     expect(
       await screen.findByText(
-        "You're joining as a Child. Choose your username, your name and a password.",
+        "You're joining as a Child. Choose your username and your name, then a passkey or a password.",
       ),
     ).toBeVisible();
     expect(screen.getByText("Family: Kowalscy")).toBeVisible();

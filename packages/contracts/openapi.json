@@ -399,7 +399,11 @@
                             },
                             "secondFactorEnrolmentRequired": {
                               "type": "boolean",
-                              "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                            },
+                            "recoveryCodesRequired": {
+                              "type": "boolean",
+                              "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
                             }
                           },
                           "required": [
@@ -412,7 +416,8 @@
                             "colour",
                             "avatarUrl",
                             "passwordChangeRequired",
-                            "secondFactorEnrolmentRequired"
+                            "secondFactorEnrolmentRequired",
+                            "recoveryCodesRequired"
                           ],
                           "additionalProperties": false,
                           "description": "The signed-in member."
@@ -476,8 +481,8 @@
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "enum": ["totp", "recovery-code"],
-                                    "description": "A way to answer the second-factor step: an authenticator app's code or a recovery code."
+                                    "enum": ["totp", "passkey", "recovery-code"],
+                                    "description": "A way to answer the second-factor step: an authenticator app's code, a passkey or a recovery code."
                                   },
                                   "description": "The ways the member may answer it."
                                 },
@@ -665,7 +670,11 @@
                             },
                             "secondFactorEnrolmentRequired": {
                               "type": "boolean",
-                              "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                            },
+                            "recoveryCodesRequired": {
+                              "type": "boolean",
+                              "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
                             }
                           },
                           "required": [
@@ -678,7 +687,8 @@
                             "colour",
                             "avatarUrl",
                             "passwordChangeRequired",
-                            "secondFactorEnrolmentRequired"
+                            "secondFactorEnrolmentRequired",
+                            "recoveryCodesRequired"
                           ],
                           "additionalProperties": false,
                           "description": "The signed-in member."
@@ -738,8 +748,8 @@
                           "type": "array",
                           "items": {
                             "type": "string",
-                            "enum": ["totp", "recovery-code"],
-                            "description": "A way to answer the second-factor step: an authenticator app's code or a recovery code."
+                            "enum": ["totp", "passkey", "recovery-code"],
+                            "description": "A way to answer the second-factor step: an authenticator app's code, a passkey or a recovery code."
                           },
                           "description": "The ways the member may answer it."
                         },
@@ -752,7 +762,7 @@
                       },
                       "required": ["signedIn", "secondFactorRequired", "methods", "expiresAt"],
                       "additionalProperties": false,
-                      "description": "The password was right and the member has a second factor: the challenge cookie is set, and `POST /api/v1/session/second-factor` finishes the sign-in."
+                      "description": "The password was right and the member's sign-in asks for a second step: the challenge cookie is set, and `POST /api/v1/session/second-factor` finishes the sign-in."
                     }
                   ],
                   "description": "The member is signed in, or the sign-in waits for their second factor."
@@ -831,8 +841,8 @@
                               "type": "array",
                               "items": {
                                 "type": "string",
-                                "enum": ["totp", "recovery-code"],
-                                "description": "A way to answer the second-factor step: an authenticator app's code or a recovery code."
+                                "enum": ["totp", "passkey", "recovery-code"],
+                                "description": "A way to answer the second-factor step: an authenticator app's code, a passkey or a recovery code."
                               },
                               "description": "The ways the member may answer it."
                             },
@@ -929,6 +939,75 @@
                     "required": ["method", "code"],
                     "additionalProperties": false,
                     "description": "An authenticator app's code."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "const": "passkey",
+                        "description": "One of the member's passkeys."
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The credential's id."
+                          },
+                          "rawId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The same id."
+                          },
+                          "type": {
+                            "type": "string",
+                            "const": "public-key",
+                            "description": "Always `public-key`."
+                          },
+                          "response": {
+                            "type": "object",
+                            "properties": {
+                              "clientDataJSON": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The browser's client data."
+                              },
+                              "authenticatorData": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The authenticator's data and flags."
+                              },
+                              "signature": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The signature over the challenge."
+                              }
+                            },
+                            "required": ["clientDataJSON", "authenticatorData", "signature"],
+                            "additionalProperties": {},
+                            "description": "The authenticator's assertion response."
+                          }
+                        },
+                        "required": ["id", "rawId", "type", "response"],
+                        "additionalProperties": {},
+                        "description": "`AuthenticationResponseJSON`: what `navigator.credentials.get()` answered."
+                      }
+                    },
+                    "required": ["method", "response"],
+                    "additionalProperties": false,
+                    "description": "A passkey's answer to the options `startPasskeySecondFactor` gave, whose challenge the WebAuthn cookie names."
                   },
                   {
                     "type": "object",
@@ -1035,7 +1114,11 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                        },
+                        "recoveryCodesRequired": {
+                          "type": "boolean",
+                          "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
                         }
                       },
                       "required": [
@@ -1048,7 +1131,8 @@
                         "colour",
                         "avatarUrl",
                         "passwordChangeRequired",
-                        "secondFactorEnrolmentRequired"
+                        "secondFactorEnrolmentRequired",
+                        "recoveryCodesRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -1235,7 +1319,11 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                        },
+                        "recoveryCodesRequired": {
+                          "type": "boolean",
+                          "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
                         }
                       },
                       "required": [
@@ -1248,7 +1336,8 @@
                         "colour",
                         "avatarUrl",
                         "passwordChangeRequired",
-                        "secondFactorEnrolmentRequired"
+                        "secondFactorEnrolmentRequired",
+                        "recoveryCodesRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -1388,7 +1477,7 @@
                         "purpose": {
                           "type": "string",
                           "const": "member",
-                          "description": "The link sets up a member added beforehand, who sets only a password."
+                          "description": "The link sets up a member added beforehand, who sets only a password or a passkey."
                         },
                         "familyName": {
                           "description": "The family's name, so the member sees whose family it is; null when it has none.",
@@ -1490,11 +1579,11 @@
     "/api/v1/setup": {
       "post": {
         "operationId": "completeSetup",
-        "description": "Uses a set-up link: the first admin gives a username, display name, password and the family's time zone, a member added beforehand or a reset admin a password. Signs the member in.",
+        "description": "Uses a set-up link: the first admin gives a username, display name, password and the family's time zone, a reset admin a password, and a member added beforehand a password or a passkey. Signs the member in.",
         "x-access": "public",
         "requestBody": {
           "required": true,
-          "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app.",
+          "description": "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey.",
           "content": {
             "application/json": {
               "schema": {
@@ -1520,10 +1609,67 @@
                     "description": "The name the family sees, 1–60 characters."
                   },
                   "password": {
+                    "description": "The member's new password; required for a first-admin or admin-reset link, and for a member's link unless `passkey` is given.",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 4096,
-                    "description": "The password, as typed."
+                    "maxLength": 4096
+                  },
+                  "passkey": {
+                    "description": "A member's link only: a passkey instead of a password, which leaves the member with no password.",
+                    "type": "object",
+                    "properties": {
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The new credential's id."
+                          },
+                          "rawId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The same id."
+                          },
+                          "type": {
+                            "type": "string",
+                            "const": "public-key",
+                            "description": "Always `public-key`."
+                          },
+                          "response": {
+                            "type": "object",
+                            "properties": {
+                              "clientDataJSON": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The browser's client data."
+                              },
+                              "attestationObject": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The new credential and its public key."
+                              }
+                            },
+                            "required": ["clientDataJSON", "attestationObject"],
+                            "additionalProperties": {},
+                            "description": "The authenticator's attestation response."
+                          }
+                        },
+                        "required": ["id", "rawId", "type", "response"],
+                        "additionalProperties": {},
+                        "description": "`RegistrationResponseJSON`: what `navigator.credentials.create()` answered."
+                      }
+                    },
+                    "required": ["response"],
+                    "additionalProperties": false
                   },
                   "familyName": {
                     "description": "The first admin's name for the family, 1–60 characters; empty or left out for none.",
@@ -1537,28 +1683,98 @@
                     "maxLength": 64
                   },
                   "secondFactor": {
-                    "type": "object",
-                    "properties": {
-                      "enrolmentToken": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1024,
-                        "description": "The enrolment token `startSetupSecondFactor` or `checkSetupSecondFactor` answered."
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "enrolmentToken": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1024,
+                            "description": "The enrolment token `startSetupSecondFactor` or `checkSetupSecondFactor` answered."
+                          },
+                          "code": {
+                            "type": "string",
+                            "pattern": "^\\d{6}$",
+                            "description": "The 6-digit code the authenticator app shows now."
+                          }
+                        },
+                        "required": ["enrolmentToken", "code"],
+                        "additionalProperties": false,
+                        "description": "The authenticator app the admin enrols, and its code."
                       },
-                      "code": {
-                        "type": "string",
-                        "pattern": "^\\d{6}$",
-                        "description": "The 6-digit code the authenticator app shows now."
+                      {
+                        "type": "object",
+                        "properties": {
+                          "passkey": {
+                            "type": "object",
+                            "properties": {
+                              "response": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 8192,
+                                    "pattern": "^[A-Za-z0-9_-]*$",
+                                    "description": "The new credential's id."
+                                  },
+                                  "rawId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 8192,
+                                    "pattern": "^[A-Za-z0-9_-]*$",
+                                    "description": "The same id."
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "const": "public-key",
+                                    "description": "Always `public-key`."
+                                  },
+                                  "response": {
+                                    "type": "object",
+                                    "properties": {
+                                      "clientDataJSON": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 8192,
+                                        "pattern": "^[A-Za-z0-9_-]*$",
+                                        "description": "The browser's client data."
+                                      },
+                                      "attestationObject": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 8192,
+                                        "pattern": "^[A-Za-z0-9_-]*$",
+                                        "description": "The new credential and its public key."
+                                      }
+                                    },
+                                    "required": ["clientDataJSON", "attestationObject"],
+                                    "additionalProperties": {},
+                                    "description": "The authenticator's attestation response."
+                                  }
+                                },
+                                "required": ["id", "rawId", "type", "response"],
+                                "additionalProperties": {},
+                                "description": "`RegistrationResponseJSON`: what `navigator.credentials.create()` answered."
+                              }
+                            },
+                            "required": ["response"],
+                            "additionalProperties": false,
+                            "description": "A new passkey, made with the options the link's or invitation's passkey options route gave, whose challenge the WebAuthn cookie names."
+                          }
+                        },
+                        "required": ["passkey"],
+                        "additionalProperties": false,
+                        "description": "A passkey the admin enrols as their second factor."
                       }
-                    },
-                    "required": ["enrolmentToken", "code"],
-                    "additionalProperties": false,
-                    "description": "The authenticator app the admin enrols, and its code; required for a first-admin or admin-reset link."
+                    ],
+                    "description": "The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link."
                   }
                 },
-                "required": ["token", "password"],
+                "required": ["token"],
                 "additionalProperties": false,
-                "description": "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app."
+                "description": "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey."
               }
             }
           }
@@ -1643,7 +1859,11 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                        },
+                        "recoveryCodesRequired": {
+                          "type": "boolean",
+                          "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
                         }
                       },
                       "required": [
@@ -1656,7 +1876,8 @@
                         "colour",
                         "avatarUrl",
                         "passwordChangeRequired",
-                        "secondFactorEnrolmentRequired"
+                        "secondFactorEnrolmentRequired",
+                        "recoveryCodesRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -2613,6 +2834,59 @@
                             "properties": {
                               "kind": {
                                 "type": "string",
+                                "const": "passkey",
+                                "description": "A passkey."
+                              },
+                              "passkey": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The second factor's id."
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["totp", "passkey"],
+                                    "description": "The kind of second factor: an authenticator app (`totp`) or a passkey."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The member's name for it."
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "description": "When the member added it."
+                                  },
+                                  "lastUsedAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "When it last proved a sign-in; null if never."
+                                  }
+                                },
+                                "required": ["id", "kind", "name", "createdAt", "lastUsedAt"],
+                                "additionalProperties": false,
+                                "description": "One of the member's second factors."
+                              }
+                            },
+                            "required": ["kind", "passkey"],
+                            "additionalProperties": false,
+                            "description": "The member signs in with a passkey alone; renamed and removed as a second factor, by its id."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
                                 "const": "sso",
                                 "description": "A sign-in with an SSO provider."
                               },
@@ -2687,7 +2961,7 @@
                         ],
                         "description": "A way the member signs in."
                       },
-                      "description": "The member's ways of signing in; the last one can't be removed."
+                      "description": "The member's ways of signing in: the password, then passkeys and linked SSO sign-ins, oldest first. The last one can't be removed."
                     },
                     "secondFactors": {
                       "type": "array",
@@ -2703,7 +2977,7 @@
                           "kind": {
                             "type": "string",
                             "enum": ["totp", "passkey"],
-                            "description": "The kind of second factor: an authenticator app (`totp`), or later a passkey."
+                            "description": "The kind of second factor: an authenticator app (`totp`) or a passkey."
                           },
                           "name": { "type": "string", "description": "The member's name for it." },
                           "createdAt": {
@@ -2728,7 +3002,7 @@
                         "additionalProperties": false,
                         "description": "One of the member's second factors."
                       },
-                      "description": "The member's second factors, oldest first."
+                      "description": "The member's authenticator apps, oldest first; their passkeys are among `methods`."
                     },
                     "recoveryCodesLeft": {
                       "type": "integer",
@@ -2738,14 +3012,19 @@
                     },
                     "secondFactorRequired": {
                       "type": "boolean",
-                      "description": "The member is an admin, who must keep a second factor: the last can't be removed."
+                      "description": "The member is an admin, who must keep a second factor, a passkey or an authenticator app: the last can't be removed."
+                    },
+                    "secondStepRequired": {
+                      "type": "boolean",
+                      "description": "Signing in with a password or SSO asks for a second step: the member is an admin with a second factor, or has an authenticator app. Recovery codes exist only then."
                     }
                   },
                   "required": [
                     "methods",
                     "secondFactors",
                     "recoveryCodesLeft",
-                    "secondFactorRequired"
+                    "secondFactorRequired",
+                    "secondStepRequired"
                   ],
                   "additionalProperties": false,
                   "description": "How the member signs in, and their second factors."
@@ -2938,7 +3217,7 @@
                         "kind": {
                           "type": "string",
                           "enum": ["totp", "passkey"],
-                          "description": "The kind of second factor: an authenticator app (`totp`), or later a passkey."
+                          "description": "The kind of second factor: an authenticator app (`totp`) or a passkey."
                         },
                         "name": { "type": "string", "description": "The member's name for it." },
                         "createdAt": {
@@ -3028,7 +3307,7 @@
     "/api/v1/account/second-factors/{secondFactorId}": {
       "delete": {
         "operationId": "removeOwnSecondFactor",
-        "description": "Removes one of the caller's second factors. An admin's last one is `last-second-factor`; when anyone else removes their last one, their recovery codes go too.",
+        "description": "Removes one of the caller's second factors: an authenticator app or a passkey. A passkey that is the caller's last way of signing in is `last-sign-in-method`; an admin's last passkey or authenticator app is `last-second-factor`. When the second step turns off with it, as when anyone but an admin removes their last authenticator app, their recovery codes go too.",
         "x-access": "member",
         "x-recent-sign-in": true,
         "parameters": [
@@ -3086,12 +3365,138 @@
             }
           }
         }
+      },
+      "patch": {
+        "operationId": "renameOwnPasskey",
+        "description": "Renames one of the caller's passkeys. Any other id, an authenticator app's too, is `not-found`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "secondFactorId",
+            "in": "path",
+            "description": "The passkey's id, as a second factor's.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The passkey's id, as a second factor's."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The passkey's new name.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The member's name for the passkey, 1–60 characters, such as the device it is on."
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false,
+                "description": "The passkey's new name."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One of the member's second factors.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The second factor's id."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["totp", "passkey"],
+                      "description": "The kind of second factor: an authenticator app (`totp`) or a passkey."
+                    },
+                    "name": { "type": "string", "description": "The member's name for it." },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the member added it."
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it last proved a sign-in; null if never."
+                    }
+                  },
+                  "required": ["id", "kind", "name", "createdAt", "lastUsedAt"],
+                  "additionalProperties": false,
+                  "description": "One of the member's second factors."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/account/recovery-codes": {
       "post": {
         "operationId": "regenerateOwnRecoveryCodes",
-        "description": "Replaces all the caller's recovery codes with 10 new ones, answered only this once. A member with no second factor has none, and is `forbidden`.",
+        "description": "Replaces all the caller's recovery codes with 10 new ones, answered only this once; an admin whose passkey came before their admin mark saves their first ones here. A member whose sign-in asks for no second step has none, and is `forbidden`.",
         "x-access": "member",
         "x-recent-sign-in": true,
         "responses": {
@@ -3235,6 +3640,1418 @@
         "x-recent-sign-in": true,
         "responses": {
           "204": { "description": "The password is removed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/passkey/options": {
+      "post": {
+        "operationId": "startPasskeySignIn",
+        "description": "Starts signing in with a passkey alone, with no username: answers options any of the instance's passkeys may answer, and sets the WebAuthn cookie.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "The options for `navigator.credentials.get()`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "challenge": {
+                          "type": "string",
+                          "maxLength": 8192,
+                          "pattern": "^[A-Za-z0-9_-]*$",
+                          "description": "The challenge, base64url, used once within 5 minutes."
+                        },
+                        "rpId": {
+                          "type": "string",
+                          "description": "The relying-party ID: the instance's host name."
+                        },
+                        "allowCredentials": {
+                          "description": "The passkeys that may answer; left out, any of the instance's may.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The passkey's credential id."
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "public-key",
+                                "description": "Always `public-key`."
+                              }
+                            },
+                            "required": ["id", "type"],
+                            "additionalProperties": {},
+                            "description": "A passkey."
+                          }
+                        }
+                      },
+                      "required": ["challenge", "rpId"],
+                      "additionalProperties": {},
+                      "description": "`PublicKeyCredentialRequestOptionsJSON` for `navigator.credentials.get()`, with user verification required."
+                    }
+                  },
+                  "required": ["options"],
+                  "additionalProperties": false,
+                  "description": "The options for `navigator.credentials.get()`."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/passkey": {
+      "post": {
+        "operationId": "signInWithPasskey",
+        "description": "Signs in with a passkey, user verified, and sets the session cookie; it never asks for a second step. An unknown passkey, a used or expired challenge, a sign count that went back or a disabled member is `sign-in-failed`, which counts against the sign-in limits.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The passkey's answer.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "response": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The credential's id."
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The same id."
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "public-key",
+                        "description": "Always `public-key`."
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The browser's client data."
+                          },
+                          "authenticatorData": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The authenticator's data and flags."
+                          },
+                          "signature": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The signature over the challenge."
+                          }
+                        },
+                        "required": ["clientDataJSON", "authenticatorData", "signature"],
+                        "additionalProperties": {},
+                        "description": "The authenticator's assertion response."
+                      }
+                    },
+                    "required": ["id", "rawId", "type", "response"],
+                    "additionalProperties": {},
+                    "description": "`AuthenticationResponseJSON`: what `navigator.credentials.get()` answered."
+                  },
+                  "sharedDevice": {
+                    "default": false,
+                    "description": "This is a shared device: the session ends sooner, after the shared-device lifetimes.",
+                    "type": "boolean"
+                  }
+                },
+                "required": ["response"],
+                "additionalProperties": false,
+                "description": "The passkey's answer."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller is signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Always `true`: the caller is signed in."
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's language; null means the instance's default language."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
+                        "passwordChangeRequired": {
+                          "type": "boolean",
+                          "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        },
+                        "secondFactorEnrolmentRequired": {
+                          "type": "boolean",
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                        },
+                        "recoveryCodesRequired": {
+                          "type": "boolean",
+                          "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "language",
+                        "colour",
+                        "avatarUrl",
+                        "passwordChangeRequired",
+                        "secondFactorEnrolmentRequired",
+                        "recoveryCodesRequired"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The signed-in member."
+                    },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                    },
+                    "recentSignInUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    },
+                    "family": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                          "type": ["string", "null"]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                        }
+                      },
+                      "required": ["name", "timeZone"],
+                      "additionalProperties": false,
+                      "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
+                    }
+                  },
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
+                  "additionalProperties": false,
+                  "description": "The caller is signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/second-factor/passkey/options": {
+      "post": {
+        "operationId": "startPasskeySecondFactor",
+        "description": "For a sign-in waiting for its second step, from the challenge cookie: answers options only the member's own passkeys may answer, and sets the WebAuthn cookie. `verifySecondFactor` with method `passkey` finishes it. No live challenge is `sign-in-required`.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "The options for `navigator.credentials.get()`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "challenge": {
+                          "type": "string",
+                          "maxLength": 8192,
+                          "pattern": "^[A-Za-z0-9_-]*$",
+                          "description": "The challenge, base64url, used once within 5 minutes."
+                        },
+                        "rpId": {
+                          "type": "string",
+                          "description": "The relying-party ID: the instance's host name."
+                        },
+                        "allowCredentials": {
+                          "description": "The passkeys that may answer; left out, any of the instance's may.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The passkey's credential id."
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "public-key",
+                                "description": "Always `public-key`."
+                              }
+                            },
+                            "required": ["id", "type"],
+                            "additionalProperties": {},
+                            "description": "A passkey."
+                          }
+                        }
+                      },
+                      "required": ["challenge", "rpId"],
+                      "additionalProperties": {},
+                      "description": "`PublicKeyCredentialRequestOptionsJSON` for `navigator.credentials.get()`, with user verification required."
+                    }
+                  },
+                  "required": ["options"],
+                  "additionalProperties": false,
+                  "description": "The options for `navigator.credentials.get()`."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/confirm/passkey/options": {
+      "post": {
+        "operationId": "startPasskeyConfirm",
+        "description": "Starts confirming the signed-in member's sign-in with one of their passkeys, and sets the WebAuthn cookie. A member with no passkey is `passkey-failed`.",
+        "x-access": "member",
+        "responses": {
+          "200": {
+            "description": "The options for `navigator.credentials.get()`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "challenge": {
+                          "type": "string",
+                          "maxLength": 8192,
+                          "pattern": "^[A-Za-z0-9_-]*$",
+                          "description": "The challenge, base64url, used once within 5 minutes."
+                        },
+                        "rpId": {
+                          "type": "string",
+                          "description": "The relying-party ID: the instance's host name."
+                        },
+                        "allowCredentials": {
+                          "description": "The passkeys that may answer; left out, any of the instance's may.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The passkey's credential id."
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "public-key",
+                                "description": "Always `public-key`."
+                              }
+                            },
+                            "required": ["id", "type"],
+                            "additionalProperties": {},
+                            "description": "A passkey."
+                          }
+                        }
+                      },
+                      "required": ["challenge", "rpId"],
+                      "additionalProperties": {},
+                      "description": "`PublicKeyCredentialRequestOptionsJSON` for `navigator.credentials.get()`, with user verification required."
+                    }
+                  },
+                  "required": ["options"],
+                  "additionalProperties": false,
+                  "description": "The options for `navigator.credentials.get()`."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/confirm/passkey": {
+      "post": {
+        "operationId": "confirmSignInWithPasskey",
+        "description": "Confirms the signed-in member's sign-in with one of their passkeys, which counts as a recent sign-in for the next 10 minutes. A refused passkey is `sign-in-failed`.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "The passkey's answer.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "response": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The credential's id."
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The same id."
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "public-key",
+                        "description": "Always `public-key`."
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The browser's client data."
+                          },
+                          "authenticatorData": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The authenticator's data and flags."
+                          },
+                          "signature": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The signature over the challenge."
+                          }
+                        },
+                        "required": ["clientDataJSON", "authenticatorData", "signature"],
+                        "additionalProperties": {},
+                        "description": "The authenticator's assertion response."
+                      }
+                    },
+                    "required": ["id", "rawId", "type", "response"],
+                    "additionalProperties": {},
+                    "description": "`AuthenticationResponseJSON`: what `navigator.credentials.get()` answered."
+                  }
+                },
+                "required": ["response"],
+                "additionalProperties": false,
+                "description": "The passkey's answer."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller is signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Always `true`: the caller is signed in."
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The member's language; null means the instance's default language."
+                        },
+                        "colour": {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ],
+                          "description": "The member's colour, on their avatar and, later, their calendar events."
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                        },
+                        "passwordChangeRequired": {
+                          "type": "boolean",
+                          "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        },
+                        "secondFactorEnrolmentRequired": {
+                          "type": "boolean",
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                        },
+                        "recoveryCodesRequired": {
+                          "type": "boolean",
+                          "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "language",
+                        "colour",
+                        "avatarUrl",
+                        "passwordChangeRequired",
+                        "secondFactorEnrolmentRequired",
+                        "recoveryCodesRequired"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The signed-in member."
+                    },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                    },
+                    "recentSignInUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    },
+                    "family": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                          "type": ["string", "null"]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                        }
+                      },
+                      "required": ["name", "timeZone"],
+                      "additionalProperties": false,
+                      "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
+                    }
+                  },
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil", "family"],
+                  "additionalProperties": false,
+                  "description": "The caller is signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/passkeys/options": {
+      "post": {
+        "operationId": "startOwnPasskeyRegistration",
+        "description": "Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie. A member with 20 passkeys is `passkey-failed`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "responses": {
+          "200": {
+            "description": "The options for `navigator.credentials.create()`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "challenge": {
+                          "type": "string",
+                          "maxLength": 8192,
+                          "pattern": "^[A-Za-z0-9_-]*$",
+                          "description": "The challenge, base64url, used once within 5 minutes."
+                        },
+                        "rp": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The relying-party ID: the instance's host name."
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The name the browser shows."
+                            }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": {},
+                          "description": "The instance, as the relying party."
+                        },
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 8192,
+                              "pattern": "^[A-Za-z0-9_-]*$",
+                              "description": "The member's WebAuthn user handle, never their id."
+                            },
+                            "name": { "type": "string", "description": "The member's username." },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The member's display name."
+                            }
+                          },
+                          "required": ["id", "name", "displayName"],
+                          "additionalProperties": {},
+                          "description": "The member the passkey is for."
+                        }
+                      },
+                      "required": ["challenge", "rp", "user"],
+                      "additionalProperties": {},
+                      "description": "`PublicKeyCredentialCreationOptionsJSON` for `navigator.credentials.create()`: user verification required, a discoverable credential, no attestation."
+                    }
+                  },
+                  "required": ["options"],
+                  "additionalProperties": false,
+                  "description": "The options for `navigator.credentials.create()`."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/passkeys": {
+      "post": {
+        "operationId": "addOwnPasskey",
+        "description": "Adds the passkey the browser made, under the caller's name for it. An admin's first second factor also creates their 10 recovery codes, answered only this once; anyone else's passkey is a sign-in method only and brings none. A refused passkey is `passkey-failed`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The new passkey and the member's name for it.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "response": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The new credential's id."
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The same id."
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "public-key",
+                        "description": "Always `public-key`."
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The browser's client data."
+                          },
+                          "attestationObject": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The new credential and its public key."
+                          }
+                        },
+                        "required": ["clientDataJSON", "attestationObject"],
+                        "additionalProperties": {},
+                        "description": "The authenticator's attestation response."
+                      }
+                    },
+                    "required": ["id", "rawId", "type", "response"],
+                    "additionalProperties": {},
+                    "description": "`RegistrationResponseJSON`: what `navigator.credentials.create()` answered."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The member's name for the passkey, 1–60 characters, such as the device it is on."
+                  }
+                },
+                "required": ["response", "name"],
+                "additionalProperties": false,
+                "description": "The new passkey and the member's name for it."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The second factor added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "secondFactor": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The second factor's id."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": ["totp", "passkey"],
+                          "description": "The kind of second factor: an authenticator app (`totp`) or a passkey."
+                        },
+                        "name": { "type": "string", "description": "The member's name for it." },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the member added it."
+                        },
+                        "lastUsedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "When it last proved a sign-in; null if never."
+                        }
+                      },
+                      "required": ["id", "kind", "name", "createdAt", "lastUsedAt"],
+                      "additionalProperties": false,
+                      "description": "One of the member's second factors."
+                    },
+                    "recoveryCodes": {
+                      "anyOf": [
+                        {
+                          "minItems": 10,
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": { "type": "string" },
+                          "description": "The member's 10 new recovery codes, shown only this once; each works once."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "With the member's first second factor, their 10 recovery codes, shown only this once; null otherwise."
+                    }
+                  },
+                  "required": ["secondFactor", "recoveryCodes"],
+                  "additionalProperties": false,
+                  "description": "The second factor added."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup/passkey/options": {
+      "post": {
+        "operationId": "startSetupPasskey",
+        "description": "Starts the passkey a set-up link adds, without using the link: a member's instead of a password, or a first or reset admin's as their second factor. Answers its options and sets the WebAuthn cookie; `completeSetup` finishes it. The first admin gives the username and display name they set up with.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The set-up link, and the first admin's names.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the set-up link."
+                  },
+                  "username": {
+                    "description": "The first admin's username.",
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$"
+                  },
+                  "displayName": {
+                    "description": "The first admin's display name.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false,
+                "description": "The set-up link, and the first admin's names."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The options for `navigator.credentials.create()`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "challenge": {
+                          "type": "string",
+                          "maxLength": 8192,
+                          "pattern": "^[A-Za-z0-9_-]*$",
+                          "description": "The challenge, base64url, used once within 5 minutes."
+                        },
+                        "rp": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The relying-party ID: the instance's host name."
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The name the browser shows."
+                            }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": {},
+                          "description": "The instance, as the relying party."
+                        },
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 8192,
+                              "pattern": "^[A-Za-z0-9_-]*$",
+                              "description": "The member's WebAuthn user handle, never their id."
+                            },
+                            "name": { "type": "string", "description": "The member's username." },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The member's display name."
+                            }
+                          },
+                          "required": ["id", "name", "displayName"],
+                          "additionalProperties": {},
+                          "description": "The member the passkey is for."
+                        }
+                      },
+                      "required": ["challenge", "rp", "user"],
+                      "additionalProperties": {},
+                      "description": "`PublicKeyCredentialCreationOptionsJSON` for `navigator.credentials.create()`: user verification required, a discoverable credential, no attestation."
+                    }
+                  },
+                  "required": ["options"],
+                  "additionalProperties": false,
+                  "description": "The options for `navigator.credentials.create()`."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/accept/passkey/options": {
+      "post": {
+        "operationId": "startJoinPasskey",
+        "description": "Starts the passkey an invitee joins with instead of a password, without using the invitation: answers its options and sets the WebAuthn cookie; `acceptInvitation` finishes it with the same username and display name.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The invitation and the new member's names.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the invitation."
+                  },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$",
+                    "description": "3–32 letters, digits, dots, underscores or hyphens; stored in lowercase."
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The name the family sees, 1–60 characters."
+                  }
+                },
+                "required": ["token", "username", "displayName"],
+                "additionalProperties": false,
+                "description": "The invitation and the new member's names."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The options for `navigator.credentials.create()`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "challenge": {
+                          "type": "string",
+                          "maxLength": 8192,
+                          "pattern": "^[A-Za-z0-9_-]*$",
+                          "description": "The challenge, base64url, used once within 5 minutes."
+                        },
+                        "rp": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The relying-party ID: the instance's host name."
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The name the browser shows."
+                            }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": {},
+                          "description": "The instance, as the relying party."
+                        },
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 8192,
+                              "pattern": "^[A-Za-z0-9_-]*$",
+                              "description": "The member's WebAuthn user handle, never their id."
+                            },
+                            "name": { "type": "string", "description": "The member's username." },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The member's display name."
+                            }
+                          },
+                          "required": ["id", "name", "displayName"],
+                          "additionalProperties": {},
+                          "description": "The member the passkey is for."
+                        }
+                      },
+                      "required": ["challenge", "rp", "user"],
+                      "additionalProperties": {},
+                      "description": "`PublicKeyCredentialCreationOptionsJSON` for `navigator.credentials.create()`: user verification required, a discoverable credential, no attestation."
+                    }
+                  },
+                  "required": ["options"],
+                  "additionalProperties": false,
+                  "description": "The options for `navigator.credentials.create()`."
+                }
+              }
+            }
+          },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
@@ -5203,7 +7020,7 @@
     "/api/v1/invitations/accept": {
       "post": {
         "operationId": "acceptInvitation",
-        "description": "Uses an invitation: the invitee picks a username, display name and password and joins with the invitation's role, never as an admin. Signs the new member in.",
+        "description": "Uses an invitation: the invitee picks a username, display name and a password or a passkey, and joins with the invitation's role, never as an admin. Signs the new member in.",
         "x-access": "public",
         "requestBody": {
           "required": true,
@@ -5233,13 +7050,70 @@
                     "description": "The name the family sees, 1–60 characters."
                   },
                   "password": {
+                    "description": "The new member's password; required unless `passkey` is given.",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 4096,
-                    "description": "The password, as typed."
+                    "maxLength": 4096
+                  },
+                  "passkey": {
+                    "description": "A passkey instead of a password, made with `startJoinPasskey`'s options for the same username and display name; the new member then has no password.",
+                    "type": "object",
+                    "properties": {
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The new credential's id."
+                          },
+                          "rawId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The same id."
+                          },
+                          "type": {
+                            "type": "string",
+                            "const": "public-key",
+                            "description": "Always `public-key`."
+                          },
+                          "response": {
+                            "type": "object",
+                            "properties": {
+                              "clientDataJSON": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The browser's client data."
+                              },
+                              "attestationObject": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The new credential and its public key."
+                              }
+                            },
+                            "required": ["clientDataJSON", "attestationObject"],
+                            "additionalProperties": {},
+                            "description": "The authenticator's attestation response."
+                          }
+                        },
+                        "required": ["id", "rawId", "type", "response"],
+                        "additionalProperties": {},
+                        "description": "`RegistrationResponseJSON`: what `navigator.credentials.create()` answered."
+                      }
+                    },
+                    "required": ["response"],
+                    "additionalProperties": false
                   }
                 },
-                "required": ["token", "username", "displayName", "password"],
+                "required": ["token", "username", "displayName"],
                 "additionalProperties": false,
                 "description": "The invitation and the new member's details."
               }
@@ -5326,7 +7200,11 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                        },
+                        "recoveryCodesRequired": {
+                          "type": "boolean",
+                          "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
                         }
                       },
                       "required": [
@@ -5339,7 +7217,8 @@
                         "colour",
                         "avatarUrl",
                         "passwordChangeRequired",
-                        "secondFactorEnrolmentRequired"
+                        "secondFactorEnrolmentRequired",
+                        "recoveryCodesRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -6152,7 +8031,11 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor: they act as a Parent until they add one."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                        },
+                        "recoveryCodesRequired": {
+                          "type": "boolean",
+                          "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
                         }
                       },
                       "required": [
@@ -6165,7 +8048,8 @@
                         "colour",
                         "avatarUrl",
                         "passwordChangeRequired",
-                        "secondFactorEnrolmentRequired"
+                        "secondFactorEnrolmentRequired",
+                        "recoveryCodesRequired"
                       ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
@@ -9354,6 +11238,7 @@
                 "password.removed",
                 "second-factor.added",
                 "second-factor.removed",
+                "passkey.renamed",
                 "sso-provider.added",
                 "sso-provider.changed",
                 "sso-provider.removed",
@@ -9385,6 +11270,7 @@
                 "member",
                 "password",
                 "second-factor",
+                "passkey",
                 "sso-provider",
                 "sso-link",
                 "recovery-codes",
@@ -9528,12 +11414,12 @@
                                   "secondFactor": {
                                     "description": "The second factor the sign-in was proved with, when the member has one.",
                                     "type": "string",
-                                    "enum": ["totp", "recovery-code"]
+                                    "enum": ["totp", "passkey", "recovery-code"]
                                   },
                                   "method": {
                                     "description": "How the member signed in; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -9614,7 +11500,7 @@
                                   "method": {
                                     "description": "How the sign-in was tried; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -9704,8 +11590,8 @@
                                 "properties": {
                                   "method": {
                                     "type": "string",
-                                    "enum": ["totp", "recovery-code"],
-                                    "description": "How the member answered the second-factor step: an authenticator app or a recovery code."
+                                    "enum": ["totp", "passkey", "recovery-code"],
+                                    "description": "How the member answered the second-factor step: an authenticator app, a passkey or a recovery code."
                                   },
                                   "challengeVoided": {
                                     "type": "boolean",
@@ -9786,7 +11672,7 @@
                                   "method": {
                                     "description": "How the member confirmed; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO confirmation.",
@@ -10543,7 +12429,7 @@
                                   "method": {
                                     "description": "How the new member joined; with a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider they joined with.",
@@ -10767,9 +12653,14 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "recoveryCodesDeleted": {
+                                    "description": "The member's sign-in no longer asks for a second step, so their recovery codes were deleted, as for an admin whose only second factor was a passkey.",
+                                    "type": "boolean"
+                                  }
+                                },
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "The member is no longer an admin."
                               }
                             },
                             "required": [
@@ -11664,7 +13555,7 @@
                                 },
                                 "required": ["secondFactorId", "kind"],
                                 "additionalProperties": false,
-                                "description": "The second factor, never its secret."
+                                "description": "The second factor, never its secret, nor a passkey's credential id or public key."
                               }
                             },
                             "required": [
@@ -11745,7 +13636,7 @@
                                 },
                                 "required": ["secondFactorId", "kind"],
                                 "additionalProperties": false,
-                                "description": "The second factor, never its secret."
+                                "description": "The second factor, never its secret, nor a passkey's credential id or public key."
                               }
                             },
                             "required": [
@@ -11761,6 +13652,82 @@
                             ],
                             "additionalProperties": false,
                             "description": "A second-factor.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "passkey.renamed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "secondFactorId": {
+                                    "type": "string",
+                                    "description": "The passkey's id, as a second factor's."
+                                  }
+                                },
+                                "required": ["secondFactorId"],
+                                "additionalProperties": false,
+                                "description": "The member renamed a passkey; never its names, credential id or public key."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A passkey.renamed entry."
                           },
                           {
                             "type": "object",
@@ -13018,12 +14985,12 @@
                                   "secondFactor": {
                                     "description": "The second factor the sign-in was proved with, when the member has one.",
                                     "type": "string",
-                                    "enum": ["totp", "recovery-code"]
+                                    "enum": ["totp", "passkey", "recovery-code"]
                                   },
                                   "method": {
                                     "description": "How the member signed in; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -13104,7 +15071,7 @@
                                   "method": {
                                     "description": "How the sign-in was tried; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -13194,8 +15161,8 @@
                                 "properties": {
                                   "method": {
                                     "type": "string",
-                                    "enum": ["totp", "recovery-code"],
-                                    "description": "How the member answered the second-factor step: an authenticator app or a recovery code."
+                                    "enum": ["totp", "passkey", "recovery-code"],
+                                    "description": "How the member answered the second-factor step: an authenticator app, a passkey or a recovery code."
                                   },
                                   "challengeVoided": {
                                     "type": "boolean",
@@ -13276,7 +15243,7 @@
                                   "method": {
                                     "description": "How the member confirmed; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO confirmation.",
@@ -14033,7 +16000,7 @@
                                   "method": {
                                     "description": "How the new member joined; with a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso"]
+                                    "enum": ["password", "sso", "passkey"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider they joined with.",
@@ -14257,9 +16224,14 @@
                               },
                               "details": {
                                 "type": "object",
-                                "properties": {},
+                                "properties": {
+                                  "recoveryCodesDeleted": {
+                                    "description": "The member's sign-in no longer asks for a second step, so their recovery codes were deleted, as for an admin whose only second factor was a passkey.",
+                                    "type": "boolean"
+                                  }
+                                },
                                 "additionalProperties": false,
-                                "description": "This event has no details."
+                                "description": "The member is no longer an admin."
                               }
                             },
                             "required": [
@@ -15154,7 +17126,7 @@
                                 },
                                 "required": ["secondFactorId", "kind"],
                                 "additionalProperties": false,
-                                "description": "The second factor, never its secret."
+                                "description": "The second factor, never its secret, nor a passkey's credential id or public key."
                               }
                             },
                             "required": [
@@ -15235,7 +17207,7 @@
                                 },
                                 "required": ["secondFactorId", "kind"],
                                 "additionalProperties": false,
-                                "description": "The second factor, never its secret."
+                                "description": "The second factor, never its secret, nor a passkey's credential id or public key."
                               }
                             },
                             "required": [
@@ -15251,6 +17223,82 @@
                             ],
                             "additionalProperties": false,
                             "description": "A second-factor.removed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "passkey.renamed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "secondFactorId": {
+                                    "type": "string",
+                                    "description": "The passkey's id, as a second factor's."
+                                  }
+                                },
+                                "required": ["secondFactorId"],
+                                "additionalProperties": false,
+                                "description": "The member renamed a passkey; never its names, credential id or public key."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A passkey.renamed entry."
                           },
                           {
                             "type": "object",

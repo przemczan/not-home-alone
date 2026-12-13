@@ -288,7 +288,10 @@
     "sso": {
       "not-linked": "That account isn't one of your linked sign-ins, so it couldn't confirm it's you.",
       "sso-failed": "Confirming with the provider didn't work. Try again."
-    }
+    },
+    "withPasskey": "Use a passkey",
+    "passkeyBody": "To do this, confirm it's you with one of your passkeys.",
+    "passkeyOrSsoBody": "To do this, use one of your passkeys or sign in again with one of your linked sign-ins."
   },
   "errors": {
     "rateLimited": "Too many attempts. Wait a minute and try again.",
@@ -296,7 +299,7 @@
     "generic": "Something went wrong. Try again.",
     "moduleSwitchedOff": "This module is switched off.",
     "modulePermissionTooLow": "You don't have permission for this.",
-    "secondFactorEnrolmentRequired": "Add an authenticator app in Account › Sign-in methods to act as an admin."
+    "secondFactorEnrolmentRequired": "Add a passkey or an authenticator app, or save your recovery codes, in Account › Sign-in methods to act as an admin."
   },
   "passwordReveal": {
     "show": "Show password",
@@ -318,8 +321,24 @@
     "pink": "Pink"
   },
   "secondFactorPrompt": {
-    "title": "Add an authenticator app",
-    "body": "As an admin, you need an authenticator app as a second step when you sign in. Until you add one, you act as a Parent.",
-    "action": "Add authenticator app"
+    "title": "Add a passkey or an authenticator app",
+    "body": "As an admin, you need a passkey or an authenticator app as a second step when you sign in. Until you add one, you act as a Parent.",
+    "action": "Add a passkey or app"
+  },
+  "passkeys": {
+    "unsupported": "This browser can't use passkeys. Use another way here, or a recent browser such as Chrome, Edge, Firefox or Safari.",
+    "alreadyOnDevice": "This device already has a passkey for your account. Use that one, or add one on another device.",
+    "alreadyAdded": "That passkey is already added to your account.",
+    "tooMany": "You have as many passkeys as you can add. Remove one first.",
+    "expired": "That took too long. Try again.",
+    "failed": "The passkey couldn't be used. Try again.",
+    "notAccepted": "That passkey wasn't accepted. Try again, or use another way.",
+    "browserFailed": "Your browser couldn't use a passkey here. Try again, or use another way."
+  },
+  "recoveryCodesPrompt": {
+    "title": "Save your recovery codes",
+    "body": "As an admin, you need recovery codes for when your passkey is out of reach. Until you save them, you act as a Parent.",
+    "action": "Save your recovery codes",
+    "done": "Done"
   }
 }

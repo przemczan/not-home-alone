@@ -41,6 +41,8 @@ export const members = sqliteTable(
     email: text("email").unique(),
     /** One of the UI languages; null follows the instance's default language. */
     language: text("language").$type<Language>(),
+    /** The member's WebAuthn user handle, 32 random bytes made with their first passkey; never their id. */
+    webauthnUserId: blob("webauthn_user_id", { mode: "buffer" }).unique(),
     /** docs/design-system/decisions/0007-member-colours.md: given on joining, changeable. */
     colour: text("colour", { enum: memberColours }).notNull(),
     /** docs/accounts-and-access/decisions/0020-profile-birthday.md: a day and month, maybe a year. */
@@ -126,8 +128,8 @@ export const setupLinks = sqliteTable(
 );
 
 /**
- * docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md: a member's second factors.
- * `totp` now; a `passkey` comes with its own build and keeps its credential in columns of its own.
+ * docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md: a member's authenticator
+ * apps (`totp`) and passkeys; a passkey keeps its credential in columns of its own.
  */
 export const secondFactors = sqliteTable(
   "second_factors",
@@ -148,6 +150,15 @@ export const secondFactors = sqliteTable(
     lastUsedStep: integer("last_used_step"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    /** A passkey's credential id, base64url; unique across the instance, as a sign-in finds it. */
+    credentialId: text("credential_id").unique(),
+    /** A passkey's COSE public key. */
+    publicKey: blob("public_key", { mode: "buffer" }),
+    signCount: integer("sign_count"),
+    /** A JSON array of the transports the browser named. */
+    transports: text("transports", { mode: "json" }).$type<readonly string[]>(),
+    aaguid: text("aaguid"),
+    backedUp: integer("backed_up", { mode: "boolean" }),
   },
   (table) => [
     index("second_factors_family_member_idx").on(table.familyId, table.memberId),
@@ -155,6 +166,45 @@ export const secondFactors = sqliteTable(
     check(
       "second_factors_totp_secret_check",
       sql`${table.kind} <> 'totp' OR ${table.secretSealed} IS NOT NULL`,
+    ),
+    check(
+      "second_factors_passkey_check",
+      sql`${table.kind} <> 'passkey' OR (${table.credentialId} IS NOT NULL AND ${table.publicKey} IS NOT NULL AND ${table.signCount} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * A WebAuthn ceremony's challenge, from its options to its finish: 5 minutes, used once. The
+ * browser holds its id in the `__Host-nha_webauthn` cookie.
+ */
+export const webauthnChallenges = sqliteTable(
+  "webauthn_challenges",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id").references(() => members.id, { onDelete: "cascade" }),
+    sessionId: text("session_id").references(() => sessions.id, { onDelete: "cascade" }),
+    setupLinkId: text("setup_link_id").references(() => setupLinks.id, { onDelete: "cascade" }),
+    invitationId: text("invitation_id").references(() => invitations.id, { onDelete: "cascade" }),
+    purpose: text("purpose", {
+      enum: ["register", "sign-in", "second-factor", "confirm", "setup", "join"],
+    }).notNull(),
+    /** The challenge sent to the browser, base64url. */
+    challenge: text("challenge").notNull(),
+    /** The user handle a new passkey was made for, when its member doesn't exist yet. */
+    userHandle: blob("user_handle", { mode: "buffer" }),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("webauthn_challenges_family_expires_idx").on(table.familyId, table.expiresAt),
+    index("webauthn_challenges_family_member_idx").on(table.familyId, table.memberId),
+    check(
+      "webauthn_challenges_purpose_check",
+      sql`${table.purpose} IN ('register', 'sign-in', 'second-factor', 'confirm', 'setup', 'join')`,
     ),
   ],
 );

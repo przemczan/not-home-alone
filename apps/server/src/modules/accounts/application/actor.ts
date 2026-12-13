@@ -16,7 +16,8 @@ export interface Actor {
   readonly isAdmin: boolean;
   readonly recentSignInUntil: Date;
   /**
-   * The member is marked admin but has no second factor, so `isAdmin` is false until they add one
+   * The member is marked admin but has no second factor or no recovery codes yet, so `isAdmin` is
+   * false until they have both
    * (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md); false when left out.
    */
   readonly secondFactorEnrolmentRequired?: boolean;

@@ -164,6 +164,7 @@ describe("an admin without a second factor", () => {
     secondFactors: [],
     recoveryCodesLeft: 0,
     secondFactorRequired: true,
+    secondStepRequired: false,
   };
 
   it("sees a banner on every page that leads to Account › Sign-in methods", async () => {
@@ -175,15 +176,15 @@ describe("an admin without a second factor", () => {
     const { router, user } = renderApp("/");
 
     const prompt =
-      "As an admin, you need an authenticator app as a second step when you sign in. Until you add one, you act as a Parent.";
+      "As an admin, you need a passkey or an authenticator app as a second step when you sign in. Until you add one, you act as a Parent.";
     expect(await screen.findByText(prompt)).toBeVisible();
-    await user.click(screen.getByRole("link", { name: "Add authenticator app" }));
+    await user.click(screen.getByRole("link", { name: "Add a passkey or app" }));
 
     expect(await screen.findByRole("heading", { name: "Sign-in methods", level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe("/account/sign-in-methods");
     // The page says so in its own section, not in a banner as well.
     expect(await screen.findAllByText(prompt)).toHaveLength(1);
-    expect(screen.queryByRole("link", { name: "Add authenticator app" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add a passkey or app" })).toBeNull();
   });
 
   it("finds Settings, whose pages say to add one first", async () => {
@@ -191,10 +192,13 @@ describe("an admin without a second factor", () => {
     const { user } = renderApp("/settings/family");
 
     expect(
-      await screen.findByRole("heading", { name: "Add an authenticator app", level: 1 }),
+      await screen.findByRole("heading", {
+        name: "Add a passkey or an authenticator app",
+        level: 1,
+      }),
     ).toBeVisible();
     expect(screen.queryByLabelText("Family name")).toBeNull();
-    expect(screen.getAllByRole("link", { name: "Add authenticator app" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Add a passkey or app" })).toHaveLength(1);
 
     await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
     expect(screen.getByRole("menuitem", { name: "Settings" })).toBeVisible();
@@ -208,7 +212,7 @@ describe("an admin without a second factor", () => {
     renderApp("/");
 
     expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Add authenticator app" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add a passkey or app" })).toBeNull();
     expect(within(screen.getByRole("main")).queryByRole("alert")).toBeNull();
   });
 });

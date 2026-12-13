@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   displayNameSchema,
   memberIdSchema,
+  newPasskeySchema,
   passwordSchema,
   roleSchema,
   signedInSessionSchema,
@@ -123,7 +124,7 @@ export const invitationsRoutes = {
     path: "/api/v1/invitations/accept",
     operationId: "acceptInvitation",
     description:
-      "Uses an invitation: the invitee picks a username, display name and password and joins with the invitation's role, never as an admin. Signs the new member in.",
+      "Uses an invitation: the invitee picks a username, display name and a password or a passkey, and joins with the invitation's role, never as an admin. Signs the new member in.",
     access: "public",
     request: {
       body: z
@@ -131,7 +132,14 @@ export const invitationsRoutes = {
           token: invitationTokenSchema,
           username: usernameSchema,
           displayName: displayNameSchema,
-          password: passwordSchema,
+          password: passwordSchema
+            .optional()
+            .describe("The new member's password; required unless `passkey` is given."),
+          passkey: newPasskeySchema
+            .optional()
+            .describe(
+              "A passkey instead of a password, made with `startJoinPasskey`'s options for the same username and display name; the new member then has no password.",
+            ),
         })
         .describe("The invitation and the new member's details."),
     },

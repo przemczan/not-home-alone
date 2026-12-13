@@ -41,6 +41,11 @@ import {
   type MemberPermissionsServices,
 } from "./member-permissions-handlers.ts";
 import { createMembersHandlers, type MembersServices } from "./members-handlers.ts";
+import {
+  createPasskeysHandlers,
+  takeWebauthnChallenge,
+  type PasskeysServices,
+} from "./passkeys-handlers.ts";
 import { answeringProblems } from "./problems.ts";
 import { createProfileHandlers, type ProfileServices } from "./profile-handlers.ts";
 import {
@@ -64,6 +69,7 @@ export interface AccountsServices
     MemberPermissionsServices,
     ProfileServices,
     SignInMethodsServices,
+    PasskeysServices,
     SsoServices {
   readonly signIn: SignIn;
   readonly verifySecondFactor: VerifySecondFactor;
@@ -110,7 +116,7 @@ export function createAccountsHandlers(
       member,
       session,
       familyProfile.current(),
-      services.sessionStatus.secondFactorEnrolmentRequired(member),
+      services.sessionStatus.adminEnrolmentDue(member),
     );
 
   /** The browser's sign-in waiting for its second factor, so a reload keeps the code step. */
@@ -146,6 +152,7 @@ export function createAccountsHandlers(
     ...createMemberPermissionsHandlers(services),
     ...createSignInMethodsHandlers(services),
     ...createSsoHandlers(services, { usingSetupLink }),
+    ...createPasskeysHandlers(services, { usingSetupLink, startSession }),
 
     ...handle(accountsRoutes.getSession, (_input, context) => {
       const member =
@@ -183,15 +190,19 @@ export function createAccountsHandlers(
     ),
 
     ...handle(accountsRoutes.verifySecondFactor, ({ body }, context) =>
-      answeringProblems(() => {
+      answeringProblems(async () => {
         const challengeToken = context.challengeCookie.token;
         if (challengeToken === undefined) throw new SignInChallengeInvalid();
+        const answer =
+          body.method === "passkey"
+            ? { ...body, challengeId: takeWebauthnChallenge(context) }
+            : body;
         let signedIn: SignedIn;
         try {
-          signedIn = services.verifySecondFactor.execute(
+          signedIn = await services.verifySecondFactor.execute(
             context.familyId,
             challengeToken,
-            body,
+            answer,
             auditOriginOf(context),
           );
         } catch (error) {
@@ -287,7 +298,7 @@ export function createAccountsHandlers(
         usingSetupLink(context);
         const completed = await services.completeSetup.execute(
           context.familyId,
-          body,
+          { ...body, webauthnChallengeId: takeWebauthnChallenge(context) },
           auditOriginOf(context),
         );
         return {
@@ -361,14 +372,15 @@ export function sessionCallerResolver(resolveSession: ResolveSession): CallerRes
     resolve(familyId, token): Caller | null {
       const resolved = resolveSession.execute(familyId, token);
       if (resolved === null) return null;
-      const { member, session, hasSecondFactor } = resolved;
+      const { member, session, adminEnrolmentDue } = resolved;
       return {
         memberId: member.id,
         familyId: member.familyId,
         role: member.role,
-        // docs/accounts-and-access/decisions/0003: an admin acts as one only with a second factor.
-        isAdmin: member.isAdmin && hasSecondFactor,
-        secondFactorEnrolmentRequired: member.isAdmin && !hasSecondFactor,
+        // docs/accounts-and-access/decisions/0003: an admin acts as one only with a second factor
+        // and their recovery codes saved.
+        isAdmin: member.isAdmin && adminEnrolmentDue === null,
+        secondFactorEnrolmentRequired: adminEnrolmentDue !== null,
         sessionId: session.id,
         sharedDevice: session.sharedDevice,
         recentSignInUntil: recentSignInUntil(session),

@@ -166,6 +166,7 @@ describe("GET /api/v1/session", () => {
         avatarUrl: null,
         passwordChangeRequired: false,
         secondFactorEnrolmentRequired: false,
+        recoveryCodesRequired: false,
       },
       sharedDevice: false,
       recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
@@ -216,6 +217,7 @@ describe("the first admin's set-up", () => {
         role: "parent",
         isAdmin: true,
         secondFactorEnrolmentRequired: false,
+        recoveryCodesRequired: false,
       },
       recoveryCodes: expect.any(Array),
     });
@@ -1044,11 +1046,12 @@ describe("the accounts tables", () => {
         firstColumns[index.name] = `${index.unique === 1 ? "unique " : ""}${first?.name ?? ""}`;
       }
     }
-    // A username, an email and a token are unique across the instance, and found before the
-    // family is known.
+    // A username, an email, a WebAuthn user handle and a token are unique across the instance,
+    // and found before the family is known.
     expect(firstColumns).toEqual({
       members_username_unique: "unique username",
       members_email_unique: "unique email",
+      members_webauthn_user_id_unique: "unique webauthn_user_id",
       members_family_idx: "family_id",
       sessions_token_hash_unique: "unique token_hash",
       sessions_family_member_idx: "family_id",

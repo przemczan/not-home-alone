@@ -14,6 +14,7 @@ import {
   MemberNotFound,
   ModuleNotFound,
   NotAllowed,
+  PasskeyFailed,
   PasswordRejected,
   RecentSignInRequired,
   SecondFactorEnrolmentRequired,
@@ -97,6 +98,9 @@ export function problemOf(error: unknown): unknown {
       reasons: [error.reason],
     });
   }
+  if (error instanceof PasskeyFailed) {
+    return new HttpProblem(422, problemTypes.passkeyFailed, { reasons: [error.reason] });
+  }
   if (error instanceof SignInChallengeInvalid) {
     return new HttpProblem(401, problemTypes.signInRequired, {
       detail: "The sign-in waiting for a code has ended. Sign in with your password again.",
@@ -114,7 +118,8 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof SecondFactorEnrolmentRequired) {
     return new HttpProblem(403, problemTypes.secondFactorEnrolmentRequired, {
-      detail: "Add a second factor in Account › Sign-in methods to act as an admin.",
+      detail:
+        "Add a second factor and save your recovery codes in Account › Sign-in methods to act as an admin.",
     });
   }
   if (error instanceof SsoProviderNotFound || error instanceof SsoLinkNotFound) {

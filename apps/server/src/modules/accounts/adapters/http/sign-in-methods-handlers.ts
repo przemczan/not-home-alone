@@ -1,6 +1,7 @@
 import {
   signInMethodsRoutes,
   type SecondFactor as SecondFactorBody,
+  type SignInMethods,
   type TotpEnrolment,
 } from "@nothomealone/contracts";
 import { auditOriginOf } from "../../../../platform/http/request-context.ts";
@@ -9,6 +10,7 @@ import type { ChangePassword, RemovePassword } from "../../application/own-passw
 import type {
   AddTotp,
   ListSignInMethods,
+  SignInMethodEntry,
   RegenerateRecoveryCodes,
   RemoveSecondFactor,
   StartTotpEnrolment,
@@ -38,14 +40,11 @@ export function createSignInMethodsHandlers(services: SignInMethodsServices): Ro
         return {
           status: 200,
           body: {
-            methods: overview.methods.map((method) =>
-              method.kind === "sso"
-                ? { kind: "sso", link: ssoLinkBody(method.link) }
-                : { kind: method.kind },
-            ),
+            methods: overview.methods.map(signInMethodBody),
             secondFactors: overview.secondFactors.map(secondFactorBody),
             recoveryCodesLeft: overview.recoveryCodesLeft,
             secondFactorRequired: overview.secondFactorRequired,
+            secondStepRequired: overview.secondStepRequired,
           },
         };
       }),
@@ -127,7 +126,15 @@ export function enrolmentBody(enrolment: StartedTotpEnrolment): TotpEnrolment {
   };
 }
 
-function secondFactorBody(secondFactor: SecondFactor): SecondFactorBody {
+function signInMethodBody(method: SignInMethodEntry): SignInMethods["methods"][number] {
+  if (method.kind === "sso") return { kind: "sso", link: ssoLinkBody(method.link) };
+  if (method.kind === "passkey") {
+    return { kind: "passkey", passkey: secondFactorBody(method.passkey) };
+  }
+  return { kind: "password" };
+}
+
+export function secondFactorBody(secondFactor: SecondFactor): SecondFactorBody {
   return {
     id: secondFactor.id,
     kind: secondFactor.kind,

@@ -13,7 +13,7 @@ export type AdminResetPart = "password" | "second-factor";
 
 type Role = "parent" | "child";
 
-type SecondFactorMethod = "totp" | "recovery-code";
+type SecondFactorMethod = "totp" | "passkey" | "recovery-code";
 
 interface SecondFactorDetails {
   readonly secondFactorId: string;
@@ -22,7 +22,7 @@ interface SecondFactorDetails {
 
 /** How a member signed in, confirmed or joined: a password when left out. */
 interface SignInMethodDetails {
-  readonly method?: "password" | "sso";
+  readonly method?: "password" | "sso" | "passkey";
   /** The SSO provider, for an SSO sign-in. */
   readonly providerId?: string;
 }
@@ -111,7 +111,10 @@ export type AccountsAuditEvent =
     }
   | { readonly type: "member.added"; readonly details: { readonly role: Role } }
   | { readonly type: "member.admin-marked"; readonly details: NoDetails }
-  | { readonly type: "member.admin-unmarked"; readonly details: NoDetails }
+  | {
+      readonly type: "member.admin-unmarked";
+      readonly details: { readonly recoveryCodesDeleted?: boolean };
+    }
   | { readonly type: "member.disabled"; readonly details: { readonly sessionsEnded: number } }
   | { readonly type: "member.enabled"; readonly details: NoDetails }
   | { readonly type: "member.sessions-ended"; readonly details: { readonly count: number } }
@@ -141,6 +144,7 @@ export type AccountsAuditEvent =
   | { readonly type: "password.removed"; readonly details: NoDetails }
   | { readonly type: "second-factor.added"; readonly details: SecondFactorDetails }
   | { readonly type: "second-factor.removed"; readonly details: SecondFactorDetails }
+  | { readonly type: "passkey.renamed"; readonly details: { readonly secondFactorId: string } }
   | { readonly type: "sso-provider.added"; readonly details: SsoProviderDetails }
   | {
       readonly type: "sso-provider.changed";

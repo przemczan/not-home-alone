@@ -41,6 +41,7 @@ export const auditEventTypes = [
   "password.removed",
   "second-factor.added",
   "second-factor.removed",
+  "passkey.renamed",
   "sso-provider.added",
   "sso-provider.changed",
   "sso-provider.removed",
@@ -68,6 +69,7 @@ export const auditEventAreas = [
   "member",
   "password",
   "second-factor",
+  "passkey",
   "sso-provider",
   "sso-link",
   "recovery-codes",
@@ -163,7 +165,7 @@ const sharedDeviceSchema = z.boolean().describe("Whether the session is on a sha
 const secondFactorMethodSchema = z
   .enum(secondFactorMethods)
   .describe(
-    "How the member answered the second-factor step: an authenticator app or a recovery code.",
+    "How the member answered the second-factor step: an authenticator app, a passkey or a recovery code.",
   );
 
 const secondFactorDetails = z
@@ -171,12 +173,12 @@ const secondFactorDetails = z
     secondFactorId: z.string().describe("The second factor's id."),
     kind: z.enum(secondFactorKinds).describe("The kind of second factor."),
   })
-  .describe("The second factor, never its secret.");
+  .describe("The second factor, never its secret, nor a passkey's credential id or public key.");
 
-/** How a member signed in or joined: with a password, or an SSO provider. */
+/** How a member signed in or joined: with a password, an SSO provider or a passkey. */
 const signInMethodSchema = z
-  .enum(["password", "sso"])
-  .describe("How the member signed in: a password, or an SSO provider.");
+  .enum(["password", "sso", "passkey"])
+  .describe("How the member signed in: a password, an SSO provider or a passkey.");
 
 const ssoProviderIdSchema = z.string().describe("The SSO provider's id.");
 
@@ -352,7 +354,16 @@ export const auditEventSchemas = {
     .describe("The invitation used, and the role the new member joined with."),
   "member.added": z.strictObject({ role: roleSchema }).describe("The member added directly."),
   "member.admin-marked": noDetails,
-  "member.admin-unmarked": noDetails,
+  "member.admin-unmarked": z
+    .strictObject({
+      recoveryCodesDeleted: z
+        .boolean()
+        .optional()
+        .describe(
+          "The member's sign-in no longer asks for a second step, so their recovery codes were deleted, as for an admin whose only second factor was a passkey.",
+        ),
+    })
+    .describe("The member is no longer an admin."),
   "member.disabled": z
     .strictObject({ sessionsEnded: sessionsEndedSchema })
     .describe("The member disabled, which ends every session of theirs."),
@@ -423,6 +434,11 @@ export const auditEventSchemas = {
   "password.removed": noDetails,
   "second-factor.added": secondFactorDetails,
   "second-factor.removed": secondFactorDetails,
+  "passkey.renamed": z
+    .strictObject({
+      secondFactorId: z.string().describe("The passkey's id, as a second factor's."),
+    })
+    .describe("The member renamed a passkey; never its names, credential id or public key."),
   "sso-provider.added": ssoProviderDetails,
   "sso-provider.changed": z
     .strictObject({

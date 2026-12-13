@@ -1,13 +1,28 @@
-import type { SecondFactor, SignInChallenge } from "../domain/sign-in-methods.ts";
+import type {
+  Passkey,
+  SecondFactor,
+  SignInChallenge,
+  WebauthnChallenge,
+  WebauthnChallengePurpose,
+} from "../domain/sign-in-methods.ts";
 
 /** Members' second factors; every call names the family it reads or changes. */
 export interface SecondFactorRepository {
   listForMember(familyId: string, memberId: string): SecondFactor[];
   findById(familyId: string, memberId: string, secondFactorId: string): SecondFactor | undefined;
-  /** Whether the member has any second factor, which an admin needs to act as one. */
-  hasAny(familyId: string, memberId: string): boolean;
+  /** The family's passkey with this credential id, whoever's it is, as a sign-in finds it. */
+  findPasskeyByCredentialId(familyId: string, credentialId: string): Passkey | undefined;
+  /** Throws `PasskeyFailed("already-added")` when a passkey with its credential id is stored. */
   add(secondFactor: SecondFactor): void;
   remove(familyId: string, secondFactorId: string): void;
+  /** Renames the member's second factor; false when they have none with this id. */
+  rename(familyId: string, memberId: string, secondFactorId: string, name: string): boolean;
+  /** Records a passkey's accepted sign-in: its new signature counter and backup state. */
+  recordPasskeyUse(
+    familyId: string,
+    secondFactorId: string,
+    use: { readonly signCount: number; readonly backedUp: boolean; readonly usedAt: Date },
+  ): void;
   /**
    * Records a TOTP code accepted for `step`, only if the step is later than the last one used:
    * false when another request used that step or a later one first.
@@ -33,7 +48,27 @@ export interface RecoveryCodeRepository {
   use(familyId: string, memberId: string, codeHash: Buffer, usedAt: Date): boolean;
   /** How many of the member's codes are still unused. */
   countUnused(familyId: string, memberId: string): number;
+  /** Whether the member has any recovery code, used or not: they saved a set. */
+  hasAny(familyId: string, memberId: string): boolean;
   removeAllForMember(familyId: string, memberId: string): number;
+}
+
+/** WebAuthn ceremonies' challenges, each used once within 5 minutes. */
+export interface WebauthnChallengeRepository {
+  add(challenge: WebauthnChallenge): void;
+  /**
+   * Marks the live challenge with this id and purpose used, and answers it: undefined when there
+   * is none such, or it expired or was used already.
+   */
+  use(
+    familyId: string,
+    challengeId: string,
+    purpose: WebauthnChallengePurpose,
+    now: Date,
+  ): WebauthnChallenge | undefined;
+  removeAllForMember(familyId: string, memberId: string): void;
+  /** Removes every challenge that expired or was used by `now`; answers how many. */
+  removeExpired(familyId: string, now: Date): number;
 }
 
 /** Sign-ins waiting for their second factor. */

@@ -79,6 +79,12 @@ export const problemTypes = {
   /** A member's last way of signing in can't be removed. */
   lastSignInMethod: "/problems/last-sign-in-method",
   /**
+   * A passkey was refused while adding it, at set-up or on joining, or no passkey can confirm the
+   * sign-in; `reasons` holds why, from `passkeyFailures`. Signing in with one fails as
+   * `sign-in-failed` instead, so no answer tells which passkeys exist.
+   */
+  passkeyFailed: "/problems/passkey-failed",
+  /**
    * The member is marked admin but has no second factor, so may not act as an admin until they
    * add one in Account › Sign-in methods.
    */

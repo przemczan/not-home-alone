@@ -5,25 +5,31 @@ import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, memberToManage, type Actor } from "./actor.ts";
+import type { SecondFactorKeeper } from "./second-factor-keeper.ts";
 
 /**
  * An admin marks or unmarks a Parent as admin
  * (docs/accounts-and-access/decisions/0010-several-admins.md); the family always keeps at least one
- * enabled admin.
+ * enabled admin. Unmarking an admin whose only second factors are passkeys turns their second step
+ * off, so their recovery codes go in the same transaction
+ * (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md).
  */
 export class SetAdmin {
   readonly #members: MemberRepository;
+  readonly #secondFactors: Pick<SecondFactorKeeper, "removeCodesUnlessSecondStep">;
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
+    readonly secondFactors: Pick<SecondFactorKeeper, "removeCodesUnlessSecondStep">;
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
   }) {
     this.#members = dependencies.members;
+    this.#secondFactors = dependencies.secondFactors;
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
@@ -43,14 +49,26 @@ export class SetAdmin {
         throw new LastAdmin();
       }
       this.#members.setAdmin(member.familyId, member.id, isAdmin);
-      this.#audit.record({
-        type: isAdmin ? "member.admin-marked" : "member.admin-unmarked",
-        details: {},
+      const entry = {
         actor: { kind: "member", memberId: actor.memberId },
         targetMemberId: member.id,
         outcome: "succeeded",
         origin,
-      });
+      } as const;
+      if (isAdmin) {
+        this.#audit.record({ type: "member.admin-marked", details: {}, ...entry });
+      } else {
+        const recoveryCodesDeleted = this.#secondFactors.removeCodesUnlessSecondStep({
+          familyId: member.familyId,
+          memberId: member.id,
+          isAdmin: false,
+        });
+        this.#audit.record({
+          type: "member.admin-unmarked",
+          details: recoveryCodesDeleted ? { recoveryCodesDeleted } : {},
+          ...entry,
+        });
+      }
       return { ...member, isAdmin };
     });
   }

@@ -1,12 +1,14 @@
 import { z } from "zod";
+import { passkeyAssertionSchema } from "./passkey-credentials.ts";
 import { defineRoute, noContent } from "./route.ts";
 import { ssoLinkSchema } from "./sso-link.ts";
 
 /**
  * A member's ways of signing in and their second factors
  * (docs/accounts-and-access/decisions/0001-sign-in-methods.md,
- * docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md). A password and SSO
- * sign-ins exist now; passkeys come as a further kind of the same lists.
+ * docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md): a password, SSO
+ * sign-ins and passkeys. A passkey is a sign-in method of anyone, and a second factor of an admin
+ * or of a member who also has an authenticator app.
  */
 export const signInMethodKinds = ["password", "passkey", "sso"] as const;
 export type SignInMethodKind = (typeof signInMethodKinds)[number];
@@ -14,15 +16,15 @@ export type SignInMethodKind = (typeof signInMethodKinds)[number];
 export const secondFactorKinds = ["totp", "passkey"] as const;
 export const secondFactorKindSchema = z
   .enum(secondFactorKinds)
-  .describe("The kind of second factor: an authenticator app (`totp`), or later a passkey.");
+  .describe("The kind of second factor: an authenticator app (`totp`) or a passkey.");
 export type SecondFactorKind = z.infer<typeof secondFactorKindSchema>;
 
 /** How a member answers a sign-in's second-factor step. */
-export const secondFactorMethods = ["totp", "recovery-code"] as const;
+export const secondFactorMethods = ["totp", "passkey", "recovery-code"] as const;
 export const secondFactorMethodSchema = z
   .enum(secondFactorMethods)
   .describe(
-    "A way to answer the second-factor step: an authenticator app's code or a recovery code.",
+    "A way to answer the second-factor step: an authenticator app's code, a passkey or a recovery code.",
   );
 export type SecondFactorMethod = z.infer<typeof secondFactorMethodSchema>;
 
@@ -86,11 +88,11 @@ export const secondFactorRequiredSchema = z
     expiresAt: secondFactorPendingSchema.shape.expiresAt,
   })
   .describe(
-    "The password was right and the member has a second factor: the challenge cookie is set, and `POST /api/v1/session/second-factor` finishes the sign-in.",
+    "The password was right and the member's sign-in asks for a second step: the challenge cookie is set, and `POST /api/v1/session/second-factor` finishes the sign-in.",
   );
 export type SecondFactorRequired = z.infer<typeof secondFactorRequiredSchema>;
 
-/** The second-factor step's answer; passkeys add their own method later. */
+/** The second-factor step's answer. */
 export const secondFactorAnswerSchema = z
   .discriminatedUnion("method", [
     z
@@ -99,6 +101,14 @@ export const secondFactorAnswerSchema = z
         code: totpCodeSchema,
       })
       .describe("An authenticator app's code."),
+    z
+      .strictObject({
+        method: z.literal("passkey").describe("One of the member's passkeys."),
+        response: passkeyAssertionSchema,
+      })
+      .describe(
+        "A passkey's answer to the options `startPasskeySecondFactor` gave, whose challenge the WebAuthn cookie names.",
+      ),
     z
       .strictObject({
         method: z.literal("recovery-code").describe("A recovery code."),
@@ -141,12 +151,20 @@ export const secondFactorSchema = z
   .describe("One of the member's second factors.");
 export type SecondFactor = z.infer<typeof secondFactorSchema>;
 
-/** One way of signing in; passkeys join as a further kind. */
+/** One way of signing in. */
 export const signInMethodSchema = z
   .discriminatedUnion("kind", [
     z
       .strictObject({ kind: z.literal("password").describe("A password.") })
       .describe("The member signs in with a password."),
+    z
+      .strictObject({
+        kind: z.literal("passkey").describe("A passkey."),
+        passkey: secondFactorSchema,
+      })
+      .describe(
+        "The member signs in with a passkey alone; renamed and removed as a second factor, by its id.",
+      ),
     z
       .strictObject({
         kind: z.literal("sso").describe("A sign-in with an SSO provider."),
@@ -163,10 +181,14 @@ export const signInMethodsSchema = z
   .strictObject({
     methods: z
       .array(signInMethodSchema)
-      .describe("The member's ways of signing in; the last one can't be removed."),
+      .describe(
+        "The member's ways of signing in: the password, then passkeys and linked SSO sign-ins, oldest first. The last one can't be removed.",
+      ),
     secondFactors: z
       .array(secondFactorSchema)
-      .describe("The member's second factors, oldest first."),
+      .describe(
+        "The member's authenticator apps, oldest first; their passkeys are among `methods`.",
+      ),
     recoveryCodesLeft: z
       .number()
       .int()
@@ -175,7 +197,12 @@ export const signInMethodsSchema = z
     secondFactorRequired: z
       .boolean()
       .describe(
-        "The member is an admin, who must keep a second factor: the last can't be removed.",
+        "The member is an admin, who must keep a second factor, a passkey or an authenticator app: the last can't be removed.",
+      ),
+    secondStepRequired: z
+      .boolean()
+      .describe(
+        "Signing in with a password or SSO asks for a second step: the member is an admin with a second factor, or has an authenticator app. Recovery codes exist only then.",
       ),
   })
   .describe("How the member signs in, and their second factors.");
@@ -242,7 +269,7 @@ export const signInMethodsRoutes = {
     path: "/api/v1/account/second-factors/:secondFactorId",
     operationId: "removeOwnSecondFactor",
     description:
-      "Removes one of the caller's second factors. An admin's last one is `last-second-factor`; when anyone else removes their last one, their recovery codes go too.",
+      "Removes one of the caller's second factors: an authenticator app or a passkey. A passkey that is the caller's last way of signing in is `last-sign-in-method`; an admin's last passkey or authenticator app is `last-second-factor`. When the second step turns off with it, as when anyone but an admin removes their last authenticator app, their recovery codes go too.",
     access: "member",
     recentSignIn: true,
     request: { params: secondFactorParamsSchema },
@@ -253,7 +280,7 @@ export const signInMethodsRoutes = {
     path: "/api/v1/account/recovery-codes",
     operationId: "regenerateOwnRecoveryCodes",
     description:
-      "Replaces all the caller's recovery codes with 10 new ones, answered only this once. A member with no second factor has none, and is `forbidden`.",
+      "Replaces all the caller's recovery codes with 10 new ones, answered only this once; an admin whose passkey came before their admin mark saves their first ones here. A member whose sign-in asks for no second step has none, and is `forbidden`.",
     access: "member",
     recentSignIn: true,
     responses: {

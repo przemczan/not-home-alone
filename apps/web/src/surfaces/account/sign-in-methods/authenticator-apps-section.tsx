@@ -20,6 +20,7 @@ import {
   TotpCodeInput,
   TotpQrCode,
 } from "../../../shell/second-factor/totp-fields.tsx";
+import { passkeysOf } from "./passkeys-section.tsx";
 import { momentFormatter, writeErrorOf } from "./write-error.ts";
 
 /**
@@ -36,9 +37,10 @@ export function AuthenticatorAppsSection({ methods }: { readonly methods: SignIn
   const [recoveryCodes, setRecoveryCodes] = useState<readonly string[] | undefined>(undefined);
   const [removing, setRemoving] = useState<SecondFactor | undefined>(undefined);
   const apps = methods.secondFactors.filter((secondFactor) => secondFactor.kind === "totp");
+  const factorCount = apps.length + passkeysOf(methods).length;
   const lastForAdminId = useId();
-  // An admin keeps a second factor; the server refuses their last one too.
-  const lastForAdmin = methods.secondFactorRequired && methods.secondFactors.length === 1;
+  // An admin keeps a passkey or an app; the server refuses their last one too.
+  const lastForAdmin = methods.secondFactorRequired && factorCount === 1;
 
   function start() {
     removeSecondFactor.reset();
@@ -60,7 +62,7 @@ export function AuthenticatorAppsSection({ methods }: { readonly methods: SignIn
         <p className="m-0 type-body break-words text-fg-2">
           {t("signInMethods.authenticatorApps.body")}
         </p>
-        {methods.secondFactorRequired && methods.secondFactors.length === 0 ? (
+        {methods.secondFactorRequired && factorCount === 0 ? (
           <Alert tone="warning">{t("secondFactorPrompt.body", { ns: "common" })}</Alert>
         ) : null}
         {apps.length === 0 ? null : (
@@ -87,7 +89,7 @@ export function AuthenticatorAppsSection({ methods }: { readonly methods: SignIn
             </ul>
             {lastForAdmin ? (
               <p id={lastForAdminId} className="m-0 type-body-sm break-words text-fg-3">
-                {t("signInMethods.authenticatorApps.lastForAdmin")}
+                {t("signInMethods.lastForAdmin")}
               </p>
             ) : null}
           </>
@@ -141,7 +143,8 @@ export function AuthenticatorAppsSection({ methods }: { readonly methods: SignIn
           name: removing?.name ?? "",
         })}
         description={
-          methods.secondFactors.length === 1
+          // Anyone but an admin turns the second step off with their last app.
+          apps.length === 1 && !methods.secondFactorRequired
             ? t("signInMethods.authenticatorApps.removeDialog.lastBody")
             : t("signInMethods.authenticatorApps.removeDialog.body")
         }

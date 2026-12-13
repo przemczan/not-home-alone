@@ -5,6 +5,7 @@ import {
   familyNameSchema,
   timeZoneSchema,
 } from "./family-settings.ts";
+import { passkeyRegistrationSchema } from "./passkey-credentials.ts";
 import { languageSchema } from "./platform.ts";
 import { defineRoute } from "./route.ts";
 import {
@@ -152,7 +153,12 @@ export const signedInMemberSchema = z
     secondFactorEnrolmentRequired: z
       .boolean()
       .describe(
-        "The member is marked admin but has no second factor: they act as a Parent until they add one.",
+        "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes.",
+      ),
+    recoveryCodesRequired: z
+      .boolean()
+      .describe(
+        "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`.",
       ),
   })
   .describe("The signed-in member.");
@@ -213,7 +219,7 @@ export const completedSetupSchema = signedInSessionSchema
   .describe("The member is set up and signed in.");
 export type CompletedSetup = z.infer<typeof completedSetupSchema>;
 
-const setupSecondFactorSchema = z
+const setupTotpSchema = z
   .strictObject({
     enrolmentToken: z
       .string()
@@ -224,8 +230,24 @@ const setupSecondFactorSchema = z
       ),
     code: totpCodeSchema,
   })
+  .describe("The authenticator app the admin enrols, and its code.");
+
+/** A new passkey, as a set-up link or an invitation adds it, from `navigator.credentials.create()`. */
+export const newPasskeySchema = z
+  .strictObject({ response: passkeyRegistrationSchema })
   .describe(
-    "The authenticator app the admin enrols, and its code; required for a first-admin or admin-reset link.",
+    "A new passkey, made with the options the link's or invitation's passkey options route gave, whose challenge the WebAuthn cookie names.",
+  );
+
+const setupSecondFactorSchema = z
+  .union([
+    setupTotpSchema,
+    z
+      .strictObject({ passkey: newPasskeySchema })
+      .describe("A passkey the admin enrols as their second factor."),
+  ])
+  .describe(
+    "The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link.",
   );
 
 export const memberStates = ["active", "setup-pending", "disabled"] as const;
@@ -274,7 +296,9 @@ export const setupLinkDetailsSchema = z
     z.strictObject({
       purpose: z
         .literal("member")
-        .describe("The link sets up a member added beforehand, who sets only a password."),
+        .describe(
+          "The link sets up a member added beforehand, who sets only a password or a passkey.",
+        ),
       familyName: familyNameOnLinkSchema,
       username: z.string().describe("The member's username, in lowercase, given when added."),
       displayName: z.string().describe("The name the family sees, given when added."),
@@ -397,7 +421,7 @@ export const accountsRoutes = {
     path: "/api/v1/setup",
     operationId: "completeSetup",
     description:
-      "Uses a set-up link: the first admin gives a username, display name, password and the family's time zone, a member added beforehand or a reset admin a password. Signs the member in.",
+      "Uses a set-up link: the first admin gives a username, display name, password and the family's time zone, a reset admin a password, and a member added beforehand a password or a passkey. Signs the member in.",
     access: "public",
     request: {
       body: z
@@ -405,7 +429,16 @@ export const accountsRoutes = {
           token: setupTokenSchema,
           username: usernameSchema.optional(),
           displayName: displayNameSchema.optional(),
-          password: passwordSchema,
+          password: passwordSchema
+            .optional()
+            .describe(
+              "The member's new password; required for a first-admin or admin-reset link, and for a member's link unless `passkey` is given.",
+            ),
+          passkey: newPasskeySchema
+            .optional()
+            .describe(
+              "A member's link only: a passkey instead of a password, which leaves the member with no password.",
+            ),
           familyName: familyNameSchema
             .optional()
             .describe(
@@ -417,7 +450,7 @@ export const accountsRoutes = {
           secondFactor: setupSecondFactorSchema.optional(),
         })
         .describe(
-          "The set-up link and the member's new password; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app.",
+          "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey.",
         ),
     },
     responses: { 200: completedSetupSchema },
@@ -443,12 +476,12 @@ export const accountsRoutes = {
     access: "public",
     request: {
       body: z
-        .strictObject({ token: setupTokenSchema, ...setupSecondFactorSchema.shape })
+        .strictObject({ token: setupTokenSchema, ...setupTotpSchema.shape })
         .describe("The set-up link, the enrolment and its code."),
     },
     responses: {
       200: z
-        .strictObject({ enrolmentToken: setupSecondFactorSchema.shape.enrolmentToken })
+        .strictObject({ enrolmentToken: setupTotpSchema.shape.enrolmentToken })
         .describe("The code is right."),
     },
   }),
