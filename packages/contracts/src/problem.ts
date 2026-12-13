@@ -104,6 +104,11 @@ export const problemTypes = {
   pushServiceNotAllowed: "/problems/push-service-not-allowed",
   /** No notification type has this name, or the caller may not receive it now. */
   notificationTypeNotFound: "/problems/notification-type-not-found",
+  /**
+   * A task can't be given to this member: they have none on tasks, were removed or are unknown, or
+   * the task is private, so stays given to its owner. Answered with 422.
+   */
+  assigneeNotAllowed: "/problems/assignee-not-allowed",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

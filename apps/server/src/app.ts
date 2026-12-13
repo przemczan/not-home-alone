@@ -9,6 +9,7 @@ import {
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
+import { accountMembers } from "./account-members.ts";
 import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
 import {
@@ -206,6 +207,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         startedNotifications().reminders.removeForItem(tx, scope);
       },
     },
+    // Accounts and the module permissions are built below; modules read members only once serving.
+    members: accountMembers(
+      () => accounts.listMembers,
+      () => modules.permissions,
+      deps.familyId,
+    ),
   };
   const modules = createModulesPlatform({
     modules: deps.modules.map((createModule) => createModule(platform)),

@@ -159,6 +159,33 @@ export interface ModuleDefinition {
   readonly partSwitches?: readonly ModulePartSwitch[];
 }
 
+/** A member of the family as a module sees them: never a removed one. */
+export interface ModuleMember {
+  readonly memberId: string;
+  readonly displayName: string;
+  readonly role: "parent" | "child";
+}
+
+/** Whose module permission a module asks for: a member's id, role and whether they are an admin. */
+export interface ModuleMemberHolder {
+  readonly memberId: string;
+  readonly role: "parent" | "child";
+  readonly isAdmin: boolean;
+}
+
+/**
+ * The family's members and their module permissions, which a module's own rules need, such as
+ * who a task may be given to (docs/modules/decisions/0013-module-contract-as-built.md).
+ */
+export interface ModuleMembers {
+  /** The member, or undefined for a removed or unknown one. */
+  find(memberId: string): ModuleMember | undefined;
+  /** Every member of the family who isn't removed, in no particular order. */
+  list(): readonly ModuleMember[];
+  /** The member's permission on the module: the one set for them, otherwise their role's default. */
+  permissionFor(member: ModuleMemberHolder, moduleKey: string): Permission;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
@@ -172,6 +199,8 @@ export interface ModulePlatform {
   readonly notifications: ModuleNotifications;
   /** Stores and removes the module's reminders, in the transaction of the change they follow. */
   readonly reminders: ModuleReminders;
+  /** Reads the family's members, their roles and their module permissions. */
+  readonly members: ModuleMembers;
 }
 
 /**

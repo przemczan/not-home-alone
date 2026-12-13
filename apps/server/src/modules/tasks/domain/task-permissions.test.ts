@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { markDone, newTask, type Task } from "./task.ts";
+import {
+  mayDelete,
+  mayEdit,
+  mayGive,
+  mayMake,
+  mayMarkDone,
+  maySee,
+  mayShare,
+  mayTickSteps,
+  mayUndoDone,
+  type TaskActor,
+  type TaskPermission,
+} from "./task-permissions.ts";
+
+const at = new Date("2026-03-01T09:00:00.000Z");
+
+function task(details: { assigneeId?: string | null; private?: boolean } = {}): Task {
+  return newTask(
+    { id: "task", familyId: "family", ownerId: "owner", stepId: () => "step" },
+    { title: "Tidy up", ...details },
+    at,
+  );
+}
+
+function actor(
+  memberId: string,
+  permission: TaskPermission,
+  role: TaskActor["role"] = "child",
+  isAdmin = false,
+): TaskActor {
+  return { memberId, role, isAdmin, permission };
+}
+
+const permissions: readonly TaskPermission[] = ["view", "edit"];
+
+describe("seeing a task", () => {
+  it("is for everyone on a shared task", () => {
+    expect(maySee(actor("someone", "view"), task())).toBe(true);
+  });
+
+  it("is for the owner alone on a private task, never a Parent or an admin", () => {
+    const own = task({ private: true });
+    expect(maySee(actor("owner", "view"), own)).toBe(true);
+    expect(maySee(actor("parent", "edit", "parent"), own)).toBe(false);
+    expect(maySee(actor("admin", "edit", "parent", true), own)).toBe(false);
+  });
+
+  it("refuses everything on another member's private task", () => {
+    const own = task({ private: true });
+    const admin = actor("admin", "edit", "parent", true);
+    expect(mayEdit(admin, own)).toBe(false);
+    expect(mayGive(admin, own)).toBe(false);
+    expect(mayShare(admin, own)).toBe(false);
+    expect(mayMarkDone(admin, own)).toBe(false);
+    expect(mayUndoDone(admin, markDone(own, "owner", at).task)).toBe(false);
+    expect(mayTickSteps(admin, own)).toBe(false);
+    expect(mayDelete(admin, own)).toBe(false);
+  });
+});
+
+describe("making, editing and giving", () => {
+  it.each(permissions)("needs edit, refusing %s alike for every role", (permission) => {
+    for (const role of ["parent", "child"] as const) {
+      const member = actor("owner", permission, role);
+      const allowed = permission === "edit";
+      expect(mayMake(member)).toBe(allowed);
+      expect(mayEdit(member, task())).toBe(allowed);
+      expect(mayGive(member, task())).toBe(allowed);
+    }
+  });
+});
+
+describe("sharing", () => {
+  it("is for the owner with edit alone", () => {
+    const own = task({ private: true });
+    expect(mayShare(actor("owner", "edit"), own)).toBe(true);
+    expect(mayShare(actor("owner", "view"), own)).toBe(false);
+    expect(mayShare(actor("parent", "edit", "parent"), task())).toBe(false);
+  });
+});
+
+describe("marking done", () => {
+  it.each([
+    ["given to the caller", "me", "view", true],
+    ["given to the caller", "me", "edit", true],
+    ["for anyone", null, "view", true],
+    ["for anyone", null, "edit", true],
+    ["given to another member", "other", "view", false],
+    ["given to another member", "other", "edit", true],
+  ] as const)("a task %s with %s: %s", (_what, assigneeId, permission, allowed) => {
+    expect(mayMarkDone(actor("me", permission), task({ assigneeId }))).toBe(allowed);
+  });
+
+  it("is refused with none", () => {
+    expect(mayMarkDone(actor("me", "none"), task({ assigneeId: "me" }))).toBe(false);
+  });
+});
+
+function doneBy(memberId: string): Task {
+  return markDone(task({ assigneeId: "child" }), memberId, at).task;
+}
+
+describe("undoing done", () => {
+  it("is for the member who marked it done, with view", () => {
+    expect(mayUndoDone(actor("child", "view"), doneBy("child"))).toBe(true);
+    expect(mayUndoDone(actor("child", "none"), doneBy("child"))).toBe(false);
+  });
+
+  it("is for any Parent, with view", () => {
+    expect(mayUndoDone(actor("parent", "view", "parent"), doneBy("child"))).toBe(true);
+  });
+
+  it("is refused to another Child, even with edit", () => {
+    expect(mayUndoDone(actor("sibling", "edit"), doneBy("child"))).toBe(false);
+  });
+});
+
+describe("ticking the checklist", () => {
+  it.each([
+    ["given to the caller", "me", "view", true],
+    ["given to the caller", "me", "edit", true],
+    ["for anyone", null, "view", false],
+    ["for anyone", null, "edit", true],
+    ["given to another member", "other", "view", false],
+    ["given to another member", "other", "edit", true],
+  ] as const)("on a task %s with %s: %s", (_what, assigneeId, permission, allowed) => {
+    expect(mayTickSteps(actor("me", permission), task({ assigneeId }))).toBe(allowed);
+  });
+});
+
+describe("deleting", () => {
+  it.each([
+    ["the owner", actor("owner", "edit"), true],
+    ["a Parent", actor("parent", "edit", "parent"), true],
+    ["an admin", actor("admin", "edit", "parent", true), true],
+    ["another Child", actor("sibling", "edit"), false],
+    ["the owner with view", actor("owner", "view"), false],
+    ["a Parent with view", actor("parent", "view", "parent"), false],
+  ] as const)("by %s: %s", (_who, member, allowed) => {
+    expect(mayDelete(member, task())).toBe(allowed);
+  });
+});

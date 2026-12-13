@@ -40,6 +40,7 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     files: storage.files,
     notifications: { notify: async () => undefined, withdraw: () => undefined },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+    members: { find: () => undefined, list: () => [], permissionFor: () => "none" },
   };
   return new NotificationTypeRegistry(
     instanceModules.map((createModule) => createModule(platform)),

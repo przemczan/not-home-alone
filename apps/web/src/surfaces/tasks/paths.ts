@@ -1,0 +1,15 @@
+import { TASKS_MODULE_KEY } from "@nothomealone/contracts";
+
+// Plain strings: the router's types know the platform's routes alone (src/router.tsx), so a
+// surface's own paths can't be checked at build time anyway.
+
+/** The tasks screen, with its three views. */
+export const tasksPath: string = `/${TASKS_MODULE_KEY}`;
+
+/** The screen that makes a task. */
+export const newTaskPath: string = `${tasksPath}/new`;
+
+/** One task's screen. */
+export function taskPath(taskId: string): string {
+  return `${tasksPath}/${encodeURIComponent(taskId)}`;
+}

@@ -1,0 +1,95 @@
+{
+  "name": "Tasks",
+  "views": {
+    "label": "Which tasks",
+    "mine": "My tasks",
+    "all": "All",
+    "completed": "Completed"
+  },
+  "list": {
+    "title": "Tasks",
+    "addTask": "Add task",
+    "emptyMine": "Nothing to do. Tasks given to you show here.",
+    "emptyAll": "There are no open tasks.",
+    "emptyCompleted": "No task is done yet.",
+    "loadMore": "Show older",
+    "loadFailed": "The tasks couldn't be loaded. Try again."
+  },
+  "task": {
+    "anyone": "Anyone",
+    "unknownMember": "someone no longer in the family",
+    "removedMember": "{{name}} (removed)",
+    "private": "Private",
+    "privateHint": "Only you see this task.",
+    "due": "Due {{date}}",
+    "dueAt": "Due {{date}} at {{time}}",
+    "dueLabel": "Due",
+    "checklistProgress": "{{ticked}} of {{total}} steps",
+    "givenTo": "Given to",
+    "madeBy": "Made by {{name}}",
+    "doneBy": "Done by {{name}}",
+    "category": "Category",
+    "priority": "Priority",
+    "priorityLevel": "{{priority}} priority",
+    "checklist": "Checklist",
+    "backToTasks": "All tasks",
+    "markDone": "Done",
+    "undoDone": "Undo",
+    "share": "Share with the family",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete this task?",
+    "deleteBody": "“{{title}}” is deleted for everyone. This can't be undone.",
+    "deleteConfirm": "Delete the task",
+    "cancel": "Cancel",
+    "close": "Close",
+    "notFound": "This task no longer exists.",
+    "loadFailed": "The task couldn't be loaded. Try again.",
+    "actionFailed": "That didn't work. Try again."
+  },
+  "form": {
+    "newTitle": "New task",
+    "editTitle": "Edit the task",
+    "title": "Title",
+    "description": "Description",
+    "category": "Category",
+    "priority": "Priority",
+    "assignee": "Given to",
+    "dueDate": "Due date",
+    "dueTime": "Due time",
+    "dueTimeNeedsDate": "Choose a due date first.",
+    "private": "Private",
+    "privateHint": "Only you see a private task, and it stays given to you. You can share it later.",
+    "checklist": "Checklist",
+    "step": "Step {{number}}",
+    "addStep": "Add a step",
+    "removeStep": "Remove step {{number}}",
+    "create": "Make the task",
+    "save": "Save",
+    "cancel": "Cancel",
+    "assigneeNotAllowed": "The task can't be given to this member.",
+    "saveFailed": "The task couldn't be saved. Try again."
+  },
+  "categories": {
+    "homework": "Homework",
+    "cleaning": "Cleaning",
+    "cooking": "Cooking",
+    "outdoor": "Outdoor",
+    "pet-care": "Pet care",
+    "self-care": "Self-care",
+    "shopping": "Shopping",
+    "other": "Other"
+  },
+  "priorities": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "notifications": {
+    "taskGiven": {
+      "title": "{{giverName}} gave you a task",
+      "body": "{{taskTitle}}",
+      "settingsLabel": "A task was given to you"
+    }
+  }
+}

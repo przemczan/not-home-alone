@@ -101,6 +101,7 @@ describe("deleting the module's data", () => {
       files: storage.files,
       notifications: { notify: async () => undefined, withdraw: () => undefined },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+      members: { find: () => undefined, list: () => [], permissionFor: () => "none" },
     });
 
     const removed = opened.db.transaction((tx) =>

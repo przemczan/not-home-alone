@@ -1,0 +1,327 @@
+import {
+  AssigneeNotAllowed,
+  ChecklistStepNotFound,
+  DueTimeNeedsDate,
+  InvalidTaskText,
+} from "./errors.ts";
+import {
+  checkStepCount,
+  normalizeDescription,
+  normalizeStepText,
+  normalizeTitle,
+} from "./texts.ts";
+
+/** A fixed list (docs/tasks/decisions/0009-tasks-core-as-built.md), `other` by default. */
+export const taskCategories = [
+  "homework",
+  "cleaning",
+  "cooking",
+  "outdoor",
+  "pet-care",
+  "self-care",
+  "shopping",
+  "other",
+] as const;
+export type TaskCategory = (typeof taskCategories)[number];
+
+export const taskPriorities = ["low", "medium", "high"] as const;
+export type TaskPriority = (typeof taskPriorities)[number];
+
+/** A text, so a state waiting for approval can be added later (docs/tasks/decisions/0003-approval-and-points.md). */
+export type TaskStatus = "open" | "done";
+
+/** A step of a task's checklist: a text and a tick, nothing of its own besides (tasks 0001). */
+export interface ChecklistStep {
+  readonly id: string;
+  readonly text: string;
+  readonly ticked: boolean;
+}
+
+/** Who marked a task done, and when: both or neither, so one type holds the two. */
+export interface Completion {
+  readonly by: string;
+  readonly at: Date;
+}
+
+/** A task of the family (docs/tasks/spec.md, A task); recurring, approval and comments come later. */
+export interface Task {
+  readonly id: string;
+  readonly familyId: string;
+  /** The member who made the task. */
+  readonly ownerId: string;
+  readonly title: string;
+  /** Empty for none. */
+  readonly description: string;
+  readonly category: TaskCategory;
+  readonly priority: TaskPriority;
+  /** The member it is given to, or null for "anyone"; a private task is given to its owner. */
+  readonly assigneeId: string | null;
+  /** Only its owner sees a private task (docs/tasks/decisions/0007-private-tasks.md). */
+  readonly private: boolean;
+  /** `YYYY-MM-DD` on the family's wall clock, or null for none. */
+  readonly dueDate: string | null;
+  /** `HH:MM` on the family's wall clock, or null for none; only with a due date. */
+  readonly dueTime: string | null;
+  /** 0 until a Parent sets points, a later part; never set through this part's API. */
+  readonly points: number;
+  readonly status: TaskStatus;
+  /** Null while the task is open. */
+  readonly done: Completion | null;
+  /** In order. */
+  readonly checklist: readonly ChecklistStep[];
+  readonly createdAt: Date;
+  /** When anything of the task last changed, its checklist's ticks included. */
+  readonly updatedAt: Date;
+}
+
+/** A task after a change, and whether that changed it, so an unchanged one sends no event. */
+export interface TaskChange {
+  readonly task: Task;
+  readonly changed: boolean;
+}
+
+/** What a new task holds besides its ids; a field left out takes its default. */
+export interface NewTaskDetails {
+  readonly title: string;
+  readonly description?: string | undefined;
+  readonly category?: TaskCategory | undefined;
+  readonly priority?: TaskPriority | undefined;
+  /** Left out: "anyone" for a shared task, the owner for a private one. */
+  readonly assigneeId?: string | null | undefined;
+  readonly private?: boolean | undefined;
+  readonly dueDate?: string | null | undefined;
+  readonly dueTime?: string | null | undefined;
+  readonly checklist?: readonly { readonly text: string }[] | undefined;
+}
+
+/** What an edit changes; a field left out stays. Giving is {@link give}, apart. */
+export interface TaskEdit {
+  readonly title?: string | undefined;
+  readonly description?: string | undefined;
+  readonly category?: TaskCategory | undefined;
+  readonly priority?: TaskPriority | undefined;
+  /** Null clears the due date, and the due time with it. */
+  readonly dueDate?: string | null | undefined;
+  readonly dueTime?: string | null | undefined;
+  /** The whole checklist as it is to be: a kept step by its id keeps its tick; a new one has none. */
+  readonly checklist?:
+    readonly { readonly id?: string | undefined; readonly text: string }[] | undefined;
+}
+
+/**
+ * A new, open task owned by `ownerId`, its texts checked against the text rules. A private task is
+ * given to its owner: any other assignee, "anyone" included, is refused with `AssigneeNotAllowed`.
+ * A due time without a due date is refused with `DueTimeNeedsDate`. Whether a member may be given
+ * a shared task is the application's to check, as it needs their permission.
+ */
+export function newTask(
+  ids: {
+    readonly id: string;
+    readonly familyId: string;
+    readonly ownerId: string;
+    /** Makes each new checklist step's id. */
+    readonly stepId: () => string;
+  },
+  details: NewTaskDetails,
+  at: Date,
+): Task {
+  const isPrivate = details.private ?? false;
+  if (isPrivate && details.assigneeId !== undefined && details.assigneeId !== ids.ownerId) {
+    throw new AssigneeNotAllowed();
+  }
+  const dueDate = details.dueDate ?? null;
+  const dueTime = details.dueTime ?? null;
+  checkDue(dueDate, dueTime);
+  const steps = details.checklist ?? [];
+  checkStepCount(steps.length);
+  return {
+    id: ids.id,
+    familyId: ids.familyId,
+    ownerId: ids.ownerId,
+    title: normalizeTitle(details.title),
+    description: normalizeDescription(details.description ?? ""),
+    category: details.category ?? "other",
+    priority: details.priority ?? "medium",
+    assigneeId: isPrivate ? ids.ownerId : (details.assigneeId ?? null),
+    private: isPrivate,
+    dueDate,
+    dueTime,
+    points: 0,
+    status: "open",
+    done: null,
+    checklist: steps.map((step) => ({
+      id: ids.stepId(),
+      text: normalizeStepText(step.text),
+      ticked: false,
+    })),
+    createdAt: at,
+    updatedAt: at,
+  };
+}
+
+/**
+ * The task with its fields changed. Clearing the due date clears the due time too, unless the
+ * edit sets a time as well, which `DueTimeNeedsDate` refuses, as it does any edit leaving a time
+ * without a date. A checklist step named by an id the task lacks is `ChecklistStepNotFound`.
+ * An edit to the values the task has already changes nothing.
+ */
+export function edit(task: Task, changes: TaskEdit, stepId: () => string, at: Date): TaskChange {
+  const dueDate = changes.dueDate === undefined ? task.dueDate : changes.dueDate;
+  const dueTime =
+    changes.dueTime !== undefined
+      ? changes.dueTime
+      : changes.dueDate === null
+        ? null
+        : task.dueTime;
+  checkDue(dueDate, dueTime);
+  const edited: Task = {
+    ...task,
+    title: changes.title === undefined ? task.title : normalizeTitle(changes.title),
+    description:
+      changes.description === undefined
+        ? task.description
+        : normalizeDescription(changes.description),
+    category: changes.category ?? task.category,
+    priority: changes.priority ?? task.priority,
+    dueDate,
+    dueTime,
+    checklist:
+      changes.checklist === undefined
+        ? task.checklist
+        : replacedChecklist(task.checklist, changes.checklist, stepId),
+  };
+  if (sameFields(task, edited)) return { task, changed: false };
+  return { task: { ...edited, updatedAt: at }, changed: true };
+}
+
+/**
+ * Gives the task to a member, or to "anyone" with null. A private task stays given to its owner:
+ * giving it to anyone else is `AssigneeNotAllowed`. Whether the member may be given it is the
+ * application's to check.
+ */
+export function give(task: Task, assigneeId: string | null, at: Date): TaskChange {
+  if (task.assigneeId === assigneeId) return { task, changed: false };
+  if (task.private) throw new AssigneeNotAllowed();
+  return { task: { ...task, assigneeId, updatedAt: at }, changed: true };
+}
+
+/** Shares a private task with everyone who sees tasks; a shared task stays shared (tasks 0007). */
+export function share(task: Task, at: Date): TaskChange {
+  if (!task.private) return { task, changed: false };
+  return { task: { ...task, private: false, updatedAt: at }, changed: true };
+}
+
+/**
+ * Marks the task done by `memberId`, whatever its steps (tasks 0001). A done task keeps who marked
+ * it done first, so two members marking it at once both see who did it first.
+ */
+export function markDone(task: Task, memberId: string, at: Date): TaskChange {
+  if (task.status === "done") return { task, changed: false };
+  return {
+    task: { ...task, status: "done", done: { by: memberId, at }, updatedAt: at },
+    changed: true,
+  };
+}
+
+/** Opens a done task again, clearing who marked it done; an open task stays as it is. */
+export function undoDone(task: Task, at: Date): TaskChange {
+  if (task.status === "open") return { task, changed: false };
+  return { task: { ...task, status: "open", done: null, updatedAt: at }, changed: true };
+}
+
+/** Ticks a step of the checklist; a ticked step stays as it is. */
+export function tickStep(task: Task, stepId: string, at: Date): TaskChange {
+  return withTick(task, stepId, true, at);
+}
+
+/** Unticks a step of the checklist; an unticked step stays as it is. */
+export function untickStep(task: Task, stepId: string, at: Date): TaskChange {
+  return withTick(task, stepId, false, at);
+}
+
+/**
+ * The order the open views show tasks in: by due date, none last, then priority, high first, then
+ * oldest made first. Ties fall back to the id, so the order is the same on every read.
+ */
+export function inOpenOrder(tasks: readonly Task[]): Task[] {
+  return tasks.toSorted(
+    (a, b) =>
+      byDueDate(a, b) ||
+      priorityRank(b.priority) - priorityRank(a.priority) ||
+      a.createdAt.getTime() - b.createdAt.getTime() ||
+      byId(a, b),
+  );
+}
+
+/** How a priority ranks: higher is more urgent. */
+export function priorityRank(priority: TaskPriority): number {
+  return taskPriorities.indexOf(priority);
+}
+
+function checkDue(dueDate: string | null, dueTime: string | null): void {
+  if (dueTime !== null && dueDate === null) throw new DueTimeNeedsDate();
+}
+
+function withTick(task: Task, stepId: string, ticked: boolean, at: Date): TaskChange {
+  const step = task.checklist.find((each) => each.id === stepId);
+  if (step === undefined) throw new ChecklistStepNotFound();
+  if (step.ticked === ticked) return { task, changed: false };
+  return {
+    task: {
+      ...task,
+      checklist: task.checklist.map((each) => (each.id === stepId ? { ...each, ticked } : each)),
+      updatedAt: at,
+    },
+    changed: true,
+  };
+}
+
+function replacedChecklist(
+  current: readonly ChecklistStep[],
+  steps: readonly { readonly id?: string | undefined; readonly text: string }[],
+  stepId: () => string,
+): ChecklistStep[] {
+  checkStepCount(steps.length);
+  const keptIds = new Set<string>();
+  return steps.map((step) => {
+    const text = normalizeStepText(step.text);
+    if (step.id === undefined) return { id: stepId(), text, ticked: false };
+    const kept = current.find((each) => each.id === step.id);
+    if (kept === undefined) throw new ChecklistStepNotFound();
+    if (keptIds.has(kept.id)) throw new InvalidTaskText("A checklist step is named twice.");
+    keptIds.add(kept.id);
+    return { ...kept, text };
+  });
+}
+
+function sameFields(a: Task, b: Task): boolean {
+  return (
+    a.title === b.title &&
+    a.description === b.description &&
+    a.category === b.category &&
+    a.priority === b.priority &&
+    a.dueDate === b.dueDate &&
+    a.dueTime === b.dueTime &&
+    a.checklist.length === b.checklist.length &&
+    a.checklist.every((step, index) => {
+      const other = b.checklist[index];
+      return (
+        other !== undefined &&
+        step.id === other.id &&
+        step.text === other.text &&
+        step.ticked === other.ticked
+      );
+    })
+  );
+}
+
+function byDueDate(a: Task, b: Task): number {
+  if (a.dueDate === b.dueDate) return 0;
+  if (a.dueDate === null) return 1;
+  if (b.dueDate === null) return -1;
+  return a.dueDate < b.dueDate ? -1 : 1;
+}
+
+function byId(a: Task, b: Task): number {
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}

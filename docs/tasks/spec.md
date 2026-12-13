@@ -25,6 +25,21 @@ may do what. Open questions are in the [README](README.md#open-questions).
   its steps ([0001](decisions/0001-checklist.md)).
 - Views: "My tasks", "All" and "Completed"; comments with @mentions; send a
   task to chat ([product 0009](../product/decisions/0009-tasks-scope.md)).
+- **Fields as built** ([0009](decisions/0009-tasks-core-as-built.md)):
+  - category: homework, cleaning, cooking, outdoor, pet-care, self-care,
+    shopping or other, by default other;
+  - priority: low, medium or high, by default medium;
+  - due date and time: optional, wall-clock in the family's time zone; a due
+    time needs a due date;
+  - limits: a title of 1–120 characters, a description of at most 2000, at
+    most 50 steps of 1–200 characters;
+  - points: 0 until approval and points are built.
+- **The views as built** ([0009](decisions/0009-tasks-core-as-built.md)):
+  - **My tasks:** the open tasks given to me, without "anyone" tasks;
+  - **All:** every open task I can see;
+  - **Completed:** the done tasks I can see, newest done first, 30 a page;
+  - open tasks are ordered by due date (none last), then priority (high
+    first), then when they were made.
 
 ## Who sees a task
 
@@ -43,7 +58,10 @@ may do what. Open questions are in the [README](README.md#open-questions).
 - Any member with edit on tasks may give a shared task to any member with
   view or edit on tasks, themselves included, or to **"anyone"**
   ([0005](decisions/0005-giving-tasks.md)).
-- A member with none on tasks can't be given one.
+- A member with none on tasks can't be given one, nor a removed member.
+- A private task stays given to its owner.
+- A removed member's open shared tasks stay given to them, shown as removed;
+  anyone with edit can give them to someone else.
 
 ## Recurring tasks
 
@@ -110,6 +128,29 @@ From [0006](decisions/0006-reminders.md):
   again when sent, and held back from push in quiet hours
   ([notifications 0002](../notifications/decisions/0002-reminder-scheduling.md),
   [0003](../notifications/decisions/0003-quiet-hours-and-settings.md)).
+
+## Notifications
+
+- **`tasks.task-given`**, "A task was given to you": sent to the member a
+  task is given to, when it is made or given. Never when they gave it to
+  themselves, and never for "anyone" ([0009](decisions/0009-tasks-core-as-built.md)).
+- Its `itemVisibleTo`: the task still exists and is shared, or is the
+  member's own.
+- **Withdrawn** from the previous assignee when the task is given to someone
+  else or to "anyone", and from everyone when the task is deleted.
+- Each member may switch it off in their notification settings
+  ([notifications](../notifications/spec.md)).
+
+## Live updates
+
+- Events, ids only: `tasks.task-created`, `task-changed` (fields, checklist,
+  giving, ticking a step), `task-done`, `task-undone`, `task-deleted` and
+  `task-shown` ([live-updates](../live-updates/spec.md)).
+- **Audiences:** a private task's events reach only its owner; a shared
+  task's reach every member with view.
+- Sharing a private task sends `task-shown` to every member with view. A
+  shared task never turns private, so no event hides one.
+- A repeated done, tick or share changes nothing and sends nothing.
 
 ## Who may do what
 

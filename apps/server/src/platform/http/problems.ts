@@ -50,6 +50,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.pushNotOnSharedDevice]: "Push isn't offered on a shared device",
   [problemTypes.pushServiceNotAllowed]: "The push service is not allowed",
   [problemTypes.notificationTypeNotFound]: "No such notification type",
+  [problemTypes.assigneeNotAllowed]: "The task can't be given to this member",
 };
 
 export interface ProblemDetails {

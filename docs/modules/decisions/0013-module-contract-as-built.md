@@ -29,7 +29,8 @@ and the lists and items are as they were (`e2e/shopping-list-switch.spec.ts`).
 **The definition** (`apps/server/src/platform/modules/module-definition.ts`).
 A module's `index.ts` exports one `ModuleFactory`: its composition root. The
 platform calls it with its ports, the database, the clock, the live events
-publisher, the file storage, the notifications port and the reminders port (`ModulePlatform`), and it answers the `ModuleDefinition`.
+publisher, the file storage, the notifications port, the reminders port and the
+members port (`ModulePlatform`), and it answers the `ModuleDefinition`.
 
 | Field | Part 1 |
 |---|---|
@@ -64,6 +65,17 @@ itemId, memberId, after })` answers the next one's reminders when the
 member's last is used up. The platform deletes a removed member's and a
 deleted module's reminders itself
 ([notifications 0006](../../notifications/decisions/0006-reminders-as-built.md)).
+
+**Members.** `ModulePlatform.members` lets a module apply its own rules about
+people, such as who a task may be given to
+([tasks 0009](../../tasks/decisions/0009-tasks-core-as-built.md)). It has three
+calls, read from accounts and `ModulePermissions` at each call:
+`find(memberId)`, a member's id, display name and role, or nothing for a
+removed or unknown member; `list()`, every member not removed; and
+`permissionFor({ memberId, role, isAdmin }, moduleKey)`, the member's
+permission on a module. It stays generic: later parts add what they need, such
+as every Parent for approval. A module still never reads accounts' tables, and
+its handlers check their finer rules after the route gate.
 
 **The registries.** There are two lists, one per side:
 

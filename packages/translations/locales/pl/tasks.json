@@ -1,0 +1,95 @@
+{
+  "name": "Zadania",
+  "views": {
+    "label": "Które zadania",
+    "mine": "Moje zadania",
+    "all": "Wszystkie",
+    "completed": "Zrobione"
+  },
+  "list": {
+    "title": "Zadania",
+    "addTask": "Dodaj zadanie",
+    "emptyMine": "Nic do zrobienia. Tu pokażą się zadania dane tobie.",
+    "emptyAll": "Nie ma otwartych zadań.",
+    "emptyCompleted": "Żadne zadanie nie jest jeszcze zrobione.",
+    "loadMore": "Pokaż starsze",
+    "loadFailed": "Nie udało się wczytać zadań. Spróbuj ponownie."
+  },
+  "task": {
+    "anyone": "Ktokolwiek",
+    "unknownMember": "ktoś, kogo nie ma już w rodzinie",
+    "removedMember": "{{name}} (usunięty)",
+    "private": "Prywatne",
+    "privateHint": "Tylko ty widzisz to zadanie.",
+    "due": "Termin: {{date}}",
+    "dueAt": "Termin: {{date}}, {{time}}",
+    "dueLabel": "Termin",
+    "checklistProgress": "{{ticked}} z {{total}} kroków",
+    "givenTo": "Dla",
+    "madeBy": "Dodane przez: {{name}}",
+    "doneBy": "Zrobione przez: {{name}}",
+    "category": "Kategoria",
+    "priority": "Priorytet",
+    "priorityLevel": "Priorytet: {{priority}}",
+    "checklist": "Lista kroków",
+    "backToTasks": "Wszystkie zadania",
+    "markDone": "Zrobione",
+    "undoDone": "Cofnij",
+    "share": "Udostępnij rodzinie",
+    "edit": "Edytuj",
+    "delete": "Usuń",
+    "deleteTitle": "Usunąć to zadanie?",
+    "deleteBody": "„{{title}}” zniknie dla wszystkich. Nie da się tego cofnąć.",
+    "deleteConfirm": "Usuń zadanie",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "notFound": "To zadanie już nie istnieje.",
+    "loadFailed": "Nie udało się wczytać zadania. Spróbuj ponownie.",
+    "actionFailed": "Nie udało się. Spróbuj ponownie."
+  },
+  "form": {
+    "newTitle": "Nowe zadanie",
+    "editTitle": "Edytuj zadanie",
+    "title": "Tytuł",
+    "description": "Opis",
+    "category": "Kategoria",
+    "priority": "Priorytet",
+    "assignee": "Dla",
+    "dueDate": "Termin",
+    "dueTime": "Godzina",
+    "dueTimeNeedsDate": "Najpierw wybierz termin.",
+    "private": "Prywatne",
+    "privateHint": "Zadanie prywatne widzisz tylko ty i jest ono dla ciebie. Możesz je później udostępnić.",
+    "checklist": "Lista kroków",
+    "step": "Krok {{number}}",
+    "addStep": "Dodaj krok",
+    "removeStep": "Usuń krok {{number}}",
+    "create": "Dodaj zadanie",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "assigneeNotAllowed": "Nie można dać zadania tej osobie.",
+    "saveFailed": "Nie udało się zapisać zadania. Spróbuj ponownie."
+  },
+  "categories": {
+    "homework": "Lekcje",
+    "cleaning": "Sprzątanie",
+    "cooking": "Gotowanie",
+    "outdoor": "Na zewnątrz",
+    "pet-care": "Zwierzęta",
+    "self-care": "Dbanie o siebie",
+    "shopping": "Zakupy",
+    "other": "Inne"
+  },
+  "priorities": {
+    "low": "Niski",
+    "medium": "Średni",
+    "high": "Wysoki"
+  },
+  "notifications": {
+    "taskGiven": {
+      "title": "{{giverName}} daje ci zadanie",
+      "body": "{{taskTitle}}",
+      "settingsLabel": "Dostajesz zadanie"
+    }
+  }
+}

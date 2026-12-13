@@ -1,0 +1,20 @@
+import type { Task } from "../domain/task.ts";
+
+/** What a change's audience depends on: whose task it is and whether only they see it. */
+export type ChangedTask = Pick<Task, "id" | "ownerId" | "private">;
+
+/**
+ * Tells open screens what changed, by ids only, so they fetch what they show again: a private
+ * task's changes reach its owner alone. Called after the change has committed, never for a change
+ * that didn't happen.
+ */
+export interface TaskChanges {
+  taskCreated(task: ChangedTask): void;
+  /** Its fields or checklist changed, or it was given to someone. */
+  taskChanged(task: ChangedTask): void;
+  taskDone(task: ChangedTask): void;
+  taskUndone(task: ChangedTask): void;
+  taskDeleted(task: ChangedTask): void;
+  /** A private task was shared, so everyone who sees tasks sees it now. */
+  taskShown(task: ChangedTask): void;
+}

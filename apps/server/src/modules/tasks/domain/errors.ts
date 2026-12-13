@@ -1,0 +1,65 @@
+/** A tasks rule refused the request; the HTTP adapter maps each kind to its problem. */
+export abstract class TasksError extends Error {}
+
+/** A title, description or step text breaks the text rules (docs/tasks/spec.md, A task). */
+export class InvalidTaskText extends TasksError {
+  override readonly name = "InvalidTaskText";
+}
+
+/** A due time without a due day, which a task can't have (docs/tasks/decisions/0006-reminders.md). */
+export class DueTimeNeedsDate extends TasksError {
+  override readonly name = "DueTimeNeedsDate";
+  constructor() {
+    super("A due time needs a due date.");
+  }
+}
+
+/**
+ * No task with the id that the caller may see. A task of another family, or another member's
+ * private task, is not found either, so no answer tells which ids exist
+ * (docs/tasks/decisions/0007-private-tasks.md).
+ */
+export class TaskNotFound extends TasksError {
+  override readonly name = "TaskNotFound";
+  constructor() {
+    super("There is no such task.");
+  }
+}
+
+/** No step with the id on the task's checklist. */
+export class ChecklistStepNotFound extends TasksError {
+  override readonly name = "ChecklistStepNotFound";
+  constructor() {
+    super("There is no such checklist step.");
+  }
+}
+
+/**
+ * The caller sees the task but may not do this to it, by the rules of
+ * docs/tasks/decisions/0008-edit-and-delete.md.
+ */
+export class TaskActionNotAllowed extends TasksError {
+  override readonly name = "TaskActionNotAllowed";
+  constructor() {
+    super("You may not do this to the task.");
+  }
+}
+
+/**
+ * The task can't be given to this member: they have none on tasks, were removed or are unknown, or
+ * the task is private, so stays given to its owner (docs/tasks/decisions/0005-giving-tasks.md).
+ */
+export class AssigneeNotAllowed extends TasksError {
+  override readonly name = "AssigneeNotAllowed";
+  constructor() {
+    super("The task can't be given to this member.");
+  }
+}
+
+/** A Completed cursor this module never answered, so a client can't page from a made-up place. */
+export class InvalidTaskCursor extends TasksError {
+  override readonly name = "InvalidTaskCursor";
+  constructor() {
+    super("The cursor is not one this list answered.");
+  }
+}

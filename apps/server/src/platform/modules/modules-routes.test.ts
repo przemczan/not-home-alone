@@ -3,6 +3,7 @@ import {
   problemMediaType,
   problemTypes,
   SHOPPING_LIST_MODULE_KEY,
+  TASKS_MODULE_KEY,
   type ModuleRouteDefinition,
   type ProblemType,
 } from "@nothomealone/contracts";
@@ -137,6 +138,11 @@ describe("starting with modules", () => {
   });
 });
 
+/** The tasks module as GET /api/v1/modules lists it for a caller with this permission. */
+function tasks(permission: string): object {
+  return { key: TASKS_MODULE_KEY, on: true, permission };
+}
+
 describe("GET /api/v1/modules", () => {
   it("lists every module on in a fresh database, with the caller's role default", async () => {
     const family = await familyWith({
@@ -153,13 +159,25 @@ describe("GET /api/v1/modules", () => {
 
     const shoppingList = { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" };
     expect(await listed(admin.cookie)).toEqual({
-      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+      modules: [
+        shoppingList,
+        tasks("edit"),
+        { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
+      ],
     });
     expect(await listed(parent.cookie)).toEqual({
-      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+      modules: [
+        shoppingList,
+        tasks("edit"),
+        { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
+      ],
     });
     expect(await listed(child.cookie)).toEqual({
-      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "none" }],
+      modules: [
+        shoppingList,
+        tasks("view"),
+        { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },
+      ],
     });
   });
 
@@ -355,6 +373,7 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
       expect(listed.json()).toEqual({
         modules: [
           { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
+          { key: TASKS_MODULE_KEY, on: true, permission: "edit" },
           { key: FIXTURE_MODULE_KEY, on: false, permission: "edit" },
         ],
       });
