@@ -4,6 +4,7 @@ The container install: one container, one secret, one volume. The design is in
 [the installation spec](../../docs/installation/spec.md) and
 [ADR 0018](../../docs/installation/decisions/0018-container-image-on-ghcr.md). The
 script install is in [`deploy/README.md`](../README.md).
+Step-by-step guides: [docs/guides/](../../docs/guides/README.md).
 
 ## First start
 

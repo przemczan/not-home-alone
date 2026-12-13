@@ -62,7 +62,7 @@ Two methods, with one data layout, one backup format and one command set
   address, with automatic certificates. It never edits other sites. Opt-in.
 - **Own proxy:** without `--with-caddy` the install prints Caddy and nginx
   examples.
-- **Without a domain:** the Tailscale guide
+- **Without a domain:** [the Tailscale guide](../guides/reach-it-with-tailscale.md)
   ([0022](decisions/0022-tailscale-guide.md)): `tailscale serve` gives
   `https://<machine>.<tailnet>.ts.net` a Let's Encrypt certificate Tailscale
   renews, which meets the PWA's need. Members install Tailscale on their

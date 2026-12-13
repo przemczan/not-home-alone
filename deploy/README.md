@@ -5,6 +5,7 @@ or newer, Fedora 40 or newer, or RHEL, AlmaLinux or Rocky 9 or newer, on x86-64 
 ([installation 0001](../docs/installation/decisions/0001-supported-systems.md)). The install script
 checks this first and changes nothing on any other system; 32-bit Raspberry Pi OS is refused.
 [The install script](../docs/installation/install-script.md) describes every step and path.
+Step-by-step guides: [docs/guides/](../docs/guides/README.md).
 
 ## Installing
 
@@ -30,7 +31,7 @@ curl -fsSL https://github.com/OWNER/nothomealone/releases/latest/download/instal
   with an automatic certificate. It needs a domain that points at this server, with ports 80 and
   443 open. Without it, the install prints Caddy and nginx examples
   ([`proxy/`](proxy/)) for the proxy you put in front: the service listens on `127.0.0.1:8470`
-  only. Without a domain, see [the Tailscale guide](../docs/installation/decisions/0022-tailscale-guide.md).
+  only. Without a domain, see [the Tailscale guide](../docs/guides/reach-it-with-tailscale.md).
 - `--version X.Y.Z` installs that release instead of the newest.
 
 From a downloaded tarball instead, after checking it with `pnpm release:verify`, run its installer:
