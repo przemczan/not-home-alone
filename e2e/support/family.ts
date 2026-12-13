@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { apiHeaders, firstAdmin, ORIGIN } from "./instance.ts";
+import { apiHeaders, firstAdmin, ORIGIN, type Credentials } from "./instance.ts";
 
 export interface FamilyMember {
   readonly role: "parent" | "child";
@@ -31,10 +31,24 @@ export async function signedInFamily(
       const context =
         member.isAdmin === true
           ? await signedInAdmin(browser)
-          : await addMember(browser, admin, member.role);
+          : (await addMember(browser, admin, member.role)).context;
       pages.push(await context.newPage());
     }
     return pages;
+  } finally {
+    await admin.close();
+  }
+}
+
+/** A member added by the first admin, signed in, with the username and password they chose. */
+export async function signedInMember(
+  browser: Browser,
+  role: FamilyMember["role"],
+): Promise<{ readonly page: Page; readonly credentials: Credentials }> {
+  const admin = await signedInAdmin(browser);
+  try {
+    const { context, credentials } = await addMember(browser, admin, role);
+    return { page: await context.newPage(), credentials };
   } finally {
     await admin.close();
   }
@@ -54,8 +68,9 @@ async function addMember(
   browser: Browser,
   admin: BrowserContext,
   role: FamilyMember["role"],
-): Promise<BrowserContext> {
+): Promise<{ readonly context: BrowserContext; readonly credentials: Credentials }> {
   const username = `${role}-${randomUUID().slice(0, 8)}`;
+  const password = `e2e ${randomUUID()}`;
   const added = await admin.request.post("/api/v1/members", {
     headers: apiHeaders,
     data: { username, displayName: username, role },
@@ -67,10 +82,10 @@ async function addMember(
   const context = await browser.newContext({ baseURL: ORIGIN });
   const setup = await context.request.post("/api/v1/setup", {
     headers: apiHeaders,
-    data: { token: new URL(setupLink).hash.slice(1), password: `e2e ${randomUUID()}` },
+    data: { token: new URL(setupLink).hash.slice(1), password },
   });
   expect(setup.status(), "setting the member's password").toBe(200);
-  return context;
+  return { context, credentials: { username, password } };
 }
 
 /** The set-up link in an added member's answer. */

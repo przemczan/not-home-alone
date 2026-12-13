@@ -10,7 +10,12 @@ import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { createAccountsModule, type PasswordHasher } from "./modules/accounts/index.ts";
+import { AuditLog } from "./platform/audit/audit-log.ts";
+import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
+import { AuditRetention } from "./platform/audit/audit-retention.ts";
+import { createSecuritySettingsHandlers } from "./platform/security/security-settings-routes.ts";
 import { systemClock, type Clock } from "./platform/clock.ts";
+import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { instanceOrigin, type Config } from "./platform/config.ts";
 import type { Database } from "./platform/database/open.ts";
 import type { DomainEventBus } from "./platform/events/domain-event-bus.ts";
@@ -37,7 +42,8 @@ import {
   type LiveUpdatesTiming,
 } from "./platform/live-updates/event-stream.ts";
 import type { Logger } from "./platform/logger.ts";
-import { RateLimiter } from "./platform/http/rate-limit.ts";
+import { registerApiRateLimit } from "./platform/http/api-rate-limit.ts";
+import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
 import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
@@ -84,6 +90,8 @@ export interface AppDependencies {
   /** Told when a session ends, such as on sign-out; one of its own when left out. */
   readonly sessionEnded?: SessionEndedHook;
   readonly clock?: Clock;
+  /** The limit on every API request, per session or address; 600 a minute by default. */
+  readonly apiRateLimit?: RateLimitRule;
   /** argon2id by default; tests may pass a faster one. */
   readonly passwordHasher?: PasswordHasher;
   /** The built web app's folder; without it, the server answers the API alone. */
@@ -121,15 +129,32 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const clock = deps.clock ?? systemClock;
   const origin = instanceOrigin(config);
   const sessionEnded = deps.sessionEnded ?? new SessionEndedHook();
+  const auditLog = new AuditLog({ db: deps.db.db, familyId: deps.familyId, clock });
+  const securitySettings = new SecuritySettings({ db: deps.db.db, familyId: deps.familyId, clock });
+  const auditRetention = new AuditRetention({
+    auditLog,
+    retentionDays: () => securitySettings.current().auditRetentionDays,
+    logger: deps.logger,
+  });
+  auditRetention.start();
+  app.addHook("onClose", async () => {
+    auditRetention.stop();
+  });
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
     origin,
     sessionEnded,
+    audit: auditLog,
+    securitySettings,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });
+  registerApiRateLimit(app, {
+    clock,
+    ...(deps.apiRateLimit === undefined ? {} : { rule: deps.apiRateLimit }),
+  });
 
   // The stream needs the modules' definitions, and they its port: the port forwards to it, which
   // is safe as modules publish only once the app serves.
@@ -151,6 +176,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     familyId: deps.familyId,
     events: deps.events,
     clock,
+    auditLog,
   });
   eventStream = registerEventStream(app, {
     familyId: deps.familyId,
@@ -200,7 +226,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       }),
       ...accounts.handlers,
       ...modules.handlers,
-      ...createFileSettingsHandlers({ fileSettings, freeSpace }),
+      ...createFileSettingsHandlers({ fileSettings, freeSpace, auditLog }),
+      ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
+      ...createAuditLogHandlers(auditLog),
       ...createUploadHandlers(uploads),
       ...createDownloadHandlers(deps.files),
     },

@@ -1,36 +1,83 @@
 import { SignInFailed } from "../domain/errors.ts";
 import { normalizeUsername, type Member } from "../domain/member.ts";
+import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import { PasswordHashingBusy, type PasswordHasher } from "../ports/password-hasher.ts";
 import type { SessionStarter, SignedIn } from "./session-starter.ts";
+import type { SignInAttempt, SignInAttempts } from "./sign-in-attempts.ts";
 
-// The per-account delay and lock (docs/accounts-and-access/decisions/0019-sign-in-rate-limits.md)
-// and the audit log's sign-in entries are part 4's; the per-address limit is the HTTP adapter's.
+export interface SignInDependencies {
+  readonly members: MemberRepository;
+  readonly hasher: PasswordHasher;
+  readonly starter: SessionStarter;
+  readonly attempts: SignInAttempts;
+  readonly audit: AuditRecorder;
+}
 
 /**
- * Signs a member in with their username and password. An unknown username, a wrong password and a
- * member without a password all fail the same way, after the same work: a password check.
+ * Signs a member in with their username and password, within the sign-in limits. An unknown
+ * username, a wrong password and a member without a password all fail the same way, after the same
+ * work: a password check. Each outcome is an audit entry, never with the username typed.
  */
 export class SignIn {
   readonly #members: MemberRepository;
   readonly #hasher: PasswordHasher;
   readonly #starter: SessionStarter;
+  readonly #attempts: SignInAttempts;
+  readonly #audit: AuditRecorder;
 
-  constructor(members: MemberRepository, hasher: PasswordHasher, starter: SessionStarter) {
-    this.#members = members;
-    this.#hasher = hasher;
-    this.#starter = starter;
+  constructor(dependencies: SignInDependencies) {
+    this.#members = dependencies.members;
+    this.#hasher = dependencies.hasher;
+    this.#starter = dependencies.starter;
+    this.#attempts = dependencies.attempts;
+    this.#audit = dependencies.audit;
   }
 
-  async execute(familyId: string, username: string, password: string): Promise<SignedIn> {
+  async execute(
+    familyId: string,
+    username: string,
+    password: string,
+    origin: AuditOrigin,
+  ): Promise<SignedIn> {
     const member = this.#find(familyId, username);
+    const attempt: SignInAttempt = {
+      account: accountKeyOf(username),
+      memberId: member?.id ?? null,
+      origin,
+    };
+    this.#attempts.admit(attempt);
     if (member?.passwordHash == null) {
       await this.#hasher.verifyDummy(password);
-      throw new SignInFailed();
+      throw this.#failed(attempt);
     }
-    if (!(await this.#hasher.verify(member.passwordHash, password))) throw new SignInFailed();
+    if (!(await this.#hasher.verify(member.passwordHash, password))) throw this.#failed(attempt);
     await this.#rehashIfOutdated(member, member.passwordHash, password);
-    return this.#starter.start(member);
+    this.#attempts.succeeded(attempt);
+    const signedIn = this.#starter.start(member);
+    this.#audit.record({
+      type: "sign-in.succeeded",
+      details: {},
+      actor: { kind: "member", memberId: member.id },
+      targetMemberId: member.id,
+      outcome: "succeeded",
+      origin,
+    });
+    return signedIn;
+  }
+
+  /** Counts and records the failure; answers the error to throw. */
+  #failed(attempt: SignInAttempt): SignInFailed {
+    this.#attempts.failed(attempt);
+    this.#audit.record({
+      type: "sign-in.failed",
+      details: {},
+      actor: { kind: "anonymous" },
+      targetMemberId: attempt.memberId,
+      outcome: "failed",
+      origin: attempt.origin,
+    });
+    return new SignInFailed();
   }
 
   #find(familyId: string, username: string): Member | undefined {
@@ -51,5 +98,17 @@ export class SignIn {
       // The sign-in itself succeeded; the rehash waits for the next one.
       if (!(error instanceof PasswordHashingBusy)) throw error;
     }
+  }
+}
+
+/**
+ * The key the sign-in limits count an account by: its normalized username, or the username as
+ * typed, trimmed and lowercased, when no member could have it, so it is limited like any other.
+ */
+export function accountKeyOf(username: string): string {
+  try {
+    return normalizeUsername(username);
+  } catch {
+    return username.trim().toLowerCase();
   }
 }

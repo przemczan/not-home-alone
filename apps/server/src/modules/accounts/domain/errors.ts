@@ -8,6 +8,21 @@ export class SignInFailed extends AccountsError {
   override readonly name = "SignInFailed";
 }
 
+/**
+ * A sign-in limit refused the attempt before its password was checked
+ * (docs/accounts-and-access/decisions/0019-sign-in-rate-limits.md). Every limit is answered the
+ * same way, so no answer tells a locked account from a busy address.
+ */
+export class SignInThrottled extends AccountsError {
+  override readonly name = "SignInThrottled";
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterMs: number) {
+    super("Too many sign-in attempts. Try again later.");
+    this.retryAfterSeconds = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  }
+}
+
 export class SetupLinkInvalid extends AccountsError {
   override readonly name = "SetupLinkInvalid";
 }

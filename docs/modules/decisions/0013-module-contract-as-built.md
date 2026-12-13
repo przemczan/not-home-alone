@@ -132,10 +132,12 @@ failed request's error, stay in `common`.
    keys, so removal must keep the removed member's row, marked removed, which
    [accounts 0014](../../accounts-and-access/decisions/0014-leaving-and-removing.md)
    already implies.
-8. **Switches are not in the audit log yet.** Switching publishes a
-   `ModuleSwitched` domain event, which the audit log of
-   [part 4](../../build-plan.md#4-accounts-and-access) records
-   ([0004](0004-who-switches.md)).
+8. **Switches are audited from the handler, not from the event.** Switching
+   publishes a `ModuleSwitched` domain event, but the audit log
+   ([accounts 0015](../../accounts-and-access/decisions/0015-audit-log.md))
+   doesn't subscribe to it: an entry needs the request's IP and user agent,
+   which only the `switchModule` handler has. The handler writes the
+   `module.switched` entry itself ([0004](0004-who-switches.md)).
 
 ## Reasons
 

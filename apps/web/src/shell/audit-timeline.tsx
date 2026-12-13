@@ -1,0 +1,212 @@
+import type { AuditEntry, AuditOutcome } from "@nothomealone/contracts";
+import {
+  Badge,
+  Timeline,
+  type IconName,
+  type TimelineGroup,
+  type TimelineItem,
+} from "@nothomealone/design-system";
+import type { TFunction } from "i18next";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatSize } from "./units.ts";
+
+interface AuditTimelineProps {
+  /** The entries, newest first. */
+  readonly entries: readonly AuditEntry[];
+  /** The name of a member by their id, or undefined when no member has it. */
+  readonly memberName: (memberId: string) => string | undefined;
+  /** The name of a module by its key. */
+  readonly moduleName: (key: string) => string;
+  /** Whether each entry says who did it and to whom: the member's own history leaves it out. */
+  readonly showPeople?: boolean | undefined;
+}
+
+const outcomeTone = {
+  succeeded: "success",
+  failed: "danger",
+  refused: "warning",
+} as const satisfies Record<AuditOutcome, TimelineItem["tone"]>;
+
+/** The node's tone: a plain success stays neutral, so failures and refusals stand out. */
+const nodeTone = {
+  succeeded: "neutral",
+  failed: "danger",
+  refused: "warning",
+} as const satisfies Record<AuditOutcome, TimelineItem["tone"]>;
+
+function iconOf(entry: AuditEntry): IconName {
+  switch (entry.type) {
+    case "sign-in.account-locked":
+      return "lock";
+    case "sign-in.confirmed":
+      return "key-round";
+    case "sign-out":
+      return "log-out";
+    case "setup-link.issued":
+    case "setup-link.used":
+      return "link";
+    case "module.switched":
+      return "layout-dashboard";
+    case "settings.changed":
+      return "settings";
+    default:
+      return "log-in";
+  }
+}
+
+/** The local day of a time, such as `2026-12-12`, which groups the entries. */
+function dayOf(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${String(date.getFullYear())}-${month}-${day}`;
+}
+
+/**
+ * Security events grouped by day, newest first: each with its time, what happened, its outcome,
+ * who did it and to whom, and the address and device it came from.
+ */
+export function AuditTimeline({
+  entries,
+  memberName,
+  moduleName,
+  showPeople = true,
+}: AuditTimelineProps) {
+  const { t, i18n } = useTranslation("accounts");
+  const language = i18n.language;
+  const timeFormat = new Intl.DateTimeFormat(language, { timeStyle: "medium" });
+  const dayFormat = new Intl.DateTimeFormat(language, { dateStyle: "full" });
+  const momentFormat = new Intl.DateTimeFormat(language, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  // Read once: "Today" and "Yesterday" stay as the page first showed them.
+  const [now] = useState(() => new Date());
+  const today = dayOf(now);
+  const yesterday = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+
+  function headingOf(day: string, date: Date): string {
+    if (day === today) return t("audit.today");
+    if (day === yesterday) return t("audit.yesterday");
+    return dayFormat.format(date);
+  }
+
+  function actorOf(entry: AuditEntry): string {
+    if (entry.actor.kind === "member") return nameOrUnknown(entry.actor.memberId);
+    return t(`audit.actors.${entry.actor.kind}`);
+  }
+
+  function nameOrUnknown(memberId: string | null): string {
+    const name = memberId === null ? undefined : memberName(memberId);
+    return name ?? t("audit.actors.unknownMember");
+  }
+
+  const groups: TimelineGroup[] = [];
+  for (const entry of entries) {
+    const at = new Date(entry.at);
+    const day = dayOf(at);
+    let group = groups.at(-1);
+    if (group?.id !== day) {
+      group = { id: day, heading: headingOf(day, at), items: [] };
+      groups.push(group);
+    }
+    group.items.push({
+      id: entry.id,
+      title: <span className="font-semibold text-fg-1">{t(`audit.events.${entry.type}`)}</span>,
+      time: timeFormat.format(at),
+      dateTime: entry.at,
+      icon: iconOf(entry),
+      tone: nodeTone[entry.outcome],
+      description: detailsOf(entry, t, {
+        language,
+        moment: (iso) => momentFormat.format(new Date(iso)),
+        moduleName,
+      }),
+      meta: (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-fg-2">
+          <Badge tone={outcomeTone[entry.outcome]}>{t(`audit.outcomes.${entry.outcome}`)}</Badge>
+          {showPeople ? <span>{t("audit.by", { name: actorOf(entry) })}</span> : null}
+          {showPeople && entry.targetMemberId !== null ? (
+            <span>{t("audit.target", { name: nameOrUnknown(entry.targetMemberId) })}</span>
+          ) : null}
+          {entry.ip === null ? null : (
+            <span className="break-all">{t("audit.ip", { ip: entry.ip })}</span>
+          )}
+          {entry.userAgent === null ? null : (
+            <span className="min-w-0 break-words">
+              {t("audit.device", { userAgent: entry.userAgent })}
+            </span>
+          )}
+        </div>
+      ),
+    });
+  }
+  for (const group of groups) {
+    group.description = t("audit.eventCount", { count: group.items.length });
+  }
+
+  return <Timeline groups={groups} />;
+}
+
+interface DetailsFormat {
+  readonly language: string;
+  /** A time written to read, such as "12 Dec 2026, 10:00". */
+  readonly moment: (iso: string) => string;
+  readonly moduleName: (key: string) => string;
+}
+
+/** A line on what the event changed or why it was refused, for the events that say more. */
+function detailsOf(
+  entry: AuditEntry,
+  t: TFunction<"accounts">,
+  format: DetailsFormat,
+): string | undefined {
+  switch (entry.type) {
+    case "sign-in.rate-limited":
+      return `${t(`audit.details.rateLimited.${entry.details.limit}`)} ${t(
+        "audit.details.retryAfter",
+        { seconds: entry.details.retryAfterSeconds },
+      )}`;
+    case "sign-in.account-locked":
+      return t("audit.details.lockedUntil", { time: format.moment(entry.details.lockedUntil) });
+    case "setup-link.issued":
+      return `${t(`audit.details.setupLink.${entry.details.purpose}`)} ${t(
+        "audit.details.setupLink.expires",
+        { time: format.moment(entry.details.expiresAt) },
+      )}`;
+    case "setup-link.used":
+      return t(`audit.details.setupLink.${entry.details.purpose}`);
+    case "module.switched":
+      return t(entry.details.on ? "audit.details.moduleOn" : "audit.details.moduleOff", {
+        module: format.moduleName(entry.details.module),
+      });
+    case "settings.changed": {
+      const change = entry.details;
+      switch (change.setting) {
+        case "files":
+          return t("audit.details.settings.files", {
+            beforeSize: formatSize(change.before.sizeLimitBytes, format.language),
+            afterSize: formatSize(change.after.sizeLimitBytes, format.language),
+            beforeReserve: formatSize(change.before.freeSpaceReserveBytes, format.language),
+            afterReserve: formatSize(change.after.freeSpaceReserveBytes, format.language),
+          });
+        case "audit-retention":
+          return t("audit.details.settings.audit-retention", {
+            before: change.before.days,
+            after: change.after.days,
+          });
+        case "sign-in-limits":
+          return t("audit.details.settings.sign-in-limits", {
+            beforeMinute: change.before.failuresPerMinute,
+            afterMinute: change.after.failuresPerMinute,
+            beforeHour: change.before.failuresPerHour,
+            afterHour: change.after.failuresPerHour,
+          });
+      }
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+}

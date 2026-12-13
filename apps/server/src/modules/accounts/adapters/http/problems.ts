@@ -8,6 +8,7 @@ import {
   RecentSignInRequired,
   SetupLinkInvalid,
   SignInFailed,
+  SignInThrottled,
   UsernameTaken,
 } from "../../domain/errors.ts";
 import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
@@ -22,6 +23,12 @@ export function problemOf(error: unknown): unknown {
   }
   if (!(error instanceof AccountsError)) return error;
   if (error instanceof SignInFailed) return new HttpProblem(401, problemTypes.signInFailed);
+  if (error instanceof SignInThrottled) {
+    return new HttpProblem(429, problemTypes.rateLimited, {
+      detail: error.message,
+      headers: { "retry-after": String(error.retryAfterSeconds) },
+    });
+  }
   if (error instanceof SetupLinkInvalid) {
     return new HttpProblem(400, problemTypes.setupLinkInvalid, {
       detail: "The set-up link is unknown, used already or expired. Ask for a new one.",

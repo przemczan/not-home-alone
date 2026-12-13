@@ -69,5 +69,80 @@
       "copied": "Copied the link.",
       "copyFailed": "Couldn't copy the link. Select it and copy it yourself."
     }
+  },
+  "audit": {
+    "events": {
+      "sign-in": {
+        "succeeded": "Sign-in",
+        "failed": "Failed sign-in",
+        "confirmed": "Password confirmed",
+        "rate-limited": "Sign-in held back by a limit",
+        "account-locked": "Account locked"
+      },
+      "sign-out": "Sign-out",
+      "setup-link": {
+        "issued": "Set-up link issued",
+        "used": "Set-up link used"
+      },
+      "module": {
+        "switched": "Module switched"
+      },
+      "settings": {
+        "changed": "Settings changed"
+      }
+    },
+    "areas": {
+      "sign-in": "All sign-in events",
+      "sign-out": "All sign-outs",
+      "setup-link": "All set-up link events",
+      "module": "All module switches",
+      "settings": "All settings changes"
+    },
+    "outcomes": {
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "refused": "Refused"
+    },
+    "actors": {
+      "server-command": "Server command",
+      "anonymous": "Someone not signed in",
+      "unknownMember": "Unknown member"
+    },
+    "by": "By: {{name}}",
+    "target": "For: {{name}}",
+    "ip": "IP: {{ip}}",
+    "device": "Device: {{userAgent}}",
+    "details": {
+      "rateLimited": {
+        "address": "Too many failed sign-ins from one address.",
+        "account-and-address": "Too many failed sign-ins to this account from one address."
+      },
+      "retryAfter": "Told to wait {{seconds}} s.",
+      "lockedUntil": "Locked until {{time}}.",
+      "setupLink": {
+        "first-admin": "For the first admin.",
+        "member": "For a new member.",
+        "expires": "Expires {{time}}."
+      },
+      "moduleOn": "{{module}} switched on.",
+      "moduleOff": "{{module}} switched off.",
+      "settings": {
+        "files": "Files: largest file {{beforeSize}} → {{afterSize}}, free-space reserve {{beforeReserve}} → {{afterReserve}}.",
+        "audit-retention": "Audit log retention: {{before}} → {{after}} days.",
+        "sign-in-limits": "Failed sign-in limits: a minute {{beforeMinute}} → {{afterMinute}}, an hour {{beforeHour}} → {{afterHour}}."
+      }
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "eventCount_one": "{{count}} event",
+    "eventCount_other": "{{count}} events",
+    "loadOlder": "Load older events",
+    "loadOlderFailed": "Couldn't load older events. Try again."
+  },
+  "signInHistory": {
+    "title": "Sign-in history",
+    "intro": "Your sign-ins, failed sign-ins and sign-outs. If you see one that wasn't you, tell an admin.",
+    "empty": "No sign-ins yet.",
+    "loadFailed": "Couldn't load your sign-in history. Try again."
   }
 }

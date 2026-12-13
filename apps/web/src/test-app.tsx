@@ -14,6 +14,7 @@ import type { WebSurface } from "./shell/surfaces.ts";
 export interface ApiCall {
   readonly method: string;
   readonly path: string;
+  readonly query: URLSearchParams;
   readonly body: unknown;
   readonly headers: Headers;
 }
@@ -58,6 +59,7 @@ export function stubApi(routes: ApiRoutes) {
     const call: ApiCall = {
       method: init.method ?? "GET",
       path: url.pathname,
+      query: url.searchParams,
       body: text === undefined ? undefined : (JSON.parse(text) as unknown),
       headers: new Headers(init.headers),
     };

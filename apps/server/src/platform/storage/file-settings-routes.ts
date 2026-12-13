@@ -2,6 +2,8 @@ import {
   fileSettingsRoutes,
   type FileSettings as FileSettingsAnswer,
 } from "@nothomealone/contracts";
+import type { AuditLog } from "../audit/audit-log.ts";
+import { recordSettingsChange } from "../audit/settings-changes.ts";
 import type { RequestContext } from "../http/request-context.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
 import type { FileSettings } from "./file-settings.ts";
@@ -10,6 +12,8 @@ import type { FreeSpace } from "./free-space.ts";
 export interface FileSettingsHandlersDependencies {
   readonly fileSettings: FileSettings;
   readonly freeSpace: FreeSpace;
+  /** Where each change is recorded. */
+  readonly auditLog: Pick<AuditLog, "record">;
 }
 
 /**
@@ -19,7 +23,7 @@ export interface FileSettingsHandlersDependencies {
 export function createFileSettingsHandlers(
   dependencies: FileSettingsHandlersDependencies,
 ): RouteHandlers {
-  const { fileSettings, freeSpace } = dependencies;
+  const { fileSettings, freeSpace, auditLog } = dependencies;
 
   const answer = async (context: RequestContext): Promise<FileSettingsAnswer> => ({
     ...fileSettings.current(),
@@ -33,7 +37,9 @@ export function createFileSettingsHandlers(
     })),
     ...handle(fileSettingsRoutes.changeFileSettings, async ({ body }, context) => {
       if (context.caller === null) throw new Error("An admin route ran without a caller");
-      fileSettings.change(body, context.caller.memberId);
+      const before = fileSettings.current();
+      const after = fileSettings.change(body, context.caller.memberId);
+      recordSettingsChange(auditLog, context, { setting: "files", before, after });
       return { status: 200, body: await answer(context) };
     }),
   };

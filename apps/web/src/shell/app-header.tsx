@@ -75,6 +75,13 @@ function AccountMenu({ account }: { readonly account: AppHeaderAccount }) {
         void navigate({ to: destination.path });
       },
     })),
+    {
+      label: t("accountMenu.signIns"),
+      icon: <Icon name="shield" size={14} />,
+      onSelect: () => {
+        void navigate({ to: "/account/sign-ins" });
+      },
+    },
     { divider: true },
     { heading: t("theme.label") },
     ...THEME_PREFERENCES.map((preference): MenuItem => ({

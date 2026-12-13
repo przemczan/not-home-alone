@@ -7,7 +7,9 @@ import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
 import { modules as instanceModules } from "../modules.ts";
 import { createAccountsModule, type IssuedSetupLink } from "../modules/accounts/index.ts";
+import { AuditLog } from "../platform/audit/audit-log.ts";
 import { systemClock } from "../platform/clock.ts";
+import { SecuritySettings } from "../platform/security/security-settings.ts";
 import { instanceOrigin, loadConfig, type Config } from "../platform/config.ts";
 import { migrate } from "../platform/database/migrate.ts";
 import { IN_MEMORY, openDatabase, type Database } from "../platform/database/open.ts";
@@ -85,6 +87,7 @@ export async function buildTestApp(
     | "liveUpdatesTiming"
     | "freeSpace"
     | "apiVersions"
+    | "apiRateLimit"
   > & {
     /** `0.0.0-test` when left out. */
     readonly release?: string;
@@ -127,6 +130,7 @@ export async function buildTestApp(
     ...(options.webRoot === undefined ? {} : { webRoot: options.webRoot }),
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),
+    ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
     ...(options.freeSpace === undefined ? {} : { freeSpace: options.freeSpace }),
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
@@ -139,11 +143,14 @@ export async function buildTestApp(
     origin: instanceOrigin(config),
     issueFirstAdminSetupLink() {
       // As the server command does: its own accounts module on the same database.
+      const clock = options.clock ?? systemClock;
       return createAccountsModule({
         database,
-        clock: options.clock ?? systemClock,
+        clock,
         origin: instanceOrigin(config),
         sessionEnded: new SessionEndedHook(),
+        audit: new AuditLog({ db: database.db, familyId, clock }),
+        securitySettings: new SecuritySettings({ db: database.db, familyId, clock }),
         ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
       }).issueFirstAdminSetupLink.execute(familyId);
     },

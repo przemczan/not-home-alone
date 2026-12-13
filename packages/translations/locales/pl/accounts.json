@@ -69,5 +69,82 @@
       "copied": "Skopiowano link.",
       "copyFailed": "Nie udało się skopiować linku. Zaznacz go i skopiuj samodzielnie."
     }
+  },
+  "audit": {
+    "events": {
+      "sign-in": {
+        "succeeded": "Logowanie",
+        "failed": "Nieudane logowanie",
+        "confirmed": "Potwierdzenie hasła",
+        "rate-limited": "Logowanie wstrzymane przez limit",
+        "account-locked": "Zablokowanie konta"
+      },
+      "sign-out": "Wylogowanie",
+      "setup-link": {
+        "issued": "Utworzenie linku konfiguracyjnego",
+        "used": "Użycie linku konfiguracyjnego"
+      },
+      "module": {
+        "switched": "Przełączenie modułu"
+      },
+      "settings": {
+        "changed": "Zmiana ustawień"
+      }
+    },
+    "areas": {
+      "sign-in": "Wszystkie zdarzenia logowania",
+      "sign-out": "Wszystkie wylogowania",
+      "setup-link": "Wszystkie zdarzenia linków konfiguracyjnych",
+      "module": "Wszystkie przełączenia modułów",
+      "settings": "Wszystkie zmiany ustawień"
+    },
+    "outcomes": {
+      "succeeded": "Powodzenie",
+      "failed": "Niepowodzenie",
+      "refused": "Odmowa"
+    },
+    "actors": {
+      "server-command": "Polecenie serwera",
+      "anonymous": "Ktoś niezalogowany",
+      "unknownMember": "Nieznana osoba"
+    },
+    "by": "Kto: {{name}}",
+    "target": "Dotyczy: {{name}}",
+    "ip": "IP: {{ip}}",
+    "device": "Urządzenie: {{userAgent}}",
+    "details": {
+      "rateLimited": {
+        "address": "Za dużo nieudanych logowań z jednego adresu.",
+        "account-and-address": "Za dużo nieudanych logowań na to konto z jednego adresu."
+      },
+      "retryAfter": "Polecono odczekać {{seconds}} s.",
+      "lockedUntil": "Zablokowane do {{time}}.",
+      "setupLink": {
+        "first-admin": "Dla pierwszego administratora.",
+        "member": "Dla nowej osoby.",
+        "expires": "Wygasa {{time}}."
+      },
+      "moduleOn": "Moduł {{module}} został włączony.",
+      "moduleOff": "Moduł {{module}} został wyłączony.",
+      "settings": {
+        "files": "Pliki: największy plik {{beforeSize}} → {{afterSize}}, rezerwa wolnego miejsca {{beforeReserve}} → {{afterReserve}}.",
+        "audit-retention": "Przechowywanie dziennika zdarzeń: {{before}} → {{after}} dni.",
+        "sign-in-limits": "Limity nieudanych logowań: na minutę {{beforeMinute}} → {{afterMinute}}, na godzinę {{beforeHour}} → {{afterHour}}."
+      }
+    },
+    "today": "Dziś",
+    "yesterday": "Wczoraj",
+    "eventCount_one": "{{count}} zdarzenie",
+    "eventCount_few": "{{count}} zdarzenia",
+    "eventCount_many": "{{count}} zdarzeń",
+    "eventCount_other": "{{count}} zdarzenia",
+    "loadOlder": "Wczytaj starsze zdarzenia",
+    "loadOlderFailed": "Nie udało się wczytać starszych zdarzeń. Spróbuj ponownie."
+  },
+  "signInHistory": {
+    "title": "Historia logowania",
+    "intro": "Twoje logowania, nieudane logowania i wylogowania. Jeśli widzisz logowanie, które nie było Twoje, powiedz o tym administratorowi.",
+    "empty": "Nie ma jeszcze żadnych logowań.",
+    "loadFailed": "Nie udało się wczytać historii logowania. Spróbuj ponownie."
   }
 }

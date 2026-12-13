@@ -14,7 +14,7 @@ import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { NotAvailable } from "../../shell/module-gate.tsx";
 import { SettingsSections } from "./settings-sections.tsx";
-import { formatSize, parseSize, sizeInputValue, type SizeUnit } from "./units.ts";
+import { formatSize, parseSize, sizeInputValue, type SizeUnit } from "../../shell/units.ts";
 
 /** Settings › Files: an admin sets the largest file and the free space uploads must leave. */
 export function FilesSettingsPage() {

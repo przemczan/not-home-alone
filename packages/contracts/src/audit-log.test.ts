@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import {
+  auditEntrySchema,
+  auditEventAreas,
+  auditEventSchemas,
+  auditEventTypes,
+  isInAuditArea,
+  type AuditEventType,
+} from "./audit-log.ts";
+
+const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
+  "sign-in.succeeded": {},
+  "sign-in.failed": {},
+  "sign-in.confirmed": {},
+  "sign-in.rate-limited": { limit: "address", retryAfterSeconds: 12 },
+  "sign-in.account-locked": { lockedUntil: "2026-03-01T09:15:00.000Z" },
+  "sign-out": {},
+  "setup-link.issued": { purpose: "member", expiresAt: "2026-03-02T09:00:00.000Z" },
+  "setup-link.used": { purpose: "first-admin" },
+  "module.switched": { module: "shopping-list", on: true },
+  "settings.changed": {
+    setting: "audit-retention",
+    before: { days: 365 },
+    after: { days: 90 },
+  },
+};
+
+function entryOf(type: string, details: unknown): unknown {
+  return {
+    id: "entry-1",
+    at: "2026-03-01T09:00:00.000Z",
+    actor: { kind: "member", memberId: "member-1" },
+    targetMemberId: null,
+    outcome: "succeeded",
+    ip: "203.0.113.7",
+    userAgent: "test",
+    type,
+    details,
+  };
+}
+
+/** Every property name in a JSON schema, however deep. */
+function keysOf(node: unknown): string[] {
+  if (typeof node !== "object" || node === null) return [];
+  const keys: string[] = [];
+  for (const [name, value] of Object.entries(node)) {
+    if (name === "properties" && typeof value === "object" && value !== null) {
+      for (const [property, child] of Object.entries(value)) keys.push(property, ...keysOf(child));
+    } else {
+      keys.push(...keysOf(value));
+    }
+  }
+  return keys;
+}
+
+describe("auditEventSchemas", () => {
+  it("has a details schema for every event type", () => {
+    expect(Object.keys(auditEventSchemas).toSorted()).toEqual([...auditEventTypes].toSorted());
+  });
+
+  it("parses a sample of each type", () => {
+    for (const type of auditEventTypes) {
+      expect(auditEventSchemas[type].safeParse(sampleDetails[type]).success, type).toBe(true);
+    }
+  });
+
+  it.each(["password", "token", "url", "username"])("refuses an extra %s field", (field) => {
+    for (const type of auditEventTypes) {
+      const details = sampleDetails[type];
+      const result = auditEventSchemas[type].safeParse({ ...details, [field]: "x" });
+      expect(result.success, `${type} with ${field}`).toBe(false);
+    }
+  });
+
+  it("refuses an extra field inside settings.changed's before and after", () => {
+    const result = auditEventSchemas["settings.changed"].safeParse({
+      setting: "audit-retention",
+      before: { days: 365, token: "x" },
+      after: { days: 90 },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("discriminates settings.changed on its setting", () => {
+    const schema = auditEventSchemas["settings.changed"];
+    expect(
+      schema.safeParse({
+        setting: "files",
+        before: { sizeLimitBytes: 1, freeSpaceReserveBytes: 2 },
+        after: { sizeLimitBytes: 3, freeSpaceReserveBytes: 4 },
+      }).success,
+    ).toBe(true);
+    expect(
+      schema.safeParse({
+        setting: "sign-in-limits",
+        before: { failuresPerMinute: 30, failuresPerHour: 100 },
+        after: { failuresPerMinute: 10, failuresPerHour: 50 },
+      }).success,
+    ).toBe(true);
+    // The values of another setting don't fit.
+    expect(
+      schema.safeParse({
+        setting: "files",
+        before: { days: 365 },
+        after: { days: 90 },
+      }).success,
+    ).toBe(false);
+    expect(schema.safeParse({ setting: "unknown", before: {}, after: {} }).success).toBe(false);
+  });
+
+  it("has no field for a secret, a link or a username", () => {
+    // The walk really finds the keys, including those nested in a union.
+    expect(keysOf(z.toJSONSchema(auditEventSchemas["sign-in.rate-limited"]))).toEqual([
+      "limit",
+      "retryAfterSeconds",
+    ]);
+    expect(keysOf(z.toJSONSchema(auditEventSchemas["settings.changed"]))).toContain("days");
+    for (const type of auditEventTypes) {
+      for (const key of keysOf(z.toJSONSchema(auditEventSchemas[type]))) {
+        expect(key, `${type}.${key}`).not.toMatch(/password|token|secret|url|link|username/i);
+      }
+    }
+  });
+});
+
+describe("auditEventAreas", () => {
+  it("lists each event type's area once, in the event types' order", () => {
+    const areasOfTypes = [...new Set(auditEventTypes.map((type) => type.split(".")[0]))];
+    expect(auditEventAreas).toEqual(areasOfTypes);
+  });
+});
+
+describe("isInAuditArea", () => {
+  it("matches the part before the dot, or an event's own name", () => {
+    expect(isInAuditArea("sign-in.failed", "sign-in")).toBe(true);
+    expect(isInAuditArea("sign-out", "sign-out")).toBe(true);
+    expect(isInAuditArea("settings.changed", "settings")).toBe(true);
+  });
+
+  it("doesn't match another area or a prefix of a name", () => {
+    expect(isInAuditArea("sign-in.failed", "sign-out")).toBe(false);
+    expect(isInAuditArea("sign-out", "sign-in")).toBe(false);
+    expect(isInAuditArea("setup-link.used", "settings")).toBe(false);
+  });
+});
+
+describe("auditEntrySchema", () => {
+  it("parses a sample entry of each type", () => {
+    for (const type of auditEventTypes) {
+      const result = auditEntrySchema.safeParse(entryOf(type, sampleDetails[type]));
+      expect(result.success, type).toBe(true);
+    }
+  });
+
+  it("refuses an entry whose details don't fit its type, or an unknown type", () => {
+    expect(auditEntrySchema.safeParse(entryOf("sign-out", { password: "x" })).success).toBe(false);
+    expect(auditEntrySchema.safeParse(entryOf("sign-in.rate-limited", {})).success).toBe(false);
+    expect(auditEntrySchema.safeParse(entryOf("sign-in.nope", {})).success).toBe(false);
+  });
+});

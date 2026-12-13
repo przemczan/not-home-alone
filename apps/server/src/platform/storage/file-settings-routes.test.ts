@@ -7,6 +7,7 @@ import {
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
+import { auditEntries, TEST_USER_AGENT } from "../../../test/support/audit.ts";
 import { makeFamily, type Family } from "../../../test/support/members.ts";
 import { apiHeaders } from "../../test-support/test-app.ts";
 import { DEFAULT_FILE_SETTINGS, FileSettings } from "./file-settings.ts";
@@ -186,5 +187,46 @@ describe("PUT /api/v1/settings/files", () => {
       ...validChange,
       freeSpaceBytes: 37 * GIB,
     });
+  });
+
+  it("records a change in the audit log with the values before and after", async () => {
+    const { family } = await fixture();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const response = await family.app.inject({
+      method: "PUT",
+      url,
+      headers: { ...apiHeaders, cookie: admin.cookie, "user-agent": TEST_USER_AGENT },
+      remoteAddress: "203.0.113.60",
+      payload: validChange,
+    });
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(auditEntries(family, "settings.changed")).toEqual([
+      {
+        id: expect.any(String),
+        type: "settings.changed",
+        details: { setting: "files", before: DEFAULT_FILE_SETTINGS, after: validChange },
+        at: family.clock.now().toISOString(),
+        actor: { kind: "member", memberId: admin.member.id },
+        targetMemberId: null,
+        outcome: "succeeded",
+        ip: "203.0.113.60",
+        userAgent: TEST_USER_AGENT,
+      },
+    ]);
+  });
+
+  it("records nothing when the same values are saved again, or a change is refused", async () => {
+    const { family } = await fixture();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+
+    await putSettings(family, validChange, admin.cookie);
+    await putSettings(family, validChange, admin.cookie);
+    await putSettings(family, { ...validChange, sizeLimitBytes: 0 }, admin.cookie);
+    await putSettings(family, { ...validChange, sizeLimitBytes: 2 * MIB }, parent.cookie);
+
+    expect(auditEntries(family, "settings.changed")).toHaveLength(1);
   });
 });

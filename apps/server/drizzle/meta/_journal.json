@@ -43,6 +43,13 @@
       "when": 1797111409989,
       "tag": "0005_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797117316831,
+      "tag": "0006_audit_log",
+      "breakpoints": true
     }
   ]
 }

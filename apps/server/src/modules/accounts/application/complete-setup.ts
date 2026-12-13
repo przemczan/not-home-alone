@@ -7,6 +7,7 @@ import {
   type Member,
 } from "../domain/member.ts";
 import { passwordRejections } from "../domain/password-rules.ts";
+import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
@@ -35,6 +36,7 @@ export class CompleteSetup {
   readonly #starter: SessionStarter;
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
+  readonly #audit: AuditRecorder;
 
   constructor(dependencies: {
     readonly inspect: InspectSetupLink;
@@ -44,7 +46,9 @@ export class CompleteSetup {
     readonly starter: SessionStarter;
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
+    readonly audit: AuditRecorder;
   }) {
+    this.#audit = dependencies.audit;
     this.#inspect = dependencies.inspect;
     this.#members = dependencies.members;
     this.#links = dependencies.links;
@@ -54,7 +58,7 @@ export class CompleteSetup {
     this.#clock = dependencies.clock;
   }
 
-  async execute(familyId: string, details: SetupDetails): Promise<SignedIn> {
+  async execute(familyId: string, details: SetupDetails, origin: AuditOrigin): Promise<SignedIn> {
     const usable = this.#inspect.execute(familyId, details.token);
     const firstAdmin = usable.link.purpose === "first-admin" ? firstAdminDetails(details) : null;
     const rejections = passwordRejections(details.password);
@@ -69,6 +73,14 @@ export class CompleteSetup {
         firstAdmin === null
           ? this.#setPassword(usable, passwordHash)
           : this.#addFirstAdmin(familyId, firstAdmin, passwordHash, now);
+      this.#audit.record({
+        type: "setup-link.used",
+        details: { purpose: usable.link.purpose },
+        actor: { kind: "member", memberId: member.id },
+        targetMemberId: member.id,
+        outcome: "succeeded",
+        origin,
+      });
       return this.#starter.start(member);
     });
   }

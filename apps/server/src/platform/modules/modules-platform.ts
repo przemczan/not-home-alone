@@ -4,12 +4,13 @@ import {
   type ModuleEntry,
   type RouteDefinition,
 } from "@nothomealone/contracts";
+import type { AuditLog } from "../audit/audit-log.ts";
 import type { Clock } from "../clock.ts";
 import type { Db } from "../database/open.ts";
 import type { DomainEventBus } from "../events/domain-event-bus.ts";
 import type { Caller } from "../http/caller.ts";
 import { HttpProblem } from "../http/problems.ts";
-import type { RequestContext } from "../http/request-context.ts";
+import { auditOriginOf, type RequestContext } from "../http/request-context.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
 import type { ModuleDefinition } from "./module-definition.ts";
 import { ModuleRouteGuard } from "./module-guard.ts";
@@ -25,6 +26,8 @@ export interface ModulesPlatformDependencies {
   readonly familyId: string;
   readonly events: DomainEventBus;
   readonly clock: Clock;
+  /** Where each module switch is recorded. */
+  readonly auditLog: Pick<AuditLog, "record">;
 }
 
 /** The modules as the rest of the server uses them. */
@@ -73,7 +76,17 @@ export function createModulesPlatform(dependencies: ModulesPlatformDependencies)
           detail: `No module has the key ${params.key}.`,
         });
       }
-      await switches.switch(module.key, body.on, caller.memberId);
+      // Recorded here rather than from ModuleSwitched: only the request knows where it came from.
+      if (await switches.switch(module.key, body.on, caller.memberId)) {
+        dependencies.auditLog.record({
+          type: "module.switched",
+          details: { module: module.key, on: body.on },
+          actor: { kind: "member", memberId: caller.memberId },
+          targetMemberId: null,
+          outcome: "succeeded",
+          origin: auditOriginOf(context),
+        });
+      }
       return { status: 200, body: entryOf(module, caller) };
     }),
   };

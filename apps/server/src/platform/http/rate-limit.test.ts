@@ -82,6 +82,26 @@ describe("RateLimiter", () => {
     expect(limiter.retryAfterMs("a")).toBe(55 * MINUTE_MS);
   });
 
+  it("applies a rule changed in its getter from the next call", () => {
+    const clock = new FakeClock();
+    let rules = [{ limit: 3, windowMs: MINUTE_MS }];
+    const limiter = new RateLimiter(() => rules, clock);
+    limiter.record("a");
+    limiter.record("a");
+    expect(limiter.retryAfterMs("a")).toBe(0);
+
+    rules = [{ limit: 2, windowMs: 2 * MINUTE_MS }];
+    expect(limiter.retryAfterMs("a")).toBe(2 * MINUTE_MS);
+
+    rules = [{ limit: 10, windowMs: MINUTE_MS }];
+    expect(limiter.retryAfterMs("a")).toBe(0);
+  });
+
+  it("needs a rule from a getter too, when the getter answers none", () => {
+    const limiter = new RateLimiter(() => [], new FakeClock());
+    expect(() => limiter.retryAfterMs("a")).toThrow("at least one rule");
+  });
+
   it("needs a rule", () => {
     expect(() => new RateLimiter([], new FakeClock())).toThrow("at least one rule");
   });

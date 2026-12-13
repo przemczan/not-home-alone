@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pino } from "pino";
@@ -53,11 +53,20 @@ describe("migrate", () => {
         "0003_shopping_list",
         "0004_files",
         "0005_uploads",
+        "0006_audit_log",
       ],
       snapshot: undefined,
     });
     expect(tables(database)).toEqual(
-      expect.arrayContaining(["families", "files", "file_deletions", "file_settings", "uploads"]),
+      expect.arrayContaining([
+        "families",
+        "files",
+        "file_deletions",
+        "file_settings",
+        "uploads",
+        "audit_log",
+        "security_settings",
+      ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
     expect(appliedTags(database)).toEqual([
@@ -67,6 +76,7 @@ describe("migrate", () => {
       "0003_shopping_list",
       "0004_files",
       "0005_uploads",
+      "0006_audit_log",
     ]);
     database.sqlite.close();
   });
@@ -142,6 +152,30 @@ describe("migrate", () => {
       expect(first.snapshot).toBe(join(paths.backups, "pre-migration-20260101T000000000Z.sqlite"));
       expect(second.applied).toEqual(["0001_more"]);
       expect(await readdir(paths.backups)).toEqual(["pre-migration-20260201T000000000Z.sqlite"]);
+      database.sqlite.close();
+    });
+
+    it("upgrades a database the previous release left, keeping its rows", async () => {
+      const tags = (await readdir(migrationsFolder))
+        .filter((file) => file.endsWith(".sql"))
+        .map((file) => file.slice(0, -".sql".length))
+        .toSorted();
+      const newest = tags.at(-1);
+      const previousRelease = join(root, "previous-release");
+      const previousMigrations: Record<string, string> = {};
+      for (const tag of tags.slice(0, -1)) {
+        previousMigrations[tag] = await readFile(join(migrationsFolder, `${tag}.sql`), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, { migrationsFolder: previousRelease, backupsFolder: paths.backups, logger });
+      database.sqlite.prepare("INSERT INTO families (id, created_at) VALUES ('family', 0)").run();
+
+      const upgrade = migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(upgrade.applied).toEqual([newest]);
+      expect(appliedTags(database)).toEqual(tags);
+      expect(database.sqlite.prepare("SELECT id FROM families").all()).toEqual([{ id: "family" }]);
       database.sqlite.close();
     });
 

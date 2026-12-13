@@ -1,0 +1,276 @@
+import { z } from "zod";
+import { moduleKeySchema } from "./modules.ts";
+import { defineRoute } from "./route.ts";
+
+/**
+ * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
+ * only, never what members do in modules.
+ *
+ * The rule for adding an event: add its `area.action` name to {@link auditEventTypes} and its details
+ * schema to {@link auditEventSchemas}, as a strict object. A details schema never has a field for a
+ * secret: no password, token, set-up link URL, or a username someone typed that no member has.
+ */
+export const auditEventTypes = [
+  "sign-in.succeeded",
+  "sign-in.failed",
+  "sign-in.confirmed",
+  "sign-in.rate-limited",
+  "sign-in.account-locked",
+  "sign-out",
+  "setup-link.issued",
+  "setup-link.used",
+  "module.switched",
+  "settings.changed",
+] as const;
+export type AuditEventType = (typeof auditEventTypes)[number];
+
+/** An event type's part before the dot; an event with no dot is its own area. */
+type AreaOf<Type extends string> = Type extends `${infer Area}.${string}` ? Area : Type;
+export type AuditEventArea = AreaOf<AuditEventType>;
+
+/** The areas of {@link auditEventTypes}; a type of a new area adds it here, which a test checks. */
+export const auditEventAreas = [
+  "sign-in",
+  "sign-out",
+  "setup-link",
+  "module",
+  "settings",
+] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
+
+/** Whether an event type belongs to an area: its own name, or its part before the dot. */
+export function isInAuditArea(type: AuditEventType, area: AuditEventArea): boolean {
+  return type === area || type.startsWith(`${area}.`);
+}
+
+/**
+ * Who did it: a signed-in `member`, a `server-command` run on the server's own machine (such as
+ * `reset-admin`), or someone `anonymous`, such as a failed sign-in.
+ */
+export const auditActorKinds = ["member", "server-command", "anonymous"] as const;
+export type AuditActorKind = (typeof auditActorKinds)[number];
+
+/** `refused` is for a limit that stopped the attempt before it was tried. */
+export const auditOutcomes = ["succeeded", "failed", "refused"] as const;
+export type AuditOutcome = (typeof auditOutcomes)[number];
+
+const noDetails = z.strictObject({}).describe("This event has no details.");
+
+const setupLinkPurposeSchema = z
+  .enum(["first-admin", "member"])
+  .describe("What the set-up link sets up: the first admin, or a member added beforehand.");
+
+const fileSettingsValuesSchema = z
+  .strictObject({
+    sizeLimitBytes: z.number().int().describe("The largest file a member may upload, in bytes."),
+    freeSpaceReserveBytes: z
+      .number()
+      .int()
+      .describe("The free space uploads must leave on the data volume, in bytes."),
+  })
+  .describe("The file settings.");
+
+const auditRetentionValuesSchema = z
+  .strictObject({ days: z.number().int().describe("How many days entries are kept.") })
+  .describe("The audit log's retention.");
+
+const signInLimitsValuesSchema = z
+  .strictObject({
+    failuresPerMinute: z.number().int().describe("Failed sign-ins allowed per address a minute."),
+    failuresPerHour: z.number().int().describe("Failed sign-ins allowed per address an hour."),
+  })
+  .describe("The per-address limits on failed sign-ins.");
+
+function settingChange<const Setting extends string, Values extends z.ZodObject>(
+  setting: Setting,
+  values: Values,
+  description: string,
+) {
+  return z
+    .strictObject({
+      setting: z.literal(setting).describe("Which settings changed."),
+      before: values.describe("The settings before the change."),
+      after: values.describe("The settings after the change."),
+    })
+    .describe(description);
+}
+
+const settingsChangedDetails = z
+  .discriminatedUnion("setting", [
+    settingChange("files", fileSettingsValuesSchema, "The file settings changed."),
+    settingChange("audit-retention", auditRetentionValuesSchema, "The retention changed."),
+    settingChange("sign-in-limits", signInLimitsValuesSchema, "The sign-in limits changed."),
+  ])
+  .describe("Which settings changed, and their values before and after.");
+
+/** Each event type's details, as a strict object: a field not listed here is refused. */
+export const auditEventSchemas = {
+  "sign-in.succeeded": noDetails,
+  "sign-in.failed": noDetails,
+  "sign-in.confirmed": noDetails,
+  "sign-in.rate-limited": z
+    .strictObject({
+      limit: z
+        .enum(["address", "account-and-address"])
+        .describe(
+          "Which limit was hit: failed sign-ins from one address, or the delay after failures for one account from one address.",
+        ),
+      retryAfterSeconds: z
+        .number()
+        .int()
+        .nonnegative()
+        .describe("How long the caller was told to wait."),
+    })
+    .describe("The limit hit."),
+  "sign-in.account-locked": z
+    .strictObject({
+      lockedUntil: z.iso.datetime().describe("When the account takes sign-ins again."),
+    })
+    .describe("How long the account is locked."),
+  "sign-out": noDetails,
+  "setup-link.issued": z
+    .strictObject({
+      purpose: setupLinkPurposeSchema,
+      expiresAt: z.iso.datetime().describe("When the link stops working, if not used before."),
+    })
+    .describe("The set-up link issued, never its URL."),
+  "setup-link.used": z.strictObject({ purpose: setupLinkPurposeSchema }).describe("The link used."),
+  "module.switched": z
+    .strictObject({
+      module: moduleKeySchema,
+      on: z.boolean().describe("Whether the module was switched on or off."),
+    })
+    .describe("The module switched."),
+  "settings.changed": settingsChangedDetails,
+} as const satisfies Record<AuditEventType, z.ZodType>;
+
+/** An event's type and details, as {@link auditEventSchemas} has them. */
+export type AuditEvent = {
+  [Type in AuditEventType]: {
+    readonly type: Type;
+    readonly details: z.infer<(typeof auditEventSchemas)[Type]>;
+  };
+}[AuditEventType];
+
+/** The details of one event type. */
+export type AuditEventDetails<Type extends AuditEventType> = z.infer<
+  (typeof auditEventSchemas)[Type]
+>;
+
+export const auditEventTypeSchema = z.enum(auditEventTypes).describe("The event's type.");
+export const auditOutcomeSchema = z.enum(auditOutcomes).describe("How the attempt ended.");
+
+const auditEntryBase = z.strictObject({
+  id: z.string().describe("The entry's id."),
+  at: z.iso.datetime().describe("When it happened."),
+  actor: z
+    .strictObject({
+      kind: z
+        .enum(auditActorKinds)
+        .describe("Who did it: a member, a server command or anonymous."),
+      memberId: z.string().nullable().describe("The member who did it, when a member did."),
+    })
+    .describe("Who did it."),
+  targetMemberId: z
+    .string()
+    .nullable()
+    .describe("The member it was done to, or null, such as for an unknown username."),
+  outcome: auditOutcomeSchema,
+  ip: z.string().nullable().describe("The client's address, when it came through the API."),
+  userAgent: z
+    .string()
+    .nullable()
+    .describe("The client's user agent, at most 512 characters, when it sent one."),
+});
+
+function entryOf<const Type extends AuditEventType>(type: Type) {
+  return auditEntryBase
+    .extend({
+      type: z.literal(type).describe("The event's type."),
+      details: auditEventSchemas[type],
+    })
+    .describe(`A ${type} entry.`);
+}
+
+type EntrySchemaOf<Type> = Type extends AuditEventType ? ReturnType<typeof entryOf<Type>> : never;
+
+/** One entry schema per event type, in the list's order. */
+type EntrySchemas<Types extends readonly AuditEventType[]> = {
+  -readonly [Index in keyof Types]: EntrySchemaOf<Types[Index]>;
+};
+
+type AuditEntrySchemas = EntrySchemas<typeof auditEventTypes>;
+
+export const auditEntrySchema = z
+  .discriminatedUnion(
+    "type",
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the map keeps the list's order, so each place holds its own type's schema.
+    auditEventTypes.map((type) => entryOf(type)) as unknown as AuditEntrySchemas,
+  )
+  .describe("One security event.");
+
+/** An entry as the API answers it. */
+export type AuditEntry = z.infer<typeof auditEntrySchema>;
+
+/** How many entries a page holds. */
+export const AUDIT_LOG_PAGE_SIZE = 50;
+
+const auditPageSchema = z
+  .strictObject({
+    entries: z.array(auditEntrySchema).describe("The entries, newest first."),
+    nextCursor: z
+      .string()
+      .nullable()
+      .describe("Pass as `cursor` for the next, older page; null when this is the last."),
+  })
+  .describe("A page of entries, newest first.");
+
+export type AuditPage = z.infer<typeof auditPageSchema>;
+
+const cursorSchema = z.string().max(200).describe("Where the page starts, from `nextCursor`.");
+
+export const auditLogFilterSchema = z
+  .strictObject({
+    type: auditEventTypeSchema.optional(),
+    area: z
+      .enum(auditEventAreas)
+      .optional()
+      .describe("Only events of this area, such as `sign-in`."),
+    memberId: z
+      .string()
+      .max(64)
+      .optional()
+      .describe("Only events this member did or was the target of."),
+    outcome: auditOutcomeSchema.optional(),
+    from: z.iso.datetime().optional().describe("Only events at or after this time."),
+    to: z.iso.datetime().optional().describe("Only events before this time."),
+    cursor: cursorSchema.optional(),
+  })
+  .describe("The filters, all optional, each narrowing the others.");
+
+export type AuditLogFilter = z.infer<typeof auditLogFilterSchema>;
+
+/** Reading the audit log: an admin all of it, each member their own sign-ins. */
+export const auditLogRoutes = {
+  listAuditLog: defineRoute({
+    method: "get",
+    path: "/api/v1/audit-log",
+    operationId: "listAuditLog",
+    description:
+      "Lists the audit log's security events, newest first, a page at a time, with filters. Admins only.",
+    access: "admin",
+    request: { query: auditLogFilterSchema },
+    responses: { 200: auditPageSchema },
+  }),
+  listOwnSignIns: defineRoute({
+    method: "get",
+    path: "/api/v1/account/sign-ins",
+    operationId: "listOwnSignIns",
+    description:
+      "Lists the caller's own sign-ins, failed sign-ins and sign-outs, newest first, a page at a time.",
+    access: "member",
+    request: {
+      query: z.strictObject({ cursor: cursorSchema.optional() }).describe("Which page."),
+    },
+    responses: { 200: auditPageSchema },
+  }),
+} as const;

@@ -33,6 +33,28 @@ export {
   type SignedInSession,
 } from "./accounts.ts";
 export {
+  AUDIT_LOG_PAGE_SIZE,
+  auditActorKinds,
+  auditEntrySchema,
+  auditEventAreas,
+  auditEventSchemas,
+  auditEventTypes,
+  auditEventTypeSchema,
+  auditLogFilterSchema,
+  auditLogRoutes,
+  auditOutcomes,
+  auditOutcomeSchema,
+  isInAuditArea,
+  type AuditActorKind,
+  type AuditEntry,
+  type AuditEvent,
+  type AuditEventDetails,
+  type AuditEventType,
+  type AuditLogFilter,
+  type AuditOutcome,
+  type AuditPage,
+} from "./audit-log.ts";
+export {
   FILE_SIZE_LIMIT_MAX_BYTES,
   FILE_SIZE_LIMIT_MIN_BYTES,
   fileSettingsRoutes,
@@ -100,5 +122,16 @@ export {
   type VersionedPath,
 } from "./route.ts";
 export { routeTable } from "./route-table.ts";
+export {
+  AUDIT_RETENTION_DAYS_MAX,
+  AUDIT_RETENTION_DAYS_MIN,
+  hasConsistentSignInLimits,
+  SIGN_IN_FAILURES_PER_HOUR_MAX,
+  SIGN_IN_FAILURES_PER_MINUTE_MAX,
+  SIGN_IN_FAILURES_PER_MINUTE_MIN,
+  securitySettingsRoutes,
+  securitySettingsSchema,
+  type SecuritySettings,
+} from "./security-settings.ts";
 export * from "./shopping-list/index.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";

@@ -14,6 +14,7 @@ import {
   fixtureRoutes,
   noteAddedEvent,
 } from "../../../test/fixture-module/index.ts";
+import { auditEntries, TEST_USER_AGENT } from "../../../test/support/audit.ts";
 import { makeFamily, type Family, type FamilyOptions } from "../../../test/support/members.ts";
 import { modules as instanceModules } from "../../modules.ts";
 import { apiHeaders, buildTestApp, silentLogger } from "../../test-support/test-app.ts";
@@ -270,6 +271,59 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
 
     await switchModule(family, admin.cookie, true);
     expect(published.map((event) => event.on)).toEqual([false, true]);
+  });
+
+  it("records each real switch in the audit log, with who, the address and the user agent", async () => {
+    const family = await familyWith();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const switchFrom = async (on: boolean): Promise<InjectResponse> =>
+      family.app.inject({
+        method: "PUT",
+        url: switchUrl,
+        headers: { ...apiHeaders, cookie: admin.cookie, "user-agent": TEST_USER_AGENT },
+        remoteAddress: "203.0.113.50",
+        payload: { on },
+      });
+
+    expect((await switchFrom(true)).statusCode).toBe(200);
+    expect(auditEntries(family, "module.switched")).toEqual([]);
+
+    expect((await switchFrom(false)).statusCode).toBe(200);
+    await switchFrom(false);
+    family.clock.advance({ minutes: 1 });
+    expect((await switchFrom(true)).statusCode).toBe(200);
+
+    const expected = {
+      id: expect.any(String),
+      type: "module.switched",
+      actor: { kind: "member", memberId: admin.member.id },
+      targetMemberId: null,
+      outcome: "succeeded",
+      ip: "203.0.113.50",
+      userAgent: TEST_USER_AGENT,
+    };
+    const switchedAt = family.clock.now().getTime();
+    expect(auditEntries(family, "module.switched")).toEqual([
+      {
+        ...expected,
+        details: { module: FIXTURE_MODULE_KEY, on: false },
+        at: new Date(switchedAt - 60_000).toISOString(),
+      },
+      {
+        ...expected,
+        details: { module: FIXTURE_MODULE_KEY, on: true },
+        at: new Date(switchedAt).toISOString(),
+      },
+    ]);
+  });
+
+  it("records nothing for a refused switch", async () => {
+    const family = await familyWith();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const stale = await family.makeSignedInMember({ role: "parent", isAdmin: true, recent: false });
+    await switchModule(family, parent.cookie, false);
+    await switchModule(family, stale.cookie, false);
+    expect(auditEntries(family, "module.switched")).toEqual([]);
   });
 
   it("keeps the switch across a restart", async () => {

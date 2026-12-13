@@ -19,7 +19,8 @@
   },
   "signOut": "Sign out",
   "accountMenu": {
-    "label": "Account: {{name}}"
+    "label": "Account: {{name}}",
+    "signIns": "Sign-in history"
   },
   "theme": {
     "label": "Theme",
@@ -41,7 +42,9 @@
     "sections": {
       "label": "Settings sections",
       "modules": "Modules",
-      "files": "Files"
+      "files": "Files",
+      "signIn": "Sign-in",
+      "auditLog": "Audit log"
     },
     "modules": {
       "title": "Modules",
@@ -78,6 +81,67 @@
       "loadFailed": "Couldn't load the file settings. Try again.",
       "forbidden": "Only an admin can change the file settings.",
       "confirmNeeded": "Confirm your password to change the file settings.",
+      "invalid": "The server refused these values. Check them and try again."
+    },
+    "signIn": {
+      "title": "Sign-in",
+      "intro": "How the server guards signing in to NotHomeAlone. Changes apply at once.",
+      "limits": {
+        "title": "Failed sign-in limits",
+        "description": "How many failed sign-ins one address may make before the server makes it wait. Members who are signed in are never affected.",
+        "perMinute": {
+          "label": "Failed sign-ins a minute",
+          "hint": "From {{min}} to {{max}}."
+        },
+        "perHour": {
+          "label": "Failed sign-ins an hour",
+          "hint": "At least the limit a minute, at most {{max}}."
+        },
+        "notANumber": "Enter a whole number.",
+        "tooSmall": "Enter at least {{min}}.",
+        "tooLarge": "Enter at most {{max}}.",
+        "belowPerMinute": "Enter at least the limit a minute, {{min}}.",
+        "saved": "Saved. The new limits apply at once."
+      }
+    },
+    "auditLog": {
+      "title": "Audit log",
+      "intro": "Security events: sign-ins, set-up links, module switches and settings changes. Never what members do in modules.",
+      "events": "Events",
+      "filters": {
+        "label": "Filters",
+        "event": "Event",
+        "anyEvent": "All events",
+        "member": "Member",
+        "memberHint": "Who did it, or whom it was done to.",
+        "anyMember": "All members",
+        "outcome": "Outcome",
+        "anyOutcome": "All outcomes",
+        "from": "From",
+        "to": "To",
+        "toBeforeFrom": "Pick a day on or after the From day.",
+        "clear": "Clear filters"
+      },
+      "empty": "No events yet.",
+      "emptyFiltered": "No events match these filters.",
+      "loadFailed": "Couldn't load the audit log. Try again.",
+      "retention": {
+        "title": "Retention",
+        "description": "Entries older than this are deleted.",
+        "label": "Keep entries for",
+        "unit": "days",
+        "hint": "From {{min}} to {{max}} days.",
+        "notANumber": "Enter a whole number of days.",
+        "tooSmall": "Enter at least {{min}} days.",
+        "tooLarge": "Enter at most {{max}} days.",
+        "saved": "Saved. Entries older than this are deleted from now on."
+      }
+    },
+    "security": {
+      "loadFailed": "Couldn't load the security settings. Try again.",
+      "save": "Save changes",
+      "forbidden": "Only an admin can change the security settings.",
+      "confirmNeeded": "Confirm your password to change the security settings.",
       "invalid": "The server refused these values. Check them and try again."
     }
   },

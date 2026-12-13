@@ -1,6 +1,10 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from "fastify";
+import type { AuditOrigin } from "../audit/audit-entry.ts";
 import type { Caller, CallerResolver } from "./caller.ts";
 import { clearSessionCookie, sessionTokenOf, setSessionCookie } from "./session-cookie.ts";
+
+/** A longer user agent is cut, so no client fills the audit log with one header. */
+export const USER_AGENT_MAX_LENGTH = 512;
 
 /** Sets or clears the answer's session cookie. */
 export interface SessionCookie {
@@ -17,6 +21,8 @@ export interface RequestContext {
   readonly caller: Caller | null;
   /** The client's address, through a proxy on loopback; for per-address limits. */
   readonly clientAddress: string;
+  /** The client's `User-Agent`, at most {@link USER_AGENT_MAX_LENGTH} characters; null with none. */
+  readonly userAgent: string | null;
   readonly sessionCookie: SessionCookie;
   /** The request's logger, which tags each line with the request's id. */
   readonly log: FastifyBaseLogger;
@@ -45,6 +51,7 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
       familyId: caller?.familyId ?? options.familyId,
       caller,
       clientAddress: request.ip,
+      userAgent: userAgentOf(request),
       sessionCookie: {
         set: (sessionToken, maxAgeSeconds) => {
           setSessionCookie(reply, sessionToken, maxAgeSeconds);
@@ -56,6 +63,17 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
       log: caller === null ? request.log : request.log.child({ memberId: caller.memberId }),
     };
   });
+}
+
+/** Where the request came from, as the audit log records it. */
+export function auditOriginOf(context: RequestContext): AuditOrigin {
+  return { ip: context.clientAddress, userAgent: context.userAgent };
+}
+
+function userAgentOf(request: FastifyRequest): string | null {
+  const userAgent = request.headers["user-agent"];
+  if (userAgent === undefined || userAgent === "") return null;
+  return userAgent.slice(0, USER_AGENT_MAX_LENGTH);
 }
 
 /** The request's context; fails closed when the app was built without it. */

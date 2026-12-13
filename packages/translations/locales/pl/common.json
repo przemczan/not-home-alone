@@ -19,7 +19,8 @@
   },
   "signOut": "Wyloguj się",
   "accountMenu": {
-    "label": "Konto: {{name}}"
+    "label": "Konto: {{name}}",
+    "signIns": "Historia logowania"
   },
   "theme": {
     "label": "Motyw",
@@ -41,7 +42,9 @@
     "sections": {
       "label": "Sekcje ustawień",
       "modules": "Moduły",
-      "files": "Pliki"
+      "files": "Pliki",
+      "signIn": "Logowanie",
+      "auditLog": "Dziennik zdarzeń"
     },
     "modules": {
       "title": "Moduły",
@@ -78,6 +81,67 @@
       "loadFailed": "Nie udało się wczytać ustawień plików. Spróbuj ponownie.",
       "forbidden": "Tylko administrator może zmieniać ustawienia plików.",
       "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia plików.",
+      "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
+    },
+    "signIn": {
+      "title": "Logowanie",
+      "intro": "Jak serwer chroni logowanie do NotHomeAlone. Zmiany działają od razu.",
+      "limits": {
+        "title": "Limity nieudanych logowań",
+        "description": "Ile nieudanych logowań może przyjść z jednego adresu, zanim serwer każe mu czekać. Nie dotyczy to osób, które są już zalogowane.",
+        "perMinute": {
+          "label": "Nieudane logowania na minutę",
+          "hint": "Od {{min}} do {{max}}."
+        },
+        "perHour": {
+          "label": "Nieudane logowania na godzinę",
+          "hint": "Co najmniej tyle, ile na minutę, i najwyżej {{max}}."
+        },
+        "notANumber": "Wpisz liczbę całkowitą.",
+        "tooSmall": "Wpisz co najmniej {{min}}.",
+        "tooLarge": "Wpisz najwyżej {{max}}.",
+        "belowPerMinute": "Wpisz co najmniej tyle, ile na minutę: {{min}}.",
+        "saved": "Zapisano. Nowe limity działają od razu."
+      }
+    },
+    "auditLog": {
+      "title": "Dziennik zdarzeń",
+      "intro": "Zdarzenia związane z bezpieczeństwem: logowania, linki konfiguracyjne, przełączenia modułów i zmiany ustawień. Nigdy to, co członkowie rodziny robią w modułach.",
+      "events": "Zdarzenia",
+      "filters": {
+        "label": "Filtry",
+        "event": "Zdarzenie",
+        "anyEvent": "Wszystkie zdarzenia",
+        "member": "Osoba",
+        "memberHint": "Kto to zrobił albo kogo to dotyczyło.",
+        "anyMember": "Wszystkie osoby",
+        "outcome": "Wynik",
+        "anyOutcome": "Wszystkie wyniki",
+        "from": "Od",
+        "to": "Do",
+        "toBeforeFrom": "Wybierz dzień nie wcześniejszy niż dzień w polu „Od”.",
+        "clear": "Wyczyść filtry"
+      },
+      "empty": "Nie ma jeszcze żadnych zdarzeń.",
+      "emptyFiltered": "Żadne zdarzenie nie pasuje do tych filtrów.",
+      "loadFailed": "Nie udało się wczytać dziennika zdarzeń. Spróbuj ponownie.",
+      "retention": {
+        "title": "Przechowywanie",
+        "description": "Starsze wpisy są usuwane.",
+        "label": "Przechowuj wpisy przez",
+        "unit": "dni",
+        "hint": "Od {{min}} do {{max}} dni.",
+        "notANumber": "Wpisz liczbę całkowitą dni.",
+        "tooSmall": "Wpisz co najmniej {{min}} dni.",
+        "tooLarge": "Wpisz najwyżej {{max}} dni.",
+        "saved": "Zapisano. Od teraz starsze wpisy są usuwane."
+      }
+    },
+    "security": {
+      "loadFailed": "Nie udało się wczytać ustawień bezpieczeństwa. Spróbuj ponownie.",
+      "save": "Zapisz zmiany",
+      "forbidden": "Tylko administrator może zmieniać ustawienia bezpieczeństwa.",
+      "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia bezpieczeństwa.",
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
     }
   },

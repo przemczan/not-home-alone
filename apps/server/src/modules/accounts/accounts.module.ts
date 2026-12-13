@@ -2,6 +2,7 @@ import type { Clock } from "../../platform/clock.ts";
 import type { Database } from "../../platform/database/open.ts";
 import type { CallerResolver } from "../../platform/http/caller.ts";
 import type { RouteHandlers } from "../../platform/http/routes.ts";
+import type { SecuritySettings } from "../../platform/security/security-settings.ts";
 import { Argon2PasswordHasher } from "./adapters/crypto/argon2-password-hasher.ts";
 import { RandomTokenGenerator } from "./adapters/crypto/random-token-generator.ts";
 import {
@@ -22,7 +23,10 @@ import { ResolveSession } from "./application/resolve-session.ts";
 import { SessionStarter } from "./application/session-starter.ts";
 import { SessionStatus } from "./application/session-status.ts";
 import { SignIn } from "./application/sign-in.ts";
+import { SignInAttempts } from "./application/sign-in-attempts.ts";
+import { SignInThrottle } from "./application/sign-in-throttle.ts";
 import { SignOut } from "./application/sign-out.ts";
+import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
 
@@ -32,9 +36,16 @@ export interface AccountsModuleDependencies {
   /** Where members reach the instance, which set-up links point to. */
   readonly origin: string;
   readonly sessionEnded: SessionEndedNotifier;
+  /** The platform's audit log, which accounts' security events go to. */
+  readonly audit: AuditRecorder;
+  /** Where the per-address limits on failed sign-ins are read, on each attempt: an admin's setting. */
+  readonly securitySettings: Pick<SecuritySettings, "current">;
   /** argon2id by default; tests may pass a faster one. */
   readonly passwordHasher?: PasswordHasher;
 }
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 
 /** Accounts as the rest of the server uses it. */
 export interface AccountsModule {
@@ -46,7 +57,7 @@ export interface AccountsModule {
 
 /** The composition root of accounts: members, sessions and set-up links. */
 export function createAccountsModule(dependencies: AccountsModuleDependencies): AccountsModule {
-  const { database, clock, origin } = dependencies;
+  const { database, clock, origin, audit, securitySettings } = dependencies;
   const members = new SqliteMemberRepository(database.db);
   const sessions = new SqliteSessionRepository(database.db);
   const links = new SqliteSetupLinkRepository(database.db);
@@ -58,10 +69,31 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const starter = new SessionStarter(sessions, tokens, clock);
   const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
   const listMembers = new ListMembers(members);
+  const attempts = new SignInAttempts(
+    new SignInThrottle({
+      clock,
+      addressRules: () => {
+        const settings = securitySettings.current();
+        return [
+          { limit: settings.signInFailuresPerMinute, windowMs: MINUTE_MS },
+          { limit: settings.signInFailuresPerHour, windowMs: HOUR_MS },
+        ];
+      },
+    }),
+    audit,
+  );
   const services = {
-    signIn: new SignIn(members, hasher, starter),
-    signOut: new SignOut(sessions, notifier),
-    confirmSignIn: new ConfirmSignIn({ members, sessions, hasher, tokens, clock }),
+    signIn: new SignIn({ members, hasher, starter, attempts, audit }),
+    signOut: new SignOut(sessions, notifier, audit),
+    confirmSignIn: new ConfirmSignIn({
+      members,
+      sessions,
+      hasher,
+      tokens,
+      clock,
+      attempts,
+      audit,
+    }),
     sessionStatus: new SessionStatus(members),
     inspectSetupLink,
     completeSetup: new CompleteSetup({
@@ -72,9 +104,18 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       starter,
       transactions,
       clock,
+      audit,
     }),
     listMembers,
-    addMember: new AddMember({ members, links, tokens, transactions, clock, publicOrigin: origin }),
+    addMember: new AddMember({
+      members,
+      links,
+      tokens,
+      transactions,
+      clock,
+      publicOrigin: origin,
+      audit,
+    }),
   };
 
   return {

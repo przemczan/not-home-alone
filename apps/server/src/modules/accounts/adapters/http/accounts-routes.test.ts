@@ -11,6 +11,12 @@ import {
   type Family,
   type SignedInTestMember,
 } from "../../../../../test/support/members.ts";
+import {
+  auditEntries,
+  auditRows,
+  lastAuditEntry,
+  TEST_USER_AGENT,
+} from "../../../../../test/support/audit.ts";
 import { loadConfig } from "../../../../platform/config.ts";
 import { SESSION_COOKIE } from "../../../../platform/http/session-cookie.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
@@ -407,9 +413,10 @@ describe("POST /api/v1/session (sign-in)", () => {
   it("refuses an address after 30 failed sign-ins within a minute, then lets it in again", async () => {
     await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
     const remoteAddress = "203.0.113.30";
+    // A spray across usernames, so no account's own delay comes first.
     for (let i = 0; i < 30; i += 1) {
       expectProblem(
-        await signIn("ola", "wrong password!", remoteAddress),
+        await signIn(`sprayed${String(i)}`, "wrong password!", remoteAddress),
         401,
         problemTypes.signInFailed,
       );
@@ -931,5 +938,453 @@ describe("FakeClock", () => {
     const clock = new FakeClock("2026-01-01T00:00:00.000Z");
     clock.advance({ days: 1, minutes: 1, ms: 1 });
     expect(clock.now().toISOString()).toBe("2026-01-02T00:01:00.001Z");
+  });
+});
+
+const now = (): string => family.clock.now().toISOString();
+
+describe("the audit log of accounts", () => {
+  const userAgent = TEST_USER_AGENT;
+  const fromClient = (remoteAddress: string, cookie?: string): Call => ({
+    remoteAddress,
+    headers: { "user-agent": userAgent },
+    ...(cookie === undefined ? {} : { cookie }),
+  });
+
+  it("records a sign-in with who, whom, the outcome, the time, the address and the user agent", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    family.clock.advance({ minutes: 3 });
+    const response = await post(
+      "/api/v1/session",
+      { username: "ola", password: MEMBER_PASSWORD },
+      fromClient("203.0.113.5"),
+    );
+    expect(response.statusCode).toBe(200);
+    expect(lastAuditEntry(family)).toEqual({
+      id: expect.any(String),
+      type: "sign-in.succeeded",
+      details: {},
+      at: now(),
+      actor: { kind: "member", memberId: admin.member.id },
+      targetMemberId: admin.member.id,
+      outcome: "succeeded",
+      ip: "203.0.113.5",
+      userAgent,
+    });
+  });
+
+  it("records a failed sign-in for a known username with its member, and for an unknown one with none", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    const wrong = await post(
+      "/api/v1/session",
+      { username: "OLA", password: "not the right password" },
+      fromClient("203.0.113.6"),
+    );
+    expectProblem(wrong, 401, problemTypes.signInFailed);
+    expect(lastAuditEntry(family)).toEqual({
+      id: expect.any(String),
+      type: "sign-in.failed",
+      details: {},
+      at: now(),
+      actor: { kind: "anonymous", memberId: null },
+      targetMemberId: admin.member.id,
+      outcome: "failed",
+      ip: "203.0.113.6",
+      userAgent,
+    });
+
+    const unknown = await post(
+      "/api/v1/session",
+      { username: "nobody-here", password: MEMBER_PASSWORD },
+      fromClient("203.0.113.7"),
+    );
+    expectProblem(unknown, 401, problemTypes.signInFailed);
+    expect(lastAuditEntry(family)).toEqual({
+      id: expect.any(String),
+      type: "sign-in.failed",
+      details: {},
+      at: now(),
+      actor: { kind: "anonymous", memberId: null },
+      targetMemberId: null,
+      outcome: "failed",
+      ip: "203.0.113.7",
+      userAgent,
+    });
+  });
+
+  it("records a confirmed sign-in, and a failed confirmation", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true, recent: false });
+    const failed = await post(
+      "/api/v1/session/confirm",
+      { password: "not the right password" },
+      fromClient("203.0.113.8", admin.cookie),
+    );
+    expectProblem(failed, 401, problemTypes.signInFailed);
+    const expected = {
+      id: expect.any(String),
+      type: "sign-in.confirmed",
+      details: {},
+      at: now(),
+      actor: { kind: "member", memberId: admin.member.id },
+      targetMemberId: admin.member.id,
+      ip: "203.0.113.8",
+      userAgent,
+    };
+    expect(lastAuditEntry(family)).toEqual({ ...expected, outcome: "failed" });
+
+    const confirmed = await post(
+      "/api/v1/session/confirm",
+      { password: MEMBER_PASSWORD },
+      fromClient("203.0.113.8", admin.cookie),
+    );
+    expect(confirmed.statusCode, confirmed.body).toBe(200);
+    expect(lastAuditEntry(family)).toEqual({ ...expected, outcome: "succeeded" });
+    expect(auditEntries(family, "sign-in.confirmed")).toHaveLength(2);
+  });
+
+  it("records a sign-out, and none for a caller with no session", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const response = await send(
+      "DELETE",
+      "/api/v1/session",
+      undefined,
+      fromClient("203.0.113.9", admin.cookie),
+    );
+    expect(response.statusCode).toBe(200);
+    expect(lastAuditEntry(family)).toEqual({
+      id: expect.any(String),
+      type: "sign-out",
+      details: {},
+      at: now(),
+      actor: { kind: "member", memberId: admin.member.id },
+      targetMemberId: admin.member.id,
+      outcome: "succeeded",
+      ip: "203.0.113.9",
+      userAgent,
+    });
+
+    await send("DELETE", "/api/v1/session", undefined, fromClient("203.0.113.9"));
+    expect(auditEntries(family, "sign-out")).toHaveLength(1);
+  });
+
+  it("records a member's set-up link issued and used, never its URL", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const response = await post(
+      "/api/v1/members",
+      { username: "kid", displayName: "Kid", role: "child" },
+      fromClient("203.0.113.10", admin.cookie),
+    );
+    expect(response.statusCode, response.body).toBe(201);
+    const added = response.json<{
+      member: { id: string };
+      setupLink: { url: string; expiresAt: string };
+    }>();
+    expect(lastAuditEntry(family)).toEqual({
+      id: expect.any(String),
+      type: "setup-link.issued",
+      details: { purpose: "member", expiresAt: added.setupLink.expiresAt },
+      at: now(),
+      actor: { kind: "member", memberId: admin.member.id },
+      targetMemberId: added.member.id,
+      outcome: "succeeded",
+      ip: "203.0.113.10",
+      userAgent,
+    });
+
+    family.clock.advance({ minutes: 5 });
+    const setUp = await post(
+      "/api/v1/setup",
+      { token: setupTokenOf(added.setupLink.url), password: MEMBER_PASSWORD },
+      fromClient("203.0.113.11"),
+    );
+    expect(setUp.statusCode, setUp.body).toBe(200);
+    expect(lastAuditEntry(family)).toEqual({
+      id: expect.any(String),
+      type: "setup-link.used",
+      details: { purpose: "member" },
+      at: now(),
+      actor: { kind: "member", memberId: added.member.id },
+      targetMemberId: added.member.id,
+      outcome: "succeeded",
+      ip: "203.0.113.11",
+      userAgent,
+    });
+  });
+
+  it("records the first admin's set-up link used", async () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    const response = await post(
+      "/api/v1/setup",
+      { token, username: "ola", displayName: "Ola", password: MEMBER_PASSWORD },
+      fromClient("203.0.113.12"),
+    );
+    expect(response.statusCode, response.body).toBe(200);
+    const { member } = response.json<{ member: { id: string } }>();
+    expect(auditEntries(family)).toEqual([
+      {
+        id: expect.any(String),
+        type: "setup-link.used",
+        details: { purpose: "first-admin" },
+        at: now(),
+        actor: { kind: "member", memberId: member.id },
+        targetMemberId: member.id,
+        outcome: "succeeded",
+        ip: "203.0.113.12",
+        userAgent,
+      },
+    ]);
+  });
+
+  it("records no user agent when the client sends none", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    await post(
+      "/api/v1/session",
+      { username: "ola", password: MEMBER_PASSWORD },
+      { remoteAddress: "203.0.113.13", headers: { "user-agent": "" } },
+    );
+    expect(lastAuditEntry(family)).toMatchObject({ type: "sign-in.succeeded", userAgent: null });
+  });
+
+  it("keeps no password, session token, set-up link or unknown username typed in any row", async () => {
+    const wrongPassword = "Wr0ng-and-secret-passw0rd";
+    const unknownUsername = "typed-nobody-zq";
+    const unknownPassword = "an0ther-secret-guess";
+
+    const firstLink = family.issueFirstAdminSetupLink().url;
+    const firstToken = setupTokenOf(firstLink);
+    const setUp = await post("/api/v1/setup", {
+      token: firstToken,
+      username: "ola",
+      displayName: "Ola",
+      password: MEMBER_PASSWORD,
+    });
+    expect(setUp.statusCode, setUp.body).toBe(200);
+    const adminToken = sessionTokenOf(setUp) ?? "";
+    const adminCookie = sessionCookieHeader(adminToken);
+
+    const added = await post(
+      "/api/v1/members",
+      { username: "kid", displayName: "Kid", role: "child" },
+      { cookie: adminCookie },
+    );
+    expect(added.statusCode, added.body).toBe(201);
+    const memberLink = added.json<{ setupLink: { url: string } }>().setupLink.url;
+    const memberToken = setupTokenOf(memberLink);
+    const kidSetUp = await post("/api/v1/setup", { token: memberToken, password: MEMBER_PASSWORD });
+    expect(kidSetUp.statusCode, kidSetUp.body).toBe(200);
+    const kidToken = sessionTokenOf(kidSetUp) ?? "";
+
+    expectProblem(await signIn("ola", wrongPassword), 401, problemTypes.signInFailed);
+    expectProblem(await signIn(unknownUsername, unknownPassword), 401, problemTypes.signInFailed);
+    const signedIn = await signIn("ola", MEMBER_PASSWORD);
+    expect(signedIn.statusCode).toBe(200);
+    const newToken = sessionTokenOf(signedIn) ?? "";
+    const confirmed = await post(
+      "/api/v1/session/confirm",
+      { password: wrongPassword },
+      { cookie: sessionCookieHeader(newToken) },
+    );
+    expectProblem(confirmed, 401, problemTypes.signInFailed);
+    await send("DELETE", "/api/v1/session", undefined, { cookie: sessionCookieHeader(newToken) });
+
+    const rows = auditRows(family);
+    expect(new Set(rows.map((row) => row["type"]))).toEqual(
+      new Set([
+        "setup-link.used",
+        "setup-link.issued",
+        "sign-in.failed",
+        "sign-in.succeeded",
+        "sign-in.confirmed",
+        "sign-out",
+      ]),
+    );
+    const secrets = [
+      MEMBER_PASSWORD,
+      wrongPassword,
+      unknownPassword,
+      unknownUsername,
+      adminToken,
+      kidToken,
+      newToken,
+      firstLink,
+      firstToken,
+      memberLink,
+      memberToken,
+    ];
+    for (const secret of secrets) expect(secret.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      for (const [column, value] of Object.entries(row)) {
+        const text = Buffer.isBuffer(value) ? value.toString("utf8") : String(value);
+        for (const secret of secrets) {
+          expect(text, `${column} of a ${String(row["type"])} row`).not.toContain(secret);
+        }
+      }
+    }
+  });
+});
+
+describe("the per-account sign-in limits", () => {
+  it("delays a sixth try after 5 failures for one username from one address, recorded once a window", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    const remoteAddress = "203.0.113.40";
+    for (let i = 0; i < 5; i += 1) {
+      expectProblem(
+        await signIn("ola", "wrong password!", remoteAddress),
+        401,
+        problemTypes.signInFailed,
+      );
+    }
+    const delayed = await signIn("ola", MEMBER_PASSWORD, remoteAddress);
+    expectProblem(delayed, 429, problemTypes.rateLimited);
+    expect(delayed.headers["retry-after"]).toBe("1");
+    // Refused before its password check: no failure recorded for it.
+    expect(auditEntries(family, "sign-in.failed")).toHaveLength(5);
+    expectProblem(
+      await signIn("ola", MEMBER_PASSWORD, remoteAddress),
+      429,
+      problemTypes.rateLimited,
+    );
+    expect(auditEntries(family, "sign-in.rate-limited")).toEqual([
+      {
+        id: expect.any(String),
+        type: "sign-in.rate-limited",
+        details: { limit: "account-and-address", retryAfterSeconds: 1 },
+        at: family.clock.now().toISOString(),
+        actor: { kind: "anonymous", memberId: null },
+        targetMemberId: admin.member.id,
+        outcome: "refused",
+        ip: remoteAddress,
+        userAgent: "lightMyRequest",
+      },
+    ]);
+    // Another address isn't delayed.
+    expect((await signIn("ola", "wrong password!", "203.0.113.41")).statusCode).toBe(401);
+
+    family.clock.advance({ ms: 1000 });
+    expectProblem(
+      await signIn("ola", "wrong password!", remoteAddress),
+      401,
+      problemTypes.signInFailed,
+    );
+    // Each further failure doubles the wait, a new window recorded again.
+    const doubled = await signIn("ola", MEMBER_PASSWORD, remoteAddress);
+    expectProblem(doubled, 429, problemTypes.rateLimited);
+    expect(doubled.headers["retry-after"]).toBe("2");
+    expect(auditEntries(family, "sign-in.rate-limited")).toHaveLength(2);
+
+    family.clock.advance({ ms: 2000 });
+    expect((await signIn("ola", MEMBER_PASSWORD, remoteAddress)).statusCode).toBe(200);
+  });
+
+  it("delays an unknown username the same way", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const remoteAddress = "203.0.113.42";
+    for (let i = 0; i < 5; i += 1) {
+      expectProblem(
+        await signIn("ghost", "wrong password!", remoteAddress),
+        401,
+        problemTypes.signInFailed,
+      );
+    }
+    const delayed = await signIn("ghost", "wrong password!", remoteAddress);
+    expectProblem(delayed, 429, problemTypes.rateLimited);
+    expect(delayed.headers["retry-after"]).toBe("1");
+    expect(lastAuditEntry(family, "sign-in.rate-limited")).toMatchObject({
+      details: { limit: "account-and-address" },
+      targetMemberId: null,
+    });
+  });
+
+  it("locks an account for 15 minutes after 20 failures from any addresses", async () => {
+    const admin = await family.makeSignedInMember({
+      role: "parent",
+      isAdmin: true,
+      username: "ola",
+    });
+    for (let i = 0; i < 20; i += 1) {
+      expectProblem(await signIn("ola", "wrong password!"), 401, problemTypes.signInFailed);
+    }
+    const lockedAt = family.clock.now();
+    expect(auditEntries(family, "sign-in.account-locked")).toEqual([
+      {
+        id: expect.any(String),
+        type: "sign-in.account-locked",
+        details: { lockedUntil: new Date(lockedAt.getTime() + 15 * 60 * 1000).toISOString() },
+        at: lockedAt.toISOString(),
+        actor: { kind: "anonymous", memberId: null },
+        targetMemberId: admin.member.id,
+        outcome: "refused",
+        ip: expect.any(String),
+        userAgent: "lightMyRequest",
+      },
+    ]);
+
+    // Even the right password, from a new address.
+    const locked = await signIn("ola", MEMBER_PASSWORD);
+    expectProblem(locked, 429, problemTypes.rateLimited);
+    expect(locked.headers["retry-after"]).toBe("900");
+    expectProblem(await signIn("ola", MEMBER_PASSWORD), 429, problemTypes.rateLimited);
+    // The lock was recorded when it began, not on each refusal.
+    expect(auditEntries(family, "sign-in.rate-limited")).toEqual([]);
+    expect(auditEntries(family, "sign-in.account-locked")).toHaveLength(1);
+    // Another account isn't locked.
+    expect((await signIn("founder-other", "x".repeat(12))).statusCode).toBe(401);
+
+    family.clock.advance({ minutes: 15 });
+    expect((await signIn("ola", MEMBER_PASSWORD)).statusCode).toBe(200);
+  });
+
+  it("locks an unknown username the same way", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    for (let i = 0; i < 20; i += 1) {
+      expectProblem(await signIn("Ghost", "wrong password!"), 401, problemTypes.signInFailed);
+    }
+    expect(lastAuditEntry(family, "sign-in.account-locked")).toMatchObject({
+      targetMemberId: null,
+      outcome: "refused",
+    });
+    const unknownLocked = await signIn("ghost", "wrong password!");
+    expectProblem(unknownLocked, 429, problemTypes.rateLimited);
+    expect(unknownLocked.headers["retry-after"]).toBe("900");
+
+    for (let i = 0; i < 20; i += 1) await signIn("ola", "wrong password!");
+    const knownLocked = await signIn("ola", MEMBER_PASSWORD);
+    // Nothing tells a locked unknown username from a locked member.
+    expect(knownLocked.statusCode).toBe(unknownLocked.statusCode);
+    expect(knownLocked.headers["retry-after"]).toBe(unknownLocked.headers["retry-after"]);
+    expect(knownLocked.body).toBe(unknownLocked.body);
+  });
+
+  it("records an address's limit once a window", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
+    const remoteAddress = "203.0.113.43";
+    for (let i = 0; i < 30; i += 1)
+      await signIn(`sprayed${String(i)}`, "wrong password!", remoteAddress);
+    for (let i = 0; i < 3; i += 1) {
+      expectProblem(
+        await signIn("ola", MEMBER_PASSWORD, remoteAddress),
+        429,
+        problemTypes.rateLimited,
+      );
+    }
+    expect(auditEntries(family, "sign-in.rate-limited")).toEqual([
+      expect.objectContaining({
+        details: { limit: "address", retryAfterSeconds: 60 },
+        ip: remoteAddress,
+        outcome: "refused",
+      }),
+    ]);
   });
 });

@@ -1,0 +1,313 @@
+import { problemTypes, type AuditEntry, type SecuritySettings } from "@nothomealone/contracts";
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { WebSurface } from "./shell/surfaces.ts";
+import { problem, renderApp, signedInAs, stubApi, type ApiCall } from "./test-app.tsx";
+
+const annaId = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
+const benId = "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f";
+
+const members = {
+  members: [
+    { id: annaId, displayName: "Anna", role: "parent", isAdmin: true },
+    { id: benId, displayName: "Ben", role: "child", isAdmin: false },
+  ],
+};
+
+const settings: SecuritySettings = {
+  auditRetentionDays: 365,
+  signInFailuresPerMinute: 30,
+  signInFailuresPerHour: 100,
+};
+
+const entryBase = {
+  actor: { kind: "member", memberId: annaId },
+  targetMemberId: null,
+  outcome: "succeeded",
+  ip: "192.168.1.20",
+  userAgent: "Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0",
+} as const;
+
+const switched: AuditEntry = {
+  ...entryBase,
+  id: "e3",
+  at: "2026-12-12T09:30:00.000Z",
+  type: "module.switched",
+  details: { module: "shopping-list", on: false },
+};
+
+const failed: AuditEntry = {
+  ...entryBase,
+  id: "e2",
+  at: "2026-12-12T09:10:00.000Z",
+  type: "sign-in.failed",
+  actor: { kind: "anonymous", memberId: null },
+  targetMemberId: benId,
+  outcome: "failed",
+  ip: "10.0.0.7",
+  details: {},
+};
+
+const signedIn: AuditEntry = {
+  ...entryBase,
+  id: "e1",
+  at: "2026-12-11T20:00:00.000Z",
+  type: "sign-in.succeeded",
+  targetMemberId: annaId,
+  details: {},
+};
+
+const older: AuditEntry = {
+  ...entryBase,
+  id: "e0",
+  at: "2026-12-01T08:00:00.000Z",
+  type: "settings.changed",
+  details: { setting: "audit-retention", before: { days: 365 }, after: { days: 90 } },
+};
+
+const shoppingList: WebSurface = {
+  key: "shopping-list",
+  navLabelKey: "shopping-list:name",
+  navIcon: "shopping-cart",
+  routes: () => [],
+};
+
+const url = "/api/v1/audit-log";
+const settingsUrl = "/api/v1/settings/security";
+
+/** The timeline's item that holds an element. */
+function itemOf(element: HTMLElement): HTMLElement {
+  const item = element.closest("li");
+  if (item === null) throw new Error("The element is in no list item");
+  return item;
+}
+
+/** The query of the audit log's calls, in order. */
+function auditQueries(calls: readonly ApiCall[]): URLSearchParams[] {
+  return calls
+    .filter((call) => call.method === "GET" && call.path === url)
+    .map((call) => call.query);
+}
+
+beforeEach(() => {
+  // Only the clock: "Today" and "Yesterday" are read against it, and user events still run.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-12T12:00:00.000Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function adminApi(overrides: Record<string, (call: ApiCall) => unknown> = {}) {
+  return stubApi({
+    "GET /api/v1/session": () => signedInAs(),
+    "GET /api/v1/members": () => members,
+    "GET /api/v1/modules": () => ({ modules: [] }),
+    [`GET ${settingsUrl}`]: () => settings,
+    [`GET ${url}`]: () => ({ entries: [switched, failed, signedIn], nextCursor: null }),
+    ...overrides,
+  });
+}
+
+describe("Settings › Audit log", () => {
+  it("is reached through the Settings tabs and shows each event's time, people, outcome, address and device", async () => {
+    adminApi();
+    const { user, router } = renderApp("/settings/files", [shoppingList]);
+
+    const sections = await screen.findByRole("navigation", { name: "Settings sections" });
+    await user.click(within(sections).getByRole("link", { name: "Audit log" }));
+
+    expect(await screen.findByRole("heading", { name: "Audit log", level: 1 })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/settings/audit-log");
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const switchRow = within(itemOf(within(today).getByText("Module switched")));
+    expect(switchRow.getByText("Shopping list switched off.")).toBeVisible();
+    expect(switchRow.getByText("Succeeded")).toBeVisible();
+    expect(switchRow.getByText("By: Anna")).toBeVisible();
+    expect(switchRow.getByText("IP: 192.168.1.20")).toBeVisible();
+    expect(
+      switchRow.getByText("Device: Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0"),
+    ).toBeVisible();
+    expect(switchRow.getByRole("time")).toHaveAttribute("datetime", switched.at);
+
+    const failedRow = within(itemOf(within(today).getByText("Failed sign-in")));
+    expect(failedRow.getByText("Failed")).toBeVisible();
+    expect(failedRow.getByText("By: Someone not signed in")).toBeVisible();
+    expect(failedRow.getByText("For: Ben")).toBeVisible();
+    expect(failedRow.getByText("IP: 10.0.0.7")).toBeVisible();
+
+    const yesterday = screen.getByRole("region", { name: "Yesterday" });
+    expect(within(yesterday).getByText("Sign-in")).toBeVisible();
+    expect(within(yesterday).getByText("For: Anna")).toBeVisible();
+  });
+
+  it("asks the server again with each filter, From and To as whole local days", async () => {
+    const calls = adminApi();
+    const { user } = renderApp("/settings/audit-log");
+    await screen.findByRole("region", { name: "Today" });
+
+    await user.selectOptions(screen.getByLabelText("Event"), "All sign-in events");
+    await waitFor(() => {
+      expect(auditQueries(calls).at(-1)?.get("area")).toBe("sign-in");
+    });
+
+    await user.selectOptions(screen.getByLabelText("Event"), "Failed sign-in");
+    await user.selectOptions(screen.getByLabelText("Member"), "Ben");
+    await user.selectOptions(screen.getByLabelText("Outcome"), "Failed");
+    await user.type(screen.getByLabelText("From"), "2026-12-01");
+    await user.type(screen.getByLabelText("To"), "2026-12-12");
+
+    await waitFor(() => {
+      const query = auditQueries(calls).at(-1);
+      expect(query === undefined ? undefined : Object.fromEntries(query)).toEqual({
+        type: "sign-in.failed",
+        memberId: benId,
+        outcome: "failed",
+        from: new Date(2026, 11, 1).toISOString(),
+        to: new Date(2026, 11, 13).toISOString(),
+      });
+    });
+
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => {
+      expect([...(auditQueries(calls).at(-1) ?? [])]).toEqual([]);
+    });
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  });
+
+  it("says when the To day is before the From day, and keeps the last filters", async () => {
+    const calls = adminApi();
+    const { user } = renderApp("/settings/audit-log");
+    await screen.findByRole("region", { name: "Today" });
+
+    await user.type(screen.getByLabelText("From"), "2026-12-10");
+    await user.type(screen.getByLabelText("To"), "2026-12-01");
+
+    expect(screen.getByLabelText("To")).toHaveAccessibleDescription(
+      "Pick a day on or after the From day.",
+    );
+    expect(auditQueries(calls).some((query) => query.has("to"))).toBe(false);
+  });
+
+  it("loads older events with the cursor and adds them under the newer ones", async () => {
+    const calls = adminApi({
+      [`GET ${url}`]: (call) =>
+        call.query.get("cursor") === "page-2"
+          ? { entries: [older], nextCursor: null }
+          : { entries: [switched], nextCursor: "page-2" },
+    });
+    const { user } = renderApp("/settings/audit-log", [shoppingList]);
+
+    await user.click(await screen.findByRole("button", { name: "Load older events" }));
+
+    expect(await screen.findByText("Audit log retention: 365 → 90 days.")).toBeVisible();
+    expect(screen.getByText("Shopping list switched off.")).toBeVisible();
+    expect(auditQueries(calls).at(-1)?.get("cursor")).toBe("page-2");
+    expect(screen.queryByRole("button", { name: "Load older events" })).toBeNull();
+  });
+
+  it("says when no event matches", async () => {
+    adminApi({ [`GET ${url}`]: () => ({ entries: [], nextCursor: null }) });
+    const { user } = renderApp("/settings/audit-log");
+
+    expect(await screen.findByText("No events yet.")).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Outcome"), "Refused");
+    expect(await screen.findByText("No events match these filters.")).toBeVisible();
+  });
+
+  it("says when the audit log can't be loaded", async () => {
+    adminApi({ [`GET ${url}`]: () => problem("/problems/internal", 500) });
+    renderApp("/settings/audit-log");
+
+    expect(await screen.findByText("Couldn't load the audit log. Try again.")).toBeVisible();
+  });
+
+  it("saves the retention with the sign-in limits as they are", async () => {
+    const calls = adminApi({
+      [`PUT ${settingsUrl}`]: () => ({ ...settings, auditRetentionDays: 90 }),
+    });
+    const { user } = renderApp("/settings/audit-log");
+
+    const days = await screen.findByLabelText("Keep entries for");
+    expect(days).toHaveValue("365");
+    await user.clear(days);
+    await user.type(days, "90");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(
+      await screen.findByText("Saved. Entries older than this are deleted from now on."),
+    ).toBeVisible();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      auditRetentionDays: 90,
+      signInFailuresPerMinute: 30,
+      signInFailuresPerHour: 100,
+    });
+  });
+
+  it.each([
+    ["abc", "Enter a whole number of days."],
+    ["29", "Enter at least 30 days."],
+    ["3651", "Enter at most 3650 days."],
+  ])("refuses a retention of %j, sending nothing", async (value, message) => {
+    const calls = adminApi();
+    const { user } = renderApp("/settings/audit-log");
+
+    const days = await screen.findByLabelText("Keep entries for");
+    await user.clear(days);
+    await user.type(days, value);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(days).toHaveAttribute("aria-invalid", "true");
+    expect(days).toHaveAccessibleDescription(message);
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("asks for the password when the server wants a recent sign-in, then saves", async () => {
+    let confirmed = false;
+    const calls = adminApi({
+      "POST /api/v1/session/confirm": () => {
+        confirmed = true;
+        return signedInAs();
+      },
+      [`PUT ${settingsUrl}`]: () =>
+        confirmed ? settings : problem(problemTypes.recentSignInRequired, 403),
+    });
+    const { user } = renderApp("/settings/audit-log");
+
+    await user.click(await screen.findByRole("button", { name: "Save changes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+
+    expect(
+      await screen.findByText("Saved. Entries older than this are deleted from now on."),
+    ).toBeVisible();
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
+  });
+
+  it("says when the password isn't confirmed", async () => {
+    adminApi({
+      [`PUT ${settingsUrl}`]: () => problem(problemTypes.recentSignInRequired, 403),
+    });
+    const { user } = renderApp("/settings/audit-log");
+
+    await user.click(await screen.findByRole("button", { name: "Save changes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(
+      await screen.findByText("Confirm your password to change the security settings."),
+    ).toBeVisible();
+  });
+
+  it("is not available to a member who isn't an admin", async () => {
+    const calls = adminApi({ "GET /api/v1/session": () => signedInAs({ isAdmin: false }) });
+    renderApp("/settings/audit-log");
+
+    expect(await screen.findByRole("heading", { name: "Not available" })).toBeVisible();
+    expect(calls.some((call) => call.path === url || call.path === settingsUrl)).toBe(false);
+  });
+});

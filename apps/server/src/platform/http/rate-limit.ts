@@ -9,28 +9,32 @@ export interface RateLimitRule {
   readonly windowMs: number;
 }
 
+/** The rules, or where to read them on each call, such as an admin's setting. */
+export type RateLimitRules = readonly RateLimitRule[] | (() => readonly RateLimitRule[]);
+
 /** How often, in counted events, keys with no event left in any window are dropped. */
 const SWEEP_EVERY = 1000;
 
 /**
  * An in-memory sliding-window limit per key, such as a client's address: it counts the events a
- * caller {@link record}s and refuses once any rule's window holds its limit. It keeps at most the
- * largest limit's timestamps per key, and lives as long as the process.
+ * caller {@link record}s and refuses once any rule's window holds its limit. Rules read from a
+ * getter apply from the next call. It keeps at most the largest limit's timestamps per key, and
+ * lives as long as the process.
  */
 export class RateLimiter {
-  readonly #rules: readonly RateLimitRule[];
+  readonly #rules: () => readonly RateLimitRule[];
   readonly #clock: Clock;
   readonly #events = new Map<string, number[]>();
-  readonly #longestWindowMs: number;
-  readonly #largestLimit: number;
   #recordedSinceSweep = 0;
 
-  constructor(rules: readonly RateLimitRule[], clock: Clock) {
-    if (rules.length === 0) throw new Error("A rate limiter needs at least one rule");
-    this.#rules = rules;
+  constructor(rules: RateLimitRules, clock: Clock) {
+    if (typeof rules === "function") {
+      this.#rules = () => nonEmpty(rules());
+    } else {
+      const fixed = nonEmpty(rules);
+      this.#rules = () => fixed;
+    }
     this.#clock = clock;
-    this.#longestWindowMs = Math.max(...rules.map((rule) => rule.windowMs));
-    this.#largestLimit = Math.max(...rules.map((rule) => rule.limit));
   }
 
   /**
@@ -54,7 +58,7 @@ export class RateLimiter {
     const now = this.#clock.now().getTime();
     const events = this.#events.get(key) ?? [];
     let wait = 0;
-    for (const rule of this.#rules) {
+    for (const rule of this.#rules()) {
       const inWindow = events.filter((time) => time > now - rule.windowMs);
       if (inWindow.length < rule.limit) continue;
       // The window frees a place once its oldest event that keeps the count at the limit leaves.
@@ -66,21 +70,27 @@ export class RateLimiter {
 
   record(key: string): void {
     const now = this.#clock.now().getTime();
-    const events = (this.#events.get(key) ?? []).filter(
-      (time) => time > now - this.#longestWindowMs,
-    );
+    const rules = this.#rules();
+    const longestWindowMs = Math.max(...rules.map((rule) => rule.windowMs));
+    const largestLimit = Math.max(...rules.map((rule) => rule.limit));
+    const events = (this.#events.get(key) ?? []).filter((time) => time > now - longestWindowMs);
     events.push(now);
-    this.#events.set(key, events.slice(-this.#largestLimit));
+    this.#events.set(key, events.slice(-largestLimit));
     this.#recordedSinceSweep += 1;
-    if (this.#recordedSinceSweep >= SWEEP_EVERY) this.#sweep(now);
+    if (this.#recordedSinceSweep >= SWEEP_EVERY) this.#sweep(now, longestWindowMs);
   }
 
-  #sweep(now: number): void {
+  #sweep(now: number, longestWindowMs: number): void {
     this.#recordedSinceSweep = 0;
     for (const [key, events] of this.#events) {
-      if (events.every((time) => time <= now - this.#longestWindowMs)) this.#events.delete(key);
+      if (events.every((time) => time <= now - longestWindowMs)) this.#events.delete(key);
     }
   }
+}
+
+function nonEmpty(rules: readonly RateLimitRule[]): readonly RateLimitRule[] {
+  if (rules.length === 0) throw new Error("A rate limiter needs at least one rule");
+  return rules;
 }
 
 /**

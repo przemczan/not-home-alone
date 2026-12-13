@@ -87,6 +87,62 @@ export const fileSettings = sqliteTable("file_settings", {
 });
 
 /**
+ * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
+ * only, never a secret. Entries are never changed, only deleted once past the retention.
+ */
+export const auditLog = sqliteTable(
+  "audit_log",
+  {
+    /** A random UUID; it orders entries of the same millisecond. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    at: integer("at", { mode: "timestamp_ms" }).notNull(),
+    /** One of the contracts' `auditEventTypes`. */
+    type: text("type").notNull(),
+    /** `member`, `server-command` or `anonymous`. */
+    actorKind: text("actor_kind").notNull(),
+    /** No foreign key, as the platform sits below accounts and entries outlive members. */
+    actorMemberId: text("actor_member_id"),
+    targetMemberId: text("target_member_id"),
+    /** `succeeded`, `failed` or `refused`. */
+    outcome: text("outcome").notNull(),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    /** The event type's details, as JSON its contracts schema parses. */
+    details: text("details").notNull(),
+  },
+  (table) => [
+    index("audit_log_family_id_at_idx").on(table.familyId, table.at),
+    index("audit_log_family_id_target_member_id_at_idx").on(
+      table.familyId,
+      table.targetMemberId,
+      table.at,
+    ),
+  ],
+);
+
+/**
+ * The family's security settings: the audit log's retention and the per-address sign-in limits
+ * (docs/accounts-and-access/decisions/0019-sign-in-rate-limits.md). No row means the defaults,
+ * which `SecuritySettings` holds.
+ */
+export const securitySettings = sqliteTable("security_settings", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  auditRetentionDays: integer("audit_retention_days").notNull(),
+  signInFailuresPerMinute: integer("sign_in_failures_per_minute").notNull(),
+  signInFailuresPerHour: integer("sign_in_failures_per_hour").notNull(),
+  /** Milliseconds since the epoch, read as a `Date`. */
+  changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  /** The admin who changed them last; no foreign key, as the platform sits below accounts. */
+  changedByMemberId: text("changed_by_member_id").notNull(),
+});
+
+/**
  * Members' tus uploads, each appending to one incoming file of the storage port. How many bytes an
  * upload holds is the incoming file's size alone, never stored here, so a dropped connection can't
  * put the two out of step.

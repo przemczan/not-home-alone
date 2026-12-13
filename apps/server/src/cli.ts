@@ -1,6 +1,8 @@
 import { pino } from "pino";
 import { AdminAlreadyExists, createAccountsModule } from "./modules/accounts/index.ts";
+import { AuditLog } from "./platform/audit/audit-log.ts";
 import { systemClock } from "./platform/clock.ts";
+import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { ConfigError, instanceOrigin, loadConfig } from "./platform/config.ts";
 import { prepareDatabase } from "./platform/database/migrate.ts";
 import { ensureInstanceFamily } from "./platform/family.ts";
@@ -30,13 +32,17 @@ function run(args: readonly string[]): number {
   ensureDataFolders(paths);
   const database = prepareDatabase(paths, { migrationsFolder: defaultMigrationsFolder, logger });
   try {
+    const familyId = ensureInstanceFamily(database.db);
+    // The command's own set-up link entry comes with reset-admin (0024).
     const accounts = createAccountsModule({
       database,
       clock: systemClock,
       origin: instanceOrigin(config),
       sessionEnded: new SessionEndedHook(),
+      audit: new AuditLog({ db: database.db, familyId, clock: systemClock }),
+      securitySettings: new SecuritySettings({ db: database.db, familyId, clock: systemClock }),
     });
-    const link = accounts.issueFirstAdminSetupLink.execute(ensureInstanceFamily(database.db));
+    const link = accounts.issueFirstAdminSetupLink.execute(familyId);
     process.stdout.write(`${link.url}\n`);
     return 0;
   } catch (error) {
