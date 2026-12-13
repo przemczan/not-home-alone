@@ -16,6 +16,7 @@ import type { Database } from "../database/open.ts";
 import { DomainEventBus } from "../events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../family.ts";
 import type { Logger } from "../logger.ts";
+import { NotificationStore } from "../notifications/notification-store.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import { UploadRecords } from "../storage/uploads/upload-records.ts";
 import { MemberRemoval, type MemberDataRemoval } from "./member-removal.ts";
@@ -78,6 +79,7 @@ async function setup(): Promise<Setup> {
     clock,
     auditLog: new AuditLog({ db: database.db, familyId, clock }),
   });
+  const notificationStore = new NotificationStore({ db: database.db, familyId });
   return {
     database,
     familyId,
@@ -92,6 +94,11 @@ async function setup(): Promise<Setup> {
         db: database.db,
         files: options.files ?? storage.files,
         permissions,
+        notifications: {
+          deleteMemberData: (tx, memberFamilyId, memberId) => {
+            notificationStore.deleteForMember(tx, memberFamilyId, memberId);
+          },
+        },
         logger: options.logger ?? silentLogger,
       }),
   };
@@ -121,6 +128,22 @@ function addUpload(context: Setup, memberId: string, incomingId: string): void {
     fileId: null,
     completedAt: null,
   });
+}
+
+function addNotification(context: Setup, memberId: string): void {
+  context.database.sqlite
+    .prepare(
+      `INSERT INTO notifications (id, family_id, member_id, type, module_key, namespace, title_key, created_at)
+       VALUES (?, ?, ?, 'fixture.note-added', ?, ?, 'notifications.noteAdded', ?)`,
+    )
+    .run(
+      crypto.randomUUID(),
+      context.familyId,
+      memberId,
+      FIXTURE_MODULE_KEY,
+      FIXTURE_MODULE_KEY,
+      Date.now(),
+    );
 }
 
 function countFor(context: Setup, table: string, memberId: string): number {
@@ -153,6 +176,8 @@ describe("MemberRemoval", () => {
     const othersIncoming = await storage.files.startIncoming();
     addUpload(context, child.memberId, incoming);
     addUpload(context, otherChild.memberId, othersIncoming);
+    addNotification(context, child.memberId);
+    addNotification(context, otherChild.memberId);
 
     const removed = removeCommitted(context.removal(), familyId, database);
 
@@ -163,6 +188,7 @@ describe("MemberRemoval", () => {
     expect(removed.filesRemoved).toBe(1);
     expect(countFor(context, "member_module_permissions", child.memberId)).toBe(0);
     expect(countFor(context, "uploads", child.memberId)).toBe(0);
+    expect(countFor(context, "notifications", child.memberId)).toBe(0);
     expect(storage.files.getFile(familyId, note)).toBeUndefined();
     // Committed, but nothing has left the disk or the cache yet.
     expect(existsSync(join(storage.dataDir, "files", note))).toBe(true);
@@ -177,6 +203,7 @@ describe("MemberRemoval", () => {
     // Another member's keep theirs.
     expect(countFor(context, "member_module_permissions", otherChild.memberId)).toBe(1);
     expect(countFor(context, "uploads", otherChild.memberId)).toBe(1);
+    expect(countFor(context, "notifications", otherChild.memberId)).toBe(1);
     expect(await storage.files.incomingSize(othersIncoming)).toBe(0);
     expect(permissions.permissionFor(otherChild, FIXTURE_MODULE_KEY)).toBe("none");
   });
@@ -189,6 +216,7 @@ describe("MemberRemoval", () => {
     context.filesToRemove.push(note);
     const incoming = await storage.files.startIncoming();
     addUpload(context, child.memberId, incoming);
+    addNotification(context, child.memberId);
     const removal = context.removal();
 
     expect(() => {
@@ -200,6 +228,7 @@ describe("MemberRemoval", () => {
 
     expect(countFor(context, "member_module_permissions", child.memberId)).toBe(1);
     expect(countFor(context, "uploads", child.memberId)).toBe(1);
+    expect(countFor(context, "notifications", child.memberId)).toBe(1);
     expect(storage.files.getFile(familyId, note)).toBeDefined();
     await storage.files.unlinkPending();
     expect(existsSync(join(storage.dataDir, "files", note))).toBe(true);

@@ -1,0 +1,18 @@
+{
+  "bell": {
+    "label": "Powiadomienia",
+    "labelWithUnread_one": "Powiadomienia, {{count}} nieprzeczytane",
+    "labelWithUnread_few": "Powiadomienia, {{count}} nieprzeczytane",
+    "labelWithUnread_many": "Powiadomienia, {{count}} nieprzeczytanych",
+    "labelWithUnread_other": "Powiadomienia, {{count}} nieprzeczytanego"
+  },
+  "page": {
+    "title": "Powiadomienia",
+    "markAllRead": "Oznacz wszystkie jako przeczytane",
+    "loadMore": "Pokaż więcej",
+    "empty": "Nie masz jeszcze powiadomień. Gdy coś będzie wymagać Twojej uwagi, pojawi się tutaj.",
+    "loadFailed": "Nie udało się wczytać powiadomień. Spróbuj ponownie.",
+    "unread": "Nieprzeczytane",
+    "markReadFailed": "Nie udało się oznaczyć powiadomienia jako przeczytanego. Spróbuj ponownie."
+  }
+}

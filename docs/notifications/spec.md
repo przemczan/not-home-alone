@@ -17,6 +17,62 @@ questions are in the [README](README.md#open-questions).
   A switched-off module's notifications don't go out
   ([modules 0003](../modules/decisions/0003-switching-at-run-time.md)), and
   permission none hides them ([modules 0009](../modules/decisions/0009-none-hides-the-module.md)).
+- Built as in [0004](decisions/0004-delivery-as-built.md).
+
+### A notification type
+
+From [0004](decisions/0004-delivery-as-built.md):
+
+- A type is declared with a `name` in kebab-case, a `titleKey`, an optional
+  `bodyKey` and an `audience`: `members` or `admins`.
+- The full type is `<moduleKey>.<name>`. A platform type is its name alone.
+- The keys are in the module's own namespace. The platform's are in the
+  `notifications` namespace.
+- Only the platform may declare an `admins` type.
+- A type may give `itemVisibleTo(itemId, member)`, for items only some members
+  may see, such as a private item.
+- The registry checks every type when the server starts, and the server
+  refuses to start on a name that isn't kebab-case, a full type declared
+  twice, or an `admins` type from a module.
+- The platform's own list, `platformNotificationTypes`, is empty until the
+  admin alerts are built.
+
+### Keys stored, not text
+
+- A notification row stores the namespace, the title key, the body key and the
+  params as JSON, never rendered text.
+- Each reader sees it in their own language, and a fixed translation reaches
+  old rows too.
+- The web renders `t(titleKey, { ...params, ns: namespace })`. Web push renders
+  the same keys on the server, in the member's language.
+
+## Delivery
+
+A module asks the platform to send a notification with `notify`. It gives the
+type, the members, the item's id, the params and an app path as the link. The
+platform then:
+
+1. Looks up the type. A type nobody declared throws, as a bug, and so does a
+   link that isn't an app path.
+2. Finds the recipients. A removed member is never one. The language is the
+   member's, or the instance's default. An `admins` type keeps admins only.
+3. For a module's type, keeps the members for whom the live-updates filter
+   passes: the module is on and their permission isn't none
+   ([live-updates 0003](../live-updates/decisions/0003-permission-filter.md)).
+   A platform type skips this.
+4. With an item id and a type that gives `itemVisibleTo`, keeps those who pass.
+5. Makes one notification per recipient. Its id is the same in every channel.
+6. Sends each channel the batch its gate allows.
+
+A channel or gate that fails is logged. It never breaks the other channels or
+the caller.
+
+- **Channels:** the platform has a list of `NotificationChannel`s. The in-app
+  list is the first; web push is added to the list later.
+- **Gate:** a `NotificationGate` is asked for each recipient and channel. Until
+  members have settings and quiet hours, the gate allows every channel.
+- **Disabled members** still get their in-app notifications, to read once they
+  are enabled again. The flag is there for channels such as push.
 
 ## Channels
 
@@ -27,6 +83,62 @@ From [0001](decisions/0001-notifications-domain.md):
   carries the notification's short text.
 - **Later:** the native mobile app's push, as another channel.
 - **No email** now ([chat 0006](../chat/decisions/0006-no-email.md) for chat).
+
+### In the app
+
+From [0004](decisions/0004-delivery-as-built.md):
+
+- The in-app channel stores the notifications, then publishes the
+  `notifications-changed` live event to the recipients
+  ([live-updates](../live-updates/spec.md#who-gets-an-event)).
+- Four member routes, each on the caller's own rows only:
+  - `GET /api/v1/notifications?cursor=`: newest first, 30 a page, the cursor
+    on created time and id;
+  - `GET /api/v1/notifications/unread-count`;
+  - `PUT /api/v1/notifications/:notificationId/read`: 404 for another
+    member's id;
+  - `PUT /api/v1/notifications/read` with `{ until }`: marks every unread
+    notification sent at or before `until`.
+- Reading, and marking all read, publish `notifications-changed` to the
+  member, so their other tabs and devices update.
+- **The bell** in the header shows the unread count
+  ([design system](../design-system/spec.md#header)) and opens the
+  Notifications page.
+- **The page** lists the notifications newest first, with each one's time.
+  An unread one has a dot and a bold title. Choosing a row marks it read and
+  opens its link, once it is checked as an app path. "Mark all as read" sends
+  the newest time shown as `until`, so a notification that arrived since stays
+  unread. "Load more" fetches the next page. With none, the page says so.
+- The web app refetches the list and the count on `notifications-changed`,
+  `module-switched` and `permissions-changed`.
+
+### What the list shows
+
+- The list and the unread count show the platform's notifications and those of
+  the modules the caller may see now: on, and permission not none
+  ([modules 0003](../modules/decisions/0003-switching-at-run-time.md),
+  [0009](../modules/decisions/0009-none-hides-the-module.md)).
+- This is worked out on each request. The other rows are kept, and come back
+  when the module is switched on or the permission is raised. Rows of a module
+  that is no longer installed stay out.
+- "Mark all as read" marks only the rows the list shows. A hidden module's
+  notifications stay unread, as the member hasn't seen them.
+
+### Withdrawing
+
+- A module calls `withdraw` with its key, an item id and, optionally, some
+  members, when the item is deleted or made private.
+- It deletes the item's notifications, and tells the affected members with
+  `notifications-changed`.
+
+### Keeping and deleting
+
+- A notification is kept 90 days, read or not. An hourly chore, "old
+  notifications", deletes the older ones.
+- Removing a member deletes their notifications, in the removal's transaction
+  ([modules 0013](../modules/decisions/0013-module-contract-as-built.md)).
+- Deleting a module's data deletes its notifications in the same transaction.
+  Modules never touch notification rows.
 
 ## Settings and quiet hours
 

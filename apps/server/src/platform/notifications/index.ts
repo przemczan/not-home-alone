@@ -1,0 +1,31 @@
+// The notifications platform (docs/notifications/spec.md), as the composition root wires it.
+export { InAppChannel, type NotificationsChangedPublisher } from "./in-app-channel.ts";
+export {
+  allowEveryChannel,
+  type DeliveredNotification,
+  type NotificationChannel,
+  type NotificationChannelKey,
+  type NotificationGate,
+  type NotificationGateQuestion,
+} from "./notification-channel.ts";
+export { NotificationDelivery } from "./notification-delivery.ts";
+export type {
+  ModuleNotifications,
+  NotificationParams,
+  NotificationRecipient,
+  NotificationRecipients,
+  NotificationRequest,
+  NotificationWithdrawal,
+} from "./notification-recipients.ts";
+export { NotificationStore } from "./notification-store.ts";
+export {
+  NotificationTypeRegistrationError,
+  NotificationTypeRegistry,
+  type RegisteredNotificationType,
+} from "./notification-types.ts";
+export {
+  createNotificationsPlatform,
+  NOTIFICATION_RETENTION_DAYS,
+  type NotificationsPlatform,
+  type NotificationsPlatformDependencies,
+} from "./notifications-platform.ts";

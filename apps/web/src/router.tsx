@@ -21,6 +21,7 @@ import { HomePage } from "./surfaces/home/home-page.tsx";
 import { JoinPage } from "./surfaces/join/join-page.tsx";
 import { MemberPage } from "./surfaces/members/member-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
+import { NotificationsPage } from "./surfaces/notifications/notifications-page.tsx";
 import { AuditLogSettingsPage } from "./surfaces/settings/audit-log-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
@@ -76,6 +77,11 @@ function createRouteTree(
     // Keyed by the member, so one member's link or error never shows on another's page.
     return <MemberPage key={memberId} memberId={memberId} surfaces={surfaces} />;
   }
+  const notificationsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/notifications",
+    component: NotificationsPage,
+  });
   const modulesSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/modules",
@@ -143,6 +149,7 @@ function createRouteTree(
     joinRoute,
     membersRoute,
     memberRoute,
+    notificationsRoute,
     modulesSettingsRoute,
     familySettingsRoute,
     filesSettingsRoute,

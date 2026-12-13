@@ -11,6 +11,7 @@ reminders.
 - [0001-notifications-domain.md](decisions/0001-notifications-domain.md): a platform domain of its own; in-app and web push, no email.
 - [0002-reminder-scheduling.md](decisions/0002-reminder-scheduling.md): reminders stored with their UTC moment and sent by one timer.
 - [0003-quiet-hours-and-settings.md](decisions/0003-quiet-hours-and-settings.md): quiet hours hold back push only; in-app and push switched per type.
+- [0004-delivery-as-built.md](decisions/0004-delivery-as-built.md): in-app list and delivery service; keys stored, not text; 90 days kept.
 
 ## Research
 

@@ -11,6 +11,7 @@ import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import {
   createAccountsModule,
+  type ListMembers,
   type AvatarProcessor,
   type PasskeyVerifier,
   type PasswordHasher,
@@ -24,6 +25,7 @@ import { createSecuritySettingsHandlers } from "./platform/security/security-set
 import { systemClock, type Clock } from "./platform/clock.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { instanceOrigin, type Config } from "./platform/config.ts";
+import type { Language } from "@nothomealone/translations";
 import type { Database } from "./platform/database/open.ts";
 import type { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import {
@@ -48,7 +50,14 @@ import {
   type EventStream,
   type LiveUpdatesTiming,
 } from "./platform/live-updates/event-stream.ts";
+import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
+import {
+  createNotificationsPlatform,
+  type NotificationRecipient,
+  type NotificationRecipients,
+  type NotificationsPlatform,
+} from "./platform/notifications/index.ts";
 import { registerApiRateLimit } from "./platform/http/api-rate-limit.ts";
 import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
@@ -159,9 +168,15 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const auditLog = new AuditLog({ db: deps.db.db, familyId: deps.familyId, clock });
   const securitySettings = new SecuritySettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const familySettings = new FamilySettings({ db: deps.db.db, familyId: deps.familyId });
-  // The stream needs the modules' definitions, and they its port: the port forwards to it, which
-  // is safe as modules publish only once the app serves.
+  // The stream and the notifications need the modules' definitions, and the modules their ports:
+  // each port forwards to them, which is safe as modules publish and notify only once the app
+  // serves.
   let eventStream: EventStream | undefined;
+  let notifications: NotificationsPlatform | undefined;
+  const startedNotifications = (): NotificationsPlatform => {
+    if (notifications === undefined) throw new Error("A notification was sent before start");
+    return notifications;
+  };
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
@@ -172,6 +187,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         eventStream.publish(event, options);
       },
     },
+    notifications: {
+      // Not async: an undeclared type or a bad link throws at the call, as delivery does.
+      notify: (request) => startedNotifications().modulePort.notify(request),
+      withdraw: (withdrawal) => {
+        startedNotifications().modulePort.withdraw(withdrawal);
+      },
+    },
   };
   const modules = createModulesPlatform({
     modules: deps.modules.map((createModule) => createModule(platform)),
@@ -180,6 +202,31 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     events: deps.events,
     clock,
     auditLog,
+  });
+  const moduleAccess: ModuleAccess = {
+    isOn: (moduleKey) => modules.switches.isOn(moduleKey),
+    permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
+  };
+  notifications = createNotificationsPlatform({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    clock,
+    registry: modules.registry,
+    moduleAccess,
+    // Accounts is built next and the stream once the app has its hooks; both run only at delivery.
+    recipients: accountRecipients(
+      () => accounts.listMembers,
+      deps.familyId,
+      config.defaultLanguage,
+    ),
+    publishChanged: (memberIds) => {
+      if (eventStream === undefined) throw new Error("A live event was published before start");
+      eventStream.publishPlatform(
+        { type: "notifications-changed" },
+        { kind: "members", memberIds },
+      );
+    },
+    logger: deps.logger,
   });
   const accounts = createAccountsModule({
     database: deps.db,
@@ -196,6 +243,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       db: deps.db.db,
       files: deps.files,
       permissions: modules.permissions,
+      notifications,
       logger: deps.logger,
     }),
     secretKey: deps.secretKey,
@@ -233,6 +281,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         },
       },
       {
+        name: "old notifications",
+        run: () => {
+          const removed = startedNotifications().pruneOld();
+          if (removed > 0) deps.logger.info({ removed }, "Removed old notifications");
+        },
+      },
+      {
         name: "ended SSO flows",
         run: () => {
           accounts.removeEndedSsoFlows.execute(deps.familyId);
@@ -257,10 +312,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     origin,
     callers: accounts.callers,
     sessionEnded,
-    modules: {
-      isOn: (moduleKey) => modules.switches.isOn(moduleKey),
-      permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
-    },
+    modules: moduleAccess,
     eventTypes: modules.registry
       .all()
       .flatMap((module) =>
@@ -304,6 +356,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
       ...createFamilySettingsHandlers({ familySettings, auditLog }),
       ...createAuditLogHandlers(auditLog),
+      ...notifications.handlers,
       ...createUploadHandlers(uploads),
       ...createDownloadHandlers(deps.files),
     },
@@ -337,4 +390,30 @@ function assertModuleRoutesServed(served: readonly RouteDefinition[]): void {
       `Module routes of the route table no registered module answers: ${unserved.map((route) => route.operationId).join(", ")}`,
     );
   }
+}
+
+/**
+ * The family's members as notifications reach them, read from accounts at each delivery; a removed
+ * member is never one.
+ */
+function accountRecipients(
+  listMembers: () => ListMembers,
+  familyId: string,
+  defaultLanguage: Language,
+): NotificationRecipients {
+  const current = (): NotificationRecipient[] =>
+    listMembers()
+      .execute(familyId)
+      .filter((member) => member.removedAt === null)
+      .map((member) => ({
+        memberId: member.id,
+        role: member.role,
+        isAdmin: member.isAdmin,
+        language: member.language ?? defaultLanguage,
+        disabled: member.disabledAt !== null,
+      }));
+  return {
+    find: (memberIds) => current().filter((member) => memberIds.includes(member.memberId)),
+    admins: () => current().filter((member) => member.isAdmin),
+  };
 }

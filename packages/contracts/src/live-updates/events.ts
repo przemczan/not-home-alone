@@ -96,7 +96,17 @@ export const permissionsChangedEvent = defineLiveEvent("permissions-changed", {
   moduleKey: moduleKeySchema,
 });
 
+/**
+ * The member's notifications changed: one arrived, was read or was withdrawn. It reaches only the
+ * members it changed for, so their other tabs and devices refetch the list and its unread count.
+ */
+export const notificationsChangedEvent = defineLiveEvent("notifications-changed", {});
+
 /** The platform's own event types, which belong to no module. */
-export const platformLiveEvents = [moduleSwitchedEvent, permissionsChangedEvent] as const;
+export const platformLiveEvents = [
+  moduleSwitchedEvent,
+  permissionsChangedEvent,
+  notificationsChangedEvent,
+] as const;
 
 export type PlatformLiveEvent = z.infer<(typeof platformLiveEvents)[number]["schema"]>;

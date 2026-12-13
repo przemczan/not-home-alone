@@ -220,3 +220,54 @@ export const uploads = sqliteTable(
     index("uploads_expires_at_idx").on(table.expiresAt),
   ],
 );
+
+/**
+ * Members' in-app notifications (docs/notifications/decisions/0004-delivery-as-built.md): stored as
+ * translation keys and their params, never rendered text, so each reader sees one in their own
+ * language. Deleted once older than the retention, read or not.
+ */
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    /** A random UUID, shared by every channel the notification went through. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The recipient; no foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The full type: `<moduleKey>.<name>`, or a platform type's name with no prefix. */
+    type: text("type").notNull(),
+    /** The module it belongs to; null for a platform type. */
+    moduleKey: text("module_key"),
+    /** The module's item it is about, which a withdrawal finds it by. */
+    itemId: text("item_id"),
+    /** The translation namespace its keys are in. */
+    namespace: text("namespace").notNull(),
+    titleKey: text("title_key").notNull(),
+    bodyKey: text("body_key"),
+    /** The keys' params, as a JSON object. */
+    params: text("params").notNull().default("{}"),
+    /** The app's path it opens, starting with `/`. */
+    link: text("link"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`; null while unread. */
+    readAt: integer("read_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("notifications_family_id_member_id_created_at_idx").on(
+      table.familyId,
+      table.memberId,
+      table.createdAt,
+    ),
+    index("notifications_unread_idx")
+      .on(table.familyId, table.memberId)
+      .where(sql`${table.readAt} IS NULL`),
+    index("notifications_family_id_module_key_item_id_idx").on(
+      table.familyId,
+      table.moduleKey,
+      table.itemId,
+    ),
+  ],
+);

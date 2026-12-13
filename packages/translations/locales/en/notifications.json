@@ -1,0 +1,16 @@
+{
+  "bell": {
+    "label": "Notifications",
+    "labelWithUnread_one": "Notifications, {{count}} unread",
+    "labelWithUnread_other": "Notifications, {{count}} unread"
+  },
+  "page": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "loadMore": "Load more",
+    "empty": "No notifications yet. When something needs your attention, it shows up here.",
+    "loadFailed": "The notifications couldn't be loaded. Try again.",
+    "unread": "Unread",
+    "markReadFailed": "The notification couldn't be marked read. Try again."
+  }
+}

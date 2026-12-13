@@ -152,6 +152,13 @@ export {
   type Permission,
 } from "./modules.ts";
 export {
+  NOTIFICATIONS_PAGE_SIZE,
+  notificationSchema,
+  notificationsRoutes,
+  type Notification,
+  type NotificationPage,
+} from "./notifications.ts";
+export {
   apiMetaSchema,
   healthSchema,
   instanceSchema,
