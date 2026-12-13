@@ -151,6 +151,10 @@
                 "message": "Icons come from lucide-react through the design system's Icon, components from @nothomealone/design-system: no other icon set or UI kit (docs/design-system/spec.md)."
               },
               {
+                "group": ["@tiptap/*", "@tiptap/**", "prosemirror-*", "marked"],
+                "message": "Screens edit and show Markdown with the design system's MarkdownEditor and MarkdownView, never Tiptap, ProseMirror or marked directly (docs/design-system/decisions/0012-tiptap-markdown-editor.md)."
+              },
+              {
                 "group": ["*.css", "!main.css"],
                 "message": "Screens import CSS only in apps/web's main.css: styles come from the design system's classes (docs/design-system/spec.md)."
               }

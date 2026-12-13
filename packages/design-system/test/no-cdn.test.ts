@@ -108,6 +108,22 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The shell's safe-path check's placeholder base for new URL() (a reserved .invalid name): never fetched.",
   },
   {
+    url: "https://${",
+    files: /^components\/MarkdownEditor\/extensions\.ts$/,
+    reason:
+      "MarkdownEditor adds https:// to a bare domain a member types as a link address: a link, never fetched.",
+  },
+  {
+    url: "https://example.invalid",
+    files: /\.test\.tsx?$/,
+    reason: "A test's link address (a reserved .invalid name): text, never fetched.",
+  },
+  {
+    url: "http://example.invalid",
+    files: /\.test\.tsx?$/,
+    reason: "A test's link address (a reserved .invalid name): text, never fetched.",
+  },
+  {
     url: "https://tailwindcss.com",
     files: /\.css$/,
     reason: "Tailwind's licence banner comment in the compiled CSS: text, never fetched.",

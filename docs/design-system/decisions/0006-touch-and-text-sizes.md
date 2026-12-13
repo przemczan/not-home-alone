@@ -16,7 +16,9 @@ not-unreachable sizes for a mouse: 32px default controls, IconButton `xs`
 ## Decision
 
 - **Touch target:** at least 44 × 44px for every control and tappable row.
-  An icon smaller than that gets a 44px hit area.
+  An icon smaller than that gets a 44px hit area. A link inside formatted
+  text (`data-nha-prose`) is exempt, as WCAG 2.5.8 exempts inline targets:
+  its line of text sets its size.
 - **Body text:** 16px. **Smallest text:** 14px, for captions, secondary
   lines and bottom bar labels alike.
 - **The same sizes on every screen**, whatever the pointer.

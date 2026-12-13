@@ -36,6 +36,8 @@ import {
   IconButtonLink,
   Input,
   Logo,
+  MarkdownEditor,
+  MarkdownView,
   Menu,
   PageHeader,
   Pagination,
@@ -221,6 +223,33 @@ const cases: Readonly<Record<string, Case>> = {
     interact: async (user) => {
       await user.click(screen.getByRole("button", { name: "Show password" }));
     },
+  },
+  MarkdownEditor: {
+    // Content links are relative: an off-origin href would fail the check, as it would anywhere.
+    element: (
+      <MarkdownEditor
+        label="Text"
+        hint="Formatted text"
+        placeholder="Write here"
+        value={"## Plan\n\nBuy **milk** and *bread*\n\n- one\n\n1. two\n\n> soon\n\n[Home](/home)"}
+        onChange={() => undefined}
+      />
+    ),
+    interact: async (user) => {
+      await user.type(screen.getByRole("textbox", { name: "Text" }), " more");
+      await user.click(screen.getByRole("button", { name: "Bold" }));
+      await user.click(screen.getByRole("button", { name: "Link" }));
+      expect(screen.getByRole("dialog", { name: "Link" })).toBeTruthy();
+    },
+  },
+  MarkdownView: {
+    element: (
+      <MarkdownView
+        value={
+          "## Plan\n\nBuy **milk**\n\n- one\n\n> soon\n\n[Home](/home) <script>alert(1)</script>"
+        }
+      />
+    ),
   },
   QrCodePanel: {
     element: (

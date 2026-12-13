@@ -303,6 +303,24 @@
     "modulePermissionTooLow": "You don't have permission for this.",
     "secondFactorEnrolmentRequired": "Add a passkey or an authenticator app, or save your recovery codes, in Account › Sign-in methods to act as an admin."
   },
+  "markdownEditor": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Heading",
+    "subheading": "Subheading",
+    "bulletedList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "quote": "Quote",
+    "link": "Link",
+    "linkDialogTitle": "Link",
+    "linkAddress": "Link address",
+    "saveLink": "Save link",
+    "removeLink": "Remove link",
+    "cancel": "Cancel",
+    "close": "Close",
+    "invalidLinkAddress": "Use an address that starts with https://, http:// or mailto:."
+  },
   "passwordReveal": {
     "show": "Show password",
     "hide": "Hide password"

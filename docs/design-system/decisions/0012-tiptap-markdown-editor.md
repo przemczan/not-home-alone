@@ -4,6 +4,7 @@ Notes are edited as formatted text in Tiptap 3 and stored as Markdown. The
 editor is styled by the design system's classes.
 
 - **Status:** agreed, 2026-12-12, in [Grilling: design system: brand colours, tone, mobile-first and themes](/tasks/fdee8427-0ce5-4e58-9da9-776973b4f1d6).
+- **Checked 2026-12-13:** `@tiptap/markdown` 3.35.2 is MIT and a stable release, no longer beta, so Tiptap stays; built as `MarkdownEditor` and `MarkdownView`.
 
 ## Context
 

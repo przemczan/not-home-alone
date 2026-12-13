@@ -305,6 +305,24 @@
     "modulePermissionTooLow": "Nie masz do tego uprawnień.",
     "secondFactorEnrolmentRequired": "Aby działać jako administrator, dodaj klucz dostępu lub aplikację uwierzytelniającą albo zapisz kody odzyskiwania w Koncie › Metody logowania."
   },
+  "markdownEditor": {
+    "toolbar": "Formatowanie",
+    "bold": "Pogrubienie",
+    "italic": "Kursywa",
+    "heading": "Nagłówek",
+    "subheading": "Podtytuł",
+    "bulletedList": "Lista punktowana",
+    "numberedList": "Lista numerowana",
+    "quote": "Cytat",
+    "link": "Link",
+    "linkDialogTitle": "Link",
+    "linkAddress": "Adres linku",
+    "saveLink": "Zapisz link",
+    "removeLink": "Usuń link",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "invalidLinkAddress": "Podaj adres zaczynający się od https://, http:// albo mailto:."
+  },
   "passwordReveal": {
     "show": "Pokaż hasło",
     "hide": "Ukryj hasło"

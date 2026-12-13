@@ -160,11 +160,15 @@ colour is not-unreachable's, unchanged
   `@fullcalendar/react`. It is restyled to the tokens and wrapped in a
   design system component; screens never import it directly
   ([0011](decisions/0011-fullcalendar-views.md)).
-- **Notes editor:** Tiptap 3 with `@tiptap/markdown`. Members see formatted
-  text, notes are stored as Markdown, and only the marks Markdown can store
-  are offered. It is headless and wrapped in a design system component.
-  The extension's licence and stability are checked when notes are built
+- **Markdown editor:** Tiptap 3 with `@tiptap/markdown`, wrapped in
+  `MarkdownEditor` (editing) and `MarkdownView` (reading). Members see
+  formatted text, the value is Markdown, and only what Markdown can store is
+  offered: headings, bold, italic, lists, quotes and links. Screens never
+  import Tiptap, ProseMirror or marked directly
   ([0012](decisions/0012-tiptap-markdown-editor.md)).
+- **Licence and stability check (2026-12-13):** `@tiptap/markdown` 3.35.2 is
+  MIT and a stable release (`latest`, no longer beta), as are the other
+  `@tiptap/*` packages used.
 - The comparison is in
   [calendar-and-editor-libraries.md](research/calendar-and-editor-libraries.md).
 

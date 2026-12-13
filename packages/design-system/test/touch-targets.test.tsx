@@ -39,6 +39,8 @@ import {
   IconButton,
   IconButtonLink,
   Input,
+  MarkdownEditor,
+  MarkdownView,
   Menu,
   PageHeader,
   Pagination,
@@ -115,6 +117,9 @@ function hasOwnTouchTarget(element: Element): boolean {
  */
 function hasTouchTarget(element: Element): boolean {
   if (hasOwnTouchTarget(element)) return true;
+  // A link in formatted text (MarkdownEditor, MarkdownView) is a word in a sentence, not a control:
+  // WCAG 2.5.8 exempts inline targets whose size the line of text sets (decision 0006).
+  if (element.matches("[data-nha-prose] a[href]")) return true;
   if (element instanceof HTMLInputElement) {
     if (element.type === "checkbox" || element.type === "radio") {
       const row = element.closest("label");
@@ -447,6 +452,25 @@ const cases: Readonly<Record<string, Case>> = {
     element: <Pagination summary="Showing 50 events" hasPrevious hasNext />,
     targets: 2,
   },
+  MarkdownEditor: {
+    element: (
+      <MarkdownEditor
+        label="Text"
+        value={"Buy **milk**, see [the plan](/plan)"}
+        onChange={() => undefined}
+      />
+    ),
+    interact: async (user) => {
+      await user.click(screen.getByRole("button", { name: "Link" }));
+      expect(screen.getByRole("dialog", { name: "Link" })).toBeTruthy();
+    },
+    // 8 toolbar buttons, the content link, and the dialog's field, close, Cancel and Save link.
+    targets: 13,
+  },
+  MarkdownView: {
+    element: <MarkdownView value="See [the plan](/plan)" />,
+    targets: 1,
+  },
   PasswordInput: {
     element: (
       <>
@@ -729,6 +753,19 @@ describe("hasTouchTarget", () => {
     expect(hasTouchTarget(row!)).toBe(true);
     expect(hasTouchTarget(bare!)).toBe(false);
     expect(hasTouchTarget(screen.getByRole("textbox", { name: "Boxed" }))).toBe(true);
+  });
+
+  it("exempts a link in formatted text only", () => {
+    render(
+      <>
+        <p data-nha-prose="">
+          See <a href="/plan">the plan</a>
+        </p>
+        <a href="/home">Home</a>
+      </>,
+    );
+    expect(hasTouchTarget(screen.getByRole("link", { name: "the plan" }))).toBe(true);
+    expect(hasTouchTarget(screen.getByRole("link", { name: "Home" }))).toBe(false);
   });
 });
 
