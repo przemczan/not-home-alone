@@ -14,15 +14,19 @@ const members = {
   members: [
     {
       id: "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e",
+      username: "anna",
       displayName: "Anna",
       role: "parent",
       isAdmin: true,
+      state: "active",
     },
     {
       id: "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f",
+      username: "ola",
       displayName: "Ola",
       role: "child",
       isAdmin: false,
+      state: "active",
     },
   ],
 };
@@ -30,9 +34,11 @@ const members = {
 const added: AddedMember = {
   member: {
     id: "2d8b6f3a-4e5c-4d7e-8f1a-2b3c4d5e6f7a",
+    username: "kuba",
     displayName: "Kuba",
     role: "child",
     isAdmin: false,
+    state: "setup-pending",
   },
   setupLink: { url: "http://localhost/setup#kuba-token", expiresAt: "2026-12-19T10:00:00.000Z" },
 };
@@ -55,6 +61,7 @@ describe("the guard", () => {
         return session;
       },
       "GET /api/v1/members": () => members,
+      "GET /api/v1/invitations": () => ({ invitations: [] }),
     });
     const { router, user } = renderApp("/members");
 
@@ -285,6 +292,7 @@ describe("the members page", () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs({ role: "child", isAdmin: false }),
       "GET /api/v1/members": () => members,
+      "GET /api/v1/invitations": () => ({ invitations: [] }),
     });
     renderApp("/members");
 
@@ -301,6 +309,7 @@ describe("the members page", () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs({ isAdmin: true }),
       "GET /api/v1/members": () => members,
+      "GET /api/v1/invitations": () => ({ invitations: [] }),
     });
     renderApp("/members");
 
@@ -313,6 +322,7 @@ describe("the members page", () => {
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs({ isAdmin: false }),
       "GET /api/v1/members": () => members,
+      "GET /api/v1/invitations": () => ({ invitations: [] }),
       "POST /api/v1/members": () => Response.json(added, { status: 201 }),
     });
     const { user } = renderApp("/members");
@@ -338,6 +348,7 @@ describe("the members page", () => {
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
       "GET /api/v1/members": () => members,
+      "GET /api/v1/invitations": () => ({ invitations: [] }),
       "POST /api/v1/session/confirm": (call) => {
         if (call.body !== null && typeof call.body === "object" && "password" in call.body) {
           if (call.body.password !== "correct horse battery") {
@@ -387,6 +398,7 @@ describe("the members page", () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
       "GET /api/v1/members": () => members,
+      "GET /api/v1/invitations": () => ({ invitations: [] }),
       "POST /api/v1/members": () => problem(problemTypes.recentSignInRequired, 403),
     });
     const { user } = renderApp("/members");
@@ -410,6 +422,7 @@ describe("the members page", () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
       "GET /api/v1/members": () => members,
+      "GET /api/v1/invitations": () => ({ invitations: [] }),
       "POST /api/v1/members": () => problem(problemTypes.recentSignInRequired, 403),
     });
     const { user } = renderApp("/members");

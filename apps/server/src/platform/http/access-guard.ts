@@ -6,12 +6,16 @@ import {
 import type { Caller } from "./caller.ts";
 import { HttpProblem } from "./problems.ts";
 
-export type RouteAccess = Pick<PlatformRouteDefinition, "access" | "recentSignIn">;
+export type RouteAccess = Pick<
+  PlatformRouteDefinition,
+  "access" | "recentSignIn" | "whilePasswordChangeRequired"
+>;
 
 /**
  * Why the caller may not call a route with this access, as the problem to answer, or undefined when
- * they may: 401 `sign-in-required` when signed out, 403 `forbidden` without the role, and 403
- * `recent-sign-in-required` when the route needs a sign-in within the last 10 minutes.
+ * they may: 401 `sign-in-required` when signed out, 403 `password-change-required` until a one-time
+ * password is replaced, 403 `forbidden` without the role, and 403 `recent-sign-in-required` when
+ * the route needs a sign-in within the last 10 minutes.
  */
 export function accessRefusal(
   route: RouteAccess,
@@ -20,6 +24,8 @@ export function accessRefusal(
 ): HttpProblem | undefined {
   if (route.access === "public") return undefined;
   if (caller === null) return signInRequired();
+  const passwordChange = passwordChangeRefusal(route, caller);
+  if (passwordChange !== undefined) return passwordChange;
   if (!hasRole(route.access, caller)) return new HttpProblem(403, problemTypes.forbidden);
   return recentSignInRefusal(route, caller, now);
 }
@@ -35,6 +41,21 @@ export interface ModuleAccessGuard {
 
 export function signInRequired(): HttpProblem {
   return new HttpProblem(401, problemTypes.signInRequired);
+}
+
+/**
+ * 403 `password-change-required` while the caller must replace a one-time password, on every
+ * signed-in route but the few marked to answer them
+ * (docs/accounts-and-access/decisions/0006-members-without-email.md).
+ */
+export function passwordChangeRefusal(
+  route: Pick<PlatformRouteDefinition | ModuleRouteDefinition, "whilePasswordChangeRequired">,
+  caller: Caller,
+): HttpProblem | undefined {
+  if (caller.passwordChangeRequired && route.whilePasswordChangeRequired !== true) {
+    return new HttpProblem(403, problemTypes.passwordChangeRequired);
+  }
+  return undefined;
 }
 
 /** 403 `recent-sign-in-required` when the route needs a recent sign-in the caller doesn't have. */

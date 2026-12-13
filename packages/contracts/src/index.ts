@@ -10,7 +10,10 @@ export {
   addedMemberSchema,
   DISPLAY_NAME_MAX_LENGTH,
   displayNameSchema,
+  issuedSetupLinkSchema,
   memberSchema,
+  memberStates,
+  memberStateSchema,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   roles,
@@ -25,7 +28,9 @@ export {
   USERNAME_PATTERN,
   usernameSchema,
   type AddedMember,
+  type IssuedSetupLink,
   type Member,
+  type MemberState,
   type Role,
   type Session,
   type SetupLinkDetails,
@@ -67,6 +72,17 @@ export {
   type FileSettingsChange,
 } from "./file-settings.ts";
 export { filesRoutes } from "./files.ts";
+export {
+  createdInvitationSchema,
+  DEFAULT_INVITATION_LIFETIME_IN_DAYS,
+  invitationLifetimesInDays,
+  invitationSchema,
+  invitationsRoutes,
+  type CreatedInvitation,
+  type Invitation,
+  type InvitationLifetimeInDays,
+} from "./invitations.ts";
+export { memberManagementRoutes } from "./member-management.ts";
 export * from "./live-updates/index.ts";
 export {
   MODULE_KEY_PATTERN,

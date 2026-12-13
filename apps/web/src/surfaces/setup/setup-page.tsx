@@ -6,48 +6,18 @@ import {
 } from "@nothomealone/contracts";
 import { Alert, Button, Input, PasswordInput } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCompleteSetup, useSetupLink } from "../../api/setup.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { useTokenFromAddress } from "../../shell/fragment-token.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { SignedOutCard } from "../../shell/signed-out-card.tsx";
-import { passwordLengthRejection, passwordRejectionsOf } from "./password-rules.ts";
-
-/** The set-up link's token, from the page's fragment (`#<token>`), or undefined without one. */
-export function setupTokenFrom(hash: string): string | undefined {
-  const token = (hash.startsWith("#") ? hash.slice(1) : hash).trim();
-  return token === "" ? undefined : token;
-}
-
-/**
- * The set-up link's token, kept in memory only and taken off the address, so it stays out of the
- * history, a bookmark or a shared screen. A link pasted while the page is open changes only the
- * fragment, so the page takes a token from each `hashchange` too. A layout effect, so the address
- * is cleared before the page asks the server anything.
- */
-function useSetupTokenFromAddress(): string | undefined {
-  const [token, setToken] = useState(() => setupTokenFrom(window.location.hash));
-  useLayoutEffect(() => {
-    function takeTokenFromAddress() {
-      const fromAddress = setupTokenFrom(window.location.hash);
-      if (fromAddress === undefined) return;
-      setToken(fromAddress);
-      const { pathname, search } = window.location;
-      window.history.replaceState(window.history.state, "", `${pathname}${search}`);
-    }
-    takeTokenFromAddress();
-    window.addEventListener("hashchange", takeTokenFromAddress);
-    return () => {
-      window.removeEventListener("hashchange", takeTokenFromAddress);
-    };
-  }, []);
-  return token;
-}
+import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
 
 export function SetupPage() {
   const { t } = useTranslation("accounts");
-  const token = useSetupTokenFromAddress();
+  const token = useTokenFromAddress();
   if (token === undefined) {
     return <Message title={t("setup.noLink.title")} body={t("setup.noLink.body")} />;
   }

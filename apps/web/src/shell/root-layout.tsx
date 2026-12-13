@@ -16,7 +16,7 @@ import { useSession } from "../api/session.ts";
 import { AppHeader } from "./app-header.tsx";
 import { BottomBar } from "./bottom-bar.tsx";
 import { ConfirmSignInDialog } from "./confirm-sign-in-dialog.tsx";
-import { guardRedirect, setupPath, signInPath } from "./guard.ts";
+import { guardRedirect, joinPath, newPasswordPath, setupPath, signInPath } from "./guard.ts";
 import { useLanguage } from "./i18n.ts";
 import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
 import { navigationFor } from "./navigation.ts";
@@ -25,6 +25,8 @@ import { SideBar } from "./side-bar.tsx";
 import { useUnreadCounts } from "./unread-counts.tsx";
 import { visibleSurfaces, type WebSurface } from "./surfaces.ts";
 import { SIDE_BAR_QUERY, useMediaQuery } from "./use-media-query.ts";
+
+const standalonePaths: readonly string[] = [signInPath, setupPath, joinPath, newPasswordPath];
 
 export interface RootLayoutProps {
   readonly surfaces: readonly WebSurface[];
@@ -50,14 +52,18 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     session.data === undefined
       ? undefined
       : guardRedirect(session.data, location.pathname, location.href);
-  // Sign-in and set-up stand alone, without the avatar menu and the navigation.
-  const standalone = location.pathname === signInPath || location.pathname === setupPath;
+  // Sign-in, set-up, joining and replacing a one-time password stand alone, without the avatar
+  // menu and the navigation.
+  const standalone = standalonePaths.includes(location.pathname);
   const member = session.data?.signedIn === true && !standalone ? session.data.member : undefined;
 
   function page() {
     if (!instance.isSuccess || !session.isSuccess) return null;
     if (redirect === undefined) return <Outlet />;
     if (redirect.to === "/setup") return <Navigate to="/setup" replace />;
+    if (redirect.to === "/account/new-password") {
+      return <Navigate to="/account/new-password" replace />;
+    }
     return (
       <Navigate
         to="/sign-in"

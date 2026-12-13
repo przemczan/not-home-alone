@@ -24,6 +24,15 @@ export const problemTypes = {
   /** The set-up link is unknown, used or expired. */
   setupLinkInvalid: "/problems/setup-link-invalid",
   usernameTaken: "/problems/username-taken",
+  /** The invitation is unknown, used, expired or revoked. */
+  invitationInvalid: "/problems/invitation-invalid",
+  /** The change would leave the family without an admin; there is always at least one. */
+  lastAdmin: "/problems/last-admin",
+  /**
+   * The member signed in with a one-time password and must replace it first
+   * (`POST /api/v1/account/one-time-password/replace`).
+   */
+  passwordChangeRequired: "/problems/password-change-required",
   /** A new password breaks the password rules; `reasons` holds each, from `passwordRejections`. */
   passwordRejected: "/problems/password-rejected",
   /** No module has this key. */
@@ -58,7 +67,7 @@ export const problemTypes = {
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */
-export const passwordRejections = ["too-short", "too-long", "breached"] as const;
+export const passwordRejections = ["too-short", "too-long", "breached", "unchanged"] as const;
 export type PasswordRejection = (typeof passwordRejections)[number];
 
 export type ProblemType = (typeof problemTypes)[keyof typeof problemTypes];

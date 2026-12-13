@@ -4,6 +4,8 @@ import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-setti
 import { sessionsRoutes } from "./sessions.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
 import { filesRoutes } from "./files.ts";
+import { invitationsRoutes } from "./invitations.ts";
+import { memberManagementRoutes } from "./member-management.ts";
 import { modulesRoutes } from "./modules.ts";
 import { platformRoutes } from "./platform.ts";
 import type { RouteDefinition } from "./route.ts";
@@ -15,6 +17,8 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(platformRoutes),
   ...Object.values(accountsRoutes),
   ...Object.values(sessionsRoutes),
+  ...Object.values(invitationsRoutes),
+  ...Object.values(memberManagementRoutes),
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),
   ...Object.values(securitySettingsRoutes),

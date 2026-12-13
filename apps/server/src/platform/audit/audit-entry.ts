@@ -1,9 +1,4 @@
-import type {
-  AuditEntry,
-  AuditEvent,
-  AuditEventType,
-  AuditOutcome,
-} from "@nothomealone/contracts";
+import type { AuditEntry, AuditEvent, AuditEventType, AuditOutcome } from "@nothomealone/contracts";
 
 /** Where a request came from, as the audit log records it. */
 export interface AuditOrigin {

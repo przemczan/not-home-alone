@@ -3,7 +3,7 @@ import { breachedPasswords } from "./breached-passwords.ts";
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 256;
 
-export type PasswordRejection = "too-short" | "too-long" | "breached";
+export type PasswordRejection = "too-short" | "too-long" | "breached" | "unchanged";
 
 /**
  * Why a new password is refused, if at all (docs/accounts-and-access/spec.md, Sign-in): 12–256

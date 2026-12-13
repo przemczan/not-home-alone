@@ -9,8 +9,22 @@ const benId = "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f";
 
 const members = {
   members: [
-    { id: annaId, displayName: "Anna", role: "parent", isAdmin: true },
-    { id: benId, displayName: "Ben", role: "child", isAdmin: false },
+    {
+      id: annaId,
+      username: "anna",
+      displayName: "Anna",
+      role: "parent",
+      isAdmin: true,
+      state: "active",
+    },
+    {
+      id: benId,
+      username: "ben",
+      displayName: "Ben",
+      role: "child",
+      isAdmin: false,
+      state: "active",
+    },
   ],
 };
 

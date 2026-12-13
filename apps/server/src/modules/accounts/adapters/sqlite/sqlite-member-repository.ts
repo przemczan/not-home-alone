@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import { UsernameTaken } from "../../domain/errors.ts";
 import type { Member } from "../../domain/member.ts";
@@ -52,6 +52,17 @@ export class SqliteMemberRepository implements MemberRepository {
     return row !== undefined;
   }
 
+  countAdmins(familyId: string): number {
+    const row = this.#db
+      .select({ admins: count() })
+      .from(members)
+      .where(
+        and(eq(members.familyId, familyId), eq(members.isAdmin, true), isNull(members.disabledAt)),
+      )
+      .get();
+    return row?.admins ?? 0;
+  }
+
   add(member: Member): void {
     try {
       this.#db.insert(members).values(member).run();
@@ -62,9 +73,25 @@ export class SqliteMemberRepository implements MemberRepository {
   }
 
   setPasswordHash(familyId: string, memberId: string, passwordHash: string): void {
+    this.#update(familyId, memberId, { passwordHash, passwordChangeRequired: false });
+  }
+
+  setOneTimePasswordHash(familyId: string, memberId: string, passwordHash: string): void {
+    this.#update(familyId, memberId, { passwordHash, passwordChangeRequired: true });
+  }
+
+  setAdmin(familyId: string, memberId: string, isAdmin: boolean): void {
+    this.#update(familyId, memberId, { isAdmin });
+  }
+
+  setDisabled(familyId: string, memberId: string, disabledAt: Date | null): void {
+    this.#update(familyId, memberId, { disabledAt });
+  }
+
+  #update(familyId: string, memberId: string, values: Partial<typeof members.$inferInsert>): void {
     this.#db
       .update(members)
-      .set({ passwordHash })
+      .set(values)
       .where(and(eq(members.familyId, familyId), eq(members.id, memberId)))
       .run();
   }

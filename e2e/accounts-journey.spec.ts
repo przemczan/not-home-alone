@@ -61,7 +61,11 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await expectTouchFriendly(page);
     await page.getByLabel("Nazwa użytkownika").fill("ola");
     await page.getByLabel("Nazwa wyświetlana").fill("Ola");
-    await page.getByRole("radio", { name: "Dziecko" }).check();
+    // An admin also sees Invitations, which asks for a role too.
+    await page
+      .getByRole("radiogroup", { name: "Rola" })
+      .getByRole("radio", { name: "Dziecko" })
+      .check();
     await page.getByRole("button", { name: "Dodaj osobę" }).click();
     const link = page.getByRole("group", { name: "Link konfiguracyjny" }).locator("code");
     await expect(link).toHaveText(new RegExp(`^${ORIGIN}/setup#`));

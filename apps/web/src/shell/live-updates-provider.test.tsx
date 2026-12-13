@@ -25,6 +25,7 @@ const signedInAs = (): Session => ({
     displayName: "Anna",
     role: "parent",
     isAdmin: true,
+    passwordChangeRequired: false,
   },
   sharedDevice: false,
   recentSignInUntil: OCCURRED_AT,

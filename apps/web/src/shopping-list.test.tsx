@@ -30,8 +30,15 @@ const BREAD_ID = "61cfa374-8293-4b12-8354-6f708192a3b4";
 const AT = "2026-12-12T10:00:00.000Z";
 
 const members: readonly Member[] = [
-  { id: ANNA, displayName: "Anna", role: "parent", isAdmin: true },
-  { id: BEN, displayName: "Ben", role: "child", isAdmin: false },
+  {
+    id: ANNA,
+    username: "anna",
+    displayName: "Anna",
+    role: "parent",
+    isAdmin: true,
+    state: "active",
+  },
+  { id: BEN, username: "ben", displayName: "Ben", role: "child", isAdmin: false, state: "active" },
 ];
 
 const list = (overrides: Partial<ShoppingList> = {}): ShoppingList => ({

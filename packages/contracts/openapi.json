@@ -357,9 +357,20 @@
                             "isAdmin": {
                               "type": "boolean",
                               "description": "Whether the member is an admin; only a Parent may be one."
+                            },
+                            "passwordChangeRequired": {
+                              "type": "boolean",
+                              "description": "The member signed in with a one-time password and must set a new one before anything else."
                             }
                           },
-                          "required": ["id", "username", "displayName", "role", "isAdmin"],
+                          "required": [
+                            "id",
+                            "username",
+                            "displayName",
+                            "role",
+                            "isAdmin",
+                            "passwordChangeRequired"
+                          ],
                           "additionalProperties": false,
                           "description": "The signed-in member."
                         },
@@ -515,9 +526,20 @@
                         "isAdmin": {
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "passwordChangeRequired": {
+                          "type": "boolean",
+                          "description": "The member signed in with a one-time password and must set a new one before anything else."
                         }
                       },
-                      "required": ["id", "username", "displayName", "role", "isAdmin"],
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "passwordChangeRequired"
+                      ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
                     },
@@ -714,9 +736,20 @@
                         "isAdmin": {
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "passwordChangeRequired": {
+                          "type": "boolean",
+                          "description": "The member signed in with a one-time password and must set a new one before anything else."
                         }
                       },
-                      "required": ["id", "username", "displayName", "role", "isAdmin"],
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "passwordChangeRequired"
+                      ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
                     },
@@ -981,9 +1014,20 @@
                         "isAdmin": {
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "passwordChangeRequired": {
+                          "type": "boolean",
+                          "description": "The member signed in with a one-time password and must set a new one before anything else."
                         }
                       },
-                      "required": ["id", "username", "displayName", "role", "isAdmin"],
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "passwordChangeRequired"
+                      ],
                       "additionalProperties": false,
                       "description": "The signed-in member."
                     },
@@ -1070,6 +1114,10 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "description": "The member's id."
                           },
+                          "username": {
+                            "type": "string",
+                            "description": "The member's username, in lowercase."
+                          },
                           "displayName": {
                             "type": "string",
                             "description": "The name the family sees."
@@ -1082,9 +1130,14 @@
                           "isAdmin": {
                             "type": "boolean",
                             "description": "Whether the member is an admin; only a Parent may be one."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["active", "setup-pending", "disabled"],
+                            "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
                           }
                         },
-                        "required": ["id", "displayName", "role", "isAdmin"],
+                        "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
                         "additionalProperties": false,
                         "description": "A member of the family, as every member sees them."
                       },
@@ -1194,6 +1247,10 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "description": "The member's id."
                         },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
                         "displayName": {
                           "type": "string",
                           "description": "The name the family sees."
@@ -1206,9 +1263,14 @@
                         "isAdmin": {
                           "type": "boolean",
                           "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["active", "setup-pending", "disabled"],
+                          "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
                         }
                       },
-                      "required": ["id", "displayName", "role", "isAdmin"],
+                      "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
                       "additionalProperties": false,
                       "description": "A member of the family, as every member sees them."
                     },
@@ -1470,6 +1532,1204 @@
         ],
         "responses": {
           "204": { "description": "The session ended." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations": {
+      "post": {
+        "operationId": "createInvitation",
+        "description": "Makes a single-use invitation with the role the invitee joins with, lasting 1, 7 or 30 days. Answers its link, which is shown only this once. Admins only.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "description": "The invitation to make.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": ["parent", "child"],
+                    "description": "A member's role: a Parent or a Child."
+                  },
+                  "lifetimeInDays": {
+                    "default": 7,
+                    "description": "How many days the invitation lasts: 1, 7 or 30; 7 when left out.",
+                    "type": "number",
+                    "enum": [1, 7, 30]
+                  }
+                },
+                "required": ["role"],
+                "additionalProperties": false,
+                "description": "The invitation to make."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The invitation made, and its link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invitation": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The invitation's id."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "The role the invitee joins with; never as an admin."
+                        },
+                        "createdBy": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member's id."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The admin who made the invitation; null once they are no longer a member."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the invitation was made."
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the invitation stops working, if not used before."
+                        }
+                      },
+                      "required": ["id", "role", "createdBy", "createdAt", "expiresAt"],
+                      "additionalProperties": false,
+                      "description": "An open invitation: unused, unrevoked and unexpired. Its link is shown only once."
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The invitation's single-use link, to copy and hand over; never shown again."
+                    }
+                  },
+                  "required": ["invitation", "url"],
+                  "additionalProperties": false,
+                  "description": "The invitation made, and its link."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listInvitations",
+        "description": "Lists the open invitations, newest first. Admins only.",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "The open invitations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The invitation's id."
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": ["parent", "child"],
+                            "description": "The role the invitee joins with; never as an admin."
+                          },
+                          "createdBy": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The member's id."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The admin who made the invitation; null once they are no longer a member."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the invitation was made."
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the invitation stops working, if not used before."
+                          }
+                        },
+                        "required": ["id", "role", "createdBy", "createdAt", "expiresAt"],
+                        "additionalProperties": false,
+                        "description": "An open invitation: unused, unrevoked and unexpired. Its link is shown only once."
+                      },
+                      "description": "The open invitations, newest first."
+                    }
+                  },
+                  "required": ["invitations"],
+                  "additionalProperties": false,
+                  "description": "The open invitations."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/{invitationId}": {
+      "delete": {
+        "operationId": "revokeInvitation",
+        "description": "Revokes an open invitation, so its link answers `invitation-invalid`. One that isn't open is `not-found`. Admins only.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "description": "The invitation's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The invitation's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The invitation is revoked." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/inspect": {
+      "post": {
+        "operationId": "inspectInvitation",
+        "description": "Answers the role an invitation joins with, without using it. The token travels in the body, so it never reaches a log.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The invitation to look at.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the invitation."
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false,
+                "description": "The invitation to look at."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the invitation offers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "The role the invitee joins with."
+                    }
+                  },
+                  "required": ["role"],
+                  "additionalProperties": false,
+                  "description": "What the invitation offers."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/accept": {
+      "post": {
+        "operationId": "acceptInvitation",
+        "description": "Uses an invitation: the invitee picks a username, display name and password and joins with the invitation's role, never as an admin. Signs the new member in.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The invitation and the new member's details.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the invitation."
+                  },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9._-]+$",
+                    "description": "3–32 letters, digits, dots, underscores or hyphens; stored in lowercase."
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The name the family sees, 1–60 characters."
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The password, as typed."
+                  }
+                },
+                "required": ["token", "username", "displayName", "password"],
+                "additionalProperties": false,
+                "description": "The invitation and the new member's details."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller is signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Always `true`: the caller is signed in."
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "passwordChangeRequired": {
+                          "type": "boolean",
+                          "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "passwordChangeRequired"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The signed-in member."
+                    },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                    },
+                    "recentSignInUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    }
+                  },
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                  "additionalProperties": false,
+                  "description": "The caller is signed in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/setup-link": {
+      "post": {
+        "operationId": "issueMemberSetupLink",
+        "description": "Makes a new one-time set-up link for the member, lasting 24 hours, and invalidates their older unused ones. Their password keeps working until the link is used.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Where the member sets their password, once.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The member's one-time set-up link, to hand over in person."
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the link stops working, if not used before."
+                    }
+                  },
+                  "required": ["url", "expiresAt"],
+                  "additionalProperties": false,
+                  "description": "Where the member sets their password, once."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/one-time-password": {
+      "post": {
+        "operationId": "setOneTimePassword",
+        "description": "Sets a one-time password for the member, under the password rules, to hand over in person. Ends every session of theirs; after signing in with it they must set a new one before anything else.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The one-time password.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The password, as typed."
+                  }
+                },
+                "required": ["password"],
+                "additionalProperties": false,
+                "description": "The one-time password."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The one-time password is set." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/admin": {
+      "put": {
+        "operationId": "setMemberAdmin",
+        "description": "Marks or unmarks a Parent as admin. Unmarking the last admin is `last-admin`. Admins only.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The admin mark.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isAdmin": {
+                    "type": "boolean",
+                    "description": "Whether the Parent is to be an admin."
+                  }
+                },
+                "required": ["isAdmin"],
+                "additionalProperties": false,
+                "description": "The admin mark."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member of the family, as every member sees them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    }
+                  },
+                  "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
+                  "additionalProperties": false,
+                  "description": "A member of the family, as every member sees them."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/disabled": {
+      "put": {
+        "operationId": "setMemberDisabled",
+        "description": "Disables or enables the member. Disabling ends every session of theirs at once, and their sign-in fails like an unknown username's; disabling the last admin is `last-admin`.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The member's access.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "disabled": {
+                    "type": "boolean",
+                    "description": "Whether the member is to be disabled."
+                  }
+                },
+                "required": ["disabled"],
+                "additionalProperties": false,
+                "description": "The member's access."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member of the family, as every member sees them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin."
+                    }
+                  },
+                  "required": ["id", "username", "displayName", "role", "isAdmin", "state"],
+                  "additionalProperties": false,
+                  "description": "A member of the family, as every member sees them."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/sessions": {
+      "delete": {
+        "operationId": "endMemberSessions",
+        "description": "Ends every session of the member; each of their devices is signed out.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sessions ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many sessions ended."
+                    }
+                  },
+                  "required": ["count"],
+                  "additionalProperties": false,
+                  "description": "The sessions ended."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/one-time-password/replace": {
+      "post": {
+        "operationId": "replaceOneTimePassword",
+        "description": "Replaces the one-time password the caller signed in with by a new one of their own, under the password rules and different from it. Answers only while the caller must do so.",
+        "x-access": "member",
+        "requestBody": {
+          "required": true,
+          "description": "The member's new password.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The password, as typed."
+                  }
+                },
+                "required": ["password"],
+                "additionalProperties": false,
+                "description": "The member's new password."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller is signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Always `true`: the caller is signed in."
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "The member's username, in lowercase."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The name the family sees."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "A member's role: a Parent or a Child."
+                        },
+                        "isAdmin": {
+                          "type": "boolean",
+                          "description": "Whether the member is an admin; only a Parent may be one."
+                        },
+                        "passwordChangeRequired": {
+                          "type": "boolean",
+                          "description": "The member signed in with a one-time password and must set a new one before anything else."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username",
+                        "displayName",
+                        "role",
+                        "isAdmin",
+                        "passwordChangeRequired"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The signed-in member."
+                    },
+                    "sharedDevice": {
+                      "type": "boolean",
+                      "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                    },
+                    "recentSignInUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                    }
+                  },
+                  "required": ["signedIn", "member", "sharedDevice", "recentSignInUntil"],
+                  "additionalProperties": false,
+                  "description": "The caller is signed in."
+                }
+              }
+            }
+          },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
@@ -2345,6 +3605,17 @@
                 "session.ended",
                 "setup-link.issued",
                 "setup-link.used",
+                "invitation.created",
+                "invitation.revoked",
+                "invitation.accepted",
+                "member.added",
+                "member.admin-marked",
+                "member.admin-unmarked",
+                "member.disabled",
+                "member.enabled",
+                "member.sessions-ended",
+                "password.one-time-set",
+                "password.changed",
                 "module.switched",
                 "settings.changed"
               ],
@@ -2359,7 +3630,17 @@
             "schema": {
               "description": "Only events of this area, such as `sign-in`.",
               "type": "string",
-              "enum": ["sign-in", "sign-out", "session", "setup-link", "module", "settings"]
+              "enum": [
+                "sign-in",
+                "sign-out",
+                "session",
+                "setup-link",
+                "invitation",
+                "member",
+                "password",
+                "module",
+                "settings"
+              ]
             }
           },
           {
@@ -3049,6 +4330,11 @@
                                     "enum": ["first-admin", "member"],
                                     "description": "What the set-up link sets up: the first admin, or a member added beforehand."
                                   },
+                                  "reason": {
+                                    "type": "string",
+                                    "enum": ["added", "reset"],
+                                    "description": "Why: the member was just added, or their password is reset by a new link."
+                                  },
                                   "expiresAt": {
                                     "type": "string",
                                     "format": "date-time",
@@ -3056,7 +4342,7 @@
                                     "description": "When the link stops working, if not used before."
                                   }
                                 },
-                                "required": ["purpose", "expiresAt"],
+                                "required": ["purpose", "reason", "expiresAt"],
                                 "additionalProperties": false,
                                 "description": "The set-up link issued, never its URL."
                               }
@@ -3151,6 +4437,848 @@
                             ],
                             "additionalProperties": false,
                             "description": "A setup-link.used entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.created",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": ["parent", "child"],
+                                    "description": "A member's role: a Parent or a Child."
+                                  },
+                                  "expiresAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "description": "When the invitation stops working."
+                                  }
+                                },
+                                "required": ["invitationId", "role", "expiresAt"],
+                                "additionalProperties": false,
+                                "description": "The invitation made, never its link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.created entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.revoked",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  }
+                                },
+                                "required": ["invitationId"],
+                                "additionalProperties": false,
+                                "description": "The invitation revoked."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.revoked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.accepted",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": ["parent", "child"],
+                                    "description": "A member's role: a Parent or a Child."
+                                  }
+                                },
+                                "required": ["invitationId", "role"],
+                                "additionalProperties": false,
+                                "description": "The invitation used, and the role the new member joined with."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.accepted entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": ["parent", "child"],
+                                    "description": "A member's role: a Parent or a Child."
+                                  }
+                                },
+                                "required": ["role"],
+                                "additionalProperties": false,
+                                "description": "The member added directly."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.admin-marked",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.admin-marked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.admin-unmarked",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.admin-unmarked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.disabled",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  }
+                                },
+                                "required": ["sessionsEnded"],
+                                "additionalProperties": false,
+                                "description": "The member disabled, which ends every session of theirs."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.disabled entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.enabled",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.enabled entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.sessions-ended",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions ended."
+                                  }
+                                },
+                                "required": ["count"],
+                                "additionalProperties": false,
+                                "description": "Every session of the member, ended by a Parent or an admin."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.sessions-ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "password.one-time-set",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  }
+                                },
+                                "required": ["sessionsEnded"],
+                                "additionalProperties": false,
+                                "description": "A one-time password set for the member, never the password."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A password.one-time-set entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "password.changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "type": "string",
+                                    "const": "one-time-password-replaced",
+                                    "description": "The member replaced the one-time password they signed in with."
+                                  }
+                                },
+                                "required": ["reason"],
+                                "additionalProperties": false,
+                                "description": "How the member changed their password, never the password."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A password.changed entry."
                           },
                           {
                             "type": "object",
@@ -4241,6 +6369,11 @@
                                     "enum": ["first-admin", "member"],
                                     "description": "What the set-up link sets up: the first admin, or a member added beforehand."
                                   },
+                                  "reason": {
+                                    "type": "string",
+                                    "enum": ["added", "reset"],
+                                    "description": "Why: the member was just added, or their password is reset by a new link."
+                                  },
                                   "expiresAt": {
                                     "type": "string",
                                     "format": "date-time",
@@ -4248,7 +6381,7 @@
                                     "description": "When the link stops working, if not used before."
                                   }
                                 },
-                                "required": ["purpose", "expiresAt"],
+                                "required": ["purpose", "reason", "expiresAt"],
                                 "additionalProperties": false,
                                 "description": "The set-up link issued, never its URL."
                               }
@@ -4343,6 +6476,848 @@
                             ],
                             "additionalProperties": false,
                             "description": "A setup-link.used entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.created",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": ["parent", "child"],
+                                    "description": "A member's role: a Parent or a Child."
+                                  },
+                                  "expiresAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "description": "When the invitation stops working."
+                                  }
+                                },
+                                "required": ["invitationId", "role", "expiresAt"],
+                                "additionalProperties": false,
+                                "description": "The invitation made, never its link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.created entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.revoked",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  }
+                                },
+                                "required": ["invitationId"],
+                                "additionalProperties": false,
+                                "description": "The invitation revoked."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.revoked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.accepted",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": ["parent", "child"],
+                                    "description": "A member's role: a Parent or a Child."
+                                  }
+                                },
+                                "required": ["invitationId", "role"],
+                                "additionalProperties": false,
+                                "description": "The invitation used, and the role the new member joined with."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.accepted entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.added",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": ["parent", "child"],
+                                    "description": "A member's role: a Parent or a Child."
+                                  }
+                                },
+                                "required": ["role"],
+                                "additionalProperties": false,
+                                "description": "The member added directly."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.added entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.admin-marked",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.admin-marked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.admin-unmarked",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.admin-unmarked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.disabled",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  }
+                                },
+                                "required": ["sessionsEnded"],
+                                "additionalProperties": false,
+                                "description": "The member disabled, which ends every session of theirs."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.disabled entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.enabled",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "This event has no details."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.enabled entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.sessions-ended",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions ended."
+                                  }
+                                },
+                                "required": ["count"],
+                                "additionalProperties": false,
+                                "description": "Every session of the member, ended by a Parent or an admin."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.sessions-ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "password.one-time-set",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sessionsEnded": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many sessions of the member ended with it."
+                                  }
+                                },
+                                "required": ["sessionsEnded"],
+                                "additionalProperties": false,
+                                "description": "A one-time password set for the member, never the password."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A password.one-time-set entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "password.changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "type": "string",
+                                    "const": "one-time-password-replaced",
+                                    "description": "The member replaced the one-time password they signed in with."
+                                  }
+                                },
+                                "required": ["reason"],
+                                "additionalProperties": false,
+                                "description": "How the member changed their password, never the password."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A password.changed entry."
                           },
                           {
                             "type": "object",

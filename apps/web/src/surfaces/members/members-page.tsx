@@ -10,21 +10,23 @@ import {
 import {
   Alert,
   Avatar,
-  Badge,
   Button,
   Card,
-  CopyField,
+  Icon,
   Input,
   PageHeader,
   RadioGroup,
-  useToast,
-  type CopyOutcome,
 } from "@nothomealone/design-system";
+import { Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddMember, useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { InvitationsSection } from "./invitations-section.tsx";
+import { MemberBadges } from "./member-badges.tsx";
+import { mayInvite } from "./permissions.ts";
+import { SetupLinkCard } from "./setup-link-card.tsx";
 
 export function MembersPage() {
   const { t } = useTranslation("accounts");
@@ -40,23 +42,29 @@ export function MembersPage() {
         <Card padding="none">
           <ul aria-label={t("members.title")} className="m-0 flex list-none flex-col p-0">
             {members.data.members.map((member) => (
-              <li
-                key={member.id}
-                className="flex min-h-row min-w-0 flex-wrap items-center gap-3 border-b border-solid border-border px-4 py-2 last:border-b-0"
-              >
-                <Avatar name={member.displayName} />
-                <span className="min-w-0 flex-1 type-body font-semibold break-words text-fg-1">
-                  {member.displayName}
-                </span>
-                <span className="flex flex-wrap items-center gap-2">
-                  <Badge>{t(`roles.${member.role}`)}</Badge>
-                  {member.isAdmin ? <Badge tone="accent">{t("admin")}</Badge> : null}
-                </span>
+              <li key={member.id} className="border-b border-solid border-border last:border-b-0">
+                {/* The whole row is the link to the member's page. */}
+                <Link
+                  to="/members/$memberId"
+                  params={{ memberId: member.id }}
+                  className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+                >
+                  {/* The name beside it says who it is; the avatar is decoration here. */}
+                  <span aria-hidden="true" className="grid flex-none">
+                    <Avatar name={member.displayName} />
+                  </span>
+                  <span className="min-w-0 flex-1 type-body font-semibold break-words">
+                    {member.displayName}
+                  </span>
+                  <MemberBadges member={member} />
+                  <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
+                </Link>
               </li>
             ))}
           </ul>
         </Card>
       ) : null}
+      {me !== undefined && mayInvite(me) ? <InvitationsSection /> : null}
       {me?.role === "parent" ? <AddMemberForm me={me} /> : null}
     </div>
   );
@@ -170,44 +178,13 @@ function AddMemberForm({ me }: { readonly me: SignedInMember }) {
         </form>
       </Card>
       {/* Keyed by the link, so a copy failure never shows against the next member's link. */}
-      {added === undefined ? null : <SetupLink key={added.setupLink.url} added={added} />}
-    </section>
-  );
-}
-
-function SetupLink({ added }: { readonly added: AddedMember }) {
-  const { t, i18n } = useTranslation("accounts");
-  const toast = useToast();
-  const [copyFailed, setCopyFailed] = useState(false);
-  const { displayName } = added.member;
-  const expiresAt = new Intl.DateTimeFormat(i18n.language, {
-    dateStyle: "long",
-    timeStyle: "short",
-  }).format(new Date(added.setupLink.expiresAt));
-
-  function onCopy(outcome: CopyOutcome) {
-    setCopyFailed(outcome === "failed");
-    if (outcome === "copied") toast.show({ tone: "success", title: t("members.link.copied") });
-  }
-
-  return (
-    <Card title={<span className="break-words">{t("members.link.title", { displayName })}</span>}>
-      <div className="flex min-w-0 flex-col gap-4">
-        <p className="m-0 type-body break-words text-fg-2">
-          {t("members.link.body", { displayName, expiresAt })}
-        </p>
-        <CopyField
-          label={t("members.link.label")}
-          value={added.setupLink.url}
-          onCopy={onCopy}
-          messages={{
-            copy: () => t("members.link.copy"),
-            copied: t("members.link.copied"),
-            failed: null,
-          }}
+      {added === undefined ? null : (
+        <SetupLinkCard
+          key={added.setupLink.url}
+          displayName={added.member.displayName}
+          link={added.setupLink}
         />
-        {copyFailed ? <Alert tone="danger">{t("members.link.copyFailed")}</Alert> : null}
-      </div>
-    </Card>
+      )}
+    </section>
   );
 }

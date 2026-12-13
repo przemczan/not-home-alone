@@ -142,6 +142,7 @@ describe("GET /api/v1/session", () => {
         displayName: "Mum",
         role: "parent",
         isAdmin: true,
+        passwordChangeRequired: false,
       },
       sharedDevice: false,
       recentSignInUntil: new Date(family.clock.now().getTime() + 10 * 60 * 1000).toISOString(),
@@ -572,14 +573,23 @@ describe("members", () => {
     expectProblem(await get("/api/v1/members"), 401, problemTypes.signInRequired);
   });
 
-  it("lists every member's id, display name, role and admin mark to any member", async () => {
+  it("lists every member's id, username, display name, role, admin mark and state to any member", async () => {
     const admin = await family.makeSignedInMember({
       role: "parent",
       isAdmin: true,
+      username: "mum",
       displayName: "Mum",
     });
-    const parent = await family.makeSignedInMember({ role: "parent", displayName: "Dad" });
-    const child = await family.makeSignedInMember({ role: "child", displayName: "Kid" });
+    const parent = await family.makeSignedInMember({
+      role: "parent",
+      username: "dad",
+      displayName: "Dad",
+    });
+    const child = await family.makeSignedInMember({
+      role: "child",
+      username: "kid",
+      displayName: "Kid",
+    });
 
     const response = await get("/api/v1/members", { cookie: child.cookie });
     expect(response.statusCode).toBe(200);
@@ -587,9 +597,30 @@ describe("members", () => {
     expect(members).toHaveLength(3);
     expect(members).toEqual(
       expect.arrayContaining([
-        { id: admin.member.id, displayName: "Mum", role: "parent", isAdmin: true },
-        { id: parent.member.id, displayName: "Dad", role: "parent", isAdmin: false },
-        { id: child.member.id, displayName: "Kid", role: "child", isAdmin: false },
+        {
+          id: admin.member.id,
+          username: "mum",
+          displayName: "Mum",
+          role: "parent",
+          isAdmin: true,
+          state: "active",
+        },
+        {
+          id: parent.member.id,
+          username: "dad",
+          displayName: "Dad",
+          role: "parent",
+          isAdmin: false,
+          state: "active",
+        },
+        {
+          id: child.member.id,
+          username: "kid",
+          displayName: "Kid",
+          role: "child",
+          isAdmin: false,
+          state: "active",
+        },
       ]),
     );
   });
@@ -1088,10 +1119,26 @@ describe("the audit log of accounts", () => {
       member: { id: string };
       setupLink: { url: string; expiresAt: string };
     }>();
+    expect(
+      auditEntries(family)
+        .slice(-2)
+        .map((entry) => entry.type),
+    ).toEqual(["member.added", "setup-link.issued"]);
+    expect(lastAuditEntry(family, "member.added")).toEqual({
+      id: expect.any(String),
+      type: "member.added",
+      details: { role: "child" },
+      at: now(),
+      actor: { kind: "member", memberId: admin.member.id },
+      targetMemberId: added.member.id,
+      outcome: "succeeded",
+      ip: "203.0.113.10",
+      userAgent,
+    });
     expect(lastAuditEntry(family)).toEqual({
       id: expect.any(String),
       type: "setup-link.issued",
-      details: { purpose: "member", expiresAt: added.setupLink.expiresAt },
+      details: { purpose: "member", reason: "added", expiresAt: added.setupLink.expiresAt },
       at: now(),
       actor: { kind: "member", memberId: admin.member.id },
       targetMemberId: added.member.id,
@@ -1199,6 +1246,7 @@ describe("the audit log of accounts", () => {
     const rows = auditRows(family);
     expect(new Set(rows.map((row) => row["type"]))).toEqual(
       new Set([
+        "member.added",
         "setup-link.used",
         "setup-link.issued",
         "sign-in.failed",

@@ -11,6 +11,8 @@ import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
+import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
+import type { SessionRepository } from "../ports/session-repository.ts";
 import type { SetupLinkRepository } from "../ports/setup-link-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { InspectSetupLink, UsableSetupLink } from "./inspect-setup-link.ts";
@@ -25,13 +27,16 @@ export interface SetupDetails {
 }
 
 /**
- * Uses a set-up link once: the first admin becomes a Parent marked admin, or a member added
- * beforehand gets their password. Either is then signed in.
+ * Uses a set-up link once: the first admin becomes a Parent marked admin, or a member gets their
+ * password, which ends their other sessions and any one-time password's change still due. Either is
+ * then signed in.
  */
 export class CompleteSetup {
   readonly #inspect: InspectSetupLink;
   readonly #members: MemberRepository;
   readonly #links: SetupLinkRepository;
+  readonly #sessions: SessionRepository;
+  readonly #notifier: SessionEndedNotifier;
   readonly #hasher: PasswordHasher;
   readonly #starter: SessionStarter;
   readonly #transactions: TransactionRunner;
@@ -42,6 +47,8 @@ export class CompleteSetup {
     readonly inspect: InspectSetupLink;
     readonly members: MemberRepository;
     readonly links: SetupLinkRepository;
+    readonly sessions: SessionRepository;
+    readonly notifier: SessionEndedNotifier;
     readonly hasher: PasswordHasher;
     readonly starter: SessionStarter;
     readonly transactions: TransactionRunner;
@@ -52,6 +59,8 @@ export class CompleteSetup {
     this.#inspect = dependencies.inspect;
     this.#members = dependencies.members;
     this.#links = dependencies.links;
+    this.#sessions = dependencies.sessions;
+    this.#notifier = dependencies.notifier;
     this.#hasher = dependencies.hasher;
     this.#starter = dependencies.starter;
     this.#transactions = dependencies.transactions;
@@ -66,13 +75,14 @@ export class CompleteSetup {
     const passwordHash = await this.#hasher.hash(details.password);
 
     // Checked again in the transaction: another request may have used the link while hashing.
-    return this.#transactions.run(() => {
+    const { signedIn, ended } = this.#transactions.run(() => {
       const now = this.#clock.now();
       if (!this.#links.markUsed(familyId, usable.link.id, now)) throw new SetupLinkInvalid();
       const member =
         firstAdmin === null
           ? this.#setPassword(usable, passwordHash)
           : this.#addFirstAdmin(familyId, firstAdmin, passwordHash, now);
+      const endedSessions = this.#sessions.removeAllForMember(familyId, member.id);
       this.#audit.record({
         type: "setup-link.used",
         details: { purpose: usable.link.purpose },
@@ -82,8 +92,13 @@ export class CompleteSetup {
         origin,
       });
       // Set-up asks nothing about the device: it starts an own-device session.
-      return this.#starter.start(member, { sharedDevice: false, origin });
+      return {
+        signedIn: this.#starter.start(member, { sharedDevice: false, origin }),
+        ended: endedSessions,
+      };
     });
+    for (const sessionId of ended) this.#notifier.sessionEnded(sessionId);
+    return signedIn;
   }
 
   #addFirstAdmin(
@@ -113,7 +128,7 @@ export class CompleteSetup {
     if (!("member" in usable)) throw new SetupLinkInvalid();
     const { member } = usable;
     this.#members.setPasswordHash(member.familyId, member.id, passwordHash);
-    return { ...member, passwordHash };
+    return { ...member, passwordHash, passwordChangeRequired: false };
   }
 }
 

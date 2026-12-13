@@ -20,6 +20,17 @@ export const auditEventTypes = [
   "session.ended",
   "setup-link.issued",
   "setup-link.used",
+  "invitation.created",
+  "invitation.revoked",
+  "invitation.accepted",
+  "member.added",
+  "member.admin-marked",
+  "member.admin-unmarked",
+  "member.disabled",
+  "member.enabled",
+  "member.sessions-ended",
+  "password.one-time-set",
+  "password.changed",
   "module.switched",
   "settings.changed",
 ] as const;
@@ -35,6 +46,9 @@ export const auditEventAreas = [
   "sign-out",
   "session",
   "setup-link",
+  "invitation",
+  "member",
+  "password",
   "module",
   "settings",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
@@ -60,6 +74,16 @@ const noDetails = z.strictObject({}).describe("This event has no details.");
 const setupLinkPurposeSchema = z
   .enum(["first-admin", "member"])
   .describe("What the set-up link sets up: the first admin, or a member added beforehand.");
+
+const roleSchema = z.enum(["parent", "child"]).describe("A member's role: a Parent or a Child.");
+
+const invitationIdSchema = z.string().describe("The invitation's id.");
+
+const sessionsEndedSchema = z
+  .number()
+  .int()
+  .nonnegative()
+  .describe("How many sessions of the member ended with it.");
 
 const fileSettingsValuesSchema = z
   .strictObject({
@@ -169,10 +193,48 @@ export const auditEventSchemas = {
   "setup-link.issued": z
     .strictObject({
       purpose: setupLinkPurposeSchema,
+      reason: z
+        .enum(["added", "reset"])
+        .describe("Why: the member was just added, or their password is reset by a new link."),
       expiresAt: z.iso.datetime().describe("When the link stops working, if not used before."),
     })
     .describe("The set-up link issued, never its URL."),
   "setup-link.used": z.strictObject({ purpose: setupLinkPurposeSchema }).describe("The link used."),
+  "invitation.created": z
+    .strictObject({
+      invitationId: invitationIdSchema,
+      role: roleSchema,
+      expiresAt: z.iso.datetime().describe("When the invitation stops working."),
+    })
+    .describe("The invitation made, never its link."),
+  "invitation.revoked": z
+    .strictObject({ invitationId: invitationIdSchema })
+    .describe("The invitation revoked."),
+  "invitation.accepted": z
+    .strictObject({ invitationId: invitationIdSchema, role: roleSchema })
+    .describe("The invitation used, and the role the new member joined with."),
+  "member.added": z.strictObject({ role: roleSchema }).describe("The member added directly."),
+  "member.admin-marked": noDetails,
+  "member.admin-unmarked": noDetails,
+  "member.disabled": z
+    .strictObject({ sessionsEnded: sessionsEndedSchema })
+    .describe("The member disabled, which ends every session of theirs."),
+  "member.enabled": noDetails,
+  "member.sessions-ended": z
+    .strictObject({
+      count: z.number().int().nonnegative().describe("How many sessions ended."),
+    })
+    .describe("Every session of the member, ended by a Parent or an admin."),
+  "password.one-time-set": z
+    .strictObject({ sessionsEnded: sessionsEndedSchema })
+    .describe("A one-time password set for the member, never the password."),
+  "password.changed": z
+    .strictObject({
+      reason: z
+        .literal("one-time-password-replaced")
+        .describe("The member replaced the one-time password they signed in with."),
+    })
+    .describe("How the member changed their password, never the password."),
   "module.switched": z
     .strictObject({
       module: moduleKeySchema,

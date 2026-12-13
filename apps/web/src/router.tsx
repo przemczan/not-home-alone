@@ -5,15 +5,19 @@ import {
   createRouter,
   type RouterHistory,
 } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { ModuleGate } from "./shell/module-gate.tsx";
 import { NotFound } from "./shell/not-found.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
 import type { WebSurface } from "./shell/surfaces.ts";
 import { surfaces as registeredSurfaces } from "./surfaces.ts";
+import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
 import { SessionsPage } from "./surfaces/account/sessions-page.tsx";
 import { SignInHistoryPage } from "./surfaces/account/sign-in-history-page.tsx";
 import { HomePage } from "./surfaces/home/home-page.tsx";
+import { JoinPage } from "./surfaces/join/join-page.tsx";
+import { MemberPage } from "./surfaces/members/member-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
 import { AuditLogSettingsPage } from "./surfaces/settings/audit-log-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
@@ -48,11 +52,27 @@ function createRouteTree(
     path: "/setup",
     component: SetupPage,
   });
+  const joinRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/join",
+    component: JoinPage,
+  });
   const membersRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/members",
     component: MembersPage,
   });
+  const memberRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/members/$memberId",
+    component: MemberRoute,
+  });
+  // Its return type is given, so the route's type doesn't depend on the component reading it.
+  function MemberRoute(): ReactNode {
+    const { memberId } = memberRoute.useParams();
+    // Keyed by the member, so one member's link or error never shows on another's page.
+    return <MemberPage key={memberId} memberId={memberId} />;
+  }
   const modulesSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/modules",
@@ -83,6 +103,11 @@ function createRouteTree(
     path: "/account/sessions",
     component: SessionsPage,
   });
+  const newPasswordRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account/new-password",
+    component: NewPasswordPage,
+  });
   // Each surface opens at /<key>, behind the gate that shows why its module can't be used.
   const surfaceRoutes = surfaces.map((surface) => {
     const gate = createRoute({
@@ -97,13 +122,16 @@ function createRouteTree(
     homeRoute,
     signInRoute,
     setupRoute,
+    joinRoute,
     membersRoute,
+    memberRoute,
     modulesSettingsRoute,
     filesSettingsRoute,
     signInSettingsRoute,
     auditLogSettingsRoute,
     signInHistoryRoute,
     sessionsRoute,
+    newPasswordRoute,
   ] as const;
   // The tree is typed by the platform's routes alone, so links to them stay checked at build time;
   // typed with the surfaces' routes, known only at run time, any path would pass.

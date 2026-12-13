@@ -2,7 +2,6 @@ import {
   accountsRoutes,
   sessionsRoutes,
   type AccountSession,
-  type Member as MemberBody,
   type SignedInSession,
 } from "@nothomealone/contracts";
 import type { Clock } from "../../../../platform/clock.ts";
@@ -23,8 +22,9 @@ import type { SessionStatus } from "../../application/session-status.ts";
 import type { SignedIn } from "../../application/session-starter.ts";
 import type { SignIn } from "../../application/sign-in.ts";
 import type { SignOut } from "../../application/sign-out.ts";
-import type { Member } from "../../domain/member.ts";
 import { recentSignInUntil } from "../../domain/session.ts";
+import { memberBody, signedInCaller, signedInSession } from "./bodies.ts";
+import { createMembersHandlers, type MembersServices } from "./members-handlers.ts";
 import { answeringProblems } from "./problems.ts";
 
 const MINUTE_MS = 60 * 1000;
@@ -35,7 +35,7 @@ const MINUTE_MS = 60 * 1000;
  */
 const setupLinkRules = [{ limit: 20, windowMs: MINUTE_MS }];
 
-export interface AccountsServices {
+export interface AccountsServices extends MembersServices {
   readonly signIn: SignIn;
   readonly signOut: SignOut;
   readonly confirmSignIn: ConfirmSignIn;
@@ -49,7 +49,10 @@ export interface AccountsServices {
   readonly addMember: AddMember;
 }
 
-/** The accounts routes' handlers, with the per-address limit on set-up links. */
+/**
+ * The accounts routes' handlers, with the per-address limit on set-up links, which invitations
+ * share.
+ */
 export function createAccountsHandlers(services: AccountsServices, clock: Clock): RouteHandlers {
   const setupLinkUses = new RateLimiter(setupLinkRules, clock);
 
@@ -69,6 +72,8 @@ export function createAccountsHandlers(services: AccountsServices, clock: Clock)
   };
 
   return {
+    ...createMembersHandlers(services, { usingSetupLink, startSession }),
+
     ...handle(accountsRoutes.getSession, (_input, context) => {
       const member =
         context.caller === null
@@ -211,32 +216,9 @@ export function sessionCallerResolver(resolveSession: ResolveSession): CallerRes
         sessionId: session.id,
         sharedDevice: session.sharedDevice,
         recentSignInUntil: recentSignInUntil(session),
+        passwordChangeRequired: member.passwordChangeRequired,
       };
     },
-  };
-}
-
-/** The caller of a route whose access needs one; the guard has checked that already. */
-function signedInCaller(context: RequestContext): Caller {
-  if (context.caller === null) throw new Error("A signed-in route ran without a caller");
-  return context.caller;
-}
-
-function signedInSession(
-  member: Member,
-  session: { readonly sharedDevice: boolean; readonly recentSignInUntil: Date },
-): SignedInSession {
-  return {
-    signedIn: true,
-    member: {
-      id: member.id,
-      username: member.username,
-      displayName: member.displayName,
-      role: member.role,
-      isAdmin: member.isAdmin,
-    },
-    sharedDevice: session.sharedDevice,
-    recentSignInUntil: session.recentSignInUntil.toISOString(),
   };
 }
 
@@ -250,14 +232,5 @@ function sessionBody({ session, current, endsAt }: MemberSession): AccountSessio
     signedInAt: session.createdAt.toISOString(),
     lastUsedAt: session.lastUsedAt.toISOString(),
     endsAt: endsAt.toISOString(),
-  };
-}
-
-function memberBody(member: Member): MemberBody {
-  return {
-    id: member.id,
-    displayName: member.displayName,
-    role: member.role,
-    isAdmin: member.isAdmin,
   };
 }

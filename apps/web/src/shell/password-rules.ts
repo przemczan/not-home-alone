@@ -5,7 +5,7 @@ import {
   problemTypes,
   type PasswordRejection,
 } from "@nothomealone/contracts";
-import { ApiProblem } from "../../api/client.ts";
+import { ApiProblem } from "../api/client.ts";
 
 /** What the server would say of a new password's length, checked before sending it. */
 export function passwordLengthRejection(password: string): PasswordRejection | undefined {

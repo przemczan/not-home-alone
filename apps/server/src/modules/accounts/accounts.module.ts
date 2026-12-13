@@ -9,23 +9,36 @@ import {
   createAccountsHandlers,
   sessionCallerResolver,
 } from "./adapters/http/accounts-handlers.ts";
+import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-repository.ts";
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AcceptInvitation } from "./application/accept-invitation.ts";
 import { AddMember } from "./application/add-member.ts";
 import { CompleteSetup } from "./application/complete-setup.ts";
 import { ConfirmSignIn } from "./application/confirm-sign-in.ts";
+import { CreateInvitation } from "./application/create-invitation.ts";
 import { EndAllSessions } from "./application/end-all-sessions.ts";
+import { EndMemberSessions } from "./application/end-member-sessions.ts";
 import { EndSession } from "./application/end-session.ts";
+import { InspectInvitation } from "./application/inspect-invitation.ts";
 import { InspectSetupLink } from "./application/inspect-setup-link.ts";
 import { IssueFirstAdminSetupLink } from "./application/issue-first-admin-setup-link.ts";
+import { IssueMemberSetupLink } from "./application/issue-member-setup-link.ts";
+import { ListInvitations } from "./application/list-invitations.ts";
 import { ListMembers } from "./application/list-members.ts";
 import { ListSessions } from "./application/list-sessions.ts";
+import { MemberSetupLinks } from "./application/member-setup-links.ts";
 import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
+import { ReplaceOneTimePassword } from "./application/replace-one-time-password.ts";
 import { ResolveSession } from "./application/resolve-session.ts";
+import { RevokeInvitation } from "./application/revoke-invitation.ts";
 import { SessionStarter } from "./application/session-starter.ts";
 import { SessionStatus } from "./application/session-status.ts";
+import { SetAdmin } from "./application/set-admin.ts";
+import { SetMemberDisabled } from "./application/set-member-disabled.ts";
+import { SetOneTimePassword } from "./application/set-one-time-password.ts";
 import { SignIn } from "./application/sign-in.ts";
 import { SignInAttempts } from "./application/sign-in-attempts.ts";
 import { SignInThrottle } from "./application/sign-in-throttle.ts";
@@ -73,6 +86,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const members = new SqliteMemberRepository(database.db);
   const sessions = new SqliteSessionRepository(database.db);
   const links = new SqliteSetupLinkRepository(database.db);
+  const invitations = new SqliteInvitationRepository(database.db);
   const transactions = new SqliteTransactionRunner(database.sqlite);
   const hasher = dependencies.passwordHasher ?? new Argon2PasswordHasher();
   const tokens = new RandomTokenGenerator();
@@ -80,6 +94,8 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
 
   const starter = new SessionStarter({ sessions, tokens, clock, lifetimes });
   const inspectSetupLink = new InspectSetupLink({ links, members, tokens, clock });
+  const inspectInvitation = new InspectInvitation({ invitations, tokens, clock });
+  const setupLinks = new MemberSetupLinks({ links, tokens, clock, publicOrigin: origin, audit });
   const listMembers = new ListMembers(members);
   const attempts = new SignInAttempts(
     new SignInThrottle({
@@ -116,6 +132,8 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       inspect: inspectSetupLink,
       members,
       links,
+      sessions,
+      notifier,
       hasher,
       starter,
       transactions,
@@ -123,13 +141,61 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       audit,
     }),
     listMembers,
-    addMember: new AddMember({
-      members,
-      links,
+    addMember: new AddMember({ members, setupLinks, transactions, clock, audit }),
+    createInvitation: new CreateInvitation({
+      invitations,
       tokens,
       transactions,
       clock,
       publicOrigin: origin,
+      audit,
+    }),
+    listInvitations: new ListInvitations({ invitations, clock }),
+    revokeInvitation: new RevokeInvitation({ invitations, transactions, clock, audit }),
+    inspectInvitation,
+    acceptInvitation: new AcceptInvitation({
+      inspect: inspectInvitation,
+      invitations,
+      members,
+      hasher,
+      starter,
+      transactions,
+      clock,
+      audit,
+    }),
+    issueMemberSetupLink: new IssueMemberSetupLink({ members, setupLinks, transactions, clock }),
+    setOneTimePassword: new SetOneTimePassword({
+      members,
+      sessions,
+      notifier,
+      hasher,
+      transactions,
+      clock,
+      audit,
+    }),
+    replaceOneTimePassword: new ReplaceOneTimePassword({
+      members,
+      sessions,
+      notifier,
+      hasher,
+      transactions,
+      audit,
+    }),
+    setAdmin: new SetAdmin({ members, transactions, clock, audit }),
+    setMemberDisabled: new SetMemberDisabled({
+      members,
+      sessions,
+      notifier,
+      transactions,
+      clock,
+      audit,
+    }),
+    endMemberSessions: new EndMemberSessions({
+      members,
+      sessions,
+      notifier,
+      transactions,
+      clock,
       audit,
     }),
   };

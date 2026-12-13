@@ -1,23 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { NotAllowed, RecentSignInRequired } from "../domain/errors.ts";
+import { NotAllowed } from "../domain/errors.ts";
 import { mayAdd, newMember, type Member, type Role } from "../domain/member.ts";
-import { MEMBER_LINK_LIFETIME_MS, setupLinkUrl } from "../domain/setup-link.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
-import type { SetupLinkRepository } from "../ports/setup-link-repository.ts";
-import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import { assertRecentSignIn, type Actor } from "./actor.ts";
 import type { IssuedSetupLink } from "./issue-first-admin-setup-link.ts";
-
-/** The signed-in member who acts. */
-export interface Actor {
-  readonly memberId: string;
-  readonly familyId: string;
-  readonly role: Role;
-  readonly isAdmin: boolean;
-  readonly recentSignInUntil: Date;
-}
+import type { MemberSetupLinks } from "./member-setup-links.ts";
 
 export interface NewMemberDetails {
   readonly username: string;
@@ -32,40 +22,33 @@ export interface AddedMember {
 
 /**
  * Adds a member directly (docs/accounts-and-access/decisions/0004-joining.md), who sets their own
- * password through a one-time set-up link handed over in person. Invitations, by link or email, are
- * part 4's, as are marking and unmarking admins.
+ * password through a one-time set-up link handed over in person.
  */
 export class AddMember {
   readonly #members: MemberRepository;
-  readonly #links: SetupLinkRepository;
-  readonly #tokens: TokenGenerator;
+  readonly #setupLinks: MemberSetupLinks;
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
-  readonly #publicOrigin: string;
   readonly #audit: AuditRecorder;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
-    readonly links: SetupLinkRepository;
-    readonly tokens: TokenGenerator;
+    readonly setupLinks: MemberSetupLinks;
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
-    readonly publicOrigin: string;
     readonly audit: AuditRecorder;
   }) {
-    this.#audit = dependencies.audit;
     this.#members = dependencies.members;
-    this.#links = dependencies.links;
-    this.#tokens = dependencies.tokens;
+    this.#setupLinks = dependencies.setupLinks;
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
-    this.#publicOrigin = dependencies.publicOrigin;
+    this.#audit = dependencies.audit;
   }
 
   execute(actor: Actor, details: NewMemberDetails, origin: AuditOrigin): AddedMember {
     if (!mayAdd(actor, details.role)) throw new NotAllowed();
     const now = this.#clock.now();
-    if (actor.recentSignInUntil.getTime() <= now.getTime()) throw new RecentSignInRequired();
+    assertRecentSignIn(actor, now);
 
     return this.#transactions.run(() => {
       const member = newMember({
@@ -79,27 +62,16 @@ export class AddMember {
         createdAt: now,
       });
       this.#members.add(member);
-      const token = this.#tokens.newToken();
-      const expiresAt = new Date(now.getTime() + MEMBER_LINK_LIFETIME_MS);
-      this.#links.add({
-        id: randomUUID(),
-        familyId: actor.familyId,
-        tokenHash: this.#tokens.hashOf(token),
-        purpose: "member",
-        memberId: member.id,
-        createdBy: actor.memberId,
-        expiresAt,
-        usedAt: null,
-      });
       this.#audit.record({
-        type: "setup-link.issued",
-        details: { purpose: "member", expiresAt: expiresAt.toISOString() },
+        type: "member.added",
+        details: { role: member.role },
         actor: { kind: "member", memberId: actor.memberId },
         targetMemberId: member.id,
         outcome: "succeeded",
         origin,
       });
-      return { member, setupLink: { url: setupLinkUrl(this.#publicOrigin, token), expiresAt } };
+      const setupLink = this.#setupLinks.issue(actor, member, "added", origin);
+      return { member, setupLink };
     });
   }
 }

@@ -16,6 +16,11 @@ export interface Caller {
    * (docs/accounts-and-access/decisions/0008-session-lifetimes.md).
    */
   readonly recentSignInUntil: Date;
+  /**
+   * The member signed in with a one-time password and must replace it before any signed-in route
+   * but those marked `whilePasswordChangeRequired`.
+   */
+  readonly passwordChangeRequired: boolean;
 }
 
 /** Finds the caller of a session token; `main` binds it to the accounts module. */

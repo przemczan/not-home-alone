@@ -40,8 +40,8 @@ export interface Family extends TestApp {
   /**
    * A member signed in through the API: the first admin through the first-admin set-up link, any
    * other added by an admin and set up through their own link. The first call that needs an admin
-   * makes one (`founder`) when none exists yet; a second admin is marked in the database, as no
-   * route marks one yet.
+   * makes one (`founder`) when none exists yet; a second admin is marked in the database, quicker
+   * than the route that marks one.
    */
   makeSignedInMember(options: MemberOptions): Promise<SignedInTestMember>;
   /** A new client address for `inject({ remoteAddress })`, so per-address limits don't add up. */

@@ -34,6 +34,25 @@ export class AdminAlreadyExists extends AccountsError {
   }
 }
 
+export class InvitationInvalid extends AccountsError {
+  override readonly name = "InvitationInvalid";
+}
+
+/** The change would leave the family without an admin (0010: there is always at least one). */
+export class LastAdmin extends AccountsError {
+  override readonly name = "LastAdmin";
+}
+
+/** No member of the family has this id. */
+export class MemberNotFound extends AccountsError {
+  override readonly name = "MemberNotFound";
+}
+
+/** No open invitation of the family has this id. */
+export class InvitationNotFound extends AccountsError {
+  override readonly name = "InvitationNotFound";
+}
+
 export class UsernameTaken extends AccountsError {
   override readonly name = "UsernameTaken";
 }

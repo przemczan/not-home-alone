@@ -21,7 +21,8 @@
   "passwordRejected": {
     "too-short": "The password is too short. Use at least 12 characters.",
     "too-long": "The password is too long. Use at most 256 characters.",
-    "breached": "This password has turned up in a data breach. Choose another."
+    "breached": "This password has turned up in a data breach. Choose another.",
+    "unchanged": "Choose a password other than the one-time password."
   },
   "usernameTaken": "That username is taken. Choose another.",
   "signIn": {
@@ -72,7 +73,160 @@
       "copy": "Copy link",
       "copied": "Copied the link.",
       "copyFailed": "Couldn't copy the link. Select it and copy it yourself."
+    },
+    "state": {
+      "active": "Active",
+      "setup-pending": "Set-up pending",
+      "disabled": "Disabled"
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "invitations": {
+      "title": "Invitations",
+      "intro": "Make a link that lets someone join the family and choose their own username and password. It works once.",
+      "role": "Joins as",
+      "lifetime": "Link works for",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "submit": "Create invitation",
+      "forbidden": "Only an admin can invite.",
+      "confirmNeeded": "Confirm your password to create an invitation.",
+      "link": {
+        "title": "Invitation link",
+        "body": "Hand this link to whoever joins as a {{role}}. It's shown only this once, works once, and expires on {{expiresAt}}.",
+        "label": "Invitation link"
+      },
+      "open": "Open invitations",
+      "empty": "No open invitations.",
+      "loadFailed": "Couldn't load the invitations. Try again.",
+      "joinsAs": "Joins as a {{role}}",
+      "expires": "Expires on {{expiresAt}}",
+      "revoke": {
+        "action": "Revoke",
+        "title": "Revoke this invitation?",
+        "body": "Its link stops working at once. Whoever has it can't join with it.",
+        "confirm": "Revoke invitation",
+        "confirmNeeded": "Confirm your password to revoke an invitation.",
+        "gone": "That invitation was already used, revoked or expired."
+      }
     }
+  },
+  "member": {
+    "backToMembers": "Members",
+    "notFound": "There is no such member. They may have been removed.",
+    "username": "Username: {{username}}",
+    "nothingForSelf": "Your own password and sessions are on your account pages.",
+    "nothingToManage": "There's nothing you can change for this member.",
+    "signIn": {
+      "title": "Sign-in"
+    },
+    "access": {
+      "title": "Access"
+    },
+    "admin": {
+      "title": "Admin"
+    },
+    "errors": {
+      "confirmNeeded": "Confirm your password to make this change.",
+      "lastAdmin": "The family needs at least one admin. Make another Parent an admin first.",
+      "forbidden": "You can't make this change for this member.",
+      "notFound": "This member is no longer in the family."
+    },
+    "setupLink": {
+      "title": "New set-up link",
+      "description": "A link where they choose a new password. It works once, for 24 hours, and their older links stop working. Their password keeps working until they use it.",
+      "action": "Create set-up link",
+      "confirmTitle": "Create a set-up link for {{displayName}}?",
+      "confirmBody": "Any set-up link {{displayName}} has from before stops working.",
+      "confirm": "Create link"
+    },
+    "oneTimePassword": {
+      "title": "One-time password",
+      "description": "A password you choose and hand over in person. Every session of theirs ends, and after signing in with it they choose their own.",
+      "action": "Set one-time password",
+      "confirmTitle": "Set a one-time password for {{displayName}}?",
+      "confirmBody": "{{displayName}} is signed out everywhere and signs in with this password next.",
+      "label": "One-time password",
+      "confirm": "Set password",
+      "done": "One-time password set. Hand it to {{displayName}} in person."
+    },
+    "endSessions": {
+      "title": "End all sessions",
+      "description": "Signs them out on every device.",
+      "action": "End all sessions",
+      "confirmTitle": "End all of {{displayName}}'s sessions?",
+      "confirmBody": "Every device {{displayName}} is signed in on is signed out at once.",
+      "confirm": "End all sessions",
+      "done_one": "Ended {{count}} session.",
+      "done_other": "Ended {{count}} sessions."
+    },
+    "disable": {
+      "title": "Disable account",
+      "description": "They're signed out everywhere and can't sign in until enabled again. Nothing of theirs is deleted.",
+      "action": "Disable",
+      "confirmTitle": "Disable {{displayName}}?",
+      "confirmBody": "{{displayName}} is signed out everywhere and can't sign in until enabled again.",
+      "confirm": "Disable",
+      "done": "{{displayName}} is disabled."
+    },
+    "enable": {
+      "title": "Enable account",
+      "description": "They can sign in again.",
+      "action": "Enable",
+      "confirmTitle": "Enable {{displayName}}?",
+      "confirmBody": "{{displayName}} can sign in again with their password.",
+      "confirm": "Enable",
+      "done": "{{displayName}} is enabled."
+    },
+    "mark": {
+      "title": "Admin rights",
+      "description": "An admin manages every member, invites, and changes the family's settings.",
+      "action": "Make admin",
+      "confirmTitle": "Make {{displayName}} an admin?",
+      "confirmBody": "{{displayName}} can then manage every member, invite, and change the family's settings.",
+      "confirm": "Make admin",
+      "done": "{{displayName}} is now an admin."
+    },
+    "unmark": {
+      "title": "Admin rights",
+      "description": "{{displayName}} is an admin.",
+      "action": "Remove admin",
+      "confirmTitle": "Remove {{displayName}} as admin?",
+      "confirmBody": "{{displayName}} stays a Parent, but no longer manages other Parents or the family's settings.",
+      "confirm": "Remove admin",
+      "done": "{{displayName}} is no longer an admin."
+    },
+    "unmarkSelf": {
+      "title": "Your admin rights",
+      "description": "You're an admin.",
+      "action": "Stop being admin",
+      "confirmTitle": "Stop being an admin?",
+      "confirmBody": "You stay a Parent, but no longer manage other Parents or the family's settings. Only another admin can make you one again.",
+      "confirm": "Stop being admin",
+      "done": "You're no longer an admin."
+    }
+  },
+  "join": {
+    "title": "Join the family",
+    "checking": "Checking your invitation…",
+    "noLink": {
+      "title": "Open your invitation",
+      "body": "To join, open the invitation link you were given."
+    },
+    "invalid": {
+      "title": "This invitation doesn't work",
+      "body": "It may have been used already, revoked, or it has expired. Ask whoever gave it to you for a new one."
+    },
+    "intro": "You're joining as a {{role}}. Choose your username, your name and a password.",
+    "submit": "Join"
+  },
+  "newPassword": {
+    "title": "Choose a new password",
+    "intro": "You signed in with a one-time password. Choose your own to go on.",
+    "label": "New password",
+    "submit": "Save password"
   },
   "audit": {
     "events": {

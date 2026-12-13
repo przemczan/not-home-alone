@@ -112,9 +112,11 @@ describe("callRoute when a route needs a recent sign-in", () => {
   const added = {
     member: {
       id: "4f1c1d1e-8a43-4c55-9d43-56b1b33c2a11",
+      username: "ola",
       displayName: "Ola",
       role: "child",
       isAdmin: false,
+      state: "setup-pending",
     },
     setupLink: { url: "https://home.example/setup#token", expiresAt: "2026-12-19T10:00:00.000Z" },
   };

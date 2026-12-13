@@ -54,7 +54,7 @@ function filledLog(): AuditLog {
   clock.advance({ minutes: 10 });
   auditLog.record({
     type: "setup-link.issued",
-    details: { purpose: "member", expiresAt: "2026-03-02T09:00:00.000Z" },
+    details: { purpose: "member", reason: "added", expiresAt: "2026-03-02T09:00:00.000Z" },
     actor: { kind: "member", memberId: "m2" },
     targetMemberId: "m3",
     outcome: "succeeded",

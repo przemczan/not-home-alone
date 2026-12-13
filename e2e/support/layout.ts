@@ -27,8 +27,11 @@ interface LayoutLimits {
  */
 export async function expectTouchFriendly(page: Page): Promise<void> {
   // Let transitions (a dialog or sheet opening, a toast sliding in) end before measuring.
+  // One cancelled meanwhile (a transition replaced by the next) rejects, and has ended as well.
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished)),
+    Promise.all(
+      document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+    ),
   );
   const limits: LayoutLimits = {
     smallestTargetPx: SMALLEST_TARGET_PX,

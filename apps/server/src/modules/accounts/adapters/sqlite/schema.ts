@@ -20,6 +20,12 @@ export const members = sqliteTable(
     isAdmin: integer("is_admin", { mode: "boolean" }).notNull(),
     /** An argon2id PHC string; null until the member sets a password. */
     passwordHash: text("password_hash"),
+    /** Signed in with a one-time password, which the member must replace first. */
+    passwordChangeRequired: integer("password_change_required", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    /** When a Parent or an admin disabled the member; null while active. */
+    disabledAt: integer("disabled_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
@@ -79,5 +85,32 @@ export const setupLinks = sqliteTable(
       "setup_links_member_check",
       sql`(${table.purpose} = 'member') = (${table.memberId} IS NOT NULL)`,
     ),
+  ],
+);
+
+export const invitations = sqliteTable(
+  "invitations",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The SHA-256 of the invitation's token; the token itself is never stored. */
+    tokenHash: blob("token_hash", { mode: "buffer" }).notNull().unique(),
+    /** The role the invitee joins with; never as an admin. */
+    role: text("role", { enum: ["parent", "child"] }).notNull(),
+    /** The admin who made it; null once they are no longer a member. */
+    createdBy: text("created_by").references(() => members.id, { onDelete: "set null" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    usedByMemberId: text("used_by_member_id").references(() => members.id, {
+      onDelete: "set null",
+    }),
+    revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("invitations_family_created_idx").on(table.familyId, table.createdAt),
+    check("invitations_role_check", sql`${table.role} IN ('parent', 'child')`),
   ],
 );

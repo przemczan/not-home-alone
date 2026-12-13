@@ -37,6 +37,7 @@ export const signedInAs = (
     displayName: "Anna",
     role: "parent",
     isAdmin: true,
+    passwordChangeRequired: false,
     ...member,
   },
   sharedDevice: false,

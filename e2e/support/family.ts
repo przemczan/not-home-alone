@@ -1,10 +1,13 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { apiHeaders, firstAdmin, ORIGIN, type Credentials } from "./instance.ts";
 
 export interface FamilyMember {
   readonly role: "parent" | "child";
-  /** The instance's first admin, the one admin there is until admins can be marked (part 4). */
+  /**
+   * The instance's first admin. Other Parents may be marked admin too (e2e/members.spec.ts does),
+   * but only the first admin's credentials are kept, so that is the admin a family starts from.
+   */
   readonly isAdmin?: boolean;
 }
 
@@ -38,6 +41,17 @@ export async function signedInFamily(
   } finally {
     await admin.close();
   }
+}
+
+/**
+ * A browser context of its own, as another device at another address would be. The server trusts
+ * the address its loopback proxy forwards, as it does behind the admin's proxy, so each device's
+ * set-up links, invitations and failed sign-ins count against its own per-address limit: the whole
+ * suite, from one machine, makes more of them in a minute than one household's address may.
+ */
+export async function newDevice(browser: Browser): Promise<BrowserContext> {
+  const address = `10.${String(randomInt(256))}.${String(randomInt(256))}.${String(randomInt(1, 255))}`;
+  return browser.newContext({ baseURL: ORIGIN, extraHTTPHeaders: { "x-forwarded-for": address } });
 }
 
 /** A member added by the first admin, signed in, with the username and password they chose. */
@@ -79,7 +93,7 @@ async function addMember(
   const answer: unknown = await added.json();
   const setupLink = setupLinkOf(answer);
 
-  const context = await browser.newContext({ baseURL: ORIGIN });
+  const context = await newDevice(browser);
   const setup = await context.request.post("/api/v1/setup", {
     headers: apiHeaders,
     data: { token: new URL(setupLink).hash.slice(1), password },

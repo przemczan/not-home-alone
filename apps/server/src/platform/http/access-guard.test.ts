@@ -16,6 +16,7 @@ function caller(role: Caller["role"], isAdmin: boolean, recentSignInUntil = rece
     sessionId: "session",
     sharedDevice: false,
     recentSignInUntil,
+    passwordChangeRequired: false,
   };
 }
 

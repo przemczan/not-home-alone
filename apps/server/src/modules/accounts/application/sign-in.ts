@@ -16,8 +16,9 @@ export interface SignInDependencies {
 
 /**
  * Signs a member in with their username and password, within the sign-in limits. An unknown
- * username, a wrong password and a member without a password all fail the same way, after the same
- * work: a password check. Each outcome is an audit entry, never with the username typed.
+ * username, a wrong password, a member without a password and a disabled member all fail the same
+ * way, after the same work: a password check. Each outcome is an audit entry, never with the
+ * username typed.
  */
 export class SignIn {
   readonly #members: MemberRepository;
@@ -48,7 +49,7 @@ export class SignIn {
       origin,
     };
     this.#attempts.admit(attempt);
-    if (member?.passwordHash == null) {
+    if (member?.passwordHash == null || member.disabledAt !== null) {
       await this.#hasher.verifyDummy(password);
       throw this.#failed(attempt);
     }

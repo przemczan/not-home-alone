@@ -21,7 +21,8 @@
   "passwordRejected": {
     "too-short": "Hasło jest za krótkie. Użyj co najmniej 12 znaków.",
     "too-long": "Hasło jest za długie. Użyj najwyżej 256 znaków.",
-    "breached": "To hasło znalazło się w wycieku danych. Wybierz inne."
+    "breached": "To hasło znalazło się w wycieku danych. Wybierz inne.",
+    "unchanged": "Wybierz hasło inne niż hasło jednorazowe."
   },
   "usernameTaken": "Ta nazwa użytkownika jest zajęta. Wybierz inną.",
   "signIn": {
@@ -72,7 +73,164 @@
       "copy": "Kopiuj link",
       "copied": "Skopiowano link.",
       "copyFailed": "Nie udało się skopiować linku. Zaznacz go i skopiuj samodzielnie."
+    },
+    "state": {
+      "active": "Aktywne",
+      "setup-pending": "Czeka na konfigurację",
+      "disabled": "Wyłączone"
+    },
+    "confirm": {
+      "cancel": "Anuluj",
+      "close": "Zamknij"
+    },
+    "invitations": {
+      "title": "Zaproszenia",
+      "intro": "Utwórz link, przez który ktoś dołączy do rodziny i sam wybierze nazwę użytkownika i hasło. Działa raz.",
+      "role": "Dołącza jako",
+      "lifetime": "Link działa przez",
+      "days_one": "{{count}} dzień",
+      "days_few": "{{count}} dni",
+      "days_many": "{{count}} dni",
+      "days_other": "{{count}} dnia",
+      "submit": "Utwórz zaproszenie",
+      "forbidden": "Tylko administrator może zapraszać.",
+      "confirmNeeded": "Potwierdź hasło, aby utworzyć zaproszenie.",
+      "link": {
+        "title": "Link z zaproszeniem",
+        "body": "Przekaż ten link osobie, która dołączy jako {{role}}. Jest pokazywany tylko teraz, działa raz i wygasa {{expiresAt}}.",
+        "label": "Link z zaproszeniem"
+      },
+      "open": "Otwarte zaproszenia",
+      "empty": "Brak otwartych zaproszeń.",
+      "loadFailed": "Nie udało się wczytać zaproszeń. Spróbuj ponownie.",
+      "joinsAs": "Dołącza jako {{role}}",
+      "expires": "Wygasa {{expiresAt}}",
+      "revoke": {
+        "action": "Unieważnij",
+        "title": "Unieważnić to zaproszenie?",
+        "body": "Link od razu przestanie działać. Nikt już przez niego nie dołączy.",
+        "confirm": "Unieważnij zaproszenie",
+        "confirmNeeded": "Potwierdź hasło, aby unieważnić zaproszenie.",
+        "gone": "To zaproszenie zostało już użyte, unieważnione albo wygasło."
+      }
     }
+  },
+  "member": {
+    "backToMembers": "Osoby",
+    "notFound": "Nie ma takiej osoby. Mogła zostać usunięta.",
+    "username": "Nazwa użytkownika: {{username}}",
+    "nothingForSelf": "Swoje hasło i sesje znajdziesz na stronach swojego konta.",
+    "nothingToManage": "Nie możesz niczego zmienić dla tej osoby.",
+    "signIn": {
+      "title": "Logowanie"
+    },
+    "access": {
+      "title": "Dostęp"
+    },
+    "admin": {
+      "title": "Administrator"
+    },
+    "errors": {
+      "confirmNeeded": "Potwierdź hasło, aby wprowadzić tę zmianę.",
+      "lastAdmin": "Rodzina musi mieć co najmniej jednego administratora. Najpierw nadaj te uprawnienia innemu Rodzicowi.",
+      "forbidden": "Nie możesz wprowadzić tej zmiany dla tej osoby.",
+      "notFound": "Tej osoby nie ma już w rodzinie."
+    },
+    "setupLink": {
+      "title": "Nowy link konfiguracyjny",
+      "description": "Link, pod którym ta osoba wybierze nowe hasło. Działa raz, przez 24 godziny, a jej starsze linki przestają działać. Dotychczasowe hasło działa, dopóki link nie zostanie użyty.",
+      "action": "Utwórz link konfiguracyjny",
+      "confirmTitle": "Utworzyć link konfiguracyjny dla: {{displayName}}?",
+      "confirmBody": "Wcześniejsze linki konfiguracyjne tej osoby ({{displayName}}) przestaną działać.",
+      "confirm": "Utwórz link"
+    },
+    "oneTimePassword": {
+      "title": "Hasło jednorazowe",
+      "description": "Hasło, które wybierasz i przekazujesz osobiście. Wszystkie sesje tej osoby zostaną zakończone, a po zalogowaniu się nim wybierze ona własne hasło.",
+      "action": "Ustaw hasło jednorazowe",
+      "confirmTitle": "Ustawić hasło jednorazowe dla: {{displayName}}?",
+      "confirmBody": "Ta osoba ({{displayName}}) zostanie wylogowana ze wszystkich urządzeń i następnym razem zaloguje się tym hasłem.",
+      "label": "Hasło jednorazowe",
+      "confirm": "Ustaw hasło",
+      "done": "Ustawiono hasło jednorazowe. Przekaż je osobiście ({{displayName}})."
+    },
+    "endSessions": {
+      "title": "Zakończ wszystkie sesje",
+      "description": "Wylogowuje tę osobę ze wszystkich urządzeń.",
+      "action": "Zakończ wszystkie sesje",
+      "confirmTitle": "Zakończyć wszystkie sesje osoby {{displayName}}?",
+      "confirmBody": "Wszystkie urządzenia, na których ta osoba jest zalogowana, zostaną od razu wylogowane.",
+      "confirm": "Zakończ wszystkie sesje",
+      "done_one": "Zakończono {{count}} sesję.",
+      "done_few": "Zakończono {{count}} sesje.",
+      "done_many": "Zakończono {{count}} sesji.",
+      "done_other": "Zakończono {{count}} sesji."
+    },
+    "disable": {
+      "title": "Wyłącz konto",
+      "description": "Ta osoba zostanie wylogowana ze wszystkich urządzeń i nie zaloguje się, dopóki konto nie zostanie znów włączone. Nic nie zostanie usunięte.",
+      "action": "Wyłącz",
+      "confirmTitle": "Wyłączyć konto osoby {{displayName}}?",
+      "confirmBody": "Ta osoba zostanie wylogowana ze wszystkich urządzeń i nie zaloguje się, dopóki konto nie zostanie znów włączone.",
+      "confirm": "Wyłącz",
+      "done": "Wyłączono konto osoby {{displayName}}."
+    },
+    "enable": {
+      "title": "Włącz konto",
+      "description": "Ta osoba znów będzie mogła się zalogować.",
+      "action": "Włącz",
+      "confirmTitle": "Włączyć konto osoby {{displayName}}?",
+      "confirmBody": "Ta osoba znów zaloguje się swoim hasłem.",
+      "confirm": "Włącz",
+      "done": "Włączono konto osoby {{displayName}}."
+    },
+    "mark": {
+      "title": "Uprawnienia administratora",
+      "description": "Administrator zarządza wszystkimi osobami, zaprasza nowe i zmienia ustawienia rodziny.",
+      "action": "Nadaj uprawnienia administratora",
+      "confirmTitle": "Nadać uprawnienia administratora osobie {{displayName}}?",
+      "confirmBody": "Ta osoba będzie mogła zarządzać wszystkimi osobami, zapraszać nowe i zmieniać ustawienia rodziny.",
+      "confirm": "Nadaj uprawnienia",
+      "done": "Osoba {{displayName}} jest teraz administratorem."
+    },
+    "unmark": {
+      "title": "Uprawnienia administratora",
+      "description": "Osoba {{displayName}} jest administratorem.",
+      "action": "Odbierz uprawnienia administratora",
+      "confirmTitle": "Odebrać uprawnienia administratora osobie {{displayName}}?",
+      "confirmBody": "Ta osoba pozostanie Rodzicem, ale nie będzie już zarządzać innymi Rodzicami ani ustawieniami rodziny.",
+      "confirm": "Odbierz uprawnienia",
+      "done": "Osoba {{displayName}} nie jest już administratorem."
+    },
+    "unmarkSelf": {
+      "title": "Twoje uprawnienia administratora",
+      "description": "Jesteś administratorem.",
+      "action": "Zrezygnuj z uprawnień administratora",
+      "confirmTitle": "Zrezygnować z uprawnień administratora?",
+      "confirmBody": "Pozostaniesz Rodzicem, ale nie będziesz już zarządzać innymi Rodzicami ani ustawieniami rodziny. Przywrócić je może tylko inny administrator.",
+      "confirm": "Zrezygnuj",
+      "done": "Nie jesteś już administratorem."
+    }
+  },
+  "join": {
+    "title": "Dołącz do rodziny",
+    "checking": "Sprawdzamy Twoje zaproszenie…",
+    "noLink": {
+      "title": "Otwórz swoje zaproszenie",
+      "body": "Aby dołączyć, otwórz otrzymany link z zaproszeniem."
+    },
+    "invalid": {
+      "title": "To zaproszenie nie działa",
+      "body": "Mogło już zostać użyte, unieważnione albo wygasło. Poproś osobę, od której je masz, o nowe."
+    },
+    "intro": "Dołączasz jako {{role}}. Wybierz nazwę użytkownika, swoją nazwę i hasło.",
+    "submit": "Dołącz"
+  },
+  "newPassword": {
+    "title": "Wybierz nowe hasło",
+    "intro": "Zalogowano Cię hasłem jednorazowym. Aby kontynuować, wybierz własne.",
+    "label": "Nowe hasło",
+    "submit": "Zapisz hasło"
   },
   "audit": {
     "events": {

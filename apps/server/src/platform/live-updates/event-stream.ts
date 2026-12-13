@@ -199,7 +199,10 @@ export class EventStream implements LiveEvents {
     const sessionToken = cookies[SESSION_COOKIE];
     if (sessionToken === undefined || sessionToken === "") return "401 Unauthorized";
     const caller = this.#dependencies.callers.resolve(this.#dependencies.familyId, sessionToken);
-    return caller === null ? "401 Unauthorized" : { caller, sessionToken };
+    if (caller === null) return "401 Unauthorized";
+    // Like every signed-in route, until a one-time password is replaced.
+    if (caller.passwordChangeRequired) return "403 Forbidden";
+    return { caller, sessionToken };
   }
 
   publish(event: LiveEventFields, options: PublishOptions): void {

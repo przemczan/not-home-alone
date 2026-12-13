@@ -15,7 +15,22 @@ export interface Member {
   readonly isAdmin: boolean;
   /** An argon2id PHC string; null until the member sets a password through their set-up link. */
   readonly passwordHash: string | null;
+  /**
+   * The member signed in with a one-time password a Parent or an admin set, and must set their own
+   * before anything else (docs/accounts-and-access/decisions/0006-members-without-email.md).
+   */
+  readonly passwordChangeRequired: boolean;
+  /** When a Parent or an admin disabled the member; null while they may sign in. */
+  readonly disabledAt: Date | null;
   readonly createdAt: Date;
+}
+
+/** Whether the member can sign in, as the family sees it. */
+export type MemberState = "active" | "setup-pending" | "disabled";
+
+export function memberState(member: Member): MemberState {
+  if (member.disabledAt !== null) return "disabled";
+  return member.passwordHash === null ? "setup-pending" : "active";
 }
 
 const USERNAME = /^[a-z0-9._-]{3,32}$/;
@@ -43,7 +58,7 @@ export function normalizeDisplayName(input: string): string {
 
 /** A new member, checked against the rules every member keeps. */
 export function newMember(
-  details: Omit<Member, "username" | "displayName"> & {
+  details: Omit<Member, "username" | "displayName" | "passwordChangeRequired" | "disabledAt"> & {
     readonly username: string;
     readonly displayName: string;
   },
@@ -55,6 +70,8 @@ export function newMember(
     ...details,
     username: normalizeUsername(details.username),
     displayName: normalizeDisplayName(details.displayName),
+    passwordChangeRequired: false,
+    disabledAt: null,
   };
 }
 
@@ -64,6 +81,17 @@ export interface MemberAdder {
   readonly isAdmin: boolean;
 }
 
+/** A signed-in member acting on another. */
+export interface MemberManager extends MemberAdder {
+  readonly memberId: string;
+}
+
+/** The member acted on. */
+export interface ManagedMember {
+  readonly id: string;
+  readonly role: Role;
+}
+
 /**
  * docs/accounts-and-access/spec.md, Roles and permissions: an admin adds a Parent or a Child, a
  * Parent only a Child, a Child no one.
@@ -71,4 +99,24 @@ export interface MemberAdder {
 export function mayAdd(adder: MemberAdder, role: Role): boolean {
   if (adder.role !== "parent") return false;
   return adder.isAdmin || role === "child";
+}
+
+/**
+ * docs/accounts-and-access/decisions/0012-parent-manages-child.md: a Parent manages a Child, an
+ * admin anyone else; never themselves, whose own account stays on the Account pages. Guards the
+ * set-up link, the one-time password, disabling and enabling, and ending sessions.
+ */
+export function mayManage(actor: MemberManager, target: ManagedMember): boolean {
+  if (actor.role !== "parent" || actor.memberId === target.id) return false;
+  return target.role === "child" || actor.isAdmin;
+}
+
+/** docs/accounts-and-access/decisions/0010-several-admins.md: an admin marks or unmarks a Parent. */
+export function mayMarkAdmin(actor: MemberManager, target: ManagedMember): boolean {
+  return actor.role === "parent" && actor.isAdmin && target.role === "parent";
+}
+
+/** docs/accounts-and-access/decisions/0004-joining.md: only an admin invites. */
+export function mayInvite(actor: MemberAdder): boolean {
+  return actor.role === "parent" && actor.isAdmin;
 }

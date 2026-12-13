@@ -42,7 +42,10 @@ export class ResolveSession {
     this.#lifetimes = dependencies.lifetimes;
   }
 
-  /** The session and its member, or null when the token is unknown or its session has ended. */
+  /**
+   * The session and its member, or null when the token is unknown, its session has ended, or its
+   * member is disabled.
+   */
   execute(familyId: string, token: string): ResolvedSession | null {
     const session = this.#sessions.findByTokenHash(familyId, this.#tokens.hashOf(token));
     if (session === undefined) return null;
@@ -53,7 +56,8 @@ export class ResolveSession {
       return null;
     }
     const member = this.#members.findById(familyId, session.memberId);
-    if (member === undefined) return null;
+    // Disabling ends every session already; this covers a request that raced it.
+    if (member === undefined || member.disabledAt !== null) return null;
     if (!needsLastUsedUpdate(session, now)) return { member, session };
     this.#sessions.updateLastUsed(familyId, session.id, now);
     return { member, session: { ...session, lastUsedAt: now } };

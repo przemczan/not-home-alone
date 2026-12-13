@@ -11,6 +11,7 @@ const signedIn: Session = {
     displayName: "Anna",
     role: "parent",
     isAdmin: true,
+    passwordChangeRequired: false,
   },
   sharedDevice: false,
   recentSignInUntil: "2026-12-12T10:00:00.000Z",
@@ -33,6 +34,24 @@ describe("guardRedirect", () => {
     expect(guardRedirect(session, "/", "/")).toEqual({ to: "/sign-in", next: undefined });
     expect(guardRedirect(session, "/sign-in", "/sign-in")).toBeUndefined();
     expect(guardRedirect(session, "/setup", "/setup")).toBeUndefined();
+    expect(guardRedirect(session, "/join", "/join")).toBeUndefined();
+    expect(guardRedirect(session, "/account/new-password", "/account/new-password")).toEqual({
+      to: "/sign-in",
+      next: "/account/new-password",
+    });
+  });
+
+  it("keeps a member signed in with a one-time password on the page that replaces it", () => {
+    const session: Session = {
+      ...signedIn,
+      member: { ...signedIn.member, passwordChangeRequired: true },
+    };
+    for (const path of ["/", "/members", "/account/sessions", "/join", "/setup"]) {
+      expect(guardRedirect(session, path, path)).toEqual({ to: "/account/new-password" });
+    }
+    expect(
+      guardRedirect(session, "/account/new-password", "/account/new-password"),
+    ).toBeUndefined();
   });
 
   it("lets a signed-in member anywhere", () => {

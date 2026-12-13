@@ -14,7 +14,7 @@ export const roles = ["parent", "child"] as const;
 export const roleSchema = z.enum(roles).describe("A member's role: a Parent or a Child.");
 export type Role = z.infer<typeof roleSchema>;
 
-const memberIdSchema = z.uuid().describe("The member's id.");
+export const memberIdSchema = z.uuid().describe("The member's id.");
 
 export const usernameSchema = z
   .string()
@@ -32,7 +32,7 @@ export const displayNameSchema = z
   .describe("The name the family sees, 1–60 characters.");
 
 /** A password as typed. Its rules are checked apart, so a refusal says which (`password-rejected`). */
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(1)
   // Well above the 256 the rules allow: a longer one is malformed rather than merely refused.
@@ -40,7 +40,11 @@ const passwordSchema = z
   .describe("The password, as typed.");
 
 /** A set-up link's token, from the link's fragment. */
-const setupTokenSchema = z.string().min(1).max(128).describe("The token of the set-up link.");
+export const setupTokenSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .describe("The token of the set-up link.");
 
 export const signedInMemberSchema = z
   .strictObject({
@@ -49,6 +53,11 @@ export const signedInMemberSchema = z
     displayName: z.string().describe("The name the family sees."),
     role: roleSchema,
     isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
+    passwordChangeRequired: z
+      .boolean()
+      .describe(
+        "The member signed in with a one-time password and must set a new one before anything else.",
+      ),
   })
   .describe("The signed-in member.");
 
@@ -83,12 +92,22 @@ export const sessionSchema = z
 export type Session = z.infer<typeof sessionSchema>;
 export type SignedInSession = z.infer<typeof signedInSessionSchema>;
 
+export const memberStates = ["active", "setup-pending", "disabled"] as const;
+export const memberStateSchema = z
+  .enum(memberStates)
+  .describe(
+    "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, or `disabled` by a Parent or an admin.",
+  );
+export type MemberState = z.infer<typeof memberStateSchema>;
+
 export const memberSchema = z
   .strictObject({
     id: memberIdSchema,
+    username: z.string().describe("The member's username, in lowercase."),
     displayName: z.string().describe("The name the family sees."),
     role: roleSchema,
     isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
+    state: memberStateSchema,
   })
   .describe("A member of the family, as every member sees them.");
 
@@ -118,15 +137,19 @@ export const setupLinkDetailsSchema = z
 
 export type SetupLinkDetails = z.infer<typeof setupLinkDetailsSchema>;
 
+export const issuedSetupLinkSchema = z
+  .strictObject({
+    url: z.url().describe("The member's one-time set-up link, to hand over in person."),
+    expiresAt: z.iso.datetime().describe("When the link stops working, if not used before."),
+  })
+  .describe("Where the member sets their password, once.");
+
+export type IssuedSetupLink = z.infer<typeof issuedSetupLinkSchema>;
+
 export const addedMemberSchema = z
   .strictObject({
     member: memberSchema,
-    setupLink: z
-      .strictObject({
-        url: z.url().describe("The member's one-time set-up link, to hand over in person."),
-        expiresAt: z.iso.datetime().describe("When the link stops working, if not used before."),
-      })
-      .describe("Where the member sets their password, once."),
+    setupLink: issuedSetupLinkSchema,
   })
   .describe("The member added, and the link where they set their password.");
 

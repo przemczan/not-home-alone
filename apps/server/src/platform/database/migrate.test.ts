@@ -55,6 +55,7 @@ describe("migrate", () => {
         "0005_uploads",
         "0006_audit_log",
         "0007_session_lifetimes",
+        "0008_members_and_invitations",
       ],
       snapshot: undefined,
     });
@@ -67,6 +68,7 @@ describe("migrate", () => {
         "uploads",
         "audit_log",
         "security_settings",
+        "invitations",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -79,6 +81,7 @@ describe("migrate", () => {
       "0005_uploads",
       "0006_audit_log",
       "0007_session_lifetimes",
+      "0008_members_and_invitations",
     ]);
     database.sqlite.close();
   });

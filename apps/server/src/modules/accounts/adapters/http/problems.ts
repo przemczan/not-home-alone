@@ -3,6 +3,10 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import {
   AccountsError,
   InvalidMemberDetails,
+  InvitationInvalid,
+  InvitationNotFound,
+  LastAdmin,
+  MemberNotFound,
   NotAllowed,
   PasswordRejected,
   RecentSignInRequired,
@@ -34,6 +38,19 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(400, problemTypes.setupLinkInvalid, {
       detail: "The set-up link is unknown, used already or expired. Ask for a new one.",
     });
+  }
+  if (error instanceof InvitationInvalid) {
+    return new HttpProblem(400, problemTypes.invitationInvalid, {
+      detail: "The invitation is unknown, used already, expired or revoked. Ask for a new one.",
+    });
+  }
+  if (error instanceof LastAdmin) {
+    return new HttpProblem(409, problemTypes.lastAdmin, {
+      detail: "The family needs at least one enabled admin. Mark another Parent as admin first.",
+    });
+  }
+  if (error instanceof MemberNotFound || error instanceof InvitationNotFound) {
+    return new HttpProblem(404, problemTypes.notFound);
   }
   if (error instanceof UsernameTaken) return new HttpProblem(409, problemTypes.usernameTaken);
   if (error instanceof PasswordRejected) {

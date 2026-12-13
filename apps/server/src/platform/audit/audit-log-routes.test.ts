@@ -125,7 +125,7 @@ describe("GET /api/v1/audit-log", () => {
         .map((entry) => entry.id)
         .toSorted(),
     );
-    expect(entries).toHaveLength(9);
+    expect(entries).toHaveLength(10);
     expect(entries[0]?.at).toBe(t2.toISOString());
     expect(entries.at(-1)?.at).toBe(t0.toISOString());
     const times = entries.map((entry) => entry.at);
@@ -177,6 +177,7 @@ describe("GET /api/v1/audit-log", () => {
     const { entries } = await page(admin, { memberId: parent.member.id });
     expect(kinds(entries).toSorted()).toEqual(
       [
+        `member.added succeeded ${parent.member.id}`,
         `setup-link.issued succeeded ${parent.member.id}`,
         `setup-link.used succeeded ${parent.member.id}`,
         `sign-in.failed failed ${parent.member.id}`,
@@ -185,12 +186,13 @@ describe("GET /api/v1/audit-log", () => {
         `sign-out succeeded ${parent.member.id}`,
       ].toSorted(),
     );
-    // The admin issued the parent's link: theirs too.
+    // The admin added the parent and issued their link: theirs too.
     const adminEntries = (await page(admin, { memberId: admin.member.id })).entries;
     expect(kinds(adminEntries).toSorted()).toEqual(
       [
         `setup-link.used succeeded ${admin.member.id}`,
         `sign-in.succeeded succeeded ${admin.member.id}`,
+        `member.added succeeded ${parent.member.id}`,
         `setup-link.issued succeeded ${parent.member.id}`,
       ].toSorted(),
     );
@@ -215,11 +217,11 @@ describe("GET /api/v1/audit-log", () => {
     expect(between.entries).toHaveLength(2);
     expect(between.entries.every((entry) => entry.at === t1.toISOString())).toBe(true);
     expect((await page(admin, { from: t2.toISOString() })).entries).toHaveLength(3);
-    expect((await page(admin, { to: t1.toISOString() })).entries).toHaveLength(4);
+    expect((await page(admin, { to: t1.toISOString() })).entries).toHaveLength(5);
     expect(
       (await page(admin, { from: t0.toISOString(), to: new Date(t0.getTime() + 1).toISOString() }))
         .entries,
-    ).toHaveLength(4);
+    ).toHaveLength(5);
   });
 
   it("narrows each filter by the others", async () => {

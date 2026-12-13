@@ -8,6 +8,8 @@ type NoDetails = Record<string, never>;
 
 type SetupLinkPurpose = "first-admin" | "member";
 
+type Role = "parent" | "child";
+
 /**
  * The events accounts records, each with its details, as the contracts' `auditEventSchemas`
  * declare them; never a secret.
@@ -40,9 +42,37 @@ export type AccountsAuditEvent =
     }
   | {
       readonly type: "setup-link.issued";
-      readonly details: { readonly purpose: SetupLinkPurpose; readonly expiresAt: string };
+      readonly details: {
+        readonly purpose: SetupLinkPurpose;
+        readonly reason: "added" | "reset";
+        readonly expiresAt: string;
+      };
     }
-  | { readonly type: "setup-link.used"; readonly details: { readonly purpose: SetupLinkPurpose } };
+  | { readonly type: "setup-link.used"; readonly details: { readonly purpose: SetupLinkPurpose } }
+  | {
+      readonly type: "invitation.created";
+      readonly details: {
+        readonly invitationId: string;
+        readonly role: Role;
+        readonly expiresAt: string;
+      };
+    }
+  | { readonly type: "invitation.revoked"; readonly details: { readonly invitationId: string } }
+  | {
+      readonly type: "invitation.accepted";
+      readonly details: { readonly invitationId: string; readonly role: Role };
+    }
+  | { readonly type: "member.added"; readonly details: { readonly role: Role } }
+  | { readonly type: "member.admin-marked"; readonly details: NoDetails }
+  | { readonly type: "member.admin-unmarked"; readonly details: NoDetails }
+  | { readonly type: "member.disabled"; readonly details: { readonly sessionsEnded: number } }
+  | { readonly type: "member.enabled"; readonly details: NoDetails }
+  | { readonly type: "member.sessions-ended"; readonly details: { readonly count: number } }
+  | { readonly type: "password.one-time-set"; readonly details: { readonly sessionsEnded: number } }
+  | {
+      readonly type: "password.changed";
+      readonly details: { readonly reason: "one-time-password-replaced" };
+    };
 
 /** Who did it. */
 export type AuditActor =

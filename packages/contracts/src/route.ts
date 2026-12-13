@@ -111,6 +111,12 @@ interface RouteShape {
    * (docs/accounts-and-access/decisions/0008-session-lifetimes.md); only for a signed-in access.
    */
   readonly recentSignIn?: true;
+  /**
+   * The route answers a member who must still replace a one-time password; every other signed-in
+   * route answers them 403 `password-change-required`
+   * (docs/accounts-and-access/decisions/0006-members-without-email.md). Public routes always answer.
+   */
+  readonly whilePasswordChangeRequired?: true;
   readonly request?: RouteRequest;
   /**
    * The response body of each success status the route answers with, or {@link noContent}, or
