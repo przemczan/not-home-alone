@@ -2,20 +2,27 @@
   "name": "Shopping list",
   "lists": {
     "title": "Shopping lists",
-    "empty": "There are no lists yet. Make the first one and the whole family sees it.",
+    "empty": "There are no lists yet. Make the first one.",
     "openItemCount_one": "{{count}} item to buy",
     "openItemCount_other": "{{count}} items to buy",
     "loadFailed": "The lists couldn't be loaded. Try again.",
-    "categoryOrder": "Category order"
+    "categoryOrder": "Category order",
+    "pinned": "Pinned",
+    "private": "Private",
+    "archived": "Archived"
   },
   "newList": {
     "title": "New list",
     "name": "List name",
+    "private": "Private list",
+    "privateHint": "Only you will see it. You can share it with the family later.",
     "create": "Make the list"
   },
   "list": {
     "backToLists": "All lists",
     "rename": "Rename the list",
+    "madeBy": "Made by {{name}}",
+    "archivedNotice": "This list is archived. Restore it to change it.",
     "name": "List name",
     "save": "Save the name",
     "cancel": "Cancel",
@@ -31,6 +38,27 @@
     "loadFailed": "The list couldn't be loaded. Try again.",
     "bought": "Bought",
     "newBadge": "New"
+  },
+  "listMenu": {
+    "label": "List actions",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "share": "Share with the family",
+    "archive": "Archive",
+    "restore": "Restore",
+    "delete": "Delete the list"
+  },
+  "shareList": {
+    "title": "Share {{name}} with the family?",
+    "body": "Everyone who can see the shopping list will see it and its items. This can't be undone: the list can't be made private again.",
+    "confirm": "Share",
+    "cancel": "Cancel"
+  },
+  "deleteList": {
+    "title": "Delete {{name}}?",
+    "body": "The list and all its items go for good.",
+    "confirm": "Delete",
+    "cancel": "Keep it"
   },
   "item": {
     "openDetails": "Details of {{name}}",
@@ -132,5 +160,9 @@
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
     "loadFailed": "The category order couldn't be loaded. Try again."
+  },
+  "errors": {
+    "listArchived": "This list is archived. Restore it to change it.",
+    "forbidden": "You can't do that on this list."
   }
 }

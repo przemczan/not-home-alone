@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { families } from "../../../../platform/database/schema.ts";
 
 /**
@@ -12,8 +12,8 @@ const membersTable = sqliteTable("members", { id: text("id").primaryKey() });
 
 // Times are milliseconds since the epoch, read as a `Date`. Every index starts with `family_id`
 // (docs/architecture/decisions/0010-family-key.md). The member columns keep a removed member's id,
-// as shared lists and items stay under their name (docs/modules/decisions/0012-removed-member-handler.md).
-// Visibility and archiving come with private lists in a later part, defaulting to shared.
+// as shared lists and items stay under their name (docs/modules/decisions/0012-removed-member-handler.md);
+// their private lists, and their pins, are deleted.
 
 export const shoppingLists = sqliteTable(
   "shopping_lists",
@@ -27,10 +27,23 @@ export const shoppingLists = sqliteTable(
     ownerId: text("owner_id")
       .notNull()
       .references(() => membersTable.id),
+    /**
+     * `shared` (every member with view) or `private` (the owner alone); private only from the
+     * start, and shared for good once shared (docs/shopping-list/decisions/0001-private-lists.md).
+     */
+    visibility: text("visibility", { enum: ["shared", "private"] })
+      .notNull()
+      .default("shared"),
+    /** When the list was archived; null while it isn't. */
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [index("shopping_lists_family_idx").on(table.familyId, table.createdAt)],
+  (table) => [
+    index("shopping_lists_family_idx").on(table.familyId, table.createdAt),
+    index("shopping_lists_family_owner_idx").on(table.familyId, table.ownerId),
+    check("shopping_lists_visibility_check", sql`${table.visibility} IN ('shared', 'private')`),
+  ],
 );
 
 export const shoppingItems = sqliteTable(
@@ -72,6 +85,27 @@ export const shoppingItems = sqliteTable(
       sql`(${table.boughtBy} IS NULL) = (${table.boughtAt} IS NULL)`,
     ),
     check("shopping_items_quantity_check", sql`${table.quantityThousandths} > 0`),
+  ],
+);
+
+/** A member's pin on a list, which only that member sees; no row means not pinned. */
+export const shoppingListPins = sqliteTable(
+  "shopping_list_pins",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    listId: text("list_id")
+      .notNull()
+      .references(() => shoppingLists.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    pinnedAt: integer("pinned_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.listId, table.memberId] }),
+    index("shopping_list_pins_family_member_idx").on(table.familyId, table.memberId),
   ],
 );
 

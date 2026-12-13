@@ -1,12 +1,13 @@
-import { ShoppingListNotFound } from "../domain/errors.ts";
 import { quickAddNames } from "../domain/names.ts";
 import type { ShoppingItem } from "../domain/shopping-item.ts";
+import { checkNotArchived } from "../domain/shopping-list.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { ShoppingListChanges } from "../ports/shopping-list-changes.ts";
 import type { ShoppingListRepository } from "../ports/shopping-list-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import { addItemTo } from "./add-item.ts";
+import { visibleList } from "./visible-list.ts";
 
 /**
  * Quick add: adds several items to a list by name at once, as added by the member, each with the
@@ -32,20 +33,21 @@ export class AddItems {
   }
 
   /**
-   * The items added, in the order given. Throws `ShoppingListNotFound` for a list that isn't the
-   * family's, `InvalidName` when no name is left or one is too long.
+   * The items added, in the order given. Throws `ShoppingListNotFound` for a list the member
+   * doesn't see, `ShoppingListArchived` for an archived one, `InvalidName` when no name is left or
+   * one is too long.
    */
   execute(actor: Actor, listId: string, names: readonly string[]): ShoppingItem[] {
-    const items = this.#transactions.run(() => {
-      if (this.#lists.findList(actor.familyId, listId) === undefined) {
-        throw new ShoppingListNotFound();
-      }
+    const { list, items } = this.#transactions.run(() => {
+      const found = visibleList(this.#lists, actor, listId);
+      checkNotArchived(found);
       const at = this.#clock.now();
-      return quickAddNames(names).map((name) =>
+      const added = quickAddNames(names).map((name) =>
         addItemTo(this.#lists, actor, listId, { name }, at),
       );
+      return { list: found, items: added };
     });
-    for (const item of items) this.#changes.itemAdded(listId, item.id);
+    for (const item of items) this.#changes.itemAdded(list, item.id);
     return items;
   }
 }

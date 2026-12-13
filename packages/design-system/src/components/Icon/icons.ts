@@ -1,5 +1,7 @@
 import {
   Activity,
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -56,6 +58,8 @@ import {
   PanelLeft,
   Pause,
   Pencil,
+  Pin,
+  PinOff,
   Play,
   Plus,
   RefreshCw,
@@ -86,6 +90,8 @@ import {
  */
 export const icons = {
   activity: Activity,
+  archive: Archive,
+  "archive-restore": ArchiveRestore,
   "arrow-left": ArrowLeft,
   "arrow-right": ArrowRight,
   "arrow-up": ArrowUp,
@@ -142,6 +148,8 @@ export const icons = {
   "panel-left": PanelLeft,
   pause: Pause,
   pencil: Pencil,
+  pin: Pin,
+  "pin-off": PinOff,
   play: Play,
   plus: Plus,
   "refresh-cw": RefreshCw,

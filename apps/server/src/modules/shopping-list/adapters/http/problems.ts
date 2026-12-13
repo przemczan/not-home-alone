@@ -5,7 +5,10 @@ import {
   InvalidItemField,
   InvalidName,
   ItemDeleteNotAllowed,
+  ListDeleteNotAllowed,
+  NotListOwner,
   ShoppingItemNotFound,
+  ShoppingListArchived,
   ShoppingListError,
   ShoppingListNotFound,
 } from "../../domain/errors.ts";
@@ -24,8 +27,15 @@ export function problemOf(error: unknown): unknown {
   ) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
-  if (error instanceof ItemDeleteNotAllowed) {
+  if (
+    error instanceof ItemDeleteNotAllowed ||
+    error instanceof ListDeleteNotAllowed ||
+    error instanceof NotListOwner
+  ) {
     return new HttpProblem(403, problemTypes.forbidden, { detail: error.message });
+  }
+  if (error instanceof ShoppingListArchived) {
+    return new HttpProblem(409, problemTypes.listArchived, { detail: error.message });
   }
   return error;
 }

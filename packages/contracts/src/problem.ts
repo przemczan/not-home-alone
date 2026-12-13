@@ -95,6 +95,11 @@ export const problemTypes = {
   ssoIssuerLocked: "/problems/sso-issuer-locked",
   /** Discovery at the issuer failed, or its document names another issuer. */
   ssoDiscoveryFailed: "/problems/sso-discovery-failed",
+  /**
+   * The shopping list is archived, so its items and name can't change until it is restored; an
+   * offline change refused with it is dropped.
+   */
+  listArchived: "/problems/list-archived",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

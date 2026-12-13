@@ -3,11 +3,11 @@ import { Alert, Card, EmptyState } from "@nothomealone/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useShoppingCategoryOrder, useTickShoppingItem } from "../../api/shopping-list.ts";
-import { commonErrorKey } from "../../shell/errors.ts";
 import { ClearBought } from "./clear-bought.tsx";
 import { ItemDetails } from "./item-details.tsx";
 import { ItemRow } from "./item-row.tsx";
 import { groupByCategory } from "./item-text.ts";
+import { listErrorText } from "./list-errors.ts";
 import { useMemberLookup } from "./use-member-lookup.ts";
 
 export interface ItemsProps {
@@ -94,9 +94,7 @@ export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: Ite
           {canEdit ? <ClearBought listId={listId} count={bought.length} /> : null}
         </div>
       ) : null}
-      {tick.isError ? (
-        <Alert tone="danger">{t(commonErrorKey(tick.error), { ns: "common" })}</Alert>
-      ) : null}
+      {tick.isError ? <Alert tone="danger">{listErrorText(tick.error, t)}</Alert> : null}
       {openItem === undefined ? null : (
         <ItemDetails
           key={openItem.id}

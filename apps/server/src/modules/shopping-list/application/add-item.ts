@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { ShoppingListNotFound } from "../domain/errors.ts";
 import { newItem, type NewItemFields, type ShoppingItem } from "../domain/shopping-item.ts";
+import { checkNotArchived } from "../domain/shopping-list.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { ShoppingListChanges } from "../ports/shopping-list-changes.ts";
 import type { ShoppingListRepository } from "../ports/shopping-list-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
+import { visibleList } from "./visible-list.ts";
 
 /**
  * Adds an item to a list, as added by the member; the fields left out take their defaults, and a
@@ -30,23 +31,26 @@ export class AddItem {
   }
 
   /**
-   * Throws `ShoppingListNotFound` for a list that isn't the family's, `InvalidName` for a bad name,
-   * `InvalidItemField` for a bad quantity, unit, category or note.
+   * Throws `ShoppingListNotFound` for a list the member doesn't see, `ShoppingListArchived` for an
+   * archived one, `InvalidName` for a bad name, `InvalidItemField` for a bad quantity, unit,
+   * category or note.
    */
   execute(actor: Actor, listId: string, fields: NewItemFields): ShoppingItem {
-    const item = this.#transactions.run(() => {
-      if (this.#lists.findList(actor.familyId, listId) === undefined) {
-        throw new ShoppingListNotFound();
-      }
-      return addItemTo(this.#lists, actor, listId, fields, this.#clock.now());
+    const { list, item } = this.#transactions.run(() => {
+      const found = visibleList(this.#lists, actor, listId);
+      checkNotArchived(found);
+      return {
+        list: found,
+        item: addItemTo(this.#lists, actor, listId, fields, this.#clock.now()),
+      };
     });
-    this.#changes.itemAdded(listId, item.id);
+    this.#changes.itemAdded(list, item.id);
     return item;
   }
 }
 
 /**
- * Makes and saves one item on a list known to be the family's, inside the caller's transaction:
+ * Makes and saves one item on a list the member sees and may change, inside the caller's transaction:
  * the one path both a single add and a quick add take.
  */
 export function addItemTo(

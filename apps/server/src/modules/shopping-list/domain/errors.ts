@@ -42,3 +42,27 @@ export class ItemDeleteNotAllowed extends ShoppingListError {
     super("Only the member who added the item, a Parent or an admin may delete it.");
   }
 }
+
+/** An archived list's items and name can't change until it is restored (docs/shopping-list/spec.md, Lists). */
+export class ShoppingListArchived extends ShoppingListError {
+  override readonly name = "ShoppingListArchived";
+  constructor() {
+    super("The list is archived; restore it to change it.");
+  }
+}
+
+/** Only a private list's owner may share it (docs/shopping-list/decisions/0001-private-lists.md). */
+export class NotListOwner extends ShoppingListError {
+  override readonly name = "NotListOwner";
+  constructor() {
+    super("Only the member who made the list may share it.");
+  }
+}
+
+/** Only a list's owner, a Parent or an admin may delete it (docs/shopping-list/spec.md, Who may do what). */
+export class ListDeleteNotAllowed extends ShoppingListError {
+  override readonly name = "ListDeleteNotAllowed";
+  constructor() {
+    super("Only the member who made the list, a Parent or an admin may delete it.");
+  }
+}

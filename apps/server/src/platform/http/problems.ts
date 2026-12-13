@@ -47,6 +47,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.ssoProviderInUse]: "The provider has linked sign-ins",
   [problemTypes.ssoIssuerLocked]: "The provider's issuer can't change while sign-ins are linked",
   [problemTypes.ssoDiscoveryFailed]: "The provider's discovery failed",
+  [problemTypes.listArchived]: "The list is archived",
 };
 
 export interface ProblemDetails {

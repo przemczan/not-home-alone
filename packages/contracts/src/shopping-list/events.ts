@@ -11,6 +11,26 @@ export const listRenamedEvent = defineLiveEvent("shopping-list.list-renamed", {
   listId: listIdSchema,
 });
 
+/** A private list was shared with the family, so every member with view now sees it. */
+export const listShownEvent = defineLiveEvent("shopping-list.list-shown", {
+  listId: listIdSchema,
+});
+
+/** A list was archived; archiving an archived list sends none. */
+export const listArchivedEvent = defineLiveEvent("shopping-list.list-archived", {
+  listId: listIdSchema,
+});
+
+/** An archived list was restored; restoring a list not archived sends none. */
+export const listRestoredEvent = defineLiveEvent("shopping-list.list-restored", {
+  listId: listIdSchema,
+});
+
+/** A list was deleted for good, with its items. */
+export const listDeletedEvent = defineLiveEvent("shopping-list.list-deleted", {
+  listId: listIdSchema,
+});
+
 /** An item was added to a list. */
 export const itemAddedEvent = defineLiveEvent("shopping-list.item-added", {
   listId: listIdSchema,
@@ -52,10 +72,17 @@ export const categoryOrderChangedEvent = defineLiveEvent(
   {},
 );
 
-/** Every live event of the shopping list; they carry ids only. */
+/**
+ * Every live event of the shopping list; they carry ids only. A private list's events reach only its
+ * owner (docs/live-updates/decisions/0004-shopping-list-sharing-events.md).
+ */
 export const shoppingListEvents = [
   listCreatedEvent,
   listRenamedEvent,
+  listShownEvent,
+  listArchivedEvent,
+  listRestoredEvent,
+  listDeletedEvent,
   itemAddedEvent,
   itemTickedEvent,
   itemUntickedEvent,

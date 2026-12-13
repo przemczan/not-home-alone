@@ -10,16 +10,22 @@ import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/inde
 import type { Actor } from "../../application/actor.ts";
 import type { AddItem } from "../../application/add-item.ts";
 import type { AddItems } from "../../application/add-items.ts";
+import type { ArchiveList } from "../../application/archive-list.ts";
 import type { ChangeCategoryOrder } from "../../application/change-category-order.ts";
 import type { ClearBoughtItems } from "../../application/clear-bought-items.ts";
 import type { CreateList } from "../../application/create-list.ts";
 import type { DeleteItem } from "../../application/delete-item.ts";
+import type { DeleteList } from "../../application/delete-list.ts";
 import type { EditItem } from "../../application/edit-item.ts";
 import type { GetCategoryOrder } from "../../application/get-category-order.ts";
 import type { GetList } from "../../application/get-list.ts";
 import type { ListLists } from "../../application/list-lists.ts";
+import type { PinList } from "../../application/pin-list.ts";
 import type { RenameList } from "../../application/rename-list.ts";
+import type { RestoreList } from "../../application/restore-list.ts";
+import type { ShareList } from "../../application/share-list.ts";
 import type { TickItem } from "../../application/tick-item.ts";
+import type { UnpinList } from "../../application/unpin-list.ts";
 import type { UntickItem } from "../../application/untick-item.ts";
 import type { ShoppingItem } from "../../domain/shopping-item.ts";
 import type { ShoppingListSummary } from "../../domain/shopping-list.ts";
@@ -39,9 +45,15 @@ export interface ShoppingListServices {
   readonly clearBoughtItems: ClearBoughtItems;
   readonly getCategoryOrder: GetCategoryOrder;
   readonly changeCategoryOrder: ChangeCategoryOrder;
+  readonly shareList: ShareList;
+  readonly archiveList: ArchiveList;
+  readonly restoreList: RestoreList;
+  readonly deleteList: DeleteList;
+  readonly pinList: PinList;
+  readonly unpinList: UnpinList;
 }
 
-/** The module's thirteen routes, each answered by its application service. */
+/** The module's nineteen routes, each answered by its application service. */
 export function shoppingListRouteHandlers(services: ShoppingListServices): ModuleRoute[] {
   return [
     moduleRoute(shoppingListRoutes.listShoppingLists, async (_input, context) =>
@@ -53,7 +65,13 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
     moduleRoute(shoppingListRoutes.createShoppingList, async ({ body }, context) =>
       answeringProblems(() => ({
         status: 201,
-        body: listBody(services.createList.execute(actorOf(context), body.name)),
+        body: listBody(
+          services.createList.execute(
+            actorOf(context),
+            body.name,
+            body.private === true ? "private" : "shared",
+          ),
+        ),
       })),
     ),
     moduleRoute(shoppingListRoutes.getShoppingList, async ({ params }, context) =>
@@ -130,6 +148,42 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
         body: itemBody(services.untickItem.execute(actorOf(context), params.itemId)),
       })),
     ),
+    moduleRoute(shoppingListRoutes.shareShoppingList, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: listBody(services.shareList.execute(actorOf(context), params.listId)),
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.archiveShoppingList, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: listBody(services.archiveList.execute(actorOf(context), params.listId)),
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.restoreShoppingList, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: listBody(services.restoreList.execute(actorOf(context), params.listId)),
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.deleteShoppingList, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.deleteList.execute(actorOf(context), params.listId);
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(shoppingListRoutes.pinShoppingList, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: listBody(services.pinList.execute(actorOf(context), params.listId)),
+      })),
+    ),
+    moduleRoute(shoppingListRoutes.unpinShoppingList, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: listBody(services.unpinList.execute(actorOf(context), params.listId)),
+      })),
+    ),
   ];
 }
 
@@ -143,13 +197,16 @@ function actorOf(context: RequestContext): Actor {
   return { familyId, memberId, role, isAdmin };
 }
 
-function listBody({ list, openItemCount }: ShoppingListSummary): ShoppingListBody {
+function listBody({ list, openItemCount, pinned }: ShoppingListSummary): ShoppingListBody {
   return {
     id: list.id,
     name: list.name,
     ownerId: list.ownerId,
     createdAt: list.createdAt.toISOString(),
     openItemCount,
+    private: list.visibility === "private",
+    archivedAt: list.archivedAt?.toISOString() ?? null,
+    pinned,
   };
 }
 

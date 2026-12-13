@@ -64,7 +64,7 @@ export interface ItemChanges {
   readonly note?: string | null | undefined;
 }
 
-/** Who asks to delete an item, for {@link mayDelete}. */
+/** Who asks to delete an item or a list, for {@link mayDelete}. */
 export interface Deleter {
   readonly memberId: string;
   readonly role: "parent" | "child";
@@ -128,7 +128,12 @@ export function edited(item: ShoppingItem, changes: ItemChanges, at: Date): Item
  * (docs/modules/decisions/0011-edit-and-delete-default.md). Edit on the module is checked first.
  */
 export function mayDelete(item: ShoppingItem, member: Deleter): boolean {
-  return item.addedBy === member.memberId || member.role === "parent" || member.isAdmin;
+  return item.addedBy === member.memberId || mayDeleteAnyones(member);
+}
+
+/** Whether the member may delete what another member owns: a Parent or an admin. */
+export function mayDeleteAnyones(member: Deleter): boolean {
+  return member.role === "parent" || member.isAdmin;
 }
 
 /**

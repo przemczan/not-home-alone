@@ -8,8 +8,12 @@ import {
   itemDeletedEvent,
   itemTickedEvent,
   itemUntickedEvent,
+  listArchivedEvent,
   listCreatedEvent,
+  listDeletedEvent,
   listRenamedEvent,
+  listRestoredEvent,
+  listShownEvent,
   problemMediaType,
   problemTypes,
   SHOPPING_LIST_MODULE_KEY,
@@ -90,10 +94,10 @@ interface Call {
 
 const calls = {
   listLists: (): Call => ({ method: "GET", url: "/api/v1/shopping-list/lists" }),
-  createList: (name: string): Call => ({
+  createList: (name: string, options: { readonly private?: boolean } = {}): Call => ({
     method: "POST",
     url: "/api/v1/shopping-list/lists",
-    payload: { name },
+    payload: { name, ...options },
   }),
   getList: (listId: string): Call => ({
     method: "GET",
@@ -141,9 +145,33 @@ const calls = {
     method: "DELETE",
     url: `/api/v1/shopping-list/items/${itemId}/bought`,
   }),
+  share: (listId: string): Call => ({
+    method: "PUT",
+    url: `/api/v1/shopping-list/lists/${listId}/shared`,
+  }),
+  archive: (listId: string): Call => ({
+    method: "PUT",
+    url: `/api/v1/shopping-list/lists/${listId}/archived`,
+  }),
+  restore: (listId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/shopping-list/lists/${listId}/archived`,
+  }),
+  deleteList: (listId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/shopping-list/lists/${listId}`,
+  }),
+  pin: (listId: string): Call => ({
+    method: "PUT",
+    url: `/api/v1/shopping-list/lists/${listId}/pinned`,
+  }),
+  unpin: (listId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/shopping-list/lists/${listId}/pinned`,
+  }),
 };
 
-/** The thirteen routes, each on the given list and item. */
+/** The nineteen routes, each on the given list and item; deleting the list comes last. */
 function everyRoute(
   listId: string,
   itemId: string,
@@ -166,6 +194,12 @@ function everyRoute(
       call: calls.changeCategoryOrder(["dairy"]),
       writes: true,
     },
+    { name: "shareShoppingList", call: calls.share(listId), writes: true },
+    { name: "archiveShoppingList", call: calls.archive(listId), writes: true },
+    { name: "restoreShoppingList", call: calls.restore(listId), writes: true },
+    { name: "pinShoppingList", call: calls.pin(listId), writes: false },
+    { name: "unpinShoppingList", call: calls.unpin(listId), writes: false },
+    { name: "deleteShoppingList", call: calls.deleteList(listId), writes: true },
   ];
 }
 
@@ -211,6 +245,9 @@ describe("the shopping list routes", () => {
       ownerId: parent.member.id,
       createdAt: family.clock.now().toISOString(),
       openItemCount: 0,
+      private: false,
+      archivedAt: null,
+      pinned: false,
     });
     family.clock.advance({ minutes: 1 });
     // A Child edits too, and two lists may share a name.
@@ -367,7 +404,7 @@ describe("permissions", () => {
     }
   });
 
-  it("refuses none on all thirteen routes", async () => {
+  it("refuses none on all nineteen routes", async () => {
     const family = await shoppingFamily({ parent: "edit", child: "none" });
     const parent = await family.makeSignedInMember({ role: "parent" });
     const child = await family.makeSignedInMember({ role: "child" });
@@ -385,7 +422,7 @@ describe("permissions", () => {
 });
 
 describe("switched off", () => {
-  it("answers all thirteen routes module-switched-off, and keeps the data for when it is on", async () => {
+  it("answers all nineteen routes module-switched-off, and keeps the data for when it is on", async () => {
     const family = await shoppingFamily();
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const list = await created<ShoppingList>(call(family, admin, calls.createList("Shop")));
@@ -936,5 +973,323 @@ describe("live events for item fields, deleting, clearing and the category order
         options: toModule,
       },
     ]);
+  });
+});
+
+/** The routes that name one list or item, of {@link everyRoute}: the ones a hidden list answers. */
+const LIST_AND_ITEM_ROUTES = new Set([
+  "getShoppingList",
+  "renameShoppingList",
+  "addShoppingItem",
+  "tickShoppingItem",
+  "untickShoppingItem",
+  "addShoppingItems",
+  "editShoppingItem",
+  "deleteShoppingItem",
+  "clearBoughtShoppingItems",
+  "shareShoppingList",
+  "archiveShoppingList",
+  "restoreShoppingList",
+  "pinShoppingList",
+  "unpinShoppingList",
+  "deleteShoppingList",
+]);
+
+describe("a private list", () => {
+  it("is seen and changed by its owner alone: anyone else, a Parent or an admin, gets not-found", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const other = await family.makeSignedInMember({ role: "child" });
+    const shared = await created<ShoppingList>(call(family, parent, calls.createList("Family")));
+    family.clock.advance({ minutes: 1 });
+    const gifts = await created<ShoppingList>(
+      call(family, owner, calls.createList("Gifts", { private: true })),
+    );
+    expect(gifts).toMatchObject({ private: true, archivedAt: null, pinned: false });
+    const item = await created<ShoppingItem>(call(family, owner, calls.addItem(gifts.id, "book")));
+    const before = await created<ShoppingListDetails>(
+      call(family, owner, calls.getList(gifts.id)),
+      200,
+    );
+
+    const ownLists = await created<{ lists: ShoppingList[] }>(
+      call(family, owner, calls.listLists()),
+      200,
+    );
+    expect(ownLists.lists.map((list) => list.id)).toEqual([shared.id, gifts.id]);
+    for (const member of [other, parent, admin]) {
+      const theirs = await created<{ lists: ShoppingList[] }>(
+        call(family, member, calls.listLists()),
+        200,
+      );
+      expect(theirs.lists.map((list) => list.id)).toEqual([shared.id]);
+      for (const route of everyRoute(gifts.id, item.id)) {
+        if (!LIST_AND_ITEM_ROUTES.has(route.name)) continue;
+        expectProblem(await call(family, member, route.call), 404, problemTypes.notFound);
+      }
+    }
+
+    expect(await created(call(family, owner, calls.getList(gifts.id)), 200)).toEqual(before);
+  });
+
+  it("is shared by its owner alone, one way, and a shared list stays as it is", async () => {
+    const family = await shoppingFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const other = await family.makeSignedInMember({ role: "parent" });
+    const gifts = await created<ShoppingList>(
+      call(family, owner, calls.createList("Gifts", { private: true })),
+    );
+    const familyList = await created<ShoppingList>(call(family, other, calls.createList("Family")));
+
+    // Another member with edit can't share it, nor even find it while it is private.
+    expectProblem(await call(family, other, calls.share(gifts.id)), 404, problemTypes.notFound);
+    family.clock.advance({ minutes: 1 });
+    const shared = await created<ShoppingList>(call(family, owner, calls.share(gifts.id)), 200);
+    expect(shared).toEqual({ ...gifts, private: false });
+    expect(await created(call(family, owner, calls.share(gifts.id)), 200)).toEqual(shared);
+    // Now shared, it is the family's, but sharing stays the owner's.
+    expect(await created(call(family, other, calls.getList(gifts.id)), 200)).toMatchObject({
+      list: shared,
+    });
+    expectProblem(await call(family, other, calls.share(gifts.id)), 403, problemTypes.forbidden);
+    expectProblem(
+      await call(family, owner, calls.share(familyList.id)),
+      403,
+      problemTypes.forbidden,
+    );
+  });
+});
+
+describe("an archived list", () => {
+  it("refuses every item write and a rename as list-archived until it is restored", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "milk")));
+    const jam = await created<ShoppingItem>(call(family, parent, calls.addItem(list.id, "jam")));
+    await created(call(family, parent, calls.tick(jam.id)), 200);
+
+    family.clock.advance({ minutes: 1 });
+    const archivedAt = family.clock.now().toISOString();
+    const archived = await created<ShoppingList>(call(family, parent, calls.archive(list.id)), 200);
+    expect(archived).toEqual({ ...list, archivedAt, openItemCount: 1 });
+    family.clock.advance({ minutes: 1 });
+    expect(await created(call(family, parent, calls.archive(list.id)), 200)).toEqual(archived);
+    const before = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+
+    for (const refused of [
+      calls.renameList(list.id, "Party"),
+      calls.addItem(list.id, "eggs"),
+      calls.addItems(list.id, ["eggs"]),
+      calls.editItem(milk.id, { quantity: 2 }),
+      calls.tick(milk.id),
+      calls.untick(jam.id),
+      calls.deleteItem(milk.id),
+      calls.clearBought(list.id),
+    ]) {
+      expectProblem(await call(family, parent, refused), 409, problemTypes.listArchived);
+    }
+    expect(await created(call(family, parent, calls.getList(list.id)), 200)).toEqual(before);
+    const listed = await created<{ lists: ShoppingList[] }>(
+      call(family, parent, calls.listLists()),
+      200,
+    );
+    expect(listed.lists).toEqual([archived]);
+    // Pinning still works on it.
+    await created(call(family, parent, calls.pin(list.id)), 200);
+
+    const restored = await created<ShoppingList>(call(family, parent, calls.restore(list.id)), 200);
+    expect(restored).toEqual({ ...archived, archivedAt: null, pinned: true });
+    expect(await created(call(family, parent, calls.restore(list.id)), 200)).toEqual(restored);
+    await created(call(family, parent, calls.addItem(list.id, "eggs")));
+    await created(call(family, parent, calls.renameList(list.id, "Party")), 200);
+  });
+});
+
+describe("deleting a list", () => {
+  it("lets its owner, a Parent or an admin delete it with its items, archived or not", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    for (const deleter of [child, parent, admin]) {
+      const list = await created<ShoppingList>(call(family, child, calls.createList("Shop")));
+      const item = await created<ShoppingItem>(call(family, child, calls.addItem(list.id, "x")));
+      await created(call(family, child, calls.archive(list.id)), 200);
+      expect((await call(family, deleter, calls.deleteList(list.id))).statusCode).toBe(204);
+      expectProblem(await call(family, child, calls.getList(list.id)), 404, problemTypes.notFound);
+      expectProblem(await call(family, child, calls.tick(item.id)), 404, problemTypes.notFound);
+      expectProblem(
+        await call(family, deleter, calls.deleteList(list.id)),
+        404,
+        problemTypes.notFound,
+      );
+    }
+    expect(await created(call(family, child, calls.listLists()), 200)).toEqual({ lists: [] });
+  });
+
+  it("refuses a Child deleting another member's list as forbidden", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+
+    expectProblem(
+      await call(family, child, calls.deleteList(list.id)),
+      403,
+      problemTypes.forbidden,
+    );
+    expect(await created(call(family, child, calls.getList(list.id)), 200)).toMatchObject({
+      list,
+    });
+    expect(family.published.map((each) => each.event.type)).toEqual([listCreatedEvent.type]);
+  });
+});
+
+describe("pinning a list", () => {
+  it("needs only view, is each member's own, changes nothing twice and tells no one", async () => {
+    const family = await shoppingFamily({ parent: "edit", child: "view" });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    family.published.splice(0);
+
+    const pinned = await created<ShoppingList>(call(family, child, calls.pin(list.id)), 200);
+    expect(pinned).toEqual({ ...list, pinned: true });
+    expect(await created(call(family, child, calls.pin(list.id)), 200)).toEqual(pinned);
+    expect(await created(call(family, child, calls.listLists()), 200)).toEqual({
+      lists: [pinned],
+    });
+    expect(await created(call(family, child, calls.getList(list.id)), 200)).toMatchObject({
+      list: pinned,
+    });
+    expect(await created(call(family, parent, calls.listLists()), 200)).toEqual({ lists: [list] });
+    expect(await created(call(family, parent, calls.getList(list.id)), 200)).toMatchObject({
+      list,
+    });
+
+    expect(await created(call(family, child, calls.unpin(list.id)), 200)).toEqual(list);
+    expect(await created(call(family, child, calls.unpin(list.id)), 200)).toEqual(list);
+    expect(family.published).toEqual([]);
+  });
+});
+
+describe("live events of private, shared, archived and deleted lists", () => {
+  it("send a private list's events, its items' included, to its owner alone", async () => {
+    const family = await shoppingFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const toOwner = { audience: { kind: "members", memberIds: [owner.member.id] } };
+    const toModule = { audience: { kind: "module" } };
+    const list = await created<ShoppingList>(
+      call(family, owner, calls.createList("Gifts", { private: true })),
+    );
+    await created(call(family, owner, calls.renameList(list.id, "Presents")), 200);
+    const book = await created<ShoppingItem>(call(family, owner, calls.addItem(list.id, "book")));
+    const [pen] = (
+      await created<{ items: ShoppingItem[] }>(
+        call(family, owner, calls.addItems(list.id, ["pen"])),
+        200,
+      )
+    ).items;
+    if (pen === undefined) throw new Error("No item");
+    await created(call(family, owner, calls.editItem(book.id, { quantity: 2 })), 200);
+    await created(call(family, owner, calls.tick(book.id)), 200);
+    await created(call(family, owner, calls.untick(book.id)), 200);
+    await created(call(family, owner, calls.tick(pen.id)), 200);
+    await created(call(family, owner, calls.clearBought(list.id)), 200);
+    expect((await call(family, owner, calls.deleteItem(book.id))).statusCode).toBe(204);
+    await created(call(family, owner, calls.archive(list.id)), 200);
+    await created(call(family, owner, calls.restore(list.id)), 200);
+    await created(call(family, owner, calls.pin(list.id)), 200);
+    const listId = list.id;
+
+    expect(family.published).toEqual([
+      { event: { type: listCreatedEvent.type, listId }, options: toOwner },
+      { event: { type: listRenamedEvent.type, listId }, options: toOwner },
+      { event: { type: itemAddedEvent.type, listId, itemId: book.id }, options: toOwner },
+      { event: { type: itemAddedEvent.type, listId, itemId: pen.id }, options: toOwner },
+      { event: { type: itemChangedEvent.type, listId, itemId: book.id }, options: toOwner },
+      { event: { type: itemTickedEvent.type, listId, itemId: book.id }, options: toOwner },
+      { event: { type: itemUntickedEvent.type, listId, itemId: book.id }, options: toOwner },
+      { event: { type: itemTickedEvent.type, listId, itemId: pen.id }, options: toOwner },
+      { event: { type: boughtItemsClearedEvent.type, listId }, options: toOwner },
+      { event: { type: itemDeletedEvent.type, listId, itemId: book.id }, options: toOwner },
+      { event: { type: listArchivedEvent.type, listId }, options: toOwner },
+      { event: { type: listRestoredEvent.type, listId }, options: toOwner },
+    ]);
+    family.published.splice(0);
+
+    // Shared, it shows to everyone with view, and its events reach them from then on.
+    await created(call(family, owner, calls.share(listId)), 200);
+    await created(call(family, owner, calls.share(listId)), 200);
+    await created(call(family, owner, calls.renameList(listId, "Party")), 200);
+    expect((await call(family, owner, calls.deleteList(listId))).statusCode).toBe(204);
+    expect(family.published).toEqual([
+      { event: { type: listShownEvent.type, listId }, options: toModule },
+      { event: { type: listRenamedEvent.type, listId }, options: toModule },
+      { event: { type: listDeletedEvent.type, listId }, options: toModule },
+    ]);
+  });
+
+  it("send a private list's deletion to its owner alone, and nothing for a repeat archive", async () => {
+    const family = await shoppingFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const toOwner = { audience: { kind: "members", memberIds: [owner.member.id] } };
+    const list = await created<ShoppingList>(
+      call(family, owner, calls.createList("Gifts", { private: true })),
+    );
+    await created(call(family, owner, calls.archive(list.id)), 200);
+    family.published.splice(0);
+    await created(call(family, owner, calls.archive(list.id)), 200);
+    expect((await call(family, owner, calls.deleteList(list.id))).statusCode).toBe(204);
+    expect(family.published).toEqual([
+      { event: { type: listDeletedEvent.type, listId: list.id }, options: toOwner },
+    ]);
+  });
+});
+
+describe("a removed member's private lists", () => {
+  it("are deleted with their items and pins, and their shared lists stay", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const gifts = await created<ShoppingList>(
+      call(family, child, calls.createList("Gifts", { private: true })),
+    );
+    await created(call(family, child, calls.addItem(gifts.id, "book")));
+    await created(call(family, child, calls.pin(gifts.id)), 200);
+    const shared = await created<ShoppingList>(call(family, child, calls.createList("Family")));
+    await created(call(family, child, calls.addItem(shared.id, "milk")));
+    await created(call(family, child, calls.pin(shared.id)), 200);
+    await created(call(family, admin, calls.pin(shared.id)), 200);
+    family.published.splice(0);
+
+    const removed = await call(family, admin, {
+      method: "DELETE",
+      url: `/api/v1/members/${child.member.id}`,
+    });
+    expect(removed.statusCode, removed.body).toBe(204);
+
+    const { sqlite } = family.database;
+    const countWhere = (sql: string, ...values: string[]): unknown =>
+      sqlite.prepare<string[], { n: number }>(`SELECT count(*) AS n FROM ${sql}`).get(...values)?.n;
+    expect(countWhere("shopping_lists WHERE id = ?", gifts.id)).toBe(0);
+    expect(countWhere("shopping_items WHERE list_id = ?", gifts.id)).toBe(0);
+    expect(countWhere("shopping_list_pins WHERE member_id = ?", child.member.id)).toBe(0);
+    const after = await created<ShoppingListDetails>(
+      call(family, admin, calls.getList(shared.id)),
+      200,
+    );
+    expect(after.list).toEqual({ ...shared, openItemCount: 1, pinned: true });
+    expect(after.items.map((item) => item.addedBy)).toEqual([child.member.id]);
+    expect(family.published.filter((each) => each.event.type.startsWith("shopping-list."))).toEqual(
+      [],
+    );
   });
 });

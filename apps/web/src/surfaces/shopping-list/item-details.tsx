@@ -10,23 +10,12 @@ import {
 import type { TFunction } from "i18next";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useSession } from "../../api/session.ts";
 import { useDeleteShoppingItem, useEditShoppingItem } from "../../api/shopping-list.ts";
-import { commonErrorKey } from "../../shell/errors.ts";
 import { changesOf, draftOf, ItemFields, readDraft } from "./item-form.tsx";
 import { amountOf, formatQuantity } from "./item-text.ts";
+import { listErrorText } from "./list-errors.ts";
+import { useMayDelete } from "./use-may-delete.ts";
 import type { MemberLookup } from "./use-member-lookup.ts";
-
-/**
- * Whether the signed-in member may delete the item: they added it, or they are a Parent or an
- * admin (docs/shopping-list/spec.md › Who may do what). Edit on the module is checked apart.
- */
-function useMayDelete(item: ShoppingItem): boolean {
-  const session = useSession();
-  if (session.data?.signedIn !== true) return false;
-  const me = session.data.member;
-  return me.id === item.addedBy || me.role === "parent" || me.isAdmin;
-}
 
 export interface ItemDetailsProps {
   readonly listId: string;
@@ -77,7 +66,7 @@ export function ItemDetails(props: ItemDetailsProps) {
         }
       >
         {deleteItem.isError ? (
-          <Alert tone="danger">{t(commonErrorKey(deleteItem.error), { ns: "common" })}</Alert>
+          <Alert tone="danger">{listErrorText(deleteItem.error, t)}</Alert>
         ) : null}
       </Dialog>
     );
@@ -137,7 +126,7 @@ function EditDetails({
   const { t, i18n } = useTranslation("shopping-list");
   const formId = useId();
   const editItem = useEditShoppingItem(listId);
-  const mayDelete = useMayDelete(item);
+  const mayDelete = useMayDelete(item.addedBy);
   // The item as the form opened on it: another member's change meanwhile updates `item`, and the
   // fields this member left alone must not send that change back as their own.
   const [opened] = useState(item);
@@ -201,9 +190,7 @@ function EditDetails({
           onChange={setDraft}
           quantityInvalid={tried && fields === undefined}
         />
-        {editItem.isError ? (
-          <Alert tone="danger">{t(commonErrorKey(editItem.error), { ns: "common" })}</Alert>
-        ) : null}
+        {editItem.isError ? <Alert tone="danger">{listErrorText(editItem.error, t)}</Alert> : null}
       </form>
     </Dialog>
   );

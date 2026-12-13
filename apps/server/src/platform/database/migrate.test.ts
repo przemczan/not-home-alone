@@ -64,6 +64,7 @@ describe("migrate", () => {
         "0014_passkeys",
         "0015_members_removed_at",
         "0016_shopping_item_fields",
+        "0017_shopping_list_private_lists",
       ],
       snapshot: undefined,
     });
@@ -86,6 +87,7 @@ describe("migrate", () => {
         "sso_flows",
         "webauthn_challenges",
         "shopping_category_order",
+        "shopping_list_pins",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -107,6 +109,7 @@ describe("migrate", () => {
       "0014_passkeys",
       "0015_members_removed_at",
       "0016_shopping_item_fields",
+      "0017_shopping_list_private_lists",
     ]);
     database.sqlite.close();
   });
@@ -259,6 +262,53 @@ describe("migrate", () => {
         },
       ]);
       expect(tables(database)).toContain("shopping_category_order");
+      database.sqlite.close();
+    });
+
+    it("makes the shopping lists there before private lists shared and not archived, keeping their items", async () => {
+      const before = "0017_shopping_list_private_lists";
+      const previousRelease = join(root, "before-shopping-list-private-lists");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 0, 0, 'red');
+        INSERT INTO shopping_lists (id, family_id, name, owner_id, created_at, updated_at)
+          VALUES ('list', 'family', 'Shop', 'member', 1, 2);
+        INSERT INTO shopping_items (id, family_id, list_id, name, added_by, added_at, updated_at)
+          VALUES ('item', 'family', 'list', 'milk', 'member', 0, 0);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM shopping_lists").all()).toEqual([
+        {
+          id: "list",
+          family_id: "family",
+          name: "Shop",
+          owner_id: "member",
+          visibility: "shared",
+          archived_at: null,
+          created_at: 1,
+          updated_at: 2,
+        },
+      ]);
+      expect(database.sqlite.prepare("SELECT id FROM shopping_items").all()).toEqual([
+        { id: "item" },
+      ]);
+      expect(tables(database)).toContain("shopping_list_pins");
       database.sqlite.close();
     });
 

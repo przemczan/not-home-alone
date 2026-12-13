@@ -120,6 +120,13 @@
       "when": 1797171290394,
       "tag": "0016_shopping_item_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797173019962,
+      "tag": "0017_shopping_list_private_lists",
+      "breakpoints": true
     }
   ]
 }

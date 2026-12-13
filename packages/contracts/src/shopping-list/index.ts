@@ -6,8 +6,12 @@ export {
   itemDeletedEvent,
   itemTickedEvent,
   itemUntickedEvent,
+  listArchivedEvent,
   listCreatedEvent,
+  listDeletedEvent,
   listRenamedEvent,
+  listRestoredEvent,
+  listShownEvent,
   shoppingListEvents,
   type ShoppingListLiveEvent,
 } from "./events.ts";

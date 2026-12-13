@@ -1,8 +1,9 @@
-import { ShoppingListNotFound } from "../domain/errors.ts";
+import { checkNotArchived } from "../domain/shopping-list.ts";
 import type { ShoppingListChanges } from "../ports/shopping-list-changes.ts";
 import type { ShoppingListRepository } from "../ports/shopping-list-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
+import { visibleList } from "./visible-list.ts";
 
 /**
  * Clears every bought item from a list for good, other members' items included: any member with
@@ -24,15 +25,17 @@ export class ClearBoughtItems {
     this.#changes = dependencies.changes;
   }
 
-  /** How many items were cleared. Throws `ShoppingListNotFound` for a list that isn't the family's. */
+  /**
+   * How many items were cleared. Throws `ShoppingListNotFound` for a list the member doesn't see,
+   * `ShoppingListArchived` for an archived one.
+   */
   execute(actor: Actor, listId: string): number {
-    const clearedCount = this.#transactions.run(() => {
-      if (this.#lists.findList(actor.familyId, listId) === undefined) {
-        throw new ShoppingListNotFound();
-      }
-      return this.#lists.deleteBoughtItems(actor.familyId, listId);
+    const { list, clearedCount } = this.#transactions.run(() => {
+      const found = visibleList(this.#lists, actor, listId);
+      checkNotArchived(found);
+      return { list: found, clearedCount: this.#lists.deleteBoughtItems(actor.familyId, listId) };
     });
-    if (clearedCount > 0) this.#changes.boughtItemsCleared(listId);
+    if (clearedCount > 0) this.#changes.boughtItemsCleared(list);
     return clearedCount;
   }
 }

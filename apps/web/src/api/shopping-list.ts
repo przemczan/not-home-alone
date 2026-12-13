@@ -1,4 +1,5 @@
 import {
+  problemTypes,
   shoppingListRoutes,
   type CategoryKey,
   type ShoppingCategoryOrder,
@@ -6,7 +7,7 @@ import {
   type UnitKey,
 } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { callRoute } from "./client.ts";
+import { ApiProblem, callRoute } from "./client.ts";
 
 /**
  * Every query of the shopping list starts with the module's key, so the live-updates provider
@@ -27,20 +28,34 @@ export function useShoppingLists() {
   });
 }
 
+/** How many times a failed load of a list is tried again; the query client's own default. */
+const LIST_LOAD_RETRIES = 3;
+
 /** A list with its items, as the server orders them: not bought first, then bought. */
 export function useShoppingList(listId: string) {
   return useQuery({
     queryKey: shoppingListQueryKey(listId),
     queryFn: () => callRoute(shoppingListRoutes.getShoppingList, { params: { listId } }),
+    // A list not found was deleted, or is another member's private list: trying again can't find
+    // it, and its screen goes back to the lists at once.
+    retry: (failureCount, error) =>
+      !(error instanceof ApiProblem && error.problem.type === problemTypes.notFound) &&
+      failureCount < LIST_LOAD_RETRIES,
   });
+}
+
+/** A new list: its name, and whether only its maker sees it. */
+export interface NewShoppingList {
+  readonly name: string;
+  readonly private: boolean;
 }
 
 /** Makes a list. The answer is refetched rather than patched in, so the server's order holds. */
 export function useCreateShoppingList() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) =>
-      callRoute(shoppingListRoutes.createShoppingList, { body: { name } }),
+    mutationFn: (list: NewShoppingList) =>
+      callRoute(shoppingListRoutes.createShoppingList, { body: list }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: shoppingListsQueryKey }),
   });
 }
@@ -51,6 +66,53 @@ export function useRenameShoppingList(listId: string) {
   return useMutation({
     mutationFn: (name: string) =>
       callRoute(shoppingListRoutes.renameShoppingList, { params: { listId }, body: { name } }),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/** Shares the owner's private list with the family, for good. */
+export function useShareShoppingList(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(shoppingListRoutes.shareShoppingList, { params: { listId } }),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/** Archives a list, which makes its items and name read-only, or restores it. */
+export function useArchiveShoppingList(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (archived: boolean) =>
+      callRoute(
+        archived ? shoppingListRoutes.archiveShoppingList : shoppingListRoutes.restoreShoppingList,
+        { params: { listId } },
+      ),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/**
+ * Deletes a list and its items for good: its owner, a Parent or an admin may. Its own query then
+ * answers not-found, which sends its screen back to the lists, as another member's delete does.
+ */
+export function useDeleteShoppingList(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(shoppingListRoutes.deleteShoppingList, { params: { listId } }),
+    onSuccess: () => invalidateList(queryClient, listId),
+  });
+}
+
+/** Pins a list for this member alone, so it shows first on their lists screen, or unpins it. */
+export function usePinShoppingList(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (pinned: boolean) =>
+      callRoute(
+        pinned ? shoppingListRoutes.pinShoppingList : shoppingListRoutes.unpinShoppingList,
+        { params: { listId } },
+      ),
     onSuccess: () => invalidateList(queryClient, listId),
   });
 }

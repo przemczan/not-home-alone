@@ -2,22 +2,29 @@
   "name": "Lista zakupów",
   "lists": {
     "title": "Listy zakupów",
-    "empty": "Nie ma jeszcze żadnej listy. Utwórz pierwszą, a cała rodzina od razu ją zobaczy.",
+    "empty": "Nie ma jeszcze żadnej listy. Utwórz pierwszą.",
     "openItemCount_one": "{{count}} pozycja do kupienia",
     "openItemCount_few": "{{count}} pozycje do kupienia",
     "openItemCount_many": "{{count}} pozycji do kupienia",
     "openItemCount_other": "{{count}} pozycji do kupienia",
     "loadFailed": "Nie udało się wczytać list. Spróbuj ponownie.",
-    "categoryOrder": "Kolejność kategorii"
+    "categoryOrder": "Kolejność kategorii",
+    "pinned": "Przypięta",
+    "private": "Prywatna",
+    "archived": "Zarchiwizowane"
   },
   "newList": {
     "title": "Nowa lista",
     "name": "Nazwa listy",
+    "private": "Lista prywatna",
+    "privateHint": "Tylko ty będziesz ją widzieć. Później możesz udostępnić ją rodzinie.",
     "create": "Utwórz listę"
   },
   "list": {
     "backToLists": "Wszystkie listy",
     "rename": "Zmień nazwę listy",
+    "madeBy": "Utworzona przez {{name}}",
+    "archivedNotice": "Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.",
     "name": "Nazwa listy",
     "save": "Zapisz nazwę",
     "cancel": "Anuluj",
@@ -33,6 +40,27 @@
     "loadFailed": "Nie udało się wczytać listy. Spróbuj ponownie.",
     "bought": "Kupione",
     "newBadge": "Nowe"
+  },
+  "listMenu": {
+    "label": "Opcje listy",
+    "pin": "Przypnij",
+    "unpin": "Odepnij",
+    "share": "Udostępnij rodzinie",
+    "archive": "Zarchiwizuj",
+    "restore": "Przywróć",
+    "delete": "Usuń listę"
+  },
+  "shareList": {
+    "title": "Udostępnić rodzinie: {{name}}?",
+    "body": "Zobaczy ją, razem z pozycjami, każdy, kto ma dostęp do listy zakupów. Tego nie da się cofnąć: lista nie będzie mogła znów stać się prywatna.",
+    "confirm": "Udostępnij",
+    "cancel": "Anuluj"
+  },
+  "deleteList": {
+    "title": "Usunąć listę: {{name}}?",
+    "body": "Lista i wszystkie jej pozycje znikną na dobre.",
+    "confirm": "Usuń",
+    "cancel": "Zostaw"
   },
   "item": {
     "openDetails": "Szczegóły: {{name}}",
@@ -149,5 +177,9 @@
     "moveUp": "Przesuń w górę: {{name}}",
     "moveDown": "Przesuń w dół: {{name}}",
     "loadFailed": "Nie udało się wczytać kolejności kategorii. Spróbuj ponownie."
+  },
+  "errors": {
+    "listArchived": "Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.",
+    "forbidden": "Nie możesz tego zrobić na tej liście."
   }
 }

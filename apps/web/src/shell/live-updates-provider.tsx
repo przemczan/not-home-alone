@@ -32,8 +32,9 @@ export function liveEventTypes(surfaces: readonly WebSurface[]): readonly string
 }
 
 /**
- * Marks the queries an event makes out of date, so the screens showing them refetch. Data is never
- * patched from an event: it carries ids only (docs/live-updates/spec.md).
+ * Marks the queries an event makes out of date, so the screens showing them refetch, and drops
+ * those of something gone for good that no screen shows. Data is never patched from an event: it
+ * carries ids only (docs/live-updates/spec.md).
  */
 function invalidateFor(
   queryClient: QueryClient,
@@ -52,9 +53,10 @@ function invalidateFor(
     void queryClient.invalidateQueries({ queryKey: [moduleChanged.data.moduleKey] });
   }
   for (const surface of surfaces) {
-    const queriesOf = surface.liveQueries?.[event.type];
-    if (queriesOf === undefined) continue;
-    for (const queryKey of queriesOf(event)) {
+    for (const queryKey of surface.liveRemovedQueries?.[event.type]?.(event) ?? []) {
+      queryClient.removeQueries({ queryKey, type: "inactive" });
+    }
+    for (const queryKey of surface.liveQueries?.[event.type]?.(event) ?? []) {
       void queryClient.invalidateQueries({ queryKey });
     }
   }

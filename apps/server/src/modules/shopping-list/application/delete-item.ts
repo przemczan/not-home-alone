@@ -1,9 +1,11 @@
-import { ItemDeleteNotAllowed, ShoppingItemNotFound } from "../domain/errors.ts";
+import { ItemDeleteNotAllowed } from "../domain/errors.ts";
 import { mayDelete } from "../domain/shopping-item.ts";
+import { checkNotArchived } from "../domain/shopping-list.ts";
 import type { ShoppingListChanges } from "../ports/shopping-list-changes.ts";
 import type { ShoppingListRepository } from "../ports/shopping-list-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
+import { visibleItem } from "./visible-list.ts";
 
 /**
  * Deletes an item for good. The route needs edit; the item's owner, a Parent or an admin may then
@@ -25,17 +27,18 @@ export class DeleteItem {
   }
 
   /**
-   * Throws `ShoppingItemNotFound` for an item that isn't the family's, deleted already included,
-   * and `ItemDeleteNotAllowed` for a member who may not delete it.
+   * Throws `ShoppingItemNotFound` for an item the member doesn't see, deleted already included,
+   * `ShoppingListArchived` on an archived list, and `ItemDeleteNotAllowed` for a member who may not
+   * delete it.
    */
   execute(actor: Actor, itemId: string): void {
-    const deleted = this.#transactions.run(() => {
-      const found = this.#lists.findItem(actor.familyId, itemId);
-      if (found === undefined) throw new ShoppingItemNotFound();
-      if (!mayDelete(found, actor)) throw new ItemDeleteNotAllowed();
+    const list = this.#transactions.run(() => {
+      const found = visibleItem(this.#lists, actor, itemId);
+      checkNotArchived(found.list);
+      if (!mayDelete(found.item, actor)) throw new ItemDeleteNotAllowed();
       this.#lists.deleteItem(actor.familyId, itemId);
-      return found;
+      return found.list;
     });
-    this.#changes.itemDeleted(deleted.listId, deleted.id);
+    this.#changes.itemDeleted(list, itemId);
   }
 }

@@ -1,5 +1,6 @@
 import {
   categoryOrderChangedEvent,
+  listDeletedEvent,
   SHOPPING_LIST_MODULE_KEY,
   shoppingListEvents,
   type LiveEvent,
@@ -24,7 +25,9 @@ type ShoppingListEventDefinition = (typeof shoppingListEvents)[number];
  * The queries an event of the module makes out of date. An event naming a list makes the lists
  * out of date, whose names and open item counts show on the lists screen, and that list. The list's
  * id is read through the event's own schema, so a malformed event refetches the lists alone rather
- * than a made-up key. A category order change regroups every list.
+ * than a made-up key. A category order change regroups every list. A list deleted answers its
+ * refetch not-found, which sends a member viewing it back to the lists (list-page.tsx); for
+ * everyone else its query is dropped (`deletedListQueries`).
  */
 function queriesOf(definition: ShoppingListEventDefinition) {
   if (definition === categoryOrderChangedEvent) {
@@ -38,8 +41,14 @@ function queriesOf(definition: ShoppingListEventDefinition) {
   };
 }
 
+/** A deleted list's own query, which no screen should open again on its cached copy. */
+function deletedListQueries(event: LiveEvent): readonly QueryKey[] {
+  const parsed = listDeletedEvent.schema.safeParse(event);
+  return parsed.success ? [shoppingListQueryKey(parsed.data.listId)] : [];
+}
+
 /**
- * Shared shopping lists: the lists at `/shopping-list`, each list at `/shopping-list/<id>`, and the
+ * Shopping lists: the lists at `/shopping-list`, each list at `/shopping-list/<id>`, and the
  * family's category order at `/shopping-list/categories`.
  */
 export const shoppingListSurface: WebSurface = {
@@ -74,4 +83,5 @@ export const shoppingListSurface: WebSurface = {
   liveQueries: Object.fromEntries(
     shoppingListEvents.map((definition) => [definition.type, queriesOf(definition)]),
   ),
+  liveRemovedQueries: { [listDeletedEvent.type]: deletedListQueries },
 };

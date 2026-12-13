@@ -2,7 +2,7 @@ import { Alert, Button, Dialog, Icon } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClearBoughtItems } from "../../api/shopping-list.ts";
-import { commonErrorKey } from "../../shell/errors.ts";
+import { listErrorText } from "./list-errors.ts";
 
 /**
  * Clears every bought item from the list, other members' too, after a confirmation that says how
@@ -59,9 +59,7 @@ export function ClearBought({
           </>
         }
       >
-        {clear.isError ? (
-          <Alert tone="danger">{t(commonErrorKey(clear.error), { ns: "common" })}</Alert>
-        ) : null}
+        {clear.isError ? <Alert tone="danger">{listErrorText(clear.error, t)}</Alert> : null}
       </Dialog>
     </>
   );

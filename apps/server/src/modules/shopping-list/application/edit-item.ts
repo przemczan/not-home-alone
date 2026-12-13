@@ -1,10 +1,11 @@
-import { ShoppingItemNotFound } from "../domain/errors.ts";
 import { edited, type ItemChanges, type ShoppingItem } from "../domain/shopping-item.ts";
+import { checkNotArchived } from "../domain/shopping-list.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { ShoppingListChanges } from "../ports/shopping-list-changes.ts";
 import type { ShoppingListRepository } from "../ports/shopping-list-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
+import { visibleItem } from "./visible-list.ts";
 
 /**
  * Changes an item's fields, each on its own; any member with edit may. A change that leaves every
@@ -29,18 +30,18 @@ export class EditItem {
   }
 
   /**
-   * Throws `ShoppingItemNotFound` for an item that isn't the family's, `InvalidName` or
-   * `InvalidItemField` for a field its rules refuse.
+   * Throws `ShoppingItemNotFound` for an item the member doesn't see, `ShoppingListArchived` on an
+   * archived list, `InvalidName` or `InvalidItemField` for a field its rules refuse.
    */
   execute(actor: Actor, itemId: string, changes: ItemChanges): ShoppingItem {
-    const { item, changed } = this.#transactions.run(() => {
-      const found = this.#lists.findItem(actor.familyId, itemId);
-      if (found === undefined) throw new ShoppingItemNotFound();
-      const change = edited(found, changes, this.#clock.now());
+    const { list, item, changed } = this.#transactions.run(() => {
+      const found = visibleItem(this.#lists, actor, itemId);
+      checkNotArchived(found.list);
+      const change = edited(found.item, changes, this.#clock.now());
       if (change.changed) this.#lists.updateFields(change.item);
-      return change;
+      return { ...change, list: found.list };
     });
-    if (changed) this.#changes.itemChanged(item.listId, item.id);
+    if (changed) this.#changes.itemChanged(list, item.id);
     return item;
   }
 }

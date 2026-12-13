@@ -3,8 +3,8 @@ import { Alert, Button, Disclosure, Icon, Input, Textarea } from "@nothomealone/
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddShoppingItem, useAddShoppingItems } from "../../api/shopping-list.ts";
-import { commonErrorKey } from "../../shell/errors.ts";
 import { defaultDraft, ItemFields, newItemOf, readDraft } from "./item-form.tsx";
+import { listErrorText } from "./list-errors.ts";
 
 /**
  * Adding to the list: one item by name, where Enter adds it, with its other fields folded away;
@@ -89,9 +89,7 @@ function AddOneForm({ listId }: { readonly listId: string }) {
           quantityInvalid={tried && fields === undefined}
         />
       </Disclosure>
-      {addItem.isError ? (
-        <Alert tone="danger">{t(commonErrorKey(addItem.error), { ns: "common" })}</Alert>
-      ) : null}
+      {addItem.isError ? <Alert tone="danger">{listErrorText(addItem.error, t)}</Alert> : null}
     </form>
   );
 }
@@ -141,9 +139,7 @@ function AddSeveralForm({ listId }: { readonly listId: string }) {
           {t("quickAdd.addAll")}
         </Button>
       </div>
-      {addItems.isError ? (
-        <Alert tone="danger">{t(commonErrorKey(addItems.error), { ns: "common" })}</Alert>
-      ) : null}
+      {addItems.isError ? <Alert tone="danger">{listErrorText(addItems.error, t)}</Alert> : null}
     </form>
   );
 }

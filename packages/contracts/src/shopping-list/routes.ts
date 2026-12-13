@@ -103,8 +103,18 @@ export const shoppingListSchema = z
     ownerId: memberIdSchema.describe("The member who made the list."),
     createdAt: z.iso.datetime().describe("When the list was made."),
     openItemCount: z.int().min(0).describe("How many of its items are not bought yet."),
+    private: z
+      .boolean()
+      .describe("Whether only its owner sees it; a private list can be shared, never the reverse."),
+    archivedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe(
+        "When the list was archived, or null while it isn't; an archived list is read-only.",
+      ),
+    pinned: z.boolean().describe("Whether the caller pinned the list; each member pins their own."),
   })
-  .describe("A shared list.");
+  .describe("A list, shared with the family or private to its owner.");
 
 export type ShoppingList = z.infer<typeof shoppingListSchema>;
 
@@ -178,19 +188,29 @@ export type ShoppingItemChanges = z.infer<typeof itemChangesSchema>;
 const listParams = z.strictObject({ listId: listIdSchema });
 const itemParams = z.strictObject({ itemId: itemIdSchema });
 
-/** Shared lists and their items (docs/shopping-list/spec.md), the core of build plan part 1. */
+/** Said on every route of one list or item: a private list never shows that it exists. */
+const PRIVATE_LIST_NOT_FOUND =
+  "A private list, and its items, are `not-found` to anyone but its owner.";
+
+/** Said on every route that changes a list's items or name. */
+const ARCHIVED_LIST_REFUSES = "On an archived list it is `list-archived`.";
+
+/** Lists and their items (docs/shopping-list/spec.md). */
 export const shoppingListRoutes = {
   listShoppingLists: defineRoute({
     method: "get",
     path: "/api/v1/shopping-list/lists",
     operationId: "listShoppingLists",
-    description: "Lists the family's shopping lists, oldest first, each with its open item count.",
+    description:
+      "Lists the family's shopping lists the caller sees, oldest first, each with its open item count and the caller's own pin. Archived lists are included; another member's private lists are not.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "view",
     responses: {
       200: z
         .strictObject({
-          lists: z.array(shoppingListSchema).describe("Every list of the family, oldest first."),
+          lists: z
+            .array(shoppingListSchema)
+            .describe("Every list of the family the caller sees, oldest first."),
         })
         .describe("The family's shopping lists."),
     },
@@ -199,17 +219,28 @@ export const shoppingListRoutes = {
     method: "post",
     path: "/api/v1/shopping-list/lists",
     operationId: "createShoppingList",
-    description: "Makes a shared list, owned by the caller.",
+    description:
+      "Makes a list, owned by the caller: shared with the family, or private to the caller when `private` is true.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { body: z.strictObject({ name: listNameSchema }).describe("The new list.") },
+    request: {
+      body: z
+        .strictObject({
+          name: listNameSchema,
+          private: z
+            .boolean()
+            .optional()
+            .describe("Whether only the caller sees the list; shared when left out."),
+        })
+        .describe("The new list."),
+    },
     responses: { 201: shoppingListSchema.describe("The list made.") },
   }),
   getShoppingList: defineRoute({
     method: "get",
     path: "/api/v1/shopping-list/lists/:listId",
     operationId: "getShoppingList",
-    description: "Gives a list with its items; a list of another family is `not-found`.",
+    description: `Gives a list with its items; a list of another family is \`not-found\`. ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "view",
     request: { params: listParams },
@@ -219,7 +250,7 @@ export const shoppingListRoutes = {
     method: "patch",
     path: "/api/v1/shopping-list/lists/:listId",
     operationId: "renameShoppingList",
-    description: "Renames a list.",
+    description: `Renames a list; an archived list is \`list-archived\`. ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: {
@@ -232,8 +263,7 @@ export const shoppingListRoutes = {
     method: "post",
     path: "/api/v1/shopping-list/lists/:listId/items",
     operationId: "addShoppingItem",
-    description:
-      "Adds an item to a list, as added by the caller; the fields left out take their defaults.",
+    description: `Adds an item to a list, as added by the caller; the fields left out take their defaults. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: { params: listParams, body: newItemSchema },
@@ -243,8 +273,7 @@ export const shoppingListRoutes = {
     method: "post",
     path: "/api/v1/shopping-list/lists/:listId/items/batch",
     operationId: "addShoppingItems",
-    description:
-      "Quick add: adds several items by name at once, as added by the caller, each with quantity 1 and category `other`. Empty names and repeats (trimmed, whatever the case) are dropped.",
+    description: `Quick add: adds several items by name at once, as added by the caller, each with quantity 1 and category \`other\`. Empty names and repeats (trimmed, whatever the case) are dropped. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: {
@@ -271,8 +300,7 @@ export const shoppingListRoutes = {
     method: "patch",
     path: "/api/v1/shopping-list/items/:itemId",
     operationId: "editShoppingItem",
-    description:
-      "Changes an item's fields, each on its own; a change that alters nothing sends no live event.",
+    description: `Changes an item's fields, each on its own; a change that alters nothing sends no live event. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: { params: itemParams, body: itemChangesSchema },
@@ -282,8 +310,7 @@ export const shoppingListRoutes = {
     method: "delete",
     path: "/api/v1/shopping-list/items/:itemId",
     operationId: "deleteShoppingItem",
-    description:
-      "Deletes an item for good. Only its owner, a Parent or an admin may; anyone else is `forbidden`.",
+    description: `Deletes an item for good. Only its owner, a Parent or an admin may; anyone else is \`forbidden\`. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: { params: itemParams },
@@ -293,8 +320,7 @@ export const shoppingListRoutes = {
     method: "delete",
     path: "/api/v1/shopping-list/lists/:listId/bought-items",
     operationId: "clearBoughtShoppingItems",
-    description:
-      "Clears every bought item from a list for good, other members' items included; unbought items stay.",
+    description: `Clears every bought item from a list for good, other members' items included; unbought items stay. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: { params: listParams },
@@ -331,8 +357,7 @@ export const shoppingListRoutes = {
     method: "put",
     path: "/api/v1/shopping-list/items/:itemId/bought",
     operationId: "tickShoppingItem",
-    description:
-      "Ticks an item as bought by the caller. An item already ticked keeps its first buyer and time.",
+    description: `Ticks an item as bought by the caller. An item already ticked keeps its first buyer and time. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: { params: itemParams },
@@ -342,11 +367,70 @@ export const shoppingListRoutes = {
     method: "delete",
     path: "/api/v1/shopping-list/items/:itemId/bought",
     operationId: "untickShoppingItem",
-    description:
-      "Unticks an item, clearing who bought it and when; an unticked item stays as it is.",
+    description: `Unticks an item, clearing who bought it and when; an unticked item stays as it is. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
     request: { params: itemParams },
     responses: { 200: shoppingItemSchema.describe("The item as it is now.") },
+  }),
+  shareShoppingList: defineRoute({
+    method: "put",
+    path: "/api/v1/shopping-list/lists/:listId/shared",
+    operationId: "shareShoppingList",
+    description: `Shares a private list with the family; only its owner may, anyone else with edit is \`forbidden\`. Sharing can't be undone, and a shared list stays as it is. ${PRIVATE_LIST_NOT_FOUND}`,
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: listParams },
+    responses: { 200: shoppingListSchema.describe("The list as it is now.") },
+  }),
+  archiveShoppingList: defineRoute({
+    method: "put",
+    path: "/api/v1/shopping-list/lists/:listId/archived",
+    operationId: "archiveShoppingList",
+    description: `Archives a list, making its items and name read-only; an archived list stays as it is. ${PRIVATE_LIST_NOT_FOUND}`,
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: listParams },
+    responses: { 200: shoppingListSchema.describe("The list as it is now.") },
+  }),
+  restoreShoppingList: defineRoute({
+    method: "delete",
+    path: "/api/v1/shopping-list/lists/:listId/archived",
+    operationId: "restoreShoppingList",
+    description: `Restores an archived list; a list not archived stays as it is. ${PRIVATE_LIST_NOT_FOUND}`,
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: listParams },
+    responses: { 200: shoppingListSchema.describe("The list as it is now.") },
+  }),
+  deleteShoppingList: defineRoute({
+    method: "delete",
+    path: "/api/v1/shopping-list/lists/:listId",
+    operationId: "deleteShoppingList",
+    description: `Deletes a list and its items for good, archived or not. Only its owner, a Parent or an admin may; anyone else is \`forbidden\`. ${PRIVATE_LIST_NOT_FOUND}`,
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "edit",
+    request: { params: listParams },
+    responses: { 204: noContent("The list is deleted.") },
+  }),
+  pinShoppingList: defineRoute({
+    method: "put",
+    path: "/api/v1/shopping-list/lists/:listId/pinned",
+    operationId: "pinShoppingList",
+    description: `Pins a list for the caller alone, so it shows first in their lists; a pinned list stays as it is. ${PRIVATE_LIST_NOT_FOUND}`,
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "view",
+    request: { params: listParams },
+    responses: { 200: shoppingListSchema.describe("The list as it is now.") },
+  }),
+  unpinShoppingList: defineRoute({
+    method: "delete",
+    path: "/api/v1/shopping-list/lists/:listId/pinned",
+    operationId: "unpinShoppingList",
+    description: `Unpins a list for the caller; a list not pinned stays as it is. ${PRIVATE_LIST_NOT_FOUND}`,
+    module: SHOPPING_LIST_MODULE_KEY,
+    access: "view",
+    request: { params: listParams },
+    responses: { 200: shoppingListSchema.describe("The list as it is now.") },
   }),
 } as const;

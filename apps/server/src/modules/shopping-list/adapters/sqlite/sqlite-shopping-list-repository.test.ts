@@ -5,7 +5,10 @@ import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import { newItem } from "../../domain/shopping-item.ts";
 import { shoppingListModule } from "../../index.ts";
-import { SqliteShoppingListRepository } from "./sqlite-shopping-list-repository.ts";
+import {
+  deleteMemberShoppingData,
+  SqliteShoppingListRepository,
+} from "./sqlite-shopping-list-repository.ts";
 
 const databases: Database[] = [];
 
@@ -74,10 +77,52 @@ function anotherList({ sqlite }: Database, rows: FamilyRows): string {
   return listId;
 }
 
+/** Another member of the family, a Child, inserted directly. */
+function anotherMember({ sqlite }: Database, rows: FamilyRows, username: string): string {
+  const memberId = randomUUID();
+  sqlite
+    .prepare(
+      "INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour) VALUES (?, ?, ?, 'Someone', 'child', 0, 1, 'blue')",
+    )
+    .run(memberId, rows.familyId, username);
+  return memberId;
+}
+
+/** A list of the family owned by `ownerId`, private unless said, with one open item they added. */
+function listOwnedBy(
+  { sqlite }: Database,
+  rows: FamilyRows,
+  ownerId: string,
+  visibility: "shared" | "private" = "private",
+): string {
+  const listId = randomUUID();
+  sqlite
+    .prepare(
+      "INSERT INTO shopping_lists (id, family_id, name, owner_id, visibility, created_at, updated_at) VALUES (?, ?, 'Mine', ?, ?, 2, 2)",
+    )
+    .run(listId, rows.familyId, ownerId, visibility);
+  sqlite
+    .prepare(
+      "INSERT INTO shopping_items (id, family_id, list_id, name, added_by, added_at, updated_at) VALUES (?, ?, ?, 'gift', ?, 2, 2)",
+    )
+    .run(randomUUID(), rows.familyId, listId, ownerId);
+  return listId;
+}
+
+function pinCount({ sqlite }: Database, familyId: string): number {
+  return (
+    sqlite
+      .prepare<[string], { n: number }>(
+        "SELECT count(*) AS n FROM shopping_list_pins WHERE family_id = ?",
+      )
+      .get(familyId)?.n ?? 0
+  );
+}
+
 describe("the shopping list's migration", () => {
   it("makes both tables on an empty database, each index led by family_id", () => {
     const { sqlite } = openDatabase();
-    for (const table of ["shopping_lists", "shopping_items"]) {
+    for (const table of ["shopping_lists", "shopping_items", "shopping_list_pins"]) {
       const indexes = sqlite
         .prepare<[], { name: string; origin: string }>(`PRAGMA index_list('${table}')`)
         .all()
@@ -104,6 +149,114 @@ describe("the shopping list's migration", () => {
     expect(() =>
       insert.run(randomUUID(), rows.familyId, rows.listId, rows.memberId, null, 1),
     ).toThrow(/CHECK constraint failed/);
+  });
+});
+
+describe("a list's visibility", () => {
+  it("makes a list there before it shared and not archived, and refuses any other visibility", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "old");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    expect(repository.findList(rows.familyId, rows.listId)).toEqual(
+      expect.objectContaining({ visibility: "shared", archivedAt: null }),
+    );
+    expect(() =>
+      opened.sqlite
+        .prepare(
+          "INSERT INTO shopping_lists (id, family_id, name, owner_id, visibility, created_at, updated_at) VALUES (?, ?, 'x', ?, 'secret', 1, 1)",
+        )
+        .run(randomUUID(), rows.familyId, rows.memberId),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("saves the visibility and the archive time", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "saver");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const listId = listOwnedBy(opened, rows, rows.memberId);
+    const list = repository.findList(rows.familyId, listId);
+    if (list === undefined) throw new Error("No list");
+    const at = new Date("2026-03-01T09:00:00.000Z");
+    const changed = { ...list, visibility: "shared", archivedAt: at, updatedAt: at } as const;
+    repository.updateList(changed);
+    expect(repository.findList(rows.familyId, listId)).toEqual(changed);
+  });
+});
+
+describe("the lists a member sees", () => {
+  it("are the shared lists and their own private ones, archived ones included", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "owner");
+    const otherId = anotherMember(opened, rows, "other");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const privateId = listOwnedBy(opened, rows, rows.memberId);
+    const list = repository.findList(rows.familyId, rows.listId);
+    if (list === undefined) throw new Error("No list");
+    repository.updateList({ ...list, archivedAt: new Date(5) });
+
+    const idsFor = (viewerId: string): Set<string> =>
+      new Set(repository.listSummaries(rows.familyId, viewerId).map((each) => each.list.id));
+    expect(idsFor(rows.memberId)).toEqual(new Set([rows.listId, privateId]));
+    expect(idsFor(otherId)).toEqual(new Set([rows.listId]));
+    expect(repository.listSummaries(rows.familyId, rows.memberId)).toEqual([
+      expect.objectContaining({ openItemCount: 1, pinned: false }),
+      expect.objectContaining({ openItemCount: 1, pinned: false }),
+    ]);
+  });
+});
+
+describe("pins", () => {
+  it("are each member's own, and pinning or unpinning twice changes nothing", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "pinner");
+    const otherId = anotherMember(opened, rows, "other");
+    const repository = new SqliteShoppingListRepository(opened.db);
+
+    repository.pin(rows.familyId, rows.listId, rows.memberId, new Date(1));
+    repository.pin(rows.familyId, rows.listId, rows.memberId, new Date(2));
+    expect(repository.isPinned(rows.familyId, rows.listId, rows.memberId)).toBe(true);
+    expect(repository.isPinned(rows.familyId, rows.listId, otherId)).toBe(false);
+    expect(repository.listSummaries(rows.familyId, rows.memberId)[0]?.pinned).toBe(true);
+    expect(repository.listSummaries(rows.familyId, otherId)[0]?.pinned).toBe(false);
+    expect(pinCount(opened, rows.familyId)).toBe(1);
+
+    repository.unpin(rows.familyId, rows.listId, rows.memberId);
+    repository.unpin(rows.familyId, rows.listId, rows.memberId);
+    expect(repository.isPinned(rows.familyId, rows.listId, rows.memberId)).toBe(false);
+  });
+
+  it("are never another family's", () => {
+    const opened = openDatabase();
+    const ours = familyWithRows(opened, "ours");
+    const theirs = familyWithRows(opened, "theirs");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    repository.pin(theirs.familyId, theirs.listId, theirs.memberId, new Date(1));
+    expect(repository.isPinned(ours.familyId, theirs.listId, theirs.memberId)).toBe(false);
+    repository.unpin(ours.familyId, theirs.listId, theirs.memberId);
+    expect(pinCount(opened, theirs.familyId)).toBe(1);
+  });
+});
+
+describe("deleting a list", () => {
+  it("deletes it with its items and every pin on it, and never another family's", () => {
+    const opened = openDatabase();
+    const ours = familyWithRows(opened, "ours");
+    const theirs = familyWithRows(opened, "theirs");
+    const otherId = anotherMember(opened, ours, "other");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const keptId = anotherList(opened, ours);
+    repository.pin(ours.familyId, ours.listId, ours.memberId, new Date(1));
+    repository.pin(ours.familyId, ours.listId, otherId, new Date(1));
+    repository.pin(ours.familyId, keptId, otherId, new Date(1));
+
+    repository.deleteList(ours.familyId, theirs.listId);
+    repository.deleteList(ours.familyId, ours.listId);
+
+    expect(repository.findList(ours.familyId, ours.listId)).toBeUndefined();
+    expect(countsOf(opened, ours.familyId)).toEqual({ lists: 1, items: 0, orders: 0 });
+    expect(repository.isPinned(ours.familyId, keptId, otherId)).toBe(true);
+    expect(pinCount(opened, ours.familyId)).toBe(1);
+    expect(countsOf(opened, theirs.familyId)).toEqual({ lists: 1, items: 2, orders: 0 });
   });
 });
 
@@ -245,13 +398,15 @@ describe("the category order", () => {
 });
 
 describe("deleting the module's data", () => {
-  it("removes the family's lists, items and category order only, with no files to remove", async () => {
+  it("removes the family's lists, items, pins and category order only, with no files to remove", async () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
     const repository = new SqliteShoppingListRepository(opened.db);
     repository.saveCategoryOrder(ours.familyId, ["dairy"], new Date());
     repository.saveCategoryOrder(theirs.familyId, ["dairy"], new Date());
+    repository.pin(ours.familyId, ours.listId, ours.memberId, new Date());
+    repository.pin(theirs.familyId, theirs.listId, theirs.memberId, new Date());
     const storage = await temporaryFileStorage(opened);
     onTestFinished(() => storage.close());
     const definition = shoppingListModule({
@@ -268,5 +423,40 @@ describe("deleting the module's data", () => {
     expect(removed).toEqual({ filesToRemove: [] });
     expect(countsOf(opened, ours.familyId)).toEqual({ lists: 0, items: 0, orders: 0 });
     expect(countsOf(opened, theirs.familyId)).toEqual({ lists: 1, items: 2, orders: 1 });
+    expect(pinCount(opened, ours.familyId)).toBe(0);
+    expect(pinCount(opened, theirs.familyId)).toBe(1);
+  });
+});
+
+describe("a removed member's data", () => {
+  it("loses their private lists, items and pins on them, and their own pins", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "stays");
+    const theirs = familyWithRows(opened, "theirs");
+    const leavingId = anotherMember(opened, rows, "leaving");
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const privateId = listOwnedBy(opened, rows, leavingId);
+    const sharedId = listOwnedBy(opened, rows, leavingId, "shared");
+    const keptPrivateId = listOwnedBy(opened, rows, rows.memberId);
+    repository.pin(rows.familyId, privateId, leavingId, new Date(1));
+    repository.pin(rows.familyId, sharedId, leavingId, new Date(1));
+    repository.pin(rows.familyId, sharedId, rows.memberId, new Date(1));
+    repository.pin(rows.familyId, rows.listId, leavingId, new Date(1));
+
+    opened.db.transaction((tx) => deleteMemberShoppingData(tx, rows.familyId, leavingId));
+
+    expect(repository.findList(rows.familyId, privateId)).toBeUndefined();
+    expect(repository.itemsOf(rows.familyId, privateId)).toEqual([]);
+    expect(repository.findList(rows.familyId, sharedId)?.ownerId).toBe(leavingId);
+    expect(repository.itemsOf(rows.familyId, sharedId).map((each) => each.addedBy)).toEqual([
+      leavingId,
+    ]);
+    expect(repository.findList(rows.familyId, keptPrivateId)).toBeDefined();
+    expect(repository.isPinned(rows.familyId, sharedId, rows.memberId)).toBe(true);
+    expect(repository.isPinned(rows.familyId, sharedId, leavingId)).toBe(false);
+    expect(repository.isPinned(rows.familyId, rows.listId, leavingId)).toBe(false);
+    expect(pinCount(opened, rows.familyId)).toBe(1);
+    expect(countsOf(opened, rows.familyId)).toEqual({ lists: 3, items: 4, orders: 0 });
+    expect(countsOf(opened, theirs.familyId)).toEqual({ lists: 1, items: 2, orders: 0 });
   });
 });

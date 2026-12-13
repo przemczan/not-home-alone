@@ -7,8 +7,12 @@ import {
   itemDeletedEvent,
   itemTickedEvent,
   itemUntickedEvent,
+  listArchivedEvent,
   listCreatedEvent,
+  listDeletedEvent,
   listRenamedEvent,
+  listRestoredEvent,
+  listShownEvent,
   type Member,
   shoppingCategoryOrderSchema,
   shoppingItemSchema,
@@ -24,7 +28,7 @@ import { i18n } from "./shell/i18n.ts";
 import { surfaces } from "./surfaces.ts";
 import { amountOf } from "./surfaces/shopping-list/item-text.ts";
 import { shoppingListSurface } from "./surfaces/shopping-list/shopping-list-surface.tsx";
-import { renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -36,6 +40,7 @@ const BEN = "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f";
 const GONE = "2d8b6f30-4e5c-4d7e-8f10-2b3c4d5e6f70";
 const LIST_ID = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
 const OTHER_LIST_ID = "4fad8152-6071-4f90-a132-4d5e6f708192";
+const OLD_LIST_ID = "a503e7b8-c6d7-4f56-8798-a3b4c5d6e7f8";
 const MILK_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
 const BREAD_ID = "61cfa374-8293-4b12-8354-6f708192a3b4";
 const AT = "2026-12-12T10:00:00.000Z";
@@ -71,6 +76,9 @@ const list = (overrides: Partial<ShoppingList> = {}): ShoppingList => ({
   ownerId: ANNA,
   createdAt: AT,
   openItemCount: 1,
+  private: false,
+  archivedAt: null,
+  pinned: false,
   ...overrides,
 });
 
@@ -151,19 +159,78 @@ describe("the lists screen", () => {
 
     expect(await within(shown).findByRole("link", { name: /^Party/ })).toBeVisible();
     expect(within(shown).getByText("0 items to buy")).toBeVisible();
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Party" });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      name: "Party",
+      private: false,
+    });
     expect(field).toHaveValue("");
+  });
+
+  it("makes a private list", async () => {
+    const calls = stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({ lists: [] }),
+      "POST /api/v1/shopping-list/lists": () =>
+        Response.json(list({ name: "Gifts", private: true }), { status: 201 }),
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    await user.type(await screen.findByRole("textbox", { name: "List name" }), "Gifts");
+    const checkbox = screen.getByRole("checkbox", { name: "Private list" });
+    expect(checkbox).toHaveAccessibleDescription(
+      "Only you will see it. You can share it with the family later.",
+    );
+    await user.click(checkbox);
+    await user.click(screen.getByRole("button", { name: "Make the list" }));
+
+    await waitFor(() => {
+      expect(checkbox).not.toBeChecked();
+    });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      name: "Gifts",
+      private: true,
+    });
+  });
+
+  it("shows pinned lists first, marks private ones, and folds the archived away", async () => {
+    stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({
+        lists: [
+          list(),
+          list({ id: OTHER_LIST_ID, name: "Gifts", private: true, pinned: true }),
+          list({ id: OLD_LIST_ID, name: "Christmas", archivedAt: AT }),
+        ],
+      }),
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    const shown = await screen.findByRole("list", { name: "Shopping lists" });
+    const links = within(shown).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      `/shopping-list/${OTHER_LIST_ID}`,
+      `/shopping-list/${LIST_ID}`,
+    ]);
+    expect(within(links[0]!).getByRole("img", { name: "Private" })).toBeVisible();
+    expect(within(links[0]!).getByRole("img", { name: "Pinned" })).toBeVisible();
+    expect(within(links[1]!).queryByRole("img")).toBeNull();
+
+    const archived = screen.getByText("Archived").closest("details")!;
+    expect(archived).not.toHaveAttribute("open");
+    await user.click(screen.getByText("Archived"));
+    expect(archived).toHaveAttribute("open");
+    expect(
+      within(screen.getByRole("list", { name: "Archived" })).getByRole("link", {
+        name: /^Christmas/,
+      }),
+    ).toHaveAttribute("href", `/shopping-list/${OLD_LIST_ID}`);
   });
 
   it("says when there are no lists yet", async () => {
     stubApi({ ...platform(), "GET /api/v1/shopping-list/lists": () => ({ lists: [] }) });
     renderApp("/shopping-list", surfaces);
 
-    expect(
-      await screen.findByText(
-        "There are no lists yet. Make the first one and the whole family sees it.",
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText("There are no lists yet. Make the first one.")).toBeVisible();
   });
 });
 
@@ -182,6 +249,7 @@ describe("the list screen", () => {
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Groceries" })).toBeVisible();
+    expect(await screen.findByText("Made by Anna")).toBeVisible();
     expect(screen.getByRole("link", { name: "All lists" })).toHaveAttribute(
       "href",
       "/shopping-list",
@@ -247,13 +315,14 @@ describe("the list screen", () => {
       ...platform(),
       "GET /api/v1/members": () => ({ members: [...members, cleo] }),
       [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
-        list: list(),
+        list: list({ ownerId: GONE }),
         items: [milk({ boughtBy: GONE, boughtAt: AT }), bread],
       }),
     });
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
     expect(await screen.findByRole("img", { name: "Added by Cleo (removed)" })).toBeVisible();
+    expect(screen.getByText("Made by Cleo (removed)")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Details of Milk" }));
     expect(
       within(screen.getByRole("dialog", { name: "Milk" })).getByText("Bought by Cleo (removed)"),
@@ -751,19 +820,251 @@ describe("a member who may only view", () => {
   });
 });
 
+/** The names of the list menu's items, as a member opening it sees them. */
+async function menuItems(user: ReturnType<typeof renderApp>["user"]): Promise<string[]> {
+  await user.click(await screen.findByRole("button", { name: "List actions" }));
+  const menu = screen.getByRole("menu", { name: "List actions" });
+  return within(menu)
+    .getAllByRole("menuitem")
+    .map((item) => item.textContent);
+}
+
+describe("the list menu", () => {
+  it.each([
+    {
+      who: "a member who may only view",
+      permission: "view",
+      session: {},
+      shown: list(),
+      items: ["Pin"],
+    },
+    {
+      who: "a Child who didn't make it",
+      permission: "edit",
+      session: { id: BEN, role: "child", isAdmin: false },
+      shown: list(),
+      items: ["Pin", "Archive"],
+    },
+    {
+      who: "a Parent who didn't make it",
+      permission: "edit",
+      session: { id: BEN, role: "parent", isAdmin: false },
+      shown: list(),
+      items: ["Pin", "Archive", "Delete the list"],
+    },
+    {
+      who: "the owner of a private list",
+      permission: "edit",
+      session: { id: ANNA, role: "child", isAdmin: false },
+      shown: list({ private: true, pinned: true }),
+      items: ["Unpin", "Share with the family", "Archive", "Delete the list"],
+    },
+    {
+      who: "an editor of an archived list",
+      permission: "edit",
+      session: {},
+      shown: list({ archivedAt: AT }),
+      items: ["Pin", "Restore", "Delete the list"],
+    },
+  ] as const)(
+    "offers $who only what they may do",
+    async ({ permission, session, shown, items }) => {
+      stubApi({
+        ...platform(permission),
+        "GET /api/v1/session": () => signedInAs(session),
+        [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({ list: shown, items: [] }),
+      });
+      const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+      expect(await menuItems(user)).toEqual(items);
+    },
+  );
+
+  it("pins the list for the member", async () => {
+    let pinned = false;
+    const calls = stubApi({
+      ...listScreen(() => [], {
+        [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
+          list: list({ pinned }),
+          items: [],
+        }),
+        [`PUT /api/v1/shopping-list/lists/${LIST_ID}/pinned`]: () => {
+          pinned = true;
+          return list({ pinned });
+        },
+      }),
+      ...platformView(),
+    });
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Pin" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("menuitem", { name: "Unpin", hidden: true })).toBeInTheDocument();
+    });
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+  });
+
+  it("shares a private list after a confirmation that it can't be undone", async () => {
+    let shared = false;
+    const calls = stubApi(
+      listScreen(() => [], {
+        [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
+          list: list({ private: !shared }),
+          items: [],
+        }),
+        [`PUT /api/v1/shopping-list/lists/${LIST_ID}/shared`]: () => {
+          shared = true;
+          return list();
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Share with the family" }));
+    const confirm = screen.getByRole("dialog", { name: "Share Groceries with the family?" });
+    expect(confirm).toHaveAccessibleDescription(
+      "Everyone who can see the shopping list will see it and its items. This can't be undone: the list can't be made private again.",
+    );
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+    await user.click(within(confirm).getByRole("button", { name: "Share" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    expect(await menuItems(user)).toEqual(["Pin", "Archive", "Delete the list"]);
+  });
+
+  it("deletes the list after a confirmation, and goes back to the lists", async () => {
+    let deleted = false;
+    const calls = stubApi(
+      listScreen(() => [milk()], {
+        "GET /api/v1/shopping-list/lists": () => ({ lists: [] }),
+        [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () =>
+          deleted
+            ? problem("/problems/not-found", 404)
+            : Response.json({ list: list(), items: [milk()] }),
+        [`DELETE /api/v1/shopping-list/lists/${LIST_ID}`]: () => {
+          deleted = true;
+          return new Response(null, { status: 204 });
+        },
+      }),
+    );
+    const { user, router } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Delete the list" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete Groceries?" });
+    expect(confirm).toHaveAccessibleDescription("The list and all its items go for good.");
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Shopping lists" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/shopping-list");
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+
+  it("goes back to the lists when another member deletes the list", async () => {
+    let deleted = false;
+    stubApi(
+      listScreen(() => [milk()], {
+        "GET /api/v1/shopping-list/lists": () => ({ lists: [] }),
+        [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () =>
+          deleted
+            ? problem("/problems/not-found", 404)
+            : Response.json({ list: list(), items: [milk()] }),
+      }),
+    );
+    const { router, queryClient } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Groceries" })).toBeVisible();
+    deleted = true;
+    await queryClient.invalidateQueries({ queryKey: shoppingListQueryKey(LIST_ID) });
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Shopping lists" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/shopping-list");
+    await waitFor(() => {
+      expect(queryClient.getQueryState(shoppingListQueryKey(LIST_ID))).toBeUndefined();
+    });
+  });
+});
+
+describe("an archived list", () => {
+  it("says so, and is read-only until restored", async () => {
+    let archivedAt: string | null = AT;
+    const calls = stubApi(
+      listScreen(() => [milk(), bread], {
+        [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
+          list: list({ archivedAt }),
+          items: [milk(), bread],
+        }),
+        [`DELETE /api/v1/shopping-list/lists/${LIST_ID}/archived`]: () => {
+          archivedAt = null;
+          return list();
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    expect(
+      await screen.findByText("This list is archived. Restore it to change it."),
+    ).toBeVisible();
+    expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Rename the list" })).toBeNull();
+    expect(screen.queryByLabelText("Item name")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add several" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear bought items" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Details of Milk" }));
+    const details = screen.getByRole("dialog", { name: "Milk" });
+    expect(within(details).queryByRole("button", { name: "Save the item" })).toBeNull();
+    expect(within(details).queryByRole("button", { name: "Delete the item" })).toBeNull();
+    await user.click(within(details).getByRole("button", { name: "Close" }));
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Restore" }));
+
+    expect(await screen.findByRole("textbox", { name: "Item name" })).toBeVisible();
+    expect(screen.queryByText("This list is archived. Restore it to change it.")).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Milk" })).toBeEnabled();
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+
+  it("says so when a change comes after another member archived it", async () => {
+    stubApi(
+      listScreen(() => [milk()], {
+        [`PUT /api/v1/shopping-list/items/${MILK_ID}/bought`]: () =>
+          problem("/problems/list-archived", 409),
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("checkbox", { name: "Milk" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This list is archived. Restore it to change it.",
+    );
+  });
+});
+
 describe("the surface's live queries", () => {
   const base = { occurredAt: AT, sequence: 4 };
 
-  it.each([listCreatedEvent.type, listRenamedEvent.type])(
-    "%s makes the lists and that list out of date",
-    (type) => {
-      const queriesOf = shoppingListSurface.liveQueries?.[type];
-      expect(queriesOf?.({ ...base, type, listId: LIST_ID })).toEqual([
-        shoppingListsQueryKey,
-        shoppingListQueryKey(LIST_ID),
-      ]);
-    },
-  );
+  it.each([
+    listCreatedEvent.type,
+    listRenamedEvent.type,
+    listShownEvent.type,
+    listArchivedEvent.type,
+    listRestoredEvent.type,
+    listDeletedEvent.type,
+  ])("%s makes the lists and that list out of date", (type) => {
+    const queriesOf = shoppingListSurface.liveQueries?.[type];
+    expect(queriesOf?.({ ...base, type, listId: LIST_ID })).toEqual([
+      shoppingListsQueryKey,
+      shoppingListQueryKey(LIST_ID),
+    ]);
+  });
 
   it.each([
     itemAddedEvent.type,
@@ -803,5 +1104,15 @@ describe("the surface's live queries", () => {
     expect(queriesOf?.({ ...base, type: itemAddedEvent.type, listId: "not-an-id" })).toEqual([
       shoppingListsQueryKey,
     ]);
+  });
+
+  it("drops a deleted list's own query, and nothing for any other event", () => {
+    const removed = shoppingListSurface.liveRemovedQueries ?? {};
+    const type = listDeletedEvent.type;
+    expect(Object.keys(removed)).toEqual([type]);
+    expect(removed[type]?.({ ...base, type, listId: LIST_ID })).toEqual([
+      shoppingListQueryKey(LIST_ID),
+    ]);
+    expect(removed[type]?.({ ...base, type, listId: "not-an-id" })).toEqual([]);
   });
 });
