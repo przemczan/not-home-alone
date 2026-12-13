@@ -76,15 +76,11 @@ export class NotificationDelivery {
       request.recipients.kind === "admins"
         ? recipients.admins()
         : recipients.find(request.recipients.memberIds);
-    const { moduleKey, declaration } = type;
+    const { declaration } = type;
     const { itemId } = request;
     return requested.filter(
       (recipient) =>
-        (declaration.audience === "members" || recipient.isAdmin) &&
-        // The same filter as the live-updates stream: the module on and the member's permission
-        // not none. A platform type skips it.
-        (moduleKey === null ||
-          mayReach({ moduleKey, audience: { kind: "module" } }, recipient, moduleAccess)) &&
+        typeReaches(type, recipient, moduleAccess) &&
         (itemId === undefined ||
           declaration.itemVisibleTo === undefined ||
           declaration.itemVisibleTo(itemId, recipient)),
@@ -113,6 +109,24 @@ export class NotificationDelivery {
       }),
     );
   }
+}
+
+/**
+ * Whether the type's notifications may reach the member now, whatever their item: an `admins` type
+ * only an admin, and a module's type, as the live-updates stream filters, only while the module is
+ * on and the member's permission isn't none. A platform type skips the module gate.
+ */
+export function typeReaches(
+  type: RegisteredNotificationType,
+  recipient: NotificationRecipient,
+  moduleAccess: ModuleAccess,
+): boolean {
+  const { moduleKey, declaration } = type;
+  return (
+    (declaration.audience === "members" || recipient.isAdmin) &&
+    (moduleKey === null ||
+      mayReach({ moduleKey, audience: { kind: "module" } }, recipient, moduleAccess))
+  );
 }
 
 /** A path of the app itself, never another site's address such as `//elsewhere.example`. */

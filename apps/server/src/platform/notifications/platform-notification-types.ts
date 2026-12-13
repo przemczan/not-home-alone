@@ -32,7 +32,13 @@ export const BACKUP_FAILED = "backup-failed";
 export const BACKUPS_WORK_AGAIN = "backups-work-again";
 
 function adminAlert(name: string): ModuleNotificationType {
-  return { name, titleKey: `${name}.title`, bodyKey: `${name}.body`, audience: "admins" };
+  return {
+    name,
+    titleKey: `${name}.title`,
+    bodyKey: `${name}.body`,
+    settingsLabelKey: `types.${name}`,
+    audience: "admins",
+  };
 }
 
 /**

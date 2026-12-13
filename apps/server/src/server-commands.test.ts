@@ -456,6 +456,20 @@ describe("reset-admin's alert", () => {
     }
   });
 
+  it("skips an admin who switched the alert's in-app list off, while another still gets it", async () => {
+    const ids = await makeAdmins();
+    // As the running server's settings page stores it, in the database the command reads.
+    family.database.sqlite
+      .prepare(
+        "INSERT INTO notification_type_settings (family_id, member_id, type, in_app, push, changed_at) VALUES (?, ?, 'admin-reset', 0, 1, 0)",
+      )
+      .run(family.familyId, ids.bea);
+
+    await family.resetAdmin("ola");
+
+    expect(storedAlerts().map((alert) => alert.member_id)).toEqual([ids.cyd]);
+  });
+
   it("never stops the reset when the alert can't be delivered", async () => {
     await makeAdmins();
     family.database.sqlite.exec(

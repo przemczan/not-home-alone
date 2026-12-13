@@ -10,6 +10,11 @@ export interface NotificationRecipient {
   readonly language: Language;
   /** Disabled members still get their in-app notifications, to read once enabled again. */
   readonly disabled: boolean;
+  /**
+   * The member's IANA time zone, resolved: their own, or the family's while they picked none
+   * (docs/accounts-and-access/decisions/0025-member-time-zone.md). Quiet hours follow it.
+   */
+  readonly timeZone: string;
 }
 
 /**

@@ -433,7 +433,13 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     leaveFamily: new LeaveFamily({ remover: memberRemover, members }),
     removeMember: new RemoveMember({ remover: memberRemover, members }),
     readProfile: new ReadProfile(members),
-    updateProfile: new UpdateProfile({ members, transactions, clock, audit }),
+    updateProfile: new UpdateProfile({
+      members,
+      transactions,
+      clock,
+      audit,
+      family: familyProfile,
+    }),
     changeEmail: new ChangeEmail({ members, transactions, clock, audit }),
     setAvatar: new SetAvatar({
       members,

@@ -44,7 +44,8 @@ interface SsoProviderDetails {
 export type MemberRemovedBy = "self" | "manager";
 
 /** The profile fields a `member.profile-changed` entry names; never the email, which has its own. */
-export type ProfileField = "displayName" | "username" | "language" | "colour" | "birthday";
+export type ProfileField =
+  "displayName" | "username" | "language" | "timeZone" | "colour" | "birthday";
 
 /**
  * The events accounts records, each with its details, as the contracts' `auditEventSchemas`

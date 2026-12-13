@@ -41,6 +41,11 @@ export const members = sqliteTable(
     email: text("email").unique(),
     /** One of the UI languages; null follows the instance's default language. */
     language: text("language").$type<Language>(),
+    /**
+     * An IANA time zone the member picked (docs/accounts-and-access/decisions/0025-member-time-zone.md);
+     * null follows the family's, which is never copied here.
+     */
+    timeZone: text("time_zone"),
     /** The member's WebAuthn user handle, 32 random bytes made with their first passkey; never their id. */
     webauthnUserId: blob("webauthn_user_id", { mode: "buffer" }).unique(),
     /** docs/design-system/decisions/0007-member-colours.md: given on joining, changeable. */

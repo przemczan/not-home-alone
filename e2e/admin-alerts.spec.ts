@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signedInFamily, signedInMember } from "./support/family.ts";
+import { memberIdByUsername, signedInFamily, signedInMember } from "./support/family.ts";
 import { apiHeaders, printAdminResetLink } from "./support/instance.ts";
 
 test("an admin reset from the server's command alerts the other admins, and the alert opens the audit log", async ({
@@ -10,14 +10,11 @@ test("an admin reset from the server's command alerts the other admins, and the 
   const [watcher] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   try {
     await test.step("a Parent is marked admin, so the command accepts them", async () => {
-      const members: unknown = await (await watcher.request.get("/api/v1/members")).json();
-      const marked = await watcher.request.put(
-        `/api/v1/members/${idOf(members, credentials.username)}/admin`,
-        {
-          headers: apiHeaders,
-          data: { isAdmin: true },
-        },
-      );
+      const memberId = await memberIdByUsername(watcher, credentials.username);
+      const marked = await watcher.request.put(`/api/v1/members/${memberId}/admin`, {
+        headers: apiHeaders,
+        data: { isAdmin: true },
+      });
       expect(marked.status(), "marking the Parent admin").toBe(200);
     });
 
@@ -54,24 +51,3 @@ test("an admin reset from the server's command alerts the other admins, and the 
     await reset.context().close();
   }
 });
-
-function idOf(answer: unknown, username: string): string {
-  if (typeof answer === "object" && answer !== null && "members" in answer) {
-    const members: unknown = answer.members;
-    if (Array.isArray(members)) {
-      for (const member of members as unknown[]) {
-        if (
-          typeof member === "object" &&
-          member !== null &&
-          "username" in member &&
-          member.username === username &&
-          "id" in member &&
-          typeof member.id === "string"
-        ) {
-          return member.id;
-        }
-      }
-    }
-  }
-  throw new Error(`No member ${username} in the family's members`);
-}

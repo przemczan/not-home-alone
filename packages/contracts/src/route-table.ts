@@ -11,6 +11,7 @@ import { invitationsRoutes } from "./invitations.ts";
 import { memberManagementRoutes } from "./member-management.ts";
 import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
+import { notificationSettingsRoutes } from "./notification-settings.ts";
 import { notificationsRoutes } from "./notifications.ts";
 import { passkeysRoutes } from "./passkeys.ts";
 import { platformRoutes } from "./platform.ts";
@@ -39,6 +40,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(sessionLifetimesRoutes),
   ...Object.values(auditLogRoutes),
   ...Object.values(notificationsRoutes),
+  ...Object.values(notificationSettingsRoutes),
   ...Object.values(webPushRoutes),
   ...Object.values(uploadsRoutes),
   ...Object.values(filesRoutes),

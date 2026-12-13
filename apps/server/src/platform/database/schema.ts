@@ -366,3 +366,55 @@ export const pushSubscriptions = sqliteTable(
     index("push_subscriptions_family_id_member_id_idx").on(table.familyId, table.memberId),
   ],
 );
+
+/**
+ * A member's notification settings for one type, where they differ from the default of in-app and
+ * push both on (docs/notifications/decisions/0007-settings-as-built.md): setting both on again
+ * deletes the row. A row for a type that no longer reaches the member, such as one of a switched-off
+ * module, is kept and applies again once it does.
+ */
+export const notificationTypeSettings = sqliteTable(
+  "notification_type_settings",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    /** The full type: `<moduleKey>.<name>`, or a platform type's name. */
+    type: text("type").notNull(),
+    inApp: integer("in_app", { mode: "boolean" }).notNull(),
+    push: integer("push", { mode: "boolean" }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId, table.type] })],
+);
+
+/**
+ * A member's quiet hours, during which nothing is pushed to them
+ * (docs/notifications/decisions/0007-settings-as-built.md), in minutes after midnight in their own
+ * time zone; a range whose end is before its start crosses midnight. No row means off.
+ */
+export const notificationQuietHours = sqliteTable(
+  "notification_quiet_hours",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull(),
+    startMinute: integer("start_minute").notNull(),
+    endMinute: integer("end_minute").notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.memberId] }),
+    check(
+      "notification_quiet_hours_minutes_check",
+      sql`${table.startMinute} BETWEEN 0 AND 1439 AND ${table.endMinute} BETWEEN 0 AND 1439 AND ${table.startMinute} <> ${table.endMinute}`,
+    ),
+  ],
+);

@@ -48,6 +48,15 @@ export {
   type ReminderScope,
 } from "./reminders.ts";
 export {
+  EqualQuietHoursError,
+  NotificationSettings,
+  NotificationTypeNotFoundError,
+  type QuietHoursChange,
+} from "./settings/notification-settings.ts";
+export { isWithinQuietHours } from "./settings/quiet-hours.ts";
+export { SettingsGate } from "./settings/settings-gate.ts";
+export { NotificationSettingsStore, type TypeChannels } from "./settings/settings-store.ts";
+export {
   createWebPushPlatform,
   type ActiveSessionIds,
   type PushDelivery,

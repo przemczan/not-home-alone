@@ -30,6 +30,11 @@ export interface Member {
   readonly email: string | null;
   /** The member's language; null follows the instance's default language. */
   readonly language: Language | null;
+  /**
+   * The member's IANA time zone; null follows the family's
+   * (docs/accounts-and-access/decisions/0025-member-time-zone.md). Read it through `memberTimeZone`.
+   */
+  readonly timeZone: string | null;
   readonly colour: MemberColour;
   readonly birthday: Birthday | null;
   /** The stored file of the member's avatar photo; null shows their initials in their colour. */
@@ -85,6 +90,7 @@ export function newMember(
     | "disabledAt"
     | "email"
     | "language"
+    | "timeZone"
     | "birthday"
     | "avatarFileId"
     | "removedAt"
@@ -104,6 +110,7 @@ export function newMember(
     disabledAt: null,
     email: null,
     language: null,
+    timeZone: null,
     birthday: null,
     avatarFileId: null,
     removedAt: null,

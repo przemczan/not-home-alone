@@ -67,6 +67,8 @@ export interface ModuleNotificationType {
   readonly name: string;
   readonly titleKey: string;
   readonly bodyKey?: string;
+  /** The type's name on the member's notification settings page; the title's key when left out. */
+  readonly settingsLabelKey?: string;
   /** `admins` only for a platform type: a module's notifications go to members. */
   readonly audience: "members" | "admins";
   /**

@@ -1,6 +1,7 @@
 import { createECDH, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
+  notificationSettingsRoutes,
   notificationsRoutes,
   problemMediaType,
   problemTypes,
@@ -427,7 +428,7 @@ describe("a session's push subscription", () => {
     expect(endpointsOf(family)).toEqual([endpointOf("admin-phone")]);
   });
 
-  it("is deleted with every other of the member's when they are removed", async () => {
+  it("is deleted with every other of the member's, and their notification settings, when they are removed", async () => {
     const family = await setup();
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const kid = await family.makeSignedInMember({ role: "child", username: "kid" });
@@ -435,6 +436,26 @@ describe("a session's push subscription", () => {
     await subscribe(family, kid.cookie, "kid-phone");
     await subscribe(family, tablet.cookie, "kid-tablet");
     await subscribe(family, admin.cookie, "admin-phone");
+    for (const member of [kid, admin]) {
+      const quietHours = await send(family, "PUT", notificationSettingsRoutes.setQuietHours.path, {
+        cookie: member.cookie,
+        payload: { enabled: true, from: "22:00", to: "07:00" },
+      });
+      expect(quietHours.statusCode, quietHours.body).toBe(200);
+    }
+    // The kid may receive no type of the instance's own, so their setting is stored directly.
+    family.database.sqlite
+      .prepare(
+        "INSERT INTO notification_type_settings (family_id, member_id, type, in_app, push, changed_at) VALUES (?, ?, 'admin-reset', 0, 0, 0)",
+      )
+      .run(family.familyId, kid.member.id);
+    const typeSetting = await send(
+      family,
+      "PUT",
+      notificationSettingsRoutes.setNotificationTypeSetting.path.replace(":type", "admin-reset"),
+      { cookie: admin.cookie, payload: { inApp: false, push: true } },
+    );
+    expect(typeSetting.statusCode, typeSetting.body).toBe(200);
 
     const response = await send(family, "DELETE", `/api/v1/members/${kid.member.id}`, {
       cookie: admin.cookie,
@@ -442,6 +463,13 @@ describe("a session's push subscription", () => {
 
     expect(response.statusCode, response.body).toBe(204);
     expect(subscriptionRows(family).map((row) => row.member_id)).toEqual([admin.member.id]);
+    for (const table of ["notification_type_settings", "notification_quiet_hours"]) {
+      const memberIds = family.database.sqlite
+        .prepare<[], { member_id: string }>(`SELECT member_id FROM ${table}`)
+        .all()
+        .map((row) => row.member_id);
+      expect(memberIds, table).toEqual([admin.member.id]);
+    }
   });
 });
 

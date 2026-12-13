@@ -15,17 +15,25 @@ import {
   turnOn,
   type PushSupport,
 } from "../../shell/push-device.ts";
+import type { WebSurface } from "../../shell/surfaces.ts";
+import { NotificationSettingsSections } from "./notification-settings-sections.tsx";
 
 /**
  * Account › Notifications: how the member is told about what needs their attention. One section
- * each; push on this device first (docs/notifications/decisions/0005-web-push.md).
+ * each; push on this device first (docs/notifications/decisions/0005-web-push.md), then quiet hours
+ * and the notification types, which belong to the member on every device.
  */
-export function NotificationSettingsPage() {
+export function NotificationSettingsPage({
+  surfaces,
+}: {
+  readonly surfaces: readonly WebSurface[];
+}) {
   const { t } = useTranslation("notifications");
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title={t("settings.title")} description={t("settings.intro")} />
       <PushSection />
+      <NotificationSettingsSections surfaces={surfaces} />
     </div>
   );
 }

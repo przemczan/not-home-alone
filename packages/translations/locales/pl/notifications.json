@@ -53,6 +53,36 @@
       "serviceNotAllowed": "Aplikacja nie może wysyłać powiadomień przez usługę push tej przeglądarki. Spróbuj w innej przeglądarce.",
       "browserFailed": "Przeglądarka nie włączyła powiadomień push. Spróbuj ponownie.",
       "loadFailed": "Nie udało się wczytać ustawień powiadomień push. Spróbuj ponownie."
+    },
+    "loadFailed": "Nie udało się wczytać ustawień powiadomień. Spróbuj ponownie.",
+    "quietHours": {
+      "title": "Godziny ciszy",
+      "label": "Godziny ciszy",
+      "on": "Od {{from}} do {{to}} nie dostajesz powiadomień push. W aplikacji powiadomienia nadal się pojawiają.",
+      "off": "Włącz, aby wstrzymać powiadomienia push na noc lub w wybranych godzinach.",
+      "from": "Od",
+      "to": "Do",
+      "save": "Zapisz godziny ciszy",
+      "saved": "Zapisano godziny ciszy",
+      "sameTimes": "Godziny „Od” i „Do” nie mogą być takie same.",
+      "invalidTime": "Wpisz godzinę, np. 22:00.",
+      "timeZone": "Według Twojej strefy czasowej ({{zone}}).",
+      "changeTimeZone": "Zmień ją w profilu"
+    },
+    "types": {
+      "title": "Rodzaje powiadomień",
+      "intro": "Wybierz, co ma się pojawiać w aplikacji, a co trafiać na Twoje urządzenia jako push.",
+      "adminAlerts": "Alerty administratora",
+      "inApp": "W aplikacji",
+      "push": "Push",
+      "empty": "Nie ma jeszcze powiadomień do ustawienia.",
+      "notFound": "Ten rodzaj powiadomień nie jest już dostępny. Odśwież stronę."
     }
+  },
+  "types": {
+    "admin-reset": "Reset administratora",
+    "free-space-low": "Kończy się wolne miejsce",
+    "backup-failed": "Nieudana kopia zapasowa",
+    "backups-work-again": "Kopie zapasowe znów działają"
   }
 }

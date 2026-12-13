@@ -229,6 +229,11 @@ an admin switches a module on or off ([modules 0004](../modules/decisions/0004-w
   username, unique, changeable; optional email; language; **member colour**,
   assigned on joining and changed by the member or their parent
   ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
+- **Time zone** ([0025](decisions/0025-member-time-zone.md)): optional, the
+  member's own on their own profile, like language. Without one, the member
+  has the family's time zone ([0021](decisions/0021-family-time-zone.md)), so
+  a later change to it reaches them at once. Quiet hours and task reminders
+  use it; screens still show the device's zone.
 - **Birthday** ([calendar 0001](../calendar/decisions/0001-birthdays.md),
   [0020](decisions/0020-profile-birthday.md)): optional day and month, shown
   to every member; the year, when given, shows to every member as "Turns N".

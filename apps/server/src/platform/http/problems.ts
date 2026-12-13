@@ -49,6 +49,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.ssoDiscoveryFailed]: "The provider's discovery failed",
   [problemTypes.pushNotOnSharedDevice]: "Push isn't offered on a shared device",
   [problemTypes.pushServiceNotAllowed]: "The push service is not allowed",
+  [problemTypes.notificationTypeNotFound]: "No such notification type",
 };
 
 export interface ProblemDetails {

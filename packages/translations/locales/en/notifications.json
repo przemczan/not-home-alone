@@ -51,6 +51,36 @@
       "serviceNotAllowed": "The app can't send notifications through this browser's push service. Try another browser.",
       "browserFailed": "The browser couldn't turn on push. Try again.",
       "loadFailed": "Push settings couldn't be loaded. Try again."
+    },
+    "loadFailed": "Notification settings couldn't be loaded. Try again.",
+    "quietHours": {
+      "title": "Quiet hours",
+      "label": "Quiet hours",
+      "on": "Nothing is pushed to you from {{from}} to {{to}}. Notifications still arrive in the app.",
+      "off": "Turn on to pause push notifications at night, or whenever you choose.",
+      "from": "From",
+      "to": "To",
+      "save": "Save quiet hours",
+      "saved": "Quiet hours saved",
+      "sameTimes": "From and To can't be the same time.",
+      "invalidTime": "Enter a time, such as 22:00.",
+      "timeZone": "In your time zone ({{zone}}).",
+      "changeTimeZone": "Change it on your profile"
+    },
+    "types": {
+      "title": "Notification types",
+      "intro": "Choose what shows in the app and what's pushed to your devices.",
+      "adminAlerts": "Admin alerts",
+      "inApp": "In the app",
+      "push": "Push",
+      "empty": "There are no notifications to set up yet.",
+      "notFound": "This notification type is no longer available. Reload the page."
     }
+  },
+  "types": {
+    "admin-reset": "Admin reset",
+    "free-space-low": "Free space running low",
+    "backup-failed": "Backup failed",
+    "backups-work-again": "Backups work again"
   }
 }

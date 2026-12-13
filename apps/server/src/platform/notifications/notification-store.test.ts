@@ -19,7 +19,14 @@ const parent = recipient("parent-1");
 const child = recipient("child-1");
 
 function recipient(memberId: string): NotificationRecipient {
-  return { memberId, role: "parent", isAdmin: false, language: "en", disabled: false };
+  return {
+    memberId,
+    role: "parent",
+    isAdmin: false,
+    language: "en",
+    disabled: false,
+    timeZone: "UTC",
+  };
 }
 
 function moduleType(moduleKey: string): RegisteredNotificationType {

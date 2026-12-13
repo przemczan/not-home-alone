@@ -14,6 +14,7 @@ reminders.
 - [0004-delivery-as-built.md](decisions/0004-delivery-as-built.md): in-app list and delivery service; keys stored, not text; 90 days kept.
 - [0005-web-push.md](decisions/0005-web-push.md): VAPID keys derived from `secret.key`; one subscription per session; queued sending; service worker.
 - [0006-reminders-as-built.md](decisions/0006-reminders-as-built.md): reminders port and `nextReminders` hook; one timer; at most once, never over 15 minutes late.
+- [0007-settings-as-built.md](decisions/0007-settings-as-built.md): settings per type and quiet hours in the member's own time zone, one gate.
 
 ## Research
 

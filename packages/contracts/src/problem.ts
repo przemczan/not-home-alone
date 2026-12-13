@@ -102,6 +102,8 @@ export const problemTypes = {
   pushNotOnSharedDevice: "/problems/push-not-on-shared-device",
   /** The subscription's address isn't https on a known push service, so the server won't send to it. */
   pushServiceNotAllowed: "/problems/push-service-not-allowed",
+  /** No notification type has this name, or the caller may not receive it now. */
+  notificationTypeNotFound: "/problems/notification-type-not-found",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

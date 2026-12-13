@@ -14,6 +14,8 @@ import { NotificationTypeRegistry } from "./notification-types.ts";
 import { platformNotificationTypes } from "./platform-notification-types.ts";
 import { ReminderTimer } from "./reminder-timer.ts";
 import { createModuleReminders, ReminderStore, type ModuleReminders } from "./reminders.ts";
+import { NotificationSettings } from "./settings/notification-settings.ts";
+import { createNotificationSettingsHandlers } from "./settings/settings-routes.ts";
 
 /** How long a notification is kept, read or not (docs/notifications/decisions/0004-delivery-as-built.md). */
 export const NOTIFICATION_RETENTION_DAYS = 90;
@@ -30,7 +32,7 @@ export interface NotificationsPlatformDependencies {
   readonly recipients: NotificationRecipients;
   readonly publishChanged: NotificationsChangedPublisher;
   readonly logger: Logger;
-  /** The channels and the gate, as `createNotificationChannels` builds them. */
+  /** The channels, the gate and members' settings, as `createNotificationChannels` builds them. */
   readonly channels: NotificationChannelSet;
 }
 
@@ -47,8 +49,8 @@ export interface NotificationsPlatform {
   /** The one reminder timer, which the server starts once it is built and stops on close. */
   readonly reminderTimer: ReminderTimer;
   /**
-   * Deletes a removed member's notifications, reminders and what the other channels hold, such as
-   * push subscriptions, in the removal's transaction.
+   * Deletes a removed member's notifications, reminders, settings and what the other channels hold,
+   * such as push subscriptions, in the removal's transaction.
    */
   deleteMemberData(tx: Db, familyId: string, memberId: string): void;
   /** Deletes a module's notifications and reminders, in the transaction that deletes its data. */
@@ -78,6 +80,11 @@ export function createNotificationsPlatform(
     channels: dependencies.channels.channels(inApp),
     logger: dependencies.logger,
   });
+  const settings = new NotificationSettings({
+    store: dependencies.channels.settings,
+    types,
+    moduleAccess,
+  });
   const reminderStore = new ReminderStore({ db, familyId, clock });
   const reminderTimer = new ReminderTimer({
     db,
@@ -98,13 +105,16 @@ export function createNotificationsPlatform(
         if (memberIds.length > 0) publishChanged(memberIds);
       },
     },
-    handlers: createNotificationHandlers({
-      store,
-      moduleKeys: () => registry.all().map((module) => module.key),
-      moduleAccess,
-      publishChanged,
-      clock,
-    }),
+    handlers: {
+      ...createNotificationHandlers({
+        store,
+        moduleKeys: () => registry.all().map((module) => module.key),
+        moduleAccess,
+        publishChanged,
+        clock,
+      }),
+      ...createNotificationSettingsHandlers({ settings, recipients: dependencies.recipients }),
+    },
     store,
     reminders: createModuleReminders(reminderStore, types, reminderTimer),
     reminderTimer,

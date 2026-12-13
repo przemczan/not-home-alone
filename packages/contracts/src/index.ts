@@ -152,6 +152,18 @@ export {
   type Permission,
 } from "./modules.ts";
 export {
+  notificationSettingsRoutes,
+  notificationSettingsSchema,
+  notificationTypeSettingChangeSchema,
+  notificationTypeSettingSchema,
+  quietHoursSchema,
+  TIME_OF_DAY_PATTERN,
+  type NotificationSettings,
+  type NotificationTypeSetting,
+  type NotificationTypeSettingChange,
+  type QuietHours,
+} from "./notification-settings.ts";
+export {
   NOTIFICATIONS_PAGE_SIZE,
   notificationSchema,
   notificationsRoutes,

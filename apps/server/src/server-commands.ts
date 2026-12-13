@@ -94,6 +94,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
   // Sockets of the running server are another process's: they close at their next session check.
   // A session the command ends still ends its push subscription here.
   const sessionEnded = new SessionEndedHook();
+  const familySettings = new FamilySettings({ db: database.db, familyId });
   const webPush = createWebPushPlatform({
     db: database.db,
     familyId,
@@ -120,10 +121,11 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       () => accounts.listMembers,
       familyId,
       dependencies.defaultLanguage,
+      () => familySettings.current().timeZone,
     ),
     publishChanged: () => undefined,
     logger,
-    channels: createNotificationChannels({ webPush }),
+    channels: createNotificationChannels({ db: database.db, familyId, clock, webPush }),
   });
   const accounts = createAccountsModule({
     database,
@@ -132,7 +134,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     sessionEnded,
     audit: new AuditLog({ db: database.db, familyId, clock }),
     securitySettings: new SecuritySettings({ db: database.db, familyId, clock }),
-    familyProfile: new FamilySettings({ db: database.db, familyId }),
+    familyProfile: familySettings,
     files: dependencies.files,
     modulePermissions: noModulePermissions,
     memberData: noMemberDataRemover,

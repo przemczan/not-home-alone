@@ -31,7 +31,7 @@ function recipient(
   role: NotificationRecipient["role"],
   isAdmin = false,
 ): NotificationRecipient {
-  return { memberId, role, isAdmin, language: "en", disabled: false };
+  return { memberId, role, isAdmin, language: "en", disabled: false, timeZone: "UTC" };
 }
 
 /** Only the owner of an item whose id starts with `private-<memberId>` sees it. */

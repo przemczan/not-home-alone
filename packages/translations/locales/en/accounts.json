@@ -477,6 +477,7 @@
         "displayName": "display name",
         "username": "username",
         "language": "language",
+        "timeZone": "time zone",
         "colour": "colour",
         "birthday": "birthday"
       },
@@ -599,6 +600,13 @@
       "label": "Language",
       "familyDefault": "The family's language",
       "familyDefaultNamed": "The family's language ({{language}})"
+    },
+    "timeZone": {
+      "label": "Time zone",
+      "hint": "Your quiet hours and reminders follow it.",
+      "family": "The family's time zone",
+      "familyNamed": "The family's ({{zone}})",
+      "useDevice": "Use this device's zone ({{zone}})"
     },
     "birthday": {
       "label": "Birthday",

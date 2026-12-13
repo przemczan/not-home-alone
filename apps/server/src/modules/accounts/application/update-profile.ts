@@ -1,5 +1,5 @@
 import type { Language } from "@nothomealone/translations";
-import { NotAllowed } from "../domain/errors.ts";
+import { InvalidMemberDetails, NotAllowed } from "../domain/errors.ts";
 import { normalizeDisplayName, normalizeUsername, type Member } from "../domain/member.ts";
 import {
   checkedBirthday,
@@ -9,6 +9,7 @@ import {
 } from "../domain/profile.ts";
 import type { AuditOrigin, AuditRecorder, ProfileField } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
+import type { FamilyProfile } from "../ports/family-profile.ts";
 import type { MemberRepository, ProfileUpdate } from "../ports/member-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { memberToManage, type Actor } from "./actor.ts";
@@ -18,6 +19,7 @@ const profileFields: readonly ProfileField[] = [
   "displayName",
   "username",
   "language",
+  "timeZone",
   "colour",
   "birthday",
 ];
@@ -28,39 +30,46 @@ export interface ProfileChange {
   readonly username?: string | undefined;
   /** The member's own alone; null follows the instance's default language. */
   readonly language?: Language | null | undefined;
+  /** The member's own alone; an IANA time zone, or null to follow the family's (0025). */
+  readonly timeZone?: string | null | undefined;
   readonly colour?: MemberColour | undefined;
   /** Null removes it. */
   readonly birthday?: Birthday | null | undefined;
 }
 
 /**
- * Changes a profile's display name, username, language, colour or birthday
+ * Changes a profile's display name, username, language, time zone, colour or birthday
  * (docs/accounts-and-access/decisions/0013-profile-and-avatar.md): the member's own, or one they
- * manage (0012), whose language stays theirs. One audit entry names the fields that changed.
+ * manage (0012), whose language and time zone stay theirs. One audit entry names the fields that
+ * changed.
  */
 export class UpdateProfile {
   readonly #members: MemberRepository;
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
+  readonly #family: Pick<FamilyProfile, "isKnownTimeZone">;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
+    readonly family: Pick<FamilyProfile, "isKnownTimeZone">;
   }) {
     this.#members = dependencies.members;
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
+    this.#family = dependencies.family;
   }
 
   /** Answers the member as they are now; a change to what they have already records nothing. */
   execute(actor: Actor, memberId: string, change: ProfileChange, origin: AuditOrigin): Member {
     return this.#transactions.run(() => {
       const member = memberToManage(this.#members, actor, memberId, mayManageProfile);
-      if (change.language !== undefined && member.id !== actor.memberId) throw new NotAllowed();
+      const ownFieldChanged = change.language !== undefined || change.timeZone !== undefined;
+      if (ownFieldChanged && member.id !== actor.memberId) throw new NotAllowed();
       const update = this.#changedFields(member, change);
       const fields = profileFields.filter((field) => update[field] !== undefined);
       if (fields.length === 0) return member;
@@ -98,6 +107,12 @@ export class UpdateProfile {
     }
     if (change.language !== undefined && change.language !== member.language) {
       update.language = change.language;
+    }
+    if (change.timeZone !== undefined && change.timeZone !== member.timeZone) {
+      if (change.timeZone !== null && !this.#family.isKnownTimeZone(change.timeZone)) {
+        throw new InvalidMemberDetails("The time zone isn't one the server knows.");
+      }
+      update.timeZone = change.timeZone;
     }
     if (change.colour !== undefined && change.colour !== member.colour) {
       update.colour = change.colour;

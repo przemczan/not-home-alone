@@ -126,6 +126,11 @@ function pushApi(initial: Partial<WebPush> = {}, routes: ApiRoutes = {}) {
     "GET /api/v1/session": () => signedInAs(),
     "GET /api/v1/modules": () => ({ modules: [] }),
     [`GET ${pushUrl}`]: () => state,
+    "GET /api/v1/account/notification-settings": () => ({
+      timeZone: "Europe/Warsaw",
+      quietHours: { enabled: false, from: "22:00", to: "07:00" },
+      types: [],
+    }),
     [`PUT ${subscriptionUrl}`]: (call) => {
       const { endpoint } = pushSubscriptionSchema.parse(call.body);
       state = { ...state, subscription: { endpoint } };

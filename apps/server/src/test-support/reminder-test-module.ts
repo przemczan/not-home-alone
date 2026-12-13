@@ -17,6 +17,7 @@ import {
   type NotificationChannel,
 } from "../platform/notifications/notification-channel.ts";
 import type { NotificationRecipient } from "../platform/notifications/notification-recipients.ts";
+import { NotificationSettingsStore } from "../platform/notifications/settings/settings-store.ts";
 import {
   createNotificationsPlatform,
   type NotificationsPlatform,
@@ -37,7 +38,7 @@ export const parent = recipient("parent-1", "parent");
 export const child = recipient("child-1", "child");
 
 function recipient(memberId: string, role: NotificationRecipient["role"]): NotificationRecipient {
-  return { memberId, role, isAdmin: false, language: "en", disabled: false };
+  return { memberId, role, isAdmin: false, language: "en", disabled: false, timeZone: "UTC" };
 }
 
 /**
@@ -160,6 +161,7 @@ export function reminderSetup(options: { readonly logger?: Logger } = {}): Remin
     logger: options.logger ?? silentLogger,
     channels: {
       gate: allowEveryChannel,
+      settings: new NotificationSettingsStore({ db: database.db, familyId, clock }),
       channels: () => [channel],
       deleteMemberData: () => undefined,
     },

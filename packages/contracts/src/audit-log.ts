@@ -156,7 +156,14 @@ const sessionLifetimesValuesSchema = z
   .describe("How long sessions last.");
 
 /** The profile fields a `member.profile-changed` entry names; the email has its own event. */
-export const profileFields = ["displayName", "username", "language", "colour", "birthday"] as const;
+export const profileFields = [
+  "displayName",
+  "username",
+  "language",
+  "timeZone",
+  "colour",
+  "birthday",
+] as const;
 export type ProfileField = (typeof profileFields)[number];
 
 const sessionIdSchema = z.string().describe("The session's id.");

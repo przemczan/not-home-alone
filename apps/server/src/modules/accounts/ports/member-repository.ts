@@ -3,7 +3,7 @@ import type { MemberColour } from "../domain/profile.ts";
 
 /** The profile fields a use case changes at once; each one left out stays. */
 export type ProfileUpdate = Partial<
-  Pick<Member, "displayName" | "username" | "language" | "colour" | "birthday">
+  Pick<Member, "displayName" | "username" | "language" | "timeZone" | "colour" | "birthday">
 >;
 
 /**

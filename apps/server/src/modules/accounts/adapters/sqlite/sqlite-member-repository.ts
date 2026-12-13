@@ -160,6 +160,7 @@ export class SqliteMemberRepository implements MemberRepository {
       passwordChangeRequired: false,
       email: null,
       language: null,
+      timeZone: null,
       webauthnUserId: null,
       ...birthdayColumns(null),
       avatarFileId: null,

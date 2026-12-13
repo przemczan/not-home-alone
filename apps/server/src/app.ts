@@ -243,6 +243,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       () => accounts.listMembers,
       deps.familyId,
       config.defaultLanguage,
+      () => familySettings.current().timeZone,
     ),
     publishChanged: (memberIds) => {
       if (eventStream === undefined) throw new Error("A live event was published before start");
@@ -252,7 +253,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       );
     },
     logger: deps.logger,
-    channels: createNotificationChannels({ webPush }),
+    channels: createNotificationChannels({
+      db: deps.db.db,
+      familyId: deps.familyId,
+      clock,
+      webPush,
+    }),
   });
   const accounts = createAccountsModule({
     database: deps.db,

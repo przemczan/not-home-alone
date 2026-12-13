@@ -72,8 +72,9 @@ the caller.
 
 - **Channels:** the platform has a list of `NotificationChannel`s. The in-app
   list is the first; web push comes after it (see [Web push](#web-push)).
-- **Gate:** a `NotificationGate` is asked for each recipient and channel. Until
-  members have settings and quiet hours, the gate allows every channel.
+- **Gate:** a `NotificationGate` is asked for each recipient and channel; it
+  applies the member's settings and quiet hours
+  ([Settings and quiet hours](#settings-and-quiet-hours)).
 - **Disabled members** still get their in-app notifications, to read once they
   are enabled again. The flag is there for channels such as push.
 
@@ -171,15 +172,56 @@ From [0005](decisions/0005-web-push.md):
 
 ## Settings and quiet hours
 
-From [0003](decisions/0003-quiet-hours-and-settings.md):
+From [0003](decisions/0003-quiet-hours-and-settings.md), as built in
+[0007](decisions/0007-settings-as-built.md).
 
-- For each notification type, each member switches in-app and push on or
-  off.
-- Each member sets quiet hours, off by default, in their own time zone.
-  During them nothing is pushed; the notification lands in the in-app list,
-  unread, and isn't pushed later.
-- Admin alerts follow the admin's quiet hours and settings like any other
-  type.
+- **Per type.** For each notification type, each member switches in-app and
+  push on or off. Both are on by default, and only a row that differs from the
+  default is stored.
+- **The four combinations:**
+  - both on: the notification is in the in-app list and is pushed;
+  - in-app on, push off: in the list only;
+  - in-app off, push on: pushed only, with no row in the list. Tapping the
+    push opens its link; its call to mark the notification read answers 404,
+    which is harmless;
+  - both off: nothing.
+- **The types listed** are those the member may receive now: platform types
+  (admin alerts only for admins), and the types of switched-on modules where
+  the member's permission isn't none. A setting for a type that no longer
+  reaches the member is kept and applies again when it does.
+- **Quiet hours** are the member's own, off by default, with a start and an
+  end that must differ (equal times are refused). They are in the member's own
+  time zone: the one they set in their profile, or the family's
+  ([accounts 0025](../accounts-and-access/decisions/0025-member-time-zone.md)),
+  worked out at each delivery. The check compares the wall-clock time in that
+  zone, so daylight saving needs no special case. A start before the end is
+  quiet from the start up to the end; otherwise the hours cross midnight.
+- **During quiet hours** nothing is pushed. The notification still lands in
+  the in-app list, unread, when in-app is on for its type, and isn't pushed
+  later.
+- **When in-app is off for a type and quiet hours are on,** a notification of
+  that type that arrives in quiet hours is lost for the member: nothing is
+  stored and nothing is pushed.
+- **One gate** answers for every notification, so a change applies at the next
+  delivery. It is the same in the server and in a server command's process.
+- **Admin alerts** follow the admin's settings and quiet hours like any other
+  type, including those of `reset-admin`.
+- **Routes**, each on the caller's own settings and not audited:
+  - `GET /api/v1/account/notification-settings`: the member's time zone, quiet
+    hours and the types listed, each with its in-app and push switches;
+  - `PUT /api/v1/account/notification-settings/types/:type` with
+    `{ inApp, push }`: 404 for an unknown type or one the member can't
+    receive;
+  - `PUT /api/v1/account/notification-settings/quiet-hours` with
+    `{ enabled, from, to }`.
+
+  Each PUT answers the whole settings.
+
+- **The page,** Account › Notifications, has a Quiet hours section and a
+  card per module, with the platform types under "Admin alerts". The push
+  switches stay usable on a device without push, as the settings are the
+  member's, not the device's.
+- Removing a member deletes their settings and quiet hours.
 
 ## Reminders
 

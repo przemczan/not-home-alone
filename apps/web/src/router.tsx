@@ -131,7 +131,7 @@ function createRouteTree(
   const notificationSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/account/notifications",
-    component: NotificationSettingsPage,
+    component: () => <NotificationSettingsPage surfaces={surfaces} />,
   });
   const newPasswordRoute = createRoute({
     getParentRoute: () => rootRoute,

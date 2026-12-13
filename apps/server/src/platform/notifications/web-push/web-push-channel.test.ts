@@ -43,6 +43,7 @@ function recipient(
     isAdmin: true,
     language: options.language ?? "en",
     disabled: options.disabled ?? false,
+    timeZone: "UTC",
   };
 }
 
