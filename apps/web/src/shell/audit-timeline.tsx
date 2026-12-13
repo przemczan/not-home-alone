@@ -57,6 +57,8 @@ function iconOf(entry: AuditEntry): IconName {
       return "user";
     case "member.email-changed":
       return "mail";
+    case "member.permissions-changed":
+      return "layout-dashboard";
     case "admin.reset":
       return "shield";
     default:
@@ -295,6 +297,18 @@ function detailsOf(
       return t(`audit.details.emailChange.${entry.details.change}`);
     case "member.avatar-changed":
       return t(`audit.details.avatarChange.${entry.details.change}`);
+    case "member.permissions-changed":
+      return t("audit.details.permissionsChanged", {
+        changes: entry.details.changes
+          .map(({ module, before, after }) =>
+            t("audit.details.permissionChange", {
+              module: format.moduleName(module),
+              before: t(`audit.details.permissions.${before}`),
+              after: t(`audit.details.permissions.${after}`),
+            }),
+          )
+          .join("; "),
+      });
     case "sign-in.succeeded":
       return entry.details.sharedDevice ? t("audit.details.signedInOnSharedDevice") : undefined;
     default:

@@ -77,10 +77,10 @@ platform's ports, and its web surface; it never imports a module's internals.
 ## Permissions and items
 
 - A member has edit, view or none per module, starting from their role's
-  default; admins change it per member
-  ([0010](decisions/0010-permissions-and-role-defaults.md)). Until part 4
-  builds that, it is the role's default
-  ([0013](decisions/0013-module-contract-as-built.md)). Role-only actions
+  default; a Parent changes a Child's and an admin anyone else's, on the
+  member's page ([0010](decisions/0010-permissions-and-role-defaults.md),
+  [accounts 0011](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md),
+  [0013](decisions/0013-module-contract-as-built.md)). Role-only actions
   are in the [role table](../accounts-and-access/spec.md#roles-and-permissions).
 - By default, every change to a shared item needs edit, and deleting it is for
   its owner, a Parent or an admin

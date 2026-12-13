@@ -1,4 +1,5 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * The families of the instance, which every module table points to with its `family_id`
@@ -35,6 +36,35 @@ export const moduleSwitches = sqliteTable(
     changedByMemberId: text("changed_by_member_id").notNull(),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.moduleKey] })],
+);
+
+/**
+ * A member's own permission on a module, where it differs from their role's default
+ * (docs/accounts-and-access/decisions/0011-permissions-and-item-ownership.md). No row means the
+ * role's default, so the member follows any later change to the defaults.
+ */
+export const memberModulePermissions = sqliteTable(
+  "member_module_permissions",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    moduleKey: text("module_key").notNull(),
+    permission: text("permission", { enum: ["edit", "view", "none"] }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+    /** The Parent or admin who changed it last; no foreign key, like `member_id`. */
+    changedByMemberId: text("changed_by_member_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.memberId, table.moduleKey] }),
+    check(
+      "member_module_permissions_permission_check",
+      sql`${table.permission} IN ('edit', 'view', 'none')`,
+    ),
+  ],
 );
 
 /**

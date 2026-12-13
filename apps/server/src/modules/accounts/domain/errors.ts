@@ -114,3 +114,14 @@ export class AvatarUnusable extends AccountsError {
     this.reasons = reasons;
   }
 }
+
+/** A permission was given for a module the instance doesn't have. */
+export class ModuleNotFound extends AccountsError {
+  override readonly name = "ModuleNotFound";
+  readonly moduleKeys: readonly string[];
+
+  constructor(moduleKeys: readonly string[]) {
+    super(`No module has the key ${moduleKeys.join(", ")}.`);
+    this.moduleKeys = moduleKeys;
+  }
+}

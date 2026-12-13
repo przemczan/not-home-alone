@@ -73,7 +73,7 @@ function createRouteTree(
   function MemberRoute(): ReactNode {
     const { memberId } = memberRoute.useParams();
     // Keyed by the member, so one member's link or error never shows on another's page.
-    return <MemberPage key={memberId} memberId={memberId} />;
+    return <MemberPage key={memberId} memberId={memberId} surfaces={surfaces} />;
   }
   const modulesSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,

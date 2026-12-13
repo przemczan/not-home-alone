@@ -26,7 +26,7 @@ export interface ModulesPlatformDependencies {
   readonly familyId: string;
   readonly events: DomainEventBus;
   readonly clock: Clock;
-  /** Where each module switch is recorded. */
+  /** Where each module switch and each change of a member's permissions is recorded. */
   readonly auditLog: Pick<AuditLog, "record">;
 }
 
@@ -50,7 +50,7 @@ export interface ModulesPlatform {
 export function createModulesPlatform(dependencies: ModulesPlatformDependencies): ModulesPlatform {
   const registry = new ModuleRegistry(dependencies.modules);
   const switches = new ModuleSwitches(dependencies);
-  const permissions = new ModulePermissions(registry);
+  const permissions = new ModulePermissions({ ...dependencies, registry });
   const moduleRoutes = registry.all().flatMap((module) => module.routes);
 
   const entryOf = (module: ModuleDefinition, caller: Caller): ModuleEntry => ({

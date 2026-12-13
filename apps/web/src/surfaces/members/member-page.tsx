@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
 import { formatBirthday, turningAge } from "../../shell/profile/birthday.ts";
+import type { WebSurface } from "../../shell/surfaces.ts";
 import { sectionsFor } from "./member-sections.tsx";
 import { MemberBadges } from "./member-badges.tsx";
 
@@ -20,7 +21,14 @@ import { MemberBadges } from "./member-badges.tsx";
  * Members › one member: who they are, and the one place where whoever may manage them does so.
  * Each section shows only to a viewer who may act in it (member-sections.tsx).
  */
-export function MemberPage({ memberId }: { readonly memberId: string }) {
+export function MemberPage({
+  memberId,
+  surfaces,
+}: {
+  readonly memberId: string;
+  /** The modules' web surfaces, which name the modules in the permissions. */
+  readonly surfaces: readonly WebSurface[];
+}) {
   const { t } = useTranslation("accounts");
   const session = useSession();
   const members = useMembers();
@@ -45,16 +53,18 @@ export function MemberPage({ memberId }: { readonly memberId: string }) {
       </div>
     );
   }
-  return <MemberDetails viewer={viewer} member={member} backLink={backLink} />;
+  return <MemberDetails viewer={viewer} member={member} surfaces={surfaces} backLink={backLink} />;
 }
 
 function MemberDetails({
   viewer,
   member,
+  surfaces,
   backLink,
 }: {
   readonly viewer: SignedInMember;
   readonly member: Member;
+  readonly surfaces: readonly WebSurface[];
   readonly backLink: ReactNode;
 }) {
   const { t } = useTranslation("accounts");
@@ -84,7 +94,7 @@ function MemberDetails({
       </PageHeader>
       {member.birthday === null ? null : <BirthdayDetails birthday={member.birthday} />}
       {sections.map(({ key, Component }) => (
-        <Component key={key} viewer={viewer} member={member} />
+        <Component key={key} viewer={viewer} member={member} surfaces={surfaces} />
       ))}
       {sections.length === 0 ? (
         <p className="m-0 type-body text-fg-2">

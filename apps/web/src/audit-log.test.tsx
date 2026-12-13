@@ -234,6 +234,34 @@ describe("Settings › Audit log", () => {
     );
   });
 
+  it("describes a member's permissions changed, each module before and after", async () => {
+    const entries: AuditEntry[] = [
+      {
+        ...entryBase,
+        id: "p0",
+        at: "2026-12-12T10:00:00.000Z",
+        type: "member.permissions-changed",
+        targetMemberId: benId,
+        details: {
+          changes: [
+            { module: "shopping-list", before: "edit", after: "none" },
+            { module: "calendar", before: "view", after: "edit" },
+          ],
+        },
+      },
+    ];
+    adminApi({ [`GET ${url}`]: () => ({ entries, nextCursor: null }) });
+    renderApp("/settings/audit-log", [shoppingList]);
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const row = within(itemOf(within(today).getByText("Permissions changed")));
+    expect(
+      row.getByText("Permissions: Shopping list edit → none; calendar view → edit."),
+    ).toBeVisible();
+    expect(row.getByText("By: Anna")).toBeVisible();
+    expect(row.getByText("For: Ben")).toBeVisible();
+  });
+
   it("asks the server again with each filter, From and To as whole local days", async () => {
     const calls = adminApi();
     const { user } = renderApp("/settings/audit-log");

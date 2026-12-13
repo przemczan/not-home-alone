@@ -35,6 +35,7 @@ import { ListInvitations } from "./application/list-invitations.ts";
 import { ListMembers } from "./application/list-members.ts";
 import { ListSessions } from "./application/list-sessions.ts";
 import { ReadProfile } from "./application/read-profile.ts";
+import { GetMemberPermissions, SetMemberPermissions } from "./application/member-permissions.ts";
 import { MemberSetupLinks } from "./application/member-setup-links.ts";
 import { RemoveEndedSessions } from "./application/remove-ended-sessions.ts";
 import { ReplaceOneTimePassword } from "./application/replace-one-time-password.ts";
@@ -55,6 +56,7 @@ import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/ses
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
+import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
 import { noSecondFactors, type SecondFactorResetter } from "./ports/second-factor-resetter.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
@@ -80,6 +82,8 @@ export interface AccountsModuleDependencies {
   readonly avatarProcessor?: AvatarProcessor;
   /** The family's name and time zone, which the platform keeps. */
   readonly familyProfile: FamilyProfile;
+  /** Members' permissions on modules, which the platform keeps; accounts decides who sets them. */
+  readonly modulePermissions: ModulePermissionsPort;
   /** What removes an admin's second factor on `reset-admin`; none exist yet. */
   readonly secondFactors?: SecondFactorResetter;
 }
@@ -227,6 +231,15 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       audit,
     }),
     removeAvatar: new RemoveAvatar({ members, files: avatarFiles, transactions, audit }),
+    getMemberPermissions: new GetMemberPermissions({
+      members,
+      permissions: dependencies.modulePermissions,
+    }),
+    setMemberPermissions: new SetMemberPermissions({
+      members,
+      permissions: dependencies.modulePermissions,
+      clock,
+    }),
     endMemberSessions: new EndMemberSessions({
       members,
       sessions,

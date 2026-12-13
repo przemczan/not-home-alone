@@ -105,6 +105,13 @@ export {
   type InvitationLifetimeInDays,
 } from "./invitations.ts";
 export { memberManagementRoutes } from "./member-management.ts";
+export {
+  memberModulePermissionSchema,
+  memberPermissionsRoutes,
+  memberPermissionsSchema,
+  type MemberModulePermission,
+  type MemberPermissions,
+} from "./member-permissions.ts";
 export * from "./live-updates/index.ts";
 export {
   MODULE_KEY_PATTERN,

@@ -155,7 +155,8 @@
       "confirmNeeded": "Potwierdź hasło, aby wprowadzić tę zmianę.",
       "lastAdmin": "Rodzina musi mieć co najmniej jednego administratora. Najpierw nadaj te uprawnienia innemu Rodzicowi.",
       "forbidden": "Nie możesz wprowadzić tej zmiany dla tej osoby.",
-      "notFound": "Tej osoby nie ma już w rodzinie."
+      "notFound": "Tej osoby nie ma już w rodzinie.",
+      "moduleNotFound": "Jednego z tych modułów już nie ma. Odśwież stronę i spróbuj ponownie."
     },
     "setupLink": {
       "title": "Nowy link konfiguracyjny",
@@ -235,6 +236,23 @@
     "profile": {
       "title": "Profil"
     },
+    "permissions": {
+      "title": "Uprawnienia",
+      "intro": "Co {{displayName}} może robić w poszczególnych modułach. Na początku obowiązują ustawienia domyślne dla roli. „Brak” ukrywa moduł przed tą osobą.",
+      "levels": {
+        "edit": "Edycja",
+        "view": "Podgląd",
+        "none": "Brak"
+      },
+      "roleDefault": "Domyślnie dla roli: {{permission}}",
+      "differs": "Inne niż domyślne",
+      "reset": "Przywróć domyślne",
+      "save": "Zapisz uprawnienia",
+      "saved": "Uprawnienia zapisane",
+      "loading": "Wczytywanie uprawnień…",
+      "loadFailed": "Nie udało się wczytać uprawnień. Spróbuj ponownie.",
+      "noModules": "Nie ma jeszcze żadnych modułów."
+    },
     "birthdayTurning": "{{date}} · {{turns}}"
   },
   "join": {
@@ -294,7 +312,8 @@
         "sessions-ended": "Zakończono wszystkie sesje",
         "profile-changed": "Zmieniono profil",
         "email-changed": "Zmieniono e-mail",
-        "avatar-changed": "Zmieniono zdjęcie"
+        "avatar-changed": "Zmieniono zdjęcie",
+        "permissions-changed": "Zmieniono uprawnienia"
       },
       "password": {
         "one-time-set": "Ustawiono hasło jednorazowe",
@@ -385,6 +404,13 @@
       "avatarChange": {
         "set": "Ustawiono zdjęcie.",
         "removed": "Usunięto zdjęcie."
+      },
+      "permissionsChanged": "Uprawnienia: {{changes}}.",
+      "permissionChange": "{{module}} {{before}} → {{after}}",
+      "permissions": {
+        "edit": "edycja",
+        "view": "podgląd",
+        "none": "brak"
       },
       "adminReset": {
         "reset": "Zresetowano: {{parts}}.",

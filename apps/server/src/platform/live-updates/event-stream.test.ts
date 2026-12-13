@@ -476,7 +476,53 @@ describe("sending events", () => {
       },
     ]);
   });
+
+  it("tells only the member of a change of their permission, then stops the module's events for none", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await server.family.makeSignedInMember({ role: "child" });
+    const otherChild = await server.family.makeSignedInMember({ role: "child" });
+    const parentSocket = await connect(server, parent);
+    const childSocket = await connect(server, child);
+    const otherSocket = await connect(server, otherChild);
+    await parentSocket.subscribe();
+    await childSocket.subscribe();
+    await otherSocket.subscribe();
+
+    await setPermissions(server.family, parent, child, { [FIXTURE_MODULE_KEY]: "none" });
+    const afterNone = publishNote(server);
+
+    expect(await childSocket.drain()).toEqual([
+      {
+        type: "permissions-changed",
+        moduleKey: FIXTURE_MODULE_KEY,
+        occurredAt: expect.any(String),
+        sequence: 1,
+      },
+    ]);
+    // Nobody else hears of it, and they keep the module's events.
+    for (const socket of [otherSocket, parentSocket]) {
+      const events = await socket.drain();
+      expect(events.map((event) => event.type)).toEqual([noteAddedEvent.type]);
+      expect(noteIds(events)).toEqual([afterNone]);
+    }
+  });
 });
+
+async function setPermissions(
+  family: Family,
+  actor: SignedInTestMember,
+  target: SignedInTestMember,
+  permissions: Readonly<Record<string, string>>,
+): Promise<void> {
+  const response = await family.app.inject({
+    method: "PUT",
+    url: `/api/v1/members/${target.member.id}/permissions`,
+    headers: { ...apiHeaders, cookie: actor.cookie },
+    payload: { permissions },
+  });
+  expect(response.statusCode, response.body).toBe(200);
+}
 
 /** Subscribes, disconnects, runs `duringGap`, then reconnects resuming where it stopped. */
 async function resumeAfterGap(
@@ -567,6 +613,32 @@ describe("resuming", () => {
 
     expect(subscribed.catchUp).toBe("replayed");
     expect(events).toEqual([]);
+  });
+
+  it("leaves out a module's events once the member's own permission on it is none, keeping the change", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await server.family.makeSignedInMember({ role: "child" });
+
+    const { subscribed, events } = await resumeAfterGap(server, child, async () => {
+      publishNote(server);
+      publishNote(server, { kind: "members", memberIds: [child.member.id] });
+      await setPermissions(server.family, parent, child, { [FIXTURE_MODULE_KEY]: "none" });
+    });
+
+    expect(subscribed.catchUp).toBe("replayed");
+    expect(events.map((event) => [event.type, event["moduleKey"]])).toEqual([
+      ["permissions-changed", FIXTURE_MODULE_KEY],
+    ]);
+
+    // Another Child, whose permission is still the default, gets the module's event replayed.
+    const otherChild = await server.family.makeSignedInMember({ role: "child" });
+    const other = await connect(server, otherChild);
+    const replay = await other.subscribe(SUBSCRIBED_TYPES, {
+      streamId: subscribed.streamId,
+      sequence: 0,
+    });
+    expect(replay.events.map((event) => event.type)).toEqual([noteAddedEvent.type]);
   });
 
   it("answers refetch-all to another stream, as after a restart", async () => {

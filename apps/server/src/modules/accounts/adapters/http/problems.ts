@@ -10,6 +10,7 @@ import {
   InvitationNotFound,
   LastAdmin,
   MemberNotFound,
+  ModuleNotFound,
   NotAllowed,
   PasswordRejected,
   RecentSignInRequired,
@@ -54,6 +55,9 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof MemberNotFound || error instanceof InvitationNotFound) {
     return new HttpProblem(404, problemTypes.notFound);
+  }
+  if (error instanceof ModuleNotFound) {
+    return new HttpProblem(404, problemTypes.moduleNotFound, { detail: error.message });
   }
   if (error instanceof UsernameTaken) return new HttpProblem(409, problemTypes.usernameTaken);
   if (error instanceof EmailTaken) return new HttpProblem(409, problemTypes.emailTaken);

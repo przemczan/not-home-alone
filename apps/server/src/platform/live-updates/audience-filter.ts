@@ -22,7 +22,10 @@ export type Delivery =
 /** The modules' state now, which the filter reads at every send and replay. */
 export interface ModuleAccess {
   isOn(moduleKey: string): boolean;
-  permissionFor(member: Pick<Caller, "role" | "isAdmin">, moduleKey: string): Permission;
+  permissionFor(
+    member: Pick<Caller, "memberId" | "role" | "isAdmin">,
+    moduleKey: string,
+  ): Permission;
 }
 
 /** The member a socket belongs to, as the filter needs them. */

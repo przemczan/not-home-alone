@@ -7,6 +7,7 @@ import { fileSettingsRoutes } from "./file-settings.ts";
 import { filesRoutes } from "./files.ts";
 import { invitationsRoutes } from "./invitations.ts";
 import { memberManagementRoutes } from "./member-management.ts";
+import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
 import { platformRoutes } from "./platform.ts";
 import { profileRoutes } from "./profile.ts";
@@ -21,6 +22,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(sessionsRoutes),
   ...Object.values(invitationsRoutes),
   ...Object.values(memberManagementRoutes),
+  ...Object.values(memberPermissionsRoutes),
   ...Object.values(profileRoutes),
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),

@@ -141,6 +141,28 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const auditLog = new AuditLog({ db: deps.db.db, familyId: deps.familyId, clock });
   const securitySettings = new SecuritySettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const familySettings = new FamilySettings({ db: deps.db.db, familyId: deps.familyId });
+  // The stream needs the modules' definitions, and they its port: the port forwards to it, which
+  // is safe as modules publish only once the app serves.
+  let eventStream: EventStream | undefined;
+  const platform: ModulePlatform = {
+    database: deps.db,
+    clock,
+    files: deps.files,
+    liveEvents: {
+      publish: (event, options) => {
+        if (eventStream === undefined) throw new Error("A live event was published before start");
+        eventStream.publish(event, options);
+      },
+    },
+  };
+  const modules = createModulesPlatform({
+    modules: deps.modules.map((createModule) => createModule(platform)),
+    db: deps.db.db,
+    familyId: deps.familyId,
+    events: deps.events,
+    clock,
+    auditLog,
+  });
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
@@ -150,6 +172,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     securitySettings,
     familyProfile: familySettings,
     files: deps.files,
+    modulePermissions: modules.permissions,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
   });
@@ -181,28 +204,6 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...(deps.apiRateLimit === undefined ? {} : { rule: deps.apiRateLimit }),
   });
 
-  // The stream needs the modules' definitions, and they its port: the port forwards to it, which
-  // is safe as modules publish only once the app serves.
-  let eventStream: EventStream | undefined;
-  const platform: ModulePlatform = {
-    database: deps.db,
-    clock,
-    files: deps.files,
-    liveEvents: {
-      publish: (event, options) => {
-        if (eventStream === undefined) throw new Error("A live event was published before start");
-        eventStream.publish(event, options);
-      },
-    },
-  };
-  const modules = createModulesPlatform({
-    modules: deps.modules.map((createModule) => createModule(platform)),
-    db: deps.db.db,
-    familyId: deps.familyId,
-    events: deps.events,
-    clock,
-    auditLog,
-  });
   eventStream = registerEventStream(app, {
     familyId: deps.familyId,
     origin,

@@ -19,6 +19,7 @@ import { WebSocket, WebSocketServer, type RawData } from "ws";
 import type { Clock } from "../clock.ts";
 import type { DomainEventBus } from "../events/domain-event-bus.ts";
 import { apiVersionRetiredBody, type ApiVersionLifecycle } from "../http/api-version-lifecycle.ts";
+import { MemberPermissionChanged } from "../modules/member-permission-changed.ts";
 import { ModuleSwitched } from "../modules/module-switched.ts";
 import type { Caller, CallerResolver, SessionEndedHook } from "../http/caller.ts";
 import { isSameOrigin } from "../http/request-origin.ts";
@@ -372,13 +373,17 @@ declare module "fastify" {
 }
 
 export interface EventStreamRegistration extends Omit<EventStreamDependencies, "log"> {
-  /** Where the stream hears of module switches, which it tells every member of. */
+  /**
+   * Where the stream hears of module switches, which it tells every member of, and of a member's
+   * permission changes, which it tells that member of.
+   */
   readonly events: DomainEventBus;
 }
 
 /**
- * Opens the event stream on the app's HTTP server, sends `module-switched` on every switch, and
- * closes it all before the server closes.
+ * Opens the event stream on the app's HTTP server, sends `module-switched` on every switch and
+ * `permissions-changed` to the member on each change of theirs, and closes it all before the server
+ * closes.
  */
 export function registerEventStream(
   app: FastifyInstance,
@@ -393,10 +398,19 @@ export function registerEventStream(
   const stopSwitches = events.subscribe(ModuleSwitched, ({ moduleKey, on }) => {
     stream.publishPlatform({ type: "module-switched", moduleKey, on }, { kind: "everyone" });
   });
+  // Only the member it changed for, also when it dropped to none: the platform event skips the
+  // module's own gate.
+  const stopPermissions = events.subscribe(MemberPermissionChanged, ({ memberId, moduleKey }) => {
+    stream.publishPlatform(
+      { type: "permissions-changed", moduleKey },
+      { kind: "members", memberIds: [memberId] },
+    );
+  });
   // preClose: the HTTP server's close waits for every open socket, so they close first.
   app.addHook("preClose", async () => {
     app.server.off("upgrade", onUpgrade);
     stopSwitches();
+    stopPermissions();
     stream.close();
   });
   return stream;

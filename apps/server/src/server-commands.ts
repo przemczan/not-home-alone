@@ -1,6 +1,7 @@
 import {
   createAccountsModule,
   type IssuedSetupLink,
+  type ModulePermissionsPort,
   type PasswordHasher,
   type SecondFactorResetter,
 } from "./modules/accounts/index.ts";
@@ -11,6 +12,19 @@ import { FamilySettings } from "./platform/family-settings.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
+
+/**
+ * The commands manage no member's permissions; those belong to the running server, which keeps them
+ * in memory and tells members' screens of each change.
+ */
+const noModulePermissions: ModulePermissionsPort = {
+  listFor: () => {
+    throw new Error("Server commands don't read members' module permissions");
+  },
+  setFor: () => {
+    throw new Error("Server commands don't change members' module permissions");
+  },
+};
 
 /** A server command comes from no address and no browser. */
 const SERVER_COMMAND_ORIGIN = { ip: null, userAgent: null } as const;
@@ -52,6 +66,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     securitySettings: new SecuritySettings({ db: database.db, familyId, clock }),
     familyProfile: new FamilySettings({ db: database.db, familyId }),
     files: dependencies.files,
+    modulePermissions: noModulePermissions,
     ...(dependencies.passwordHasher === undefined
       ? {}
       : { passwordHasher: dependencies.passwordHasher }),

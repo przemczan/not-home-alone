@@ -3415,6 +3415,249 @@
         }
       }
     },
+    "/api/v1/members/{memberId}/permissions": {
+      "get": {
+        "operationId": "getMemberPermissions",
+        "description": "Lists the member's permission on each module, with their role's default and whether it differs from it.",
+        "x-access": "parent",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member's permission on each module.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                          },
+                          "permission": {
+                            "type": "string",
+                            "enum": ["edit", "view", "none"],
+                            "description": "The member's permission on the module now."
+                          },
+                          "roleDefault": {
+                            "type": "string",
+                            "enum": ["edit", "view", "none"],
+                            "description": "Their role's default permission on the module."
+                          },
+                          "overridden": {
+                            "type": "boolean",
+                            "description": "Whether the member's permission is set for them, differing from the default."
+                          }
+                        },
+                        "required": ["key", "permission", "roleDefault", "overridden"],
+                        "additionalProperties": false,
+                        "description": "A member's permission on one module."
+                      },
+                      "description": "Every module of the instance, in the order the instance registers them."
+                    }
+                  },
+                  "required": ["permissions"],
+                  "additionalProperties": false,
+                  "description": "The member's permission on each module."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setMemberPermissions",
+        "description": "Sets the member's permission on the modules given, at once; modules left out keep theirs. A module set to its role's default follows the default again. An unknown module is `module-not-found`. Answers every module's permission.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The permissions to change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "permissions": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "description": "The module's key."
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "enum": ["edit", "view", "none"],
+                      "description": "A member's permission on a module: edit, view, or none, which hides the module."
+                    },
+                    "description": "The new permission of each module to change, by its key."
+                  }
+                },
+                "required": ["permissions"],
+                "additionalProperties": false,
+                "description": "The permissions to change."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The member's permission on each module.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                          },
+                          "permission": {
+                            "type": "string",
+                            "enum": ["edit", "view", "none"],
+                            "description": "The member's permission on the module now."
+                          },
+                          "roleDefault": {
+                            "type": "string",
+                            "enum": ["edit", "view", "none"],
+                            "description": "Their role's default permission on the module."
+                          },
+                          "overridden": {
+                            "type": "boolean",
+                            "description": "Whether the member's permission is set for them, differing from the default."
+                          }
+                        },
+                        "required": ["key", "permission", "roleDefault", "overridden"],
+                        "additionalProperties": false,
+                        "description": "A member's permission on one module."
+                      },
+                      "description": "Every module of the instance, in the order the instance registers them."
+                    }
+                  },
+                  "required": ["permissions"],
+                  "additionalProperties": false,
+                  "description": "The member's permission on each module."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/profile": {
       "get": {
         "operationId": "getOwnProfile",
@@ -6274,6 +6517,7 @@
                 "member.profile-changed",
                 "member.email-changed",
                 "member.avatar-changed",
+                "member.permissions-changed",
                 "password.one-time-set",
                 "password.changed",
                 "module.switched",
@@ -8043,6 +8287,106 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.avatar-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.permissions-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "changes": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "before": {
+                                          "type": "string",
+                                          "enum": ["edit", "view", "none"],
+                                          "description": "The member's permission before the change."
+                                        },
+                                        "after": {
+                                          "type": "string",
+                                          "enum": ["edit", "view", "none"],
+                                          "description": "The member's permission after the change."
+                                        }
+                                      },
+                                      "required": ["module", "before", "after"],
+                                      "additionalProperties": false,
+                                      "description": "One module's permission, before and after."
+                                    },
+                                    "description": "Each module whose permission changed."
+                                  }
+                                },
+                                "required": ["changes"],
+                                "additionalProperties": false,
+                                "description": "The member's permissions on modules changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.permissions-changed entry."
                           },
                           {
                             "type": "object",
@@ -10471,6 +10815,106 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.avatar-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.permissions-changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "changes": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "before": {
+                                          "type": "string",
+                                          "enum": ["edit", "view", "none"],
+                                          "description": "The member's permission before the change."
+                                        },
+                                        "after": {
+                                          "type": "string",
+                                          "enum": ["edit", "view", "none"],
+                                          "description": "The member's permission after the change."
+                                        }
+                                      },
+                                      "required": ["module", "before", "after"],
+                                      "additionalProperties": false,
+                                      "description": "One module's permission, before and after."
+                                    },
+                                    "description": "Each module whose permission changed."
+                                  }
+                                },
+                                "required": ["changes"],
+                                "additionalProperties": false,
+                                "description": "The member's permissions on modules changed."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.permissions-changed entry."
                           },
                           {
                             "type": "object",

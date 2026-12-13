@@ -1,19 +1,12 @@
-import {
-  problemTypes,
-  type IssuedSetupLink,
-  type Member,
-  type SignedInMember,
-} from "@nothomealone/contracts";
+import type { IssuedSetupLink, Member, SignedInMember } from "@nothomealone/contracts";
 import {
   Alert,
   Button,
-  Card,
   Dialog,
   PasswordInput,
   useToast,
   type ButtonProps,
 } from "@nothomealone/design-system";
-import type { TFunction } from "i18next";
 import { useId, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,22 +16,26 @@ import {
   useSetMemberDisabled,
   useSetOneTimePassword,
 } from "../../api/member-management.ts";
-import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
+import type { WebSurface } from "../../shell/surfaces.ts";
+import { actionError, SectionGroup } from "./member-section-parts.tsx";
 import { mayManage, mayManageProfile, mayMarkAdmin } from "./permissions.ts";
+import { PermissionsSection } from "./permissions-section.tsx";
 import { ProfileSection } from "./profile-section.tsx";
 import { SetupLinkCard } from "./setup-link-card.tsx";
 
-/** What a section of the member's page is given: who looks, and at whom. */
+/** What a section of the member's page is given: who looks, at whom, and the modules' surfaces. */
 export interface MemberSectionProps {
   readonly viewer: SignedInMember;
   readonly member: Member;
+  /** The modules' web surfaces, whose navigation labels name the modules. */
+  readonly surfaces: readonly WebSurface[];
 }
 
 /**
  * One section of the member's page. The page shows, in this order, every section whose `shows`
- * holds for the viewer and the member; a later part (permissions) adds its own here.
+ * holds for the viewer and the member.
  */
 export interface MemberSection {
   /** Unique among the sections. */
@@ -55,6 +52,8 @@ export const memberSections: readonly MemberSection[] = [
     shows: (viewer, member) => viewer.id !== member.id && mayManageProfile(viewer, member),
     Component: ProfileSection,
   },
+  // What they may do in each module: after who they are, before how they sign in.
+  { key: "permissions", shows: mayManage, Component: PermissionsSection },
   { key: "sign-in", shows: mayManage, Component: SignInSection },
   { key: "access", shows: mayManage, Component: AccessSection },
   { key: "admin", shows: mayMarkAdmin, Component: AdminSection },
@@ -100,47 +99,6 @@ function AdminSection({ viewer, member }: MemberSectionProps) {
       <AdminAction member={member} self={viewer.id === member.id} />
     </SectionGroup>
   );
-}
-
-/** A section's heading, its actions in a Card one under another, and what an action answered. */
-function SectionGroup({
-  title,
-  after,
-  children,
-}: {
-  readonly title: string;
-  readonly after?: ReactNode;
-  readonly children: ReactNode;
-}) {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
-        {title}
-      </h2>
-      <Card padding="none">
-        <div className="flex min-w-0 flex-col">{children}</div>
-      </Card>
-      {after}
-    </section>
-  );
-}
-
-/** The words for a failed action: why the server refused it, or the common words for an error. */
-function actionError(error: Error | null, t: TFunction<"accounts">): string | undefined {
-  if (error === null) return undefined;
-  switch (problemTypeOf(error)) {
-    case problemTypes.recentSignInRequired:
-      return t("member.errors.confirmNeeded");
-    case problemTypes.lastAdmin:
-      return t("member.errors.lastAdmin");
-    case problemTypes.forbidden:
-      return t("member.errors.forbidden");
-    case problemTypes.notFound:
-      return t("member.errors.notFound");
-    default:
-      return t(commonErrorKey(error), { ns: "common" });
-  }
 }
 
 interface ActionProps {

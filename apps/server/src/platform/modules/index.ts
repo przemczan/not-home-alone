@@ -25,7 +25,13 @@ export type {
   NewFileDetails,
   StoredFile,
 } from "../storage/file-storage.ts";
-export { ModulePermissions, type PermissionHolder } from "./module-permissions.ts";
+export { MemberPermissionChanged } from "./member-permission-changed.ts";
+export {
+  ModulePermissions,
+  type MemberModulePermission,
+  type PermissionChangeOrigin,
+  type PermissionHolder,
+} from "./module-permissions.ts";
 export { ModuleRegistrationError, ModuleRegistry } from "./module-registry.ts";
 export { ModuleSwitched } from "./module-switched.ts";
 export { ModuleSwitches } from "./module-switches.ts";

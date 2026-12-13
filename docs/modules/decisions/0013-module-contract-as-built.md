@@ -93,11 +93,23 @@ failed request's error, stay in `common`.
 
 ### Departures from the spec
 
-1. **Role defaults only, until part 4.** The spec says admins change a
-   member's permission per member. As built, a member's permission is their
-   role's default. `ModulePermissions` is the one place every check asks, so
-   [part 4](../../build-plan.md#4-accounts-and-access) adds the changes per
-   member there and nothing else moves.
+1. **Role defaults only, until part 4; built since.** The spec says admins
+   change a member's permission per member. Part 1 built only the role's
+   default. `ModulePermissions` is the one place every check asks, so
+   [part 4](../../build-plan.md#4-accounts-and-access) added the changes per
+   member there and nothing else moved: a member's permission is the one set
+   for them, otherwise their role's default. A Parent sets a Child's and an
+   admin anyone else's, in the Permissions section of the member's page
+   ([accounts 0011](../../accounts-and-access/decisions/0011-permissions-and-item-ownership.md)).
+   `member_module_permissions` holds a row only where a member differs from
+   the default, so setting the default again removes it and the member follows
+   later changes to the defaults. A change applies at once: the route gate,
+   `GET /modules` and the live-updates filter, replay included, read it from
+   memory, and the member gets `permissions-changed` for each changed module.
+   Each save writes one `member.permissions-changed` audit entry. Being an
+   admin still adds nothing by itself; an admin set to `none` on a module loses
+   it like anyone else.
+   Built in [Permissions per module for each member](/tasks/f1baeca9-860c-46b0-a975-f675d7e02700).
 2. **No row means on.** `module_switches` holds a row only once an admin has
    switched a module. A module with no row is on. This meets
    [0005](0005-modules-on-in-a-new-instance.md) for a new instance, and it

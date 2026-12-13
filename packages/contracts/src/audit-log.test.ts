@@ -42,6 +42,9 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   },
   "member.email-changed": { change: "added" },
   "member.avatar-changed": { change: "set" },
+  "member.permissions-changed": {
+    changes: [{ module: "shopping-list", before: "edit", after: "none" }],
+  },
   "password.one-time-set": { sessionsEnded: 0 },
   "password.changed": { reason: "one-time-password-replaced" },
   "module.switched": { module: "shopping-list", on: true },

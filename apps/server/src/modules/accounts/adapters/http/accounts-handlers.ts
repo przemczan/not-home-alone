@@ -25,6 +25,10 @@ import type { SignOut } from "../../application/sign-out.ts";
 import type { FamilyProfile } from "../../ports/family-profile.ts";
 import { recentSignInUntil } from "../../domain/session.ts";
 import { memberBody, signedInCaller, signedInSession, type SessionAnswer } from "./bodies.ts";
+import {
+  createMemberPermissionsHandlers,
+  type MemberPermissionsServices,
+} from "./member-permissions-handlers.ts";
 import { createMembersHandlers, type MembersServices } from "./members-handlers.ts";
 import { answeringProblems } from "./problems.ts";
 import { createProfileHandlers, type ProfileServices } from "./profile-handlers.ts";
@@ -37,7 +41,8 @@ const MINUTE_MS = 60 * 1000;
  */
 const setupLinkRules = [{ limit: 20, windowMs: MINUTE_MS }];
 
-export interface AccountsServices extends MembersServices, ProfileServices {
+export interface AccountsServices
+  extends MembersServices, MemberPermissionsServices, ProfileServices {
   readonly signIn: SignIn;
   readonly signOut: SignOut;
   readonly confirmSignIn: ConfirmSignIn;
@@ -96,6 +101,7 @@ export function createAccountsHandlers(
       familyName,
     }),
     ...createProfileHandlers(services),
+    ...createMemberPermissionsHandlers(services),
 
     ...handle(accountsRoutes.getSession, (_input, context) => {
       const member =

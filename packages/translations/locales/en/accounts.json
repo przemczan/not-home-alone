@@ -153,7 +153,8 @@
       "confirmNeeded": "Confirm your password to make this change.",
       "lastAdmin": "The family needs at least one admin. Make another Parent an admin first.",
       "forbidden": "You can't make this change for this member.",
-      "notFound": "This member is no longer in the family."
+      "notFound": "This member is no longer in the family.",
+      "moduleNotFound": "One of these modules no longer exists. Reload the page and try again."
     },
     "setupLink": {
       "title": "New set-up link",
@@ -231,6 +232,23 @@
     "profile": {
       "title": "Profile"
     },
+    "permissions": {
+      "title": "Permissions",
+      "intro": "What {{displayName}} may do in each module, starting from their role's default. None hides the module from them.",
+      "levels": {
+        "edit": "Edit",
+        "view": "View",
+        "none": "None"
+      },
+      "roleDefault": "Role default: {{permission}}",
+      "differs": "Differs from default",
+      "reset": "Reset to default",
+      "save": "Save permissions",
+      "saved": "Permissions saved",
+      "loading": "Loading the permissions…",
+      "loadFailed": "Couldn't load the permissions. Try again.",
+      "noModules": "There are no modules yet."
+    },
     "birthdayTurning": "{{date}} · {{turns}}"
   },
   "join": {
@@ -290,7 +308,8 @@
         "sessions-ended": "All sessions ended",
         "profile-changed": "Profile changed",
         "email-changed": "Email changed",
-        "avatar-changed": "Photo changed"
+        "avatar-changed": "Photo changed",
+        "permissions-changed": "Permissions changed"
       },
       "password": {
         "one-time-set": "One-time password set",
@@ -379,6 +398,13 @@
       "avatarChange": {
         "set": "Photo set.",
         "removed": "Photo removed."
+      },
+      "permissionsChanged": "Permissions: {{changes}}.",
+      "permissionChange": "{{module}} {{before}} → {{after}}",
+      "permissions": {
+        "edit": "edit",
+        "view": "view",
+        "none": "none"
       },
       "adminReset": {
         "reset": "Reset: {{parts}}.",

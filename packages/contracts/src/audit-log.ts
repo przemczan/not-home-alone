@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { moduleKeySchema } from "./modules.ts";
+import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
 
 /**
@@ -32,6 +32,7 @@ export const auditEventTypes = [
   "member.profile-changed",
   "member.email-changed",
   "member.avatar-changed",
+  "member.permissions-changed",
   "password.one-time-set",
   "password.changed",
   "module.switched",
@@ -277,6 +278,22 @@ export const auditEventSchemas = {
       change: z.enum(["set", "removed"]).describe("Whether a photo was set or removed."),
     })
     .describe("The member's avatar photo changed."),
+  "member.permissions-changed": z
+    .strictObject({
+      changes: z
+        .array(
+          z
+            .strictObject({
+              module: moduleKeySchema,
+              before: permissionSchema.describe("The member's permission before the change."),
+              after: permissionSchema.describe("The member's permission after the change."),
+            })
+            .describe("One module's permission, before and after."),
+        )
+        .min(1)
+        .describe("Each module whose permission changed."),
+    })
+    .describe("The member's permissions on modules changed."),
   "password.one-time-set": z
     .strictObject({ sessionsEnded: sessionsEndedSchema })
     .describe("A one-time password set for the member, never the password."),

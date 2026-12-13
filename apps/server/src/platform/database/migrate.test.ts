@@ -58,6 +58,7 @@ describe("migrate", () => {
         "0008_members_and_invitations",
         "0009_member_profiles",
         "0010_family_settings",
+        "0011_member_module_permissions",
       ],
       snapshot: undefined,
     });
@@ -71,6 +72,7 @@ describe("migrate", () => {
         "audit_log",
         "security_settings",
         "invitations",
+        "member_module_permissions",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -86,6 +88,7 @@ describe("migrate", () => {
       "0008_members_and_invitations",
       "0009_member_profiles",
       "0010_family_settings",
+      "0011_member_module_permissions",
     ]);
     database.sqlite.close();
   });

@@ -74,12 +74,21 @@ const profileRoutes: ApiRoutes = Object.fromEntries(
   ]),
 );
 
+/** Each member's permissions, with no modules here, as whoever manages them reads them. */
+const permissionRoutes: ApiRoutes = Object.fromEntries(
+  [anna, piotr, ola, kuba].map((member) => [
+    `GET /api/v1/members/${member.id}/permissions`,
+    () => ({ permissions: [] }),
+  ]),
+);
+
 function familyApi(routes: ApiRoutes = {}) {
   return stubApi({
     "GET /api/v1/session": asAnna,
     "GET /api/v1/members": () => ({ members: [anna, piotr, ola, kuba] }),
     "GET /api/v1/invitations": () => ({ invitations: [] }),
     ...profileRoutes,
+    ...permissionRoutes,
     ...routes,
   });
 }
