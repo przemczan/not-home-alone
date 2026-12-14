@@ -31,7 +31,7 @@ export function SsoProviderButtons({
   return (
     <div className="flex flex-col gap-3">
       {divider ? (
-        <p className="m-0 flex items-center gap-3 type-body-sm text-fg-3">
+        <p className="m-0 flex items-center gap-3 type-body-sm text-subtle-foreground">
           <span aria-hidden="true" className="h-px flex-1 bg-border" />
           {t("sso.or")}
           <span aria-hidden="true" className="h-px flex-1 bg-border" />

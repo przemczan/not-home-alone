@@ -82,7 +82,7 @@ function ReminderSettingForm({ setting }: { readonly setting: TaskReminderSettin
 
   return (
     <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4 px-4 py-4">
-      <h3 className="m-0 type-body font-semibold text-fg-1">{t("reminderSetting.title")}</h3>
+      <h3 className="m-0 type-body font-semibold text-foreground">{t("reminderSetting.title")}</h3>
       <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
           type="time"
@@ -106,11 +106,11 @@ function ReminderSettingForm({ setting }: { readonly setting: TaskReminderSettin
           }}
         />
       </div>
-      <p className="m-0 type-caption text-fg-3">
+      <p className="m-0 type-caption text-subtle-foreground">
         {t("reminderSetting.timeZone")}{" "}
         <Link
           to="/account/profile"
-          className="text-accent underline hover:text-fg-1 focus-visible:shadow-focus"
+          className="text-indicator underline hover:text-foreground focus-visible:shadow-focus"
         >
           {t("reminderSetting.changeTimeZone")}
         </Link>

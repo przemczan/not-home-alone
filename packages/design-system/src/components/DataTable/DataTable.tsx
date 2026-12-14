@@ -9,7 +9,7 @@ const alignClasses = { left: "text-left", right: "text-right", center: "text-cen
 const cellVariants = cva("border-b border-solid border-border-subtle px-4 tabular-nums", {
   variants: {
     mono: { true: "type-mono", false: "type-body" },
-    muted: { true: "text-fg-2", false: "text-fg-1" },
+    muted: { true: "text-muted-foreground", false: "text-foreground" },
     wrap: { true: "whitespace-normal", false: "whitespace-nowrap" },
   },
 });
@@ -99,11 +99,11 @@ function SortButton({
       className={cn(
         // Middle, not baseline: an inline-flex box takes its baseline from the arrow when it comes first,
         // which lifts a right-aligned sorted header above its neighbours.
-        "relative hit-area -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-badge border-0 bg-transparent px-1 py-0.5 align-middle",
-        "type-caption font-medium text-fg-2 transition-colors duration-fast ease-out hover:text-fg-1 focus-visible:shadow-focus",
+        "relative hit-area -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-xs border-0 bg-transparent px-1 py-0.5 align-middle",
+        "type-caption font-medium text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground focus-visible:shadow-focus",
         // Right-aligned headers keep their text on the column's edge, the arrow before it.
         align === "right" && "flex-row-reverse",
-        order !== undefined && "text-fg-1",
+        order !== undefined && "text-foreground",
       )}
     >
       <span>{label}</span>
@@ -180,7 +180,7 @@ export function DataTable<T>({
                       column.width !== undefined ? toCssLength(column.width) : undefined,
                   }}
                   className={cn(
-                    "h-row border-b border-solid border-border bg-surface-sunken px-4 whitespace-nowrap",
+                    "h-row border-b border-solid border-border bg-muted px-4 whitespace-nowrap",
                     alignClasses[column.align ?? "left"],
                     column.width !== undefined && "w-(--nha-col-w)",
                   )}
@@ -194,7 +194,9 @@ export function DataTable<T>({
                     />
                   ) : (
                     // type-caption sets the 12px size; the weight goes on the text, as the font shorthand would override it.
-                    <span className="type-caption font-medium text-fg-2">{column.header}</span>
+                    <span className="type-caption font-medium text-muted-foreground">
+                      {column.header}
+                    </span>
                   )}
                 </th>
               );
@@ -206,7 +208,7 @@ export function DataTable<T>({
             <tr>
               <td
                 colSpan={Math.max(columns.length, 1)}
-                className="px-4 py-12 text-center type-body text-fg-3"
+                className="px-4 py-12 text-center type-body text-subtle-foreground"
               >
                 {empty}
               </td>
@@ -218,7 +220,7 @@ export function DataTable<T>({
                 className={cn(
                   rowHeights[density],
                   highlightRowOnHover &&
-                    "transition-colors duration-fast ease-out hover:bg-surface-hover",
+                    "transition-colors duration-fast ease-out hover:bg-row-hover",
                 )}
               >
                 {columns.map((column) => (

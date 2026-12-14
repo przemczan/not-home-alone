@@ -60,6 +60,7 @@ export interface TokenSource {
   readonly borderWidth: TokenGroup;
   readonly duration: TokenGroup;
   readonly easing: TokenGroup;
+  readonly scale: TokenGroup;
   readonly zIndex: TokenGroup;
 }
 
@@ -75,6 +76,7 @@ export const scalarGroups = [
   { key: "borderWidth", title: "Border width" },
   { key: "duration", title: "Durations" },
   { key: "easing", title: "Easings" },
+  { key: "scale", title: "Scales" },
   { key: "zIndex", title: "Z-index" },
 ] as const satisfies readonly { key: keyof TokenSource; title: string }[];
 
@@ -110,7 +112,7 @@ export function allTokens(source: TokenSource): Token[] {
   return [...source.color.tokens, ...scalarGroups.flatMap((group) => source[group.key].tokens)];
 }
 
-/** The `--text-<role>` font shorthands, one per type style. */
+/** The type styles, each with its family: one `--nha-type-<role>` font shorthand each. */
 export function typeStyles(source: TokenSource): (TypeStyle & { readonly family: FamilyKey })[] {
   return source.type.groups.flatMap((group) =>
     group.styles.map((style) => ({ ...style, family: group.family })),
@@ -123,7 +125,7 @@ export function isThemed(
   return typeof value !== "string";
 }
 
-/** A reference such as `{gray-50}` becomes `var(--gray-50)`; hex colours are written in lower case. */
+/** A reference such as `{nha-gray-50}` becomes `var(--nha-gray-50)`; hex colours are written in lower case. */
 export function cssValue(value: string): string {
   const reference = /^\{([a-z0-9-]+)\}$/.exec(value);
   if (reference !== null) return `var(--${reference[1]})`;

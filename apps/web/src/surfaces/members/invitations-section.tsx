@@ -26,10 +26,10 @@ export function InvitationsSection() {
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        <h2 id={headingId} className="m-0 type-section-title text-foreground">
           {t("members.invitations.title")}
         </h2>
-        <p className="m-0 type-body-sm text-fg-2">{t("members.invitations.intro")}</p>
+        <p className="m-0 type-body-sm text-muted-foreground">{t("members.invitations.intro")}</p>
       </div>
       <InvitationForm />
       <OpenInvitations />
@@ -140,7 +140,7 @@ function OpenInvitations() {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <h3 id={headingId} className="m-0 type-label text-fg-1">
+      <h3 id={headingId} className="m-0 type-label text-foreground">
         {t("members.invitations.open")}
       </h3>
       {invitations.isError ? (
@@ -148,7 +148,7 @@ function OpenInvitations() {
       ) : null}
       {revokeError === undefined ? null : <Alert tone="danger">{revokeError}</Alert>}
       {invitations.isSuccess && list.length === 0 ? (
-        <p className="m-0 type-body-sm text-fg-2">{t("members.invitations.empty")}</p>
+        <p className="m-0 type-body-sm text-muted-foreground">{t("members.invitations.empty")}</p>
       ) : null}
       {list.length === 0 ? null : (
         <Card padding="none">
@@ -207,10 +207,10 @@ function InvitationRow({
   return (
     <li className="flex min-h-row min-w-0 flex-wrap items-center gap-3 border-b border-solid border-border px-4 py-2 last:border-b-0">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="type-body font-semibold text-fg-1">
+        <span className="type-body font-semibold text-foreground">
           {t("members.invitations.joinsAs", { role: t(`roles.${invitation.role}`) })}
         </span>
-        <span className="type-body-sm text-fg-3">
+        <span className="type-body-sm text-subtle-foreground">
           {t("members.invitations.expires", { expiresAt: formatMoment(invitation.expiresAt) })}
         </span>
       </span>

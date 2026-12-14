@@ -5,7 +5,7 @@ import { Icon } from "../Icon/index.ts";
 
 const buttonVariants = cva(
   [
-    "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-control border border-solid font-sans",
+    "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-md border border-solid font-sans",
     "cursor-pointer transition duration-fast ease-out enabled:active:translate-y-px focus-visible:shadow-focus",
     "disabled:cursor-not-allowed disabled:not-aria-busy:opacity-45",
   ],
@@ -13,17 +13,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "border-transparent bg-primary text-primary-fg enabled:hover:bg-primary-hover enabled:active:bg-primary-press",
+          "border-transparent bg-primary text-primary-foreground enabled:hover:bg-primary-hover enabled:active:bg-primary-pressed",
         accent:
-          "border-transparent bg-accent-fill text-fg-on-accent enabled:hover:bg-accent-fill-hover enabled:active:bg-accent-fill-press",
+          "border-transparent bg-brand text-brand-foreground enabled:hover:bg-brand-hover enabled:active:bg-brand-pressed",
         secondary:
-          "border-border-strong bg-surface text-fg-1 shadow-control enabled:hover:bg-control-hover enabled:active:bg-control-press",
+          "border-border-strong bg-card text-foreground shadow-xs enabled:hover:bg-accent enabled:active:bg-accent-pressed",
         ghost:
-          "border-transparent bg-transparent text-fg-1 enabled:hover:bg-control-hover enabled:active:bg-control-press",
+          "border-transparent bg-transparent text-foreground enabled:hover:bg-accent enabled:active:bg-accent-pressed",
         danger:
-          "border-transparent bg-danger text-fg-on-accent enabled:hover:bg-danger-hover enabled:active:bg-danger-press",
+          "border-transparent bg-destructive text-destructive-foreground enabled:hover:bg-destructive-hover enabled:active:bg-destructive-pressed",
         "danger-ghost":
-          "border-transparent bg-transparent text-danger-fg enabled:hover:bg-danger-subtle enabled:active:bg-danger-subtle",
+          "border-transparent bg-transparent text-destructive-text enabled:hover:bg-destructive-subtle enabled:active:bg-destructive-subtle",
       },
       size: {
         md: "h-control-md gap-1.5 px-3 type-label",
@@ -115,16 +115,16 @@ export function Button({
 
 const buttonLinkVariants = cva(
   [
-    "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-control border border-solid font-sans no-underline",
+    "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-md border border-solid font-sans no-underline",
     "cursor-pointer transition duration-fast ease-out active:translate-y-px focus-visible:shadow-focus",
   ],
   {
     variants: {
       variant: {
         primary:
-          "border-transparent bg-primary text-primary-fg hover:bg-primary-hover active:bg-primary-press",
+          "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed",
         secondary:
-          "border-border-strong bg-surface text-fg-1 shadow-control hover:bg-control-hover active:bg-control-press",
+          "border-border-strong bg-card text-foreground shadow-xs hover:bg-accent active:bg-accent-pressed",
       },
       size: {
         md: "h-control-md gap-1.5 px-3 type-label",

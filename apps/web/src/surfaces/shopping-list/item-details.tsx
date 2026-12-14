@@ -103,7 +103,7 @@ export function ItemDetails(props: ItemDetailsProps) {
 function whoLines(item: ShoppingItem, members: MemberLookup, t: TFunction<"shopping-list">) {
   if (!members.ready) return null;
   return (
-    <div className="flex flex-col gap-1 type-body text-fg-2">
+    <div className="flex flex-col gap-1 type-body text-muted-foreground">
       <p className="m-0">{t("item.addedBy", { name: members.nameOf(item.addedBy) })}</p>
       {item.boughtBy === null ? null : (
         <p className="m-0">{t("item.boughtBy", { name: members.nameOf(item.boughtBy) })}</p>

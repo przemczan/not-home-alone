@@ -33,21 +33,33 @@ function contrast(first: string, second: string, theme: "light" | "dark"): numbe
 }
 
 const pairs = [
-  { foreground: "fg-on-accent", background: "accent-fill", minimum: 4.5 },
-  { foreground: "fg-on-accent", background: "accent-fill-hover", minimum: 4.5 },
-  { foreground: "border-control", background: "surface", minimum: 3 },
-  // The logo's mark (WCAG 1.4.11, graphics): on its own square and the page (bg), on the sidebar and on sunken panels.
-  { foreground: "accent", background: "bg", minimum: 3 },
-  { foreground: "accent", background: "sidebar-bg", minimum: 3 },
-  { foreground: "accent", background: "surface-sunken", minimum: 3 },
+  { foreground: "nha-brand-foreground", background: "nha-brand", minimum: 4.5 },
+  { foreground: "nha-brand-foreground", background: "nha-brand-hover", minimum: 4.5 },
+  { foreground: "nha-destructive-foreground", background: "nha-destructive", minimum: 4.5 },
+  { foreground: "nha-primary-foreground", background: "nha-primary", minimum: 4.5 },
+  { foreground: "nha-foreground", background: "nha-popover", minimum: 4.5 },
+  { foreground: "nha-muted-foreground", background: "nha-popover", minimum: 4.5 },
+  { foreground: "nha-muted-foreground", background: "nha-accent", minimum: 4.5 },
+  { foreground: "nha-input", background: "nha-card", minimum: 3 },
+  // The focus ring (WCAG 1.4.11 and 2.4.13): a solid outline on the page and on cards (decision 0015).
+  { foreground: "nha-ring", background: "nha-background", minimum: 3 },
+  { foreground: "nha-ring", background: "nha-card", minimum: 3 },
+  // The logo's mark (WCAG 1.4.11, graphics): on its own square and the page (background), on the sidebar and on muted panels.
+  { foreground: "nha-indicator", background: "nha-background", minimum: 3 },
+  { foreground: "nha-indicator", background: "nha-sidebar", minimum: 3 },
+  { foreground: "nha-indicator", background: "nha-muted", minimum: 3 },
 ] as const;
 
-/** The member colours (docs/design-system/decisions/0007): their text on their tint, their strong tone on the surface. */
+/** The member colours (docs/design-system/decisions/0007): their text on their tint, their strong tone on the card. */
 const MEMBER_COLOURS = ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"];
 
 const memberPairs = MEMBER_COLOURS.flatMap((colour) => [
-  { foreground: `member-${colour}-fg`, background: `member-${colour}-subtle`, minimum: 4.5 },
-  { foreground: `member-${colour}`, background: "surface", minimum: 3 },
+  {
+    foreground: `nha-member-${colour}-foreground`,
+    background: `nha-member-${colour}-subtle`,
+    minimum: 4.5,
+  },
+  { foreground: `nha-member-${colour}`, background: "nha-card", minimum: 3 },
 ]);
 
 describe("token contrast (WCAG)", () => {

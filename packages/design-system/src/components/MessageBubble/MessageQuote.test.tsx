@@ -12,7 +12,7 @@ describe("MessageQuote", () => {
     expect(excerpt.classList).toContain("whitespace-pre-wrap");
     expect(screen.queryByRole("button")).toBeNull();
     // The accent's edge, never the author's member colour (decision 0007).
-    expect(excerpt.parentElement?.classList).toContain("border-accent");
+    expect(excerpt.parentElement?.classList).toContain("border-indicator");
     expect(excerpt.parentElement?.className).not.toMatch(/member-/);
   });
 
@@ -22,7 +22,7 @@ describe("MessageQuote", () => {
         Secret
       </MessageQuote>,
     );
-    expect(screen.getByText("Message deleted").classList).toContain("text-fg-3");
+    expect(screen.getByText("Message deleted").classList).toContain("text-subtle-foreground");
     expect(screen.queryByText("Secret")).toBeNull();
   });
 
@@ -52,7 +52,7 @@ describe("MessageQuote", () => {
       </MessageQuote>,
     );
     const deleted = screen.getByText("Message deleted");
-    expect(deleted.classList).toContain("text-fg-on-accent/75");
-    expect(deleted.parentElement?.classList).toContain("text-fg-on-accent");
+    expect(deleted.classList).toContain("text-brand-foreground/75");
+    expect(deleted.parentElement?.classList).toContain("text-brand-foreground");
   });
 });

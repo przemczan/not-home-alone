@@ -186,7 +186,7 @@ export function MarkdownToolbar({
       aria-controls={editableId}
       onKeyDown={onKeyDown}
       style={{ "--nha-editor-keyboard": toCssLength(keyboardInset) }}
-      className="sticky bottom-(--nha-editor-keyboard) flex gap-0.5 overflow-x-auto rounded-b-control border-0 border-t border-solid border-border bg-surface p-0.5"
+      className="sticky bottom-(--nha-editor-keyboard) flex gap-0.5 overflow-x-auto rounded-b-md border-0 border-t border-solid border-border bg-card p-0.5"
     >
       {formats.map((format, index) => {
         const { active } = formatStates[format.name];
@@ -206,7 +206,7 @@ export function MarkdownToolbar({
             onClick={() => {
               format.toggle(selectingText(editor.chain().focus())).run();
             }}
-            className={cn(active && "bg-control-press text-fg-1")}
+            className={cn(active && "bg-accent-pressed text-foreground")}
           />
         );
       })}

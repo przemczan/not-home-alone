@@ -21,17 +21,17 @@ describe("Button", () => {
     render(<Button>Save</Button>);
     const { classList } = screen.getByRole("button");
     expect(classList).toContain("bg-primary");
-    expect(classList).toContain("text-primary-fg");
+    expect(classList).toContain("text-primary-foreground");
     expect(classList).toContain("h-control-md");
   });
 
-  it("fills accent with accent-fill behind fg-on-accent, never bg-accent", () => {
+  it("fills accent with brand behind brand-foreground, never bg-indicator", () => {
     render(<Button variant="accent">Sign in</Button>);
     const { classList } = screen.getByRole("button");
-    expect(classList).toContain("bg-accent-fill");
-    expect(classList).toContain("text-fg-on-accent");
-    expect(classList).toContain("enabled:hover:bg-accent-fill-hover");
-    expect(classList).not.toContain("bg-accent");
+    expect(classList).toContain("bg-brand");
+    expect(classList).toContain("text-brand-foreground");
+    expect(classList).toContain("enabled:hover:bg-brand-hover");
+    expect(classList).not.toContain("bg-indicator");
   });
 
   it("keeps the strong border on secondary", () => {
@@ -40,8 +40,8 @@ describe("Button", () => {
   });
 
   it.each([
-    ["danger", "bg-danger"],
-    ["danger-ghost", "text-danger-fg"],
+    ["danger", "bg-destructive"],
+    ["danger-ghost", "text-destructive-text"],
     ["ghost", "bg-transparent"],
   ] as const)("styles the %s variant", (variant, expected) => {
     render(<Button variant={variant}>Go</Button>);
@@ -118,7 +118,7 @@ describe("ButtonLink", () => {
     expect(link.getAttribute("href")).toBe("/files/report.pdf");
     expect(link.hasAttribute("download")).toBe(true);
     expect(link.classList).toContain("border-border-strong");
-    expect(link.classList).toContain("hover:bg-control-hover");
+    expect(link.classList).toContain("hover:bg-accent");
     expect(link.classList).toContain("no-underline");
     expect(link.firstElementChild).toBe(screen.getByTestId("icon"));
   });

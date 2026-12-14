@@ -3,11 +3,11 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
 const boxClasses = [
-  "h-control-lg w-11 shrink-0 rounded-control border border-solid border-border-control bg-surface p-0 text-center",
-  "type-section-title tabular-nums text-fg-1 shadow-control outline-none",
-  "transition duration-fast ease-out focus:border-border-focus focus:shadow-focus",
-  "aria-invalid:border-danger aria-invalid:focus:border-danger",
-  "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-60",
+  "h-control-lg w-11 shrink-0 rounded-md border border-solid border-input bg-card p-0 text-center",
+  "type-section-title tabular-nums text-foreground shadow-xs outline-none",
+  "transition duration-fast ease-out focus:border-ring focus:shadow-focus",
+  "aria-invalid:border-destructive aria-invalid:focus:border-destructive",
+  "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
 ];
 
 export interface CodeInputProps {
@@ -162,7 +162,7 @@ export function CodeInput({
       className={cn("m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0", className)}
     >
       {label != null && (
-        <span id={labelId} className="type-label text-fg-1">
+        <span id={labelId} className="type-label text-foreground">
           {label}
         </span>
       )}
@@ -171,7 +171,7 @@ export function CodeInput({
       <div
         className="flex max-w-(--nha-code-w) justify-between gap-0.5"
         style={{
-          "--nha-code-w": `calc(${String(length * 11 + (length - 1) * 2)} * var(--spacing))`,
+          "--nha-code-w": `calc(${String(length * 11 + (length - 1) * 2)} * var(--nha-space-1))`,
         }}
       >
         {Array.from({ length }, (_, index) => (
@@ -197,7 +197,10 @@ export function CodeInput({
       {message !== undefined && (
         <p
           id={messageId}
-          className={cn("m-0 type-caption", error === undefined ? "text-fg-3" : "text-danger-fg")}
+          className={cn(
+            "m-0 type-caption",
+            error === undefined ? "text-subtle-foreground" : "text-destructive-text",
+          )}
         >
           {message}
         </p>

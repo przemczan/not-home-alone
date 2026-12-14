@@ -90,12 +90,12 @@ export function CopyField({
       className={cn("m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0", className)}
     >
       {label != null && (
-        <span id={labelId} className="type-label text-fg-1">
+        <span id={labelId} className="type-label text-foreground">
           {label}
         </span>
       )}
-      <div className="flex min-h-control-md min-w-0 items-start gap-2 rounded-control border border-solid border-border bg-surface-sunken py-1 pr-1 pl-3">
-        <code className="min-w-0 flex-1 py-1.5 type-mono wrap-anywhere whitespace-pre-wrap text-fg-1">
+      <div className="flex min-h-control-md min-w-0 items-start gap-2 rounded-md border border-solid border-border bg-muted py-1 pr-1 pl-3">
+        <code className="min-w-0 flex-1 py-1.5 type-mono wrap-anywhere whitespace-pre-wrap text-foreground">
           {value}
         </code>
         {/* A 32px button inside the box, with a 44px hit area. */}
@@ -106,7 +106,9 @@ export function CopyField({
           onClick={() => void copy()}
         />
       </div>
-      <output className={cn(outcome === "failed" ? "type-caption text-danger-fg" : "sr-only")}>
+      <output
+        className={cn(outcome === "failed" ? "type-caption text-destructive-text" : "sr-only")}
+      >
         {outcome === "copied"
           ? messages.copied
           : outcome === "failed" && messages.failed !== null

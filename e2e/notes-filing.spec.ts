@@ -100,7 +100,7 @@ test("one member files a shared note for themselves alone, and its owner's colou
   });
 
   await test.step("A recolours the note, and B's card takes the colour without a reload", async () => {
-    await expect(noteCard(ben, title)).toHaveClass(/\bbg-surface\b/);
+    await expect(noteCard(ben, title)).toHaveClass(/\bbg-card\b/);
     await openLive(anna, `/notes/${noteId}`);
     const colours = anna.getByRole("radiogroup", { name: "Kolor" });
     await colours.getByRole("radio", { name: "Niebieski" }).click();

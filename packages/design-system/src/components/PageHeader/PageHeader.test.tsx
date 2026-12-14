@@ -7,7 +7,7 @@ describe("PageHeader", () => {
     render(<PageHeader title="Users" description="Everyone with access." />);
     const heading = screen.getByRole("heading", { level: 1, name: "Users" });
     expect(heading.classList).toContain("type-page-title");
-    expect(screen.getByText("Everyone with access.").classList).toContain("text-fg-2");
+    expect(screen.getByText("Everyone with access.").classList).toContain("text-muted-foreground");
   });
 
   it("places eyebrow, meta, actions and children", () => {

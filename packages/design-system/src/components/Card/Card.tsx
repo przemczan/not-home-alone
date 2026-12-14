@@ -3,12 +3,12 @@ import { useId } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
-const cardVariants = cva("flex min-w-0 flex-col rounded-card border border-solid border-border", {
+const cardVariants = cva("flex min-w-0 flex-col rounded-lg border border-solid border-border", {
   variants: {
     variant: {
-      outline: "bg-surface",
-      raised: "bg-surface-raised shadow-raised",
-      sunken: "bg-surface-sunken",
+      outline: "bg-card",
+      raised: "bg-popover shadow-md",
+      sunken: "bg-muted",
     },
   },
   defaultVariants: { variant: "outline" },
@@ -34,11 +34,14 @@ const bodyPadding = cva("min-w-0 flex-1", {
   compoundVariants: [{ padding: ["sm", "md", "lg"], headed: true, className: "pt-3.5" }],
 });
 
-const footerPadding = cva("border-t border-solid border-border py-3 type-body-sm text-fg-2", {
-  variants: {
-    padding: { none: "px-4", sm: "px-4", md: "px-5", lg: "px-6" },
+const footerPadding = cva(
+  "border-t border-solid border-border py-3 type-body-sm text-muted-foreground",
+  {
+    variants: {
+      padding: { none: "px-4", sm: "px-4", md: "px-5", lg: "px-6" },
+    },
   },
-});
+);
 
 export interface CardProps {
   /** The card's heading; it also names the card's region. */
@@ -97,11 +100,13 @@ export function Card({
         <header className={headerPadding({ padding })}>
           <div className="min-w-0 flex-1">
             {title != null && (
-              <h3 id={titleId} className="m-0 type-card-title text-fg-1">
+              <h3 id={titleId} className="m-0 type-card-title text-foreground">
                 {title}
               </h3>
             )}
-            {subtitle != null && <p className="m-0 mt-0.5 type-body-sm text-fg-3">{subtitle}</p>}
+            {subtitle != null && (
+              <p className="m-0 mt-0.5 type-body-sm text-subtle-foreground">{subtitle}</p>
+            )}
           </div>
           {actions != null && (
             <div className="-mt-1 -mr-1 flex items-center gap-1.5">{actions}</div>

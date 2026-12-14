@@ -11,11 +11,11 @@ const trackVariants = cva("relative w-full overflow-hidden rounded-full bg-borde
 const fillVariants = cva("block h-full rounded-full transition-all duration-base ease-out", {
   variants: {
     tone: {
-      accent: "bg-accent",
-      neutral: "bg-fg-3",
+      accent: "bg-indicator",
+      neutral: "bg-subtle-foreground",
       success: "bg-success",
       warning: "bg-warning",
-      danger: "bg-danger",
+      danger: "bg-destructive",
     },
   },
   defaultVariants: { tone: "accent" },

@@ -19,8 +19,8 @@ describe("Card", () => {
     expect(screen.getByText("Last 30 days")).toBeTruthy();
     expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
     expect(screen.getByText("Updated now").tagName).toBe("FOOTER");
-    expect(card.classList).toContain("bg-surface");
-    expect(card.classList).toContain("rounded-card");
+    expect(card.classList).toContain("bg-card");
+    expect(card.classList).toContain("rounded-lg");
   });
 
   it("has no header without title or actions, and the body keeps its full padding", () => {
@@ -51,8 +51,8 @@ describe("Card", () => {
   });
 
   it.each([
-    ["raised", "shadow-raised"],
-    ["sunken", "bg-surface-sunken"],
+    ["raised", "shadow-md"],
+    ["sunken", "bg-muted"],
   ] as const)("styles the %s variant", (variant, expected) => {
     render(
       <Card title="T" variant={variant} className="mt-4">

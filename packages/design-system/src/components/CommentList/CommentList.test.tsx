@@ -70,7 +70,7 @@ describe("CommentList", () => {
     const body = within(first!).getByText(/can you take this\?/);
     expect(body.textContent).toBe("@Ann Lee can you take this?\nIt's due Friday.");
     expect(body.classList.contains("whitespace-pre-wrap")).toBe(true);
-    expect(within(body).getByText("@Ann Lee").closest(".rounded-badge")).not.toBeNull();
+    expect(within(body).getByText("@Ann Lee").closest(".rounded-xs")).not.toBeNull();
   });
 
   it("shows a mention's label as given, and the fallback for an unknown member", () => {

@@ -47,10 +47,10 @@ export function QrCodePanel({
 }: QrCodePanelProps) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-3", className)}>
-      <div className="flex flex-col items-center gap-2 rounded-card border border-solid border-border bg-surface-sunken p-4">
-        <img src={qrCode} alt={alt} width={160} height={160} className="size-40 rounded-badge" />
+      <div className="flex flex-col items-center gap-2 rounded-lg border border-solid border-border bg-muted p-4">
+        <img src={qrCode} alt={alt} width={160} height={160} className="size-40 rounded-xs" />
         {description != null && (
-          <p className="m-0 text-center type-caption text-fg-3">{description}</p>
+          <p className="m-0 text-center type-caption text-subtle-foreground">{description}</p>
         )}
       </div>
       <CopyField

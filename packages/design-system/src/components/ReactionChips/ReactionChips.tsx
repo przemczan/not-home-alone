@@ -13,8 +13,8 @@ const chipVariants = cva(
     variants: {
       // Neutral, or the accent when the viewer is among those who reacted; never a member colour.
       pressed: {
-        true: "border-accent bg-accent-subtle text-accent-subtle-fg",
-        false: "border-border bg-surface text-fg-2",
+        true: "border-indicator bg-brand-subtle text-brand-subtle-foreground",
+        false: "border-border bg-card text-muted-foreground",
       },
       disabled: {
         true: "cursor-default",
@@ -22,7 +22,7 @@ const chipVariants = cva(
       },
     },
     compoundVariants: [
-      { pressed: false, disabled: false, className: "hover:bg-control-hover hover:text-fg-1" },
+      { pressed: false, disabled: false, className: "hover:bg-accent hover:text-foreground" },
     ],
   },
 );

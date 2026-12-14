@@ -39,11 +39,11 @@ export function PageHeader({
         <div className="min-w-0 shrink grow basis-80">
           {eyebrow != null && <div className="mb-1.5">{eyebrow}</div>}
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="m-0 type-page-title text-fg-1">{title}</h1>
+            <h1 className="m-0 type-page-title text-foreground">{title}</h1>
             {meta}
           </div>
           {description != null && (
-            <p className="m-0 mt-1 max-w-180 type-body text-fg-2">{description}</p>
+            <p className="m-0 mt-1 max-w-180 type-body text-muted-foreground">{description}</p>
           )}
         </div>
         {actions != null && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

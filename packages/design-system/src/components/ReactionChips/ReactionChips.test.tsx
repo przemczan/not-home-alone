@@ -42,7 +42,7 @@ describe("ReactionChips", () => {
     const heart = screen.getByRole("button", { name: "Red heart: Anna" });
     expect(thumbs.getAttribute("aria-pressed")).toBe("true");
     expect(heart.getAttribute("aria-pressed")).toBe("false");
-    expect(thumbs.classList).toContain("border-accent");
+    expect(thumbs.classList).toContain("border-indicator");
     expect(heart.classList).toContain("border-border");
     for (const chip of [thumbs, heart]) expect(chip.className).not.toMatch(/member-/);
   });

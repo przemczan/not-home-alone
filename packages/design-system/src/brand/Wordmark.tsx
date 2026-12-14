@@ -17,7 +17,7 @@ export interface WordmarkProps {
 }
 
 /**
- * The name "NotHomeAlone" as live text: Geist semibold, tight tracking, `fg-1`. Screens show it
+ * The name "NotHomeAlone" as live text: Geist semibold, tight tracking, `foreground`. Screens show it
  * through `<Logo />`; use the Wordmark alone only where the mark would repeat a nearby one.
  *
  * @example <Wordmark size={18} />
@@ -28,7 +28,7 @@ export function Wordmark({ tone = "auto", size = 16, className }: WordmarkProps)
       data-theme={toneTheme(tone)}
       style={{ "--nha-wordmark-size": toCssLength(size) }}
       className={cn(
-        "font-sans text-(length:--nha-wordmark-size) leading-none font-semibold tracking-tight whitespace-nowrap text-fg-1",
+        "font-sans text-(length:--nha-wordmark-size) leading-none font-semibold tracking-tight whitespace-nowrap text-foreground",
         className,
       )}
     >

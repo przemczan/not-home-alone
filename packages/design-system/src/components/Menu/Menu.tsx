@@ -35,7 +35,7 @@ interface TriggerProps {
 const menuVariants = cva(
   [
     "fixed inset-auto top-(--nha-menu-y) left-(--nha-menu-x) z-dropdown m-0 w-(--nha-menu-w) overflow-visible",
-    "rounded-card border border-solid border-border bg-surface-raised p-1 text-fg-1 shadow-floating",
+    "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-lg",
   ],
   {
     variants: {
@@ -49,14 +49,14 @@ const menuVariants = cva(
 
 const itemVariants = cva(
   [
-    "flex h-control-md w-full cursor-pointer items-center gap-2 rounded-badge border-0 bg-transparent px-2.5 text-left type-body-sm outline-none",
-    "disabled:cursor-not-allowed disabled:text-fg-disabled",
+    "flex h-control-md w-full cursor-pointer items-center gap-2 rounded-xs border-0 bg-transparent px-2.5 text-left type-body-sm outline-none",
+    "disabled:cursor-not-allowed disabled:text-disabled-foreground",
   ],
   {
     variants: {
       danger: {
-        true: "text-danger-fg focus:bg-danger-subtle enabled:hover:bg-danger-subtle",
-        false: "text-fg-1 focus:bg-control-hover enabled:hover:bg-control-hover",
+        true: "text-destructive-text focus:bg-destructive-subtle enabled:hover:bg-destructive-subtle",
+        false: "text-foreground focus:bg-accent enabled:hover:bg-accent",
       },
     },
   },
@@ -297,7 +297,7 @@ export function Menu({
               <div
                 key={index}
                 role="presentation"
-                className="px-2.5 pt-1.5 pb-1 type-overline text-fg-3"
+                className="px-2.5 pt-1.5 pb-1 type-overline text-subtle-foreground"
               >
                 {item.heading}
               </div>
@@ -317,19 +317,22 @@ export function Menu({
               }}
             >
               {item.icon != null && (
-                <span aria-hidden="true" className={cn("grid", !item.danger && "text-fg-3")}>
+                <span
+                  aria-hidden="true"
+                  className={cn("grid", !item.danger && "text-subtle-foreground")}
+                >
                   {item.icon}
                 </span>
               )}
               <span className="flex-1">{item.label}</span>
               {item.checked === true && (
-                <span aria-hidden="true" className="grid text-accent">
+                <span aria-hidden="true" className="grid text-indicator">
                   <Icon name="check" size={14} />
                 </span>
               )}
               {item.shortcut != null && (
                 // type-caption sets the size; kbd keeps its mono family from the base styles.
-                <span className="type-caption text-fg-3">
+                <span className="type-caption text-subtle-foreground">
                   <kbd>{item.shortcut}</kbd>
                 </span>
               )}

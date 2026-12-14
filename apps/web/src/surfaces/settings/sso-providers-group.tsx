@@ -93,12 +93,12 @@ export function SsoProvidersGroup() {
       <div className="flex min-w-0 flex-col gap-4">
         {settings.isError ? <Alert tone="danger">{t("settings.sso.loadFailed")}</Alert> : null}
         {settings.isSuccess && providers.length === 0 ? (
-          <p className="m-0 type-body text-fg-2">{t("settings.sso.none")}</p>
+          <p className="m-0 type-body text-muted-foreground">{t("settings.sso.none")}</p>
         ) : null}
         {providers.length === 0 ? null : (
           <ul
             aria-label={t("settings.sso.title")}
-            className="m-0 flex list-none flex-col rounded-card border border-solid border-border p-0"
+            className="m-0 flex list-none flex-col rounded-lg border border-solid border-border p-0"
           >
             {providers.map((provider) => (
               <ProviderRow
@@ -203,10 +203,12 @@ function ProviderRow({ provider, switching, onEnabledChange, onEdit, onRemove }:
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <span className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="type-body font-semibold break-words text-fg-1">{provider.name}</span>
+            <span className="type-body font-semibold break-words text-foreground">
+              {provider.name}
+            </span>
             <Badge size="sm">{t(`settings.sso.kinds.${provider.kind}`)}</Badge>
           </span>
-          <span className="type-body-sm text-fg-3">
+          <span className="type-body-sm text-subtle-foreground">
             {t("settings.sso.linkCount", { count: provider.linkCount })}
           </span>
         </span>
@@ -234,7 +236,7 @@ function ProviderRow({ provider, switching, onEnabledChange, onEdit, onRemove }:
         </Button>
       </div>
       {inUse ? (
-        <p id={inUseId} className="m-0 type-body-sm break-words text-fg-3">
+        <p id={inUseId} className="m-0 type-body-sm break-words text-subtle-foreground">
           {t("settings.sso.inUse")}
         </p>
       ) : null}
@@ -395,8 +397,8 @@ function ProviderDialog({ editing, settings, onClose }: ProviderDialogProps) {
           {...(provider === undefined ? {} : { hint: t("settings.sso.fields.kindFixed") })}
         />
         <div className="flex min-w-0 flex-col gap-2">
-          <h3 className="m-0 type-label text-fg-1">{t("settings.sso.steps.title")}</h3>
-          <ol className="m-0 flex flex-col gap-1 pl-5 type-body-sm text-fg-2">
+          <h3 className="m-0 type-label text-foreground">{t("settings.sso.steps.title")}</h3>
+          <ol className="m-0 flex flex-col gap-1 pl-5 type-body-sm text-muted-foreground">
             {(["1", "2", "3"] as const).map((step) => (
               <li key={step} className="break-words">
                 {t(`settings.sso.steps.${kind}.${step}`)}

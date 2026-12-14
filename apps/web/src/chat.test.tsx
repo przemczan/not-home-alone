@@ -233,7 +233,7 @@ async function messageItems(): Promise<HTMLElement[]> {
 
 /** A message's bubble: its text, or Message deleted. */
 function bubbleOf(item: HTMLElement): HTMLElement {
-  const bubble = item.querySelector<HTMLElement>(".rounded-card");
+  const bubble = item.querySelector<HTMLElement>(".rounded-lg");
   if (bubble === null) throw new Error("Expected a message bubble.");
   return bubble;
 }
@@ -412,11 +412,11 @@ describe("a conversation", () => {
     const [bens, deleted, own] = items;
     expect(within(bens).getByRole("img", { name: "Ben" })).toBeVisible();
     expect(within(bens).getByText("Ben").tagName).toBe("STRONG");
-    expect(within(bens).getByText("Dinner at seven")).toHaveClass("bg-surface");
-    expect(within(own).getByText("On my way")).toHaveClass("bg-accent-fill");
+    expect(within(bens).getByText("Dinner at seven")).toHaveClass("bg-card");
+    expect(within(own).getByText("On my way")).toHaveClass("bg-brand");
     expect(within(own).queryByRole("img")).toBeNull();
     expect(within(own).getByText("edited")).toBeVisible();
-    expect(within(deleted).getByText("Message deleted")).toHaveClass("text-fg-3");
+    expect(within(deleted).getByText("Message deleted")).toHaveClass("text-subtle-foreground");
     expect(within(deleted).queryByRole("button", { name: "Message actions" })).toBeNull();
   });
 
@@ -469,7 +469,7 @@ describe("a conversation", () => {
 
     await user.keyboard("{Enter}");
 
-    expect(await screen.findByText(/^See you/)).toHaveClass("bg-accent-fill");
+    expect(await screen.findByText(/^See you/)).toHaveClass("bg-brand");
     expect(posts(calls)[0]?.body).toEqual({ text: "See you\nsoon" });
     expect(box).toHaveValue("");
   });

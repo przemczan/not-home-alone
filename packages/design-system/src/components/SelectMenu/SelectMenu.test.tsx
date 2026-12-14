@@ -241,7 +241,7 @@ describe("SelectMenu", () => {
     expect(trigger().getAttribute("aria-describedby")).toBe(
       screen.getByText("Choose a resource").id,
     );
-    expect(trigger().classList).toContain("aria-invalid:border-danger");
+    expect(trigger().classList).toContain("aria-invalid:border-destructive");
   });
 
   it.each([

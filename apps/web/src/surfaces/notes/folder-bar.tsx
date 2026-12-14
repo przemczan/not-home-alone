@@ -98,8 +98,8 @@ function Place({
   return (
     <li
       className={cn(
-        "flex items-center rounded-control border border-solid",
-        current ? "border-accent bg-accent-subtle" : "border-border bg-surface",
+        "flex items-center rounded-md border border-solid",
+        current ? "border-indicator bg-brand-subtle" : "border-border bg-card",
       )}
     >
       <Link
@@ -107,7 +107,7 @@ function Place({
         to={notesPath}
         href={notesViewHref(search)}
         aria-current={current ? "page" : undefined}
-        className="flex min-h-control-md items-center gap-2 rounded-control px-3 type-body-sm text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+        className="flex min-h-control-md items-center gap-2 rounded-md px-3 type-body-sm text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
       >
         {children}
       </Link>

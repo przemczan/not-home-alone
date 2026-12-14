@@ -54,7 +54,7 @@ function CommentBody({
 }) {
   return (
     // Plain text: line breaks kept, nothing parsed as Markdown or turned into links.
-    <p className="m-0 mt-0.5 type-body break-words whitespace-pre-wrap text-fg-1">
+    <p className="m-0 mt-0.5 type-body break-words whitespace-pre-wrap text-foreground">
       <MentionText
         segments={segments}
         resolveMention={resolveMention}
@@ -92,7 +92,7 @@ export function CommentList({
   className,
 }: CommentListProps) {
   if (items.length === 0) {
-    return <p className={cn("m-0 type-body-sm text-fg-3", className)}>{emptyText}</p>;
+    return <p className={cn("m-0 type-body-sm text-subtle-foreground", className)}>{emptyText}</p>;
   }
   return (
     <ol className={cn("m-0 flex list-none flex-col gap-4 p-0", className)}>
@@ -108,10 +108,13 @@ export function CommentList({
             <div className="flex min-h-8 items-center justify-between gap-3">
               {/* Wraps the time under the name on a narrow screen, so neither is cut. */}
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 type-body">
-                <strong className="min-w-0 font-semibold break-words text-fg-1">
+                <strong className="min-w-0 font-semibold break-words text-foreground">
                   {item.author.name}
                 </strong>
-                <time dateTime={item.dateTime} className="whitespace-nowrap type-mono text-fg-3">
+                <time
+                  dateTime={item.dateTime}
+                  className="whitespace-nowrap type-mono text-subtle-foreground"
+                >
                   {item.time}
                 </time>
               </div>

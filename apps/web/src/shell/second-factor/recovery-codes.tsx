@@ -49,13 +49,13 @@ export function RecoveryCodes({ codes, continueLabel, onContinue }: RecoveryCode
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <p className="m-0 type-body break-words text-fg-2">{t("recoveryCodes.intro")}</p>
+      <p className="m-0 type-body break-words text-muted-foreground">{t("recoveryCodes.intro")}</p>
       <p id={listId} className="sr-only">
         {t("recoveryCodes.listLabel")}
       </p>
       <ol
         aria-labelledby={listId}
-        className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1 rounded-card border border-solid border-border bg-surface-sunken p-4 font-mono type-body text-fg-1"
+        className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1 rounded-lg border border-solid border-border bg-muted p-4 font-mono type-body text-foreground"
       >
         {codes.map((code) => (
           <li key={code} className="break-all">

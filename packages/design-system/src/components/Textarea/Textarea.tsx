@@ -3,10 +3,10 @@ import { cn } from "../../lib/cn.ts";
 import { Field, joinIds, useFieldControl } from "../Field/index.ts";
 
 const textareaClasses = [
-  "block min-h-control-md w-full resize-y rounded-control border border-solid border-border-control bg-surface px-2.5 py-2 type-body text-fg-1 shadow-control outline-none",
-  "transition duration-fast ease-out placeholder:text-fg-3 focus-visible:border-border-focus focus-visible:shadow-focus",
-  "aria-invalid:border-danger aria-invalid:focus-visible:border-danger",
-  "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-60",
+  "block min-h-control-md w-full resize-y rounded-md border border-solid border-input bg-card px-2.5 py-2 type-body text-foreground shadow-xs outline-none",
+  "transition duration-fast ease-out placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:shadow-focus",
+  "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive",
+  "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
 ];
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {

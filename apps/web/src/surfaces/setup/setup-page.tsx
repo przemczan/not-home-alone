@@ -94,7 +94,7 @@ function SetupWithLink({ token }: { readonly token: string }) {
   if (link.isPending) {
     return (
       <SignedOutCard title={t("setup.title")}>
-        <p className="m-0 type-body text-fg-2">{t("setup.checking")}</p>
+        <p className="m-0 type-body text-muted-foreground">{t("setup.checking")}</p>
       </SignedOutCard>
     );
   }
@@ -452,7 +452,9 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
             )
           ) : !enrolment.isSuccess ? (
             enrolment.isError ? null : (
-              <p className="m-0 type-body text-fg-2">{t("setup.authenticator.starting")}</p>
+              <p className="m-0 type-body text-muted-foreground">
+                {t("setup.authenticator.starting")}
+              </p>
             )
           ) : (
             <>
@@ -530,7 +532,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         {steps.length > 1 ? (
-          <p className="m-0 type-body-sm text-fg-2">
+          <p className="m-0 type-body-sm text-muted-foreground">
             {t("setup.stepOf", { step: stepIndex + 1, count: steps.length })}
           </p>
         ) : null}

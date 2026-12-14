@@ -30,11 +30,11 @@ export function MoreSheet({ open, entries, active, unreadCounts, onClose }: More
                 aria-current={current ? "page" : undefined}
                 onClick={onClose}
                 className={cn(
-                  "flex min-h-control-md items-center gap-3 rounded-control px-2.5 type-label no-underline",
-                  "transition-colors duration-fast ease-out hover:bg-control-hover focus-visible:shadow-focus",
+                  "flex min-h-control-md items-center gap-3 rounded-md px-2.5 type-label no-underline",
+                  "transition-colors duration-fast ease-out hover:bg-accent focus-visible:shadow-focus",
                   current
-                    ? "font-semibold text-accent hover:text-accent"
-                    : "text-fg-1 hover:text-fg-1",
+                    ? "font-semibold text-indicator hover:text-indicator"
+                    : "text-foreground hover:text-foreground",
                 )}
               >
                 <Icon name={destination.icon} size={20} />

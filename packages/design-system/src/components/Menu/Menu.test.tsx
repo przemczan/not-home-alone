@@ -129,8 +129,8 @@ describe("Menu", () => {
   it("styles danger items and places itself through custom properties", async () => {
     const { trigger } = renderMenu({ width: 240, align: "start" });
     await userEvent.click(trigger);
-    expect(item("Delete").classList).toContain("text-danger-fg");
-    expect(item(/^Edit/).classList).toContain("text-fg-1");
+    expect(item("Delete").classList).toContain("text-destructive-text");
+    expect(item(/^Edit/).classList).toContain("text-foreground");
     expect(menu().style.getPropertyValue("--nha-menu-w")).toBe(toCssLength(240));
     expect(menu().classList).toContain("left-(--nha-menu-x)");
     expect(menu().classList).not.toContain("-translate-x-full");

@@ -25,7 +25,7 @@ export function QuickAdd({ listId }: { readonly listId: string }) {
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        <h2 id={headingId} className="m-0 type-section-title text-foreground">
           {t("list.addItem")}
         </h2>
         <Button

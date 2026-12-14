@@ -69,7 +69,7 @@ export function Checklist({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId} className="m-0 type-label text-fg-3">
+      <h2 id={headingId} className="m-0 type-label text-subtle-foreground">
         {t("checklist.label")}
       </h2>
       <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
@@ -197,7 +197,7 @@ function NewItemInput({
 
   return (
     <div className={cn("flex items-center gap-1 py-1 pr-2", indent > 0 && "pl-8")}>
-      <span className="grid size-control-md flex-none place-items-center text-fg-3">
+      <span className="grid size-control-md flex-none place-items-center text-subtle-foreground">
         <Icon name="plus" size={16} />
       </span>
       <Input

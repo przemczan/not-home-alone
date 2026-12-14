@@ -26,7 +26,7 @@ describe("findRawStyleValues", () => {
     "system",
     "p-1.5",
     "max-w-95",
-    "text-fg-1",
+    "text-foreground",
     "#section",
     "&#123;",
     "Page 2 of 5",
@@ -34,7 +34,7 @@ describe("findRawStyleValues", () => {
     "a3ex9",
     "font-family: Geist, sans-serif",
     'font-family: "Geist Mono", ui-monospace',
-    "font-family: var(--font-sans)",
+    "font-family: var(--nha-font-sans)",
     "font-[600]",
   ])("finds nothing in %j", (text) => {
     expect(findRawStyleValues(text)).toEqual([]);
@@ -53,8 +53,8 @@ describe("findRawStyleValues", () => {
 
 testRule("no-raw-style-values", noRawStyleValues, {
   valid: [
-    `const tone = { fg: "var(--fg-1)" };`,
-    `<div className="p-1.5 max-w-95 text-fg-1" />`,
+    `const tone = { fg: "var(--nha-foreground)" };`,
+    `<div className="p-1.5 max-w-95 text-foreground" />`,
     `import x from "./a-12px-file.ts"; export * from "./b-1em.ts";`,
     "const label = `${count} items`;",
     `const font = { fontFamily: "Geist Mono" };`,

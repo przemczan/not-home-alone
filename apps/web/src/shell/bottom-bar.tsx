@@ -24,7 +24,7 @@ export function BottomBar({ navigation, unreadCounts }: BottomBarProps) {
   return (
     <nav
       aria-label={t("nav.label")}
-      className="fixed inset-x-0 bottom-0 z-sticky border-0 border-t border-solid border-border bg-surface pr-safe pb-safe pl-safe"
+      className="fixed inset-x-0 bottom-0 z-sticky border-0 border-t border-solid border-border bg-card pr-safe pb-safe pl-safe"
     >
       <ul className="m-0 flex h-bottom-bar list-none p-0">
         {navigation.bottomBar.map((destination) => (

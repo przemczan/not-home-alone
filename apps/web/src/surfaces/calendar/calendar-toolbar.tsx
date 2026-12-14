@@ -58,7 +58,7 @@ export function CalendarToolbar({
             onShow({ date: stepDate(view, date, 1) });
           }}
         />
-        <h2 className="m-0 min-w-0 type-section-title text-fg-1" aria-live="polite">
+        <h2 className="m-0 min-w-0 type-section-title text-foreground" aria-live="polite">
           {viewTitle(view, date, i18n.language)}
         </h2>
       </div>

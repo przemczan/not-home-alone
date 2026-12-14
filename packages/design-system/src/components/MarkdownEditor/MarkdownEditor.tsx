@@ -10,8 +10,8 @@ import { proseAttribute, proseClasses } from "./prose.ts";
 import { useKeyboardInset } from "./useKeyboardInset.ts";
 
 const boxClasses = [
-  "relative flex min-w-0 flex-col rounded-control border border-solid border-border-control bg-surface shadow-control",
-  "transition duration-fast ease-out focus-within:border-border-focus focus-within:shadow-focus",
+  "relative flex min-w-0 flex-col rounded-md border border-solid border-input bg-card shadow-xs",
+  "transition duration-fast ease-out focus-within:border-ring focus-within:shadow-focus",
 ];
 
 export interface MarkdownEditorProps {
@@ -131,8 +131,8 @@ function MarkdownEditorControl({
     <div
       className={cn(
         boxClasses,
-        invalid && "border-danger focus-within:border-danger",
-        disabled && "cursor-not-allowed bg-surface-sunken opacity-60",
+        invalid && "border-destructive focus-within:border-destructive",
+        disabled && "cursor-not-allowed bg-muted opacity-60",
         className,
       )}
       onFocus={() => {
@@ -146,7 +146,7 @@ function MarkdownEditorControl({
         {empty && placeholder !== undefined && (
           <p
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 m-0 truncate px-2.5 py-2 type-body text-fg-3"
+            className="pointer-events-none absolute inset-x-0 top-0 m-0 truncate px-2.5 py-2 type-body text-subtle-foreground"
           >
             {placeholder}
           </p>

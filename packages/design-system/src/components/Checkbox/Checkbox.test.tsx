@@ -43,8 +43,8 @@ describe("Checkbox", () => {
     render(<Checkbox aria-label="Row" ref={ref} className="mt-2" />);
     const checkbox = screen.getByRole("checkbox");
     expect(ref.current).toBe(checkbox);
-    expect(checkbox.classList).toContain("border-border-control");
-    expect(checkbox.classList).toContain("checked:bg-accent");
+    expect(checkbox.classList).toContain("border-input");
+    expect(checkbox.classList).toContain("checked:bg-indicator");
     expect(checkbox.classList).toContain("focus-visible:shadow-focus");
     expect(checkbox.closest("label")?.classList).toContain("mt-2");
   });

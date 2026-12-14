@@ -114,7 +114,10 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
           </Alert>
         ) : null
       ) : (
-        <p role="status" className="m-0 mb-4 flex items-center gap-1.5 type-body-sm text-fg-3">
+        <p
+          role="status"
+          className="m-0 mb-4 flex items-center gap-1.5 type-body-sm text-subtle-foreground"
+        >
           <Icon name="wifi-off" size={14} />
           {t("offline")}
         </p>

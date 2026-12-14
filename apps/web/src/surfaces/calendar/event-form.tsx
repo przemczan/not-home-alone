@@ -582,11 +582,13 @@ export function EventForm({
           aria-labelledby={participantsId}
           className="flex min-w-0 flex-col gap-1.5"
         >
-          <span id={participantsId} className="type-label text-fg-1">
+          <span id={participantsId} className="type-label text-foreground">
             {t("form.participants")}
           </span>
           {draft.private ? (
-            <span className="type-body-sm text-fg-3">{t("form.participantsPrivate")}</span>
+            <span className="type-body-sm text-subtle-foreground">
+              {t("form.participantsPrivate")}
+            </span>
           ) : null}
           <div className="flex flex-wrap gap-x-4">
             {options.map((option) => (

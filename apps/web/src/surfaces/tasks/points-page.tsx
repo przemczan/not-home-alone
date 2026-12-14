@@ -69,7 +69,7 @@ function PointsOverview({
   return (
     <>
       <section aria-labelledby={totalsId} className="flex flex-col gap-3">
-        <h2 id={totalsId} className="m-0 type-section-title text-fg-1">
+        <h2 id={totalsId} className="m-0 type-section-title text-foreground">
           {t("points.totals")}
         </h2>
         <Card padding="none">
@@ -83,7 +83,7 @@ function PointsOverview({
                 <span className="min-w-0 flex-1 type-body font-semibold wrap-anywhere">
                   {total.displayName}
                 </span>
-                <span className="flex-none type-body text-fg-1 tabular-nums">
+                <span className="flex-none type-body text-foreground tabular-nums">
                   {t("points.total", { points: total.points, count: total.points })}
                 </span>
               </li>
@@ -94,7 +94,7 @@ function PointsOverview({
       {memberId === undefined ? null : (
         <section aria-labelledby={historyId} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 id={historyId} className="m-0 type-section-title text-fg-1">
+            <h2 id={historyId} className="m-0 type-section-title text-foreground">
               {t("points.history")}
             </h2>
             {managing && member !== undefined ? (
@@ -227,17 +227,21 @@ function HistoryEntry({ entry }: { readonly entry: PointsEntry }) {
           {t(`points.kinds.${entry.kind}`)}
         </span>
         {entry.taskTitle === undefined ? null : (
-          <span className="type-body-sm text-fg-2 wrap-anywhere">{entry.taskTitle}</span>
+          <span className="type-body-sm text-muted-foreground wrap-anywhere">
+            {entry.taskTitle}
+          </span>
         )}
         {entry.rewardName === undefined ? null : (
-          <span className="type-body-sm text-fg-2 wrap-anywhere">{entry.rewardName}</span>
+          <span className="type-body-sm text-muted-foreground wrap-anywhere">
+            {entry.rewardName}
+          </span>
         )}
         {entry.reason === undefined ? null : (
-          <span className="type-body-sm whitespace-pre-wrap text-fg-2 wrap-anywhere">
+          <span className="type-body-sm whitespace-pre-wrap text-muted-foreground wrap-anywhere">
             {entry.reason}
           </span>
         )}
-        <span className="type-body-sm text-fg-3">
+        <span className="type-body-sm text-subtle-foreground">
           <time dateTime={entry.createdAt}>
             {by === undefined ? date : t("points.byAt", { name: by, date })}
           </time>
@@ -246,8 +250,8 @@ function HistoryEntry({ entry }: { readonly entry: PointsEntry }) {
       <span
         className={
           added
-            ? "flex-none type-body font-semibold text-success-fg tabular-nums"
-            : "flex-none type-body font-semibold text-danger-fg tabular-nums"
+            ? "flex-none type-body font-semibold text-success-foreground tabular-nums"
+            : "flex-none type-body font-semibold text-destructive-text tabular-nums"
         }
       >
         {t("points.amount", {

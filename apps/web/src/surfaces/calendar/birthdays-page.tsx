@@ -52,7 +52,7 @@ export function BirthdaysPage() {
         const heading = viewTitle("month", `${month}-01`, i18n.language);
         return (
           <section key={month} className="flex flex-col gap-2">
-            <h2 className="m-0 type-section-title text-fg-1">{heading}</h2>
+            <h2 className="m-0 type-section-title text-foreground">{heading}</h2>
             <Card padding="none">
               <BirthdayList birthdays={ofMonth} today={today} label={heading} />
             </Card>

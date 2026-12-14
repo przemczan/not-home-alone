@@ -32,7 +32,7 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
     <li
       className={cn(
         "flex items-center gap-2 border-t border-solid border-border pr-2 first:border-t-0",
-        highlighted && "bg-accent-subtle",
+        highlighted && "bg-brand-subtle",
       )}
     >
       {/* The label alone names the checkbox; the amount and note only describe it. */}
@@ -41,7 +41,11 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
         disabled={!canTick}
         onChange={onTick}
         label={
-          <span className={bought ? "wrap-anywhere text-fg-3 line-through" : "wrap-anywhere"}>
+          <span
+            className={
+              bought ? "wrap-anywhere text-subtle-foreground line-through" : "wrap-anywhere"
+            }
+          >
             {item.name}
           </span>
         }
@@ -57,7 +61,7 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
           role="img"
           aria-label={t("offline.waiting")}
           title={t("offline.waiting")}
-          className="grid flex-none text-fg-3"
+          className="grid flex-none text-subtle-foreground"
         >
           <Icon name="clock" size={14} />
         </span>

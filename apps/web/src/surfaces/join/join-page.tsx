@@ -95,7 +95,7 @@ function JoinWithInvitation({ token, draft, callbackError }: JoinWithInvitationP
   if (invitation.isPending) {
     return (
       <SignedOutCard title={t("join.title")}>
-        <p className="m-0 type-body text-fg-2">{t("join.checking")}</p>
+        <p className="m-0 type-body text-muted-foreground">{t("join.checking")}</p>
       </SignedOutCard>
     );
   }

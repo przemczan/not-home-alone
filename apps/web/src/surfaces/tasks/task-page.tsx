@@ -154,7 +154,9 @@ function TaskHeading({
         title={
           <span
             className={
-              task.status === "done" ? "wrap-anywhere text-fg-3 line-through" : "wrap-anywhere"
+              task.status === "done"
+                ? "wrap-anywhere text-subtle-foreground line-through"
+                : "wrap-anywhere"
             }
           >
             {task.title}
@@ -284,17 +286,19 @@ function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: T
     <div className="flex flex-col gap-3">
       {sentBack === null ? null : <SentBackNote sentBack={sentBack} />}
       {doneBy === undefined ? null : (
-        <p className="m-0 inline-flex items-center gap-1.5 type-body text-fg-2">
+        <p className="m-0 inline-flex items-center gap-1.5 type-body text-muted-foreground">
           <Icon
             name={waiting ? "circle-dot" : "circle-check"}
             size={16}
-            className={waiting ? "text-warning-fg" : "text-success-fg"}
+            className={waiting ? "text-warning-foreground" : "text-success-foreground"}
           />
           {t(waiting ? "task.waitingHint" : "task.doneBy", { name: doneBy })}
         </p>
       )}
       {approvedBy === undefined ? null : (
-        <p className="m-0 type-body-sm text-fg-3">{t("task.approvedBy", { name: approvedBy })}</p>
+        <p className="m-0 type-body-sm text-subtle-foreground">
+          {t("task.approvedBy", { name: approvedBy })}
+        </p>
       )}
       {anyAction ? (
         <div className="flex flex-wrap gap-3">
@@ -497,7 +501,7 @@ function TaskFacts({ task }: { readonly task: Task }) {
     <Card>
       <div className="flex flex-col gap-4">
         {task.description === "" ? null : (
-          <p className="m-0 type-body whitespace-pre-wrap text-fg-1 wrap-anywhere">
+          <p className="m-0 type-body whitespace-pre-wrap text-foreground wrap-anywhere">
             {task.description}
           </p>
         )}
@@ -516,7 +520,9 @@ function TaskFacts({ task }: { readonly task: Task }) {
           ]}
         />
         {madeBy === undefined ? null : (
-          <p className="m-0 type-body-sm text-fg-3">{t("task.madeBy", { name: madeBy })}</p>
+          <p className="m-0 type-body-sm text-subtle-foreground">
+            {t("task.madeBy", { name: madeBy })}
+          </p>
         )}
       </div>
     </Card>
@@ -533,10 +539,10 @@ function Checklist({ task, viewer }: { readonly task: Task; readonly viewer: Tas
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        <h2 id={headingId} className="m-0 type-section-title text-foreground">
           {t("task.checklist")}
         </h2>
-        <span className="type-body-sm text-fg-3">{checklistProgress(task, t)}</span>
+        <span className="type-body-sm text-subtle-foreground">{checklistProgress(task, t)}</span>
       </div>
       <Card padding="none">
         <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
@@ -551,7 +557,9 @@ function Checklist({ task, viewer }: { readonly task: Task; readonly viewer: Tas
                 label={
                   <span
                     className={
-                      step.ticked ? "wrap-anywhere text-fg-3 line-through" : "wrap-anywhere"
+                      step.ticked
+                        ? "wrap-anywhere text-subtle-foreground line-through"
+                        : "wrap-anywhere"
                     }
                   >
                     {step.text}

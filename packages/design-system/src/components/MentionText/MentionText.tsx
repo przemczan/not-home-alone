@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 import type { MentionSegment } from "../MentionInput/mention-ranges.ts";
 
-const mentionVariants = cva("rounded-badge px-1 box-decoration-clone font-medium break-words", {
+const mentionVariants = cva("rounded-xs px-1 box-decoration-clone font-medium break-words", {
   variants: {
     tone: {
       default: "",
@@ -14,12 +14,12 @@ const mentionVariants = cva("rounded-badge px-1 box-decoration-clone font-medium
   },
   compoundVariants: [
     // In the accent, never in a member's colour (decision 0007).
-    { tone: "default", self: false, className: "bg-accent-subtle text-accent-subtle-fg" },
-    // The viewer's own name: the accent's fill, which fg-on-accent reads on.
-    { tone: "default", self: true, className: "bg-accent-fill text-fg-on-accent" },
+    { tone: "default", self: false, className: "bg-brand-subtle text-brand-subtle-foreground" },
+    // The viewer's own name: the brand fill, which brand-foreground reads on.
+    { tone: "default", self: true, className: "bg-brand text-brand-foreground" },
     // On the accent fill of an own bubble: a tint of its text colour, or that colour filled.
-    { tone: "on-accent", self: false, className: "bg-fg-on-accent/20 text-fg-on-accent" },
-    { tone: "on-accent", self: true, className: "bg-fg-on-accent text-accent-fill" },
+    { tone: "on-accent", self: false, className: "bg-brand-foreground/20 text-brand-foreground" },
+    { tone: "on-accent", self: true, className: "bg-brand-foreground text-brand" },
   ],
   defaultVariants: { tone: "default", self: false },
 });

@@ -50,7 +50,7 @@ export function MembersPage() {
                   <Link
                     to="/members/$memberId"
                     params={{ memberId: member.id }}
-                    className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+                    className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
                   >
                     {/* The name beside it says who it is; the avatar is decoration here. */}
                     <span aria-hidden="true" className="grid flex-none">
@@ -64,7 +64,11 @@ export function MembersPage() {
                       {member.displayName}
                     </span>
                     <MemberBadges member={member} />
-                    <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
+                    <Icon
+                      name="chevron-right"
+                      size={16}
+                      className="flex-none text-subtle-foreground"
+                    />
                   </Link>
                 </li>
               ))}
@@ -136,7 +140,7 @@ function AddMemberForm({ me }: { readonly me: SignedInMember }) {
 
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+      <h2 id={headingId} className="m-0 type-section-title text-foreground">
         {t("members.add.title")}
       </h2>
       <Card>
@@ -174,7 +178,7 @@ function AddMemberForm({ me }: { readonly me: SignedInMember }) {
               options={addable.map((choice) => ({ value: choice, label: t(`roles.${choice}`) }))}
             />
           ) : (
-            <p className="m-0 type-body-sm text-fg-2">{t("members.add.childOnly")}</p>
+            <p className="m-0 type-body-sm text-muted-foreground">{t("members.add.childOnly")}</p>
           )}
           {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
           <div>

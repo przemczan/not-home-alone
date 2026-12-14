@@ -91,7 +91,7 @@ export function VersionLabel({
 }) {
   const { t } = useTranslation("notes");
   return (
-    <span className="flex flex-wrap items-center gap-2 type-label text-fg-1">
+    <span className="flex flex-wrap items-center gap-2 type-label text-foreground">
       {t("history.version", { number: version.number })}
       {current ? (
         <Badge tone="accent" size="sm">
@@ -111,11 +111,11 @@ export function VersionSaved({ version }: { readonly version: NoteVersionEntry }
   return (
     <>
       {version.restoredFromNumber === null ? null : (
-        <span className="type-body-sm text-fg-2">
+        <span className="type-body-sm text-muted-foreground">
           {t("history.restoredFrom", { number: version.restoredFromNumber })}
         </span>
       )}
-      <span className="type-body-sm text-fg-3">
+      <span className="type-body-sm text-subtle-foreground">
         {nameOf === undefined ? time : t("note.savedBy", { name: nameOf(version.savedBy), time })}
       </span>
     </>
@@ -128,7 +128,7 @@ function VersionChecklist({ items }: { readonly items: readonly NoteVersionCheck
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h4 id={headingId} className="m-0 type-label text-fg-3">
+      <h4 id={headingId} className="m-0 type-label text-subtle-foreground">
         {t("checklist.label")}
       </h4>
       <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
@@ -145,7 +145,10 @@ function VersionChecklist({ items }: { readonly items: readonly NoteVersionCheck
               disabled
               label={
                 <span
-                  className={cn("type-body wrap-anywhere", item.ticked && "text-fg-3 line-through")}
+                  className={cn(
+                    "type-body wrap-anywhere",
+                    item.ticked && "text-subtle-foreground line-through",
+                  )}
                 >
                   {item.text}
                 </span>

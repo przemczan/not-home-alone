@@ -25,16 +25,16 @@ const initialsCount = { xs: 1, sm: 1, md: 2, lg: 2, xl: 2 } as const;
 
 /**
  * The initials' colours when no member colour is given, picked by the name's hash: the source's
- * blue, green, amber, ember, gray and red ramps (100 fill, 700 text), as the semantic subtle/fg
+ * blue, green, amber, ember, gray and red ramps (100 fill, 700 text), as the semantic subtle/foreground
  * pairs closest to them.
  */
 const palette = [
-  "bg-info-subtle text-info-fg",
-  "bg-success-subtle text-success-fg",
-  "bg-warning-subtle text-warning-fg",
-  "bg-accent-subtle text-accent-subtle-fg",
-  "bg-neutral-subtle text-neutral-fg",
-  "bg-danger-subtle text-danger-fg",
+  "bg-info-subtle text-info-foreground",
+  "bg-success-subtle text-success-foreground",
+  "bg-warning-subtle text-warning-foreground",
+  "bg-brand-subtle text-brand-subtle-foreground",
+  "bg-neutral-subtle text-neutral-foreground",
+  "bg-destructive-subtle text-destructive-text",
 ] as const;
 
 /** docs/design-system/spec.md#member-colours: the eight member colours. */
@@ -55,14 +55,26 @@ export type MemberColour = (typeof memberColours)[number];
  * Tailwind finds every class.
  */
 const memberColourClasses = {
-  red: { initials: "bg-member-red-subtle text-member-red-fg", ring: "ring-member-red" },
-  orange: { initials: "bg-member-orange-subtle text-member-orange-fg", ring: "ring-member-orange" },
-  yellow: { initials: "bg-member-yellow-subtle text-member-yellow-fg", ring: "ring-member-yellow" },
-  green: { initials: "bg-member-green-subtle text-member-green-fg", ring: "ring-member-green" },
-  teal: { initials: "bg-member-teal-subtle text-member-teal-fg", ring: "ring-member-teal" },
-  blue: { initials: "bg-member-blue-subtle text-member-blue-fg", ring: "ring-member-blue" },
-  violet: { initials: "bg-member-violet-subtle text-member-violet-fg", ring: "ring-member-violet" },
-  pink: { initials: "bg-member-pink-subtle text-member-pink-fg", ring: "ring-member-pink" },
+  red: { initials: "bg-member-red-subtle text-member-red-foreground", ring: "ring-member-red" },
+  orange: {
+    initials: "bg-member-orange-subtle text-member-orange-foreground",
+    ring: "ring-member-orange",
+  },
+  yellow: {
+    initials: "bg-member-yellow-subtle text-member-yellow-foreground",
+    ring: "ring-member-yellow",
+  },
+  green: {
+    initials: "bg-member-green-subtle text-member-green-foreground",
+    ring: "ring-member-green",
+  },
+  teal: { initials: "bg-member-teal-subtle text-member-teal-foreground", ring: "ring-member-teal" },
+  blue: { initials: "bg-member-blue-subtle text-member-blue-foreground", ring: "ring-member-blue" },
+  violet: {
+    initials: "bg-member-violet-subtle text-member-violet-foreground",
+    ring: "ring-member-violet",
+  },
+  pink: { initials: "bg-member-pink-subtle text-member-pink-foreground", ring: "ring-member-pink" },
 } as const satisfies Record<MemberColour, { initials: string; ring: string }>;
 
 /** Up to `count` initials, from the first words of the name. */
@@ -106,7 +118,7 @@ export interface AvatarProps {
 function colourClasses(name: string, src: string | undefined, color: MemberColour | undefined) {
   if (color === undefined) return src ? "bg-neutral-subtle" : palette[paletteIndexOf(name)];
   const { initials, ring } = memberColourClasses[color];
-  return cn("ring-2 ring-offset-1 ring-offset-surface", ring, src ? "bg-neutral-subtle" : initials);
+  return cn("ring-2 ring-offset-1 ring-offset-card", ring, src ? "bg-neutral-subtle" : initials);
 }
 
 /**

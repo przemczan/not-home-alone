@@ -30,7 +30,7 @@ interface MarkProps {
 }
 
 /**
- * The mark (see mark.ts): the roof and the two dots in `accent` on a rounded square in `bg`, the
+ * The mark (see mark.ts): the roof and the two dots in `indicator` on a rounded square in `background`, the
  * same drawing and colours as brand/logo-mark-light.svg and logo-mark-dark.svg, inline so it
  * follows the theme.
  */
@@ -43,14 +43,19 @@ function Mark({ label }: MarkProps) {
       {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
       className="block size-(--nha-logo-size) flex-none"
     >
-      <rect width={MARK_SIZE} height={MARK_SIZE} rx={MARK_CORNER_RADIUS} className="fill-bg" />
+      <rect
+        width={MARK_SIZE}
+        height={MARK_SIZE}
+        rx={MARK_CORNER_RADIUS}
+        className="fill-background"
+      />
       <path
         d={roof}
         fill="none"
         strokeWidth={roofWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="stroke-accent"
+        className="stroke-indicator"
       />
       {dots.map((dot) => (
         <circle
@@ -58,7 +63,7 @@ function Mark({ label }: MarkProps) {
           cx={dot.cx}
           cy={dot.cy}
           r={dot.r}
-          className="fill-accent"
+          className="fill-indicator"
         />
       ))}
     </svg>

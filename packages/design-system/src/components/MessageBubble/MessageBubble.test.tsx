@@ -27,7 +27,7 @@ describe("MessageBubble", () => {
     const text = screen.getByText(/On my way/);
     expect(text.textContent).toBe("On my way\nfive minutes");
     expect(text.classList).toContain("whitespace-pre-wrap");
-    expect(text.classList).toContain("bg-surface");
+    expect(text.classList).toContain("bg-card");
     // The bubble and the name carry no member colour (decision 0007).
     expect(text.className).not.toMatch(/member-/);
     expect(screen.getByText("Ben Nowak").className).not.toMatch(/member-/);
@@ -46,8 +46,8 @@ describe("MessageBubble", () => {
     );
     expect(container.firstElementChild?.classList).toContain("flex-row-reverse");
     const text = screen.getByText("See you");
-    expect(text.classList).toContain("bg-accent-fill");
-    expect(text.classList).toContain("text-fg-on-accent");
+    expect(text.classList).toContain("bg-brand");
+    expect(text.classList).toContain("text-brand-foreground");
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByText("Anna")).toBeNull();
   });
@@ -76,8 +76,8 @@ describe("MessageBubble", () => {
       </MessageBubble>,
     );
     const shown = screen.getByText("Message deleted");
-    expect(shown.classList).toContain("text-fg-3");
-    expect(shown.classList).not.toContain("bg-surface");
+    expect(shown.classList).toContain("text-subtle-foreground");
+    expect(shown.classList).not.toContain("bg-card");
     expect(screen.queryByText("Secret")).toBeNull();
     expect(screen.queryByText("edited")).toBeNull();
   });

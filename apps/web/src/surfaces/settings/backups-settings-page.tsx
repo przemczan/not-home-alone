@@ -142,7 +142,7 @@ function OnTheServer({ status }: { readonly status: BackupStatus }) {
                       <OutcomeBadge outcome={lastSnapshot.outcome} />
                     </span>
                     {lastSnapshot.reason === null ? null : (
-                      <span className="type-body-sm break-words text-fg-2">
+                      <span className="type-body-sm break-words text-muted-foreground">
                         {lastSnapshot.reason}
                       </span>
                     )}
@@ -180,14 +180,18 @@ function KeptSnapshots({
       aria-labelledby="kept-snapshots-heading"
       className="flex min-w-0 flex-col gap-3 border-t border-solid border-border pt-4"
     >
-      <h3 id="kept-snapshots-heading" className="m-0 type-label text-fg-1">
+      <h3 id="kept-snapshots-heading" className="m-0 type-label text-foreground">
         {t("settings.backups.onServer.kept")}
       </h3>
       {snapshots.length === 0 ? (
-        <p className="m-0 type-body-sm text-fg-2">{t("settings.backups.onServer.noneKept")}</p>
+        <p className="m-0 type-body-sm text-muted-foreground">
+          {t("settings.backups.onServer.noneKept")}
+        </p>
       ) : (
         <>
-          <p className="m-0 type-body-sm text-fg-2">{t("settings.backups.onServer.restoreHint")}</p>
+          <p className="m-0 type-body-sm text-muted-foreground">
+            {t("settings.backups.onServer.restoreHint")}
+          </p>
           <ul className="m-0 flex min-w-0 list-none flex-col gap-4 p-0">
             {snapshots.map((snapshot) => (
               <li key={snapshot.name} className="flex min-w-0 flex-col gap-2">
@@ -294,7 +298,7 @@ function OffTheServer({ status }: { readonly status: BackupStatus }) {
                       <OutcomeBadge outcome={lastArchive.outcome} />
                     </span>
                     {lastArchive.reason === null ? null : (
-                      <span className="type-body-sm break-words text-fg-2">
+                      <span className="type-body-sm break-words text-muted-foreground">
                         {reasonKey === undefined
                           ? lastArchive.reason
                           : t(`settings.backups.archiveReason.${reasonKey}`)}
@@ -316,7 +320,7 @@ function SetTarget({ installMethod }: { readonly installMethod: InstallMethod })
   const messages = useCommandMessages();
   return (
     <div className="flex min-w-0 flex-col gap-3 border-t border-solid border-border pt-4">
-      <p className="m-0 type-body-sm text-fg-2">
+      <p className="m-0 type-body-sm text-muted-foreground">
         {installMethod === "container"
           ? t("settings.backups.offServer.setInContainer")
           : t("settings.backups.offServer.setWithScript")}

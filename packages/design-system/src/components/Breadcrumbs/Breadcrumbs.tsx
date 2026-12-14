@@ -32,7 +32,7 @@ export function Breadcrumbs({ items = [], className }: BreadcrumbsProps) {
               className={cn("flex items-center gap-1.5", last ? "min-w-0" : "flex-none")}
             >
               {last ? (
-                <span aria-current="page" className="truncate text-fg-1">
+                <span aria-current="page" className="truncate text-foreground">
                   {item.label}
                 </span>
               ) : (
@@ -44,7 +44,7 @@ export function Breadcrumbs({ items = [], className }: BreadcrumbsProps) {
                       event.preventDefault();
                       item.onClick();
                     }}
-                    className="relative hit-area whitespace-nowrap text-fg-3 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+                    className="relative hit-area whitespace-nowrap text-subtle-foreground no-underline hover:text-foreground focus-visible:shadow-focus"
                   >
                     {item.label}
                   </a>

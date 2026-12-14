@@ -1,7 +1,7 @@
 /**
  * Writes the brand's static files into src/brand: the four logo files copied as they are from
- * docs/design-system/logo/, and, from the mark's drawing (src/brand/mark.ts) and the `bg` and
- * `accent` tokens, the favicon, the app icon and its PNGs for the places that take no SVG.
+ * docs/design-system/logo/, and, from the mark's drawing (src/brand/mark.ts) and the `background`
+ * and `indicator` tokens, the favicon, the app icon and its PNGs for the places that take no SVG.
  * The files are committed; run this again whenever the logo files, the mark or its tokens change.
  *
  *   node scripts/render-brand-icons.ts
@@ -39,8 +39,8 @@ export interface MarkColours {
 export function markColours(theme: Theme): MarkColours {
   const source = loadTokenSource();
   return {
-    square: resolveValue(source, "bg", theme).toLowerCase(),
-    accent: resolveValue(source, "accent", theme).toLowerCase(),
+    square: resolveValue(source, "nha-background", theme).toLowerCase(),
+    accent: resolveValue(source, "nha-indicator", theme).toLowerCase(),
   };
 }
 

@@ -24,8 +24,8 @@ describe("AuthLayout", () => {
     render(<AuthLayout title="Sign in" />);
     const card = screen.getByRole("region", { name: "Sign in" });
 
-    expect(card.className).toContain("rounded-dialog");
-    expect(card.className).toContain("shadow-raised");
+    expect(card.className).toContain("rounded-xl");
+    expect(card.className).toContain("shadow-md");
     expect(card.className).toContain("p-7");
     expect(card.parentElement?.className).toContain("max-w-95");
   });

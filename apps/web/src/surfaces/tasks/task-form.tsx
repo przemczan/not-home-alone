@@ -356,7 +356,7 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
         />
       ) : null}
       <section aria-labelledby={checklistId} className="flex min-w-0 flex-col gap-3">
-        <h2 id={checklistId} className="m-0 type-section-title text-fg-1">
+        <h2 id={checklistId} className="m-0 type-section-title text-foreground">
           {t("form.checklist")}
         </h2>
         {draft.steps.length > 0 ? (

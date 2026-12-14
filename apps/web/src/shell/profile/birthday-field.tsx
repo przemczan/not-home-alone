@@ -96,7 +96,7 @@ export function BirthdayField({ draft, onChange, checked, today }: BirthdayField
 
   return (
     <div role="group" aria-labelledby={headingId} className="flex min-w-0 flex-col gap-2">
-      <span id={headingId} className="type-label text-fg-1">
+      <span id={headingId} className="type-label text-foreground">
         {t("profile.birthday.label")}
       </span>
       <div className="flex min-w-0 flex-wrap items-start gap-3">
@@ -145,7 +145,7 @@ export function BirthdayField({ draft, onChange, checked, today }: BirthdayField
           }
         />
       </div>
-      <p className="m-0 type-body-sm text-fg-2">
+      <p className="m-0 type-body-sm text-muted-foreground">
         {age === undefined
           ? t("profile.birthday.hint")
           : t("profile.birthday.turns", { count: age })}

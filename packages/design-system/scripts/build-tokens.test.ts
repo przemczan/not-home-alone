@@ -11,216 +11,55 @@ const tokensCss = readFileSync(
   fileURLToPath(new URL("../src/tokens.css", import.meta.url)),
   "utf8",
 );
+const definedProperties = new Set(
+  Array.from(tokensCss.matchAll(/^\s*(--[a-z0-9-]+):/gm), (match) => match[1] ?? ""),
+);
 
 /**
- * The source design system's documented token list (its adherence lint config), as CSS variables.
- * `--font-logo` is left out: it is removed with the source wordmark, whose display face this
- * product doesn't ship. The sizes under 44px and under 14px (`--control-xs`, `--control-sm`,
- * `--row-compact`, `--text-2xs`, `--text-xs`) are left out too, and the font-size steps are re-cut
- * from 14px up, which leaves no `--text-5xl` (docs/design-system/decisions/0006).
+ * The tokens decision 0015 names (docs/design-system/decisions/0015-redesign-direction.md): its
+ * colour table, the radius scale, elevation, motion and field widths.
  */
-const DOCUMENTED_TOKENS = [
-  "--accent",
-  "--accent-hover",
-  "--accent-press",
-  "--accent-subtle",
-  "--accent-subtle-fg",
-  "--amber-100",
-  "--amber-50",
-  "--amber-500",
-  "--amber-600",
-  "--amber-700",
-  "--bg",
-  "--blue-100",
-  "--blue-50",
-  "--blue-500",
-  "--blue-600",
-  "--blue-700",
-  "--border",
-  "--border-focus",
-  "--border-strong",
-  "--border-subtle",
-  "--border-width",
-  "--card-padding",
-  "--chart-1",
-  "--chart-2",
-  "--chart-3",
-  "--chart-4",
-  "--chart-5",
-  "--chart-6",
-  "--chart-axis",
-  "--chart-grid",
-  "--chart-track",
-  "--content-max",
-  "--control-hover",
-  "--control-lg",
-  "--control-md",
-  "--control-press",
-  "--danger",
-  "--danger-border",
-  "--danger-fg",
-  "--danger-hover",
-  "--danger-press",
-  "--danger-subtle",
-  "--duration-base",
-  "--duration-fast",
-  "--duration-instant",
-  "--duration-slow",
-  "--ease-in-out",
-  "--ease-out",
-  "--ember-100",
-  "--ember-200",
-  "--ember-300",
-  "--ember-400",
-  "--ember-50",
-  "--ember-500",
-  "--ember-600",
-  "--ember-700",
-  "--ember-800",
-  "--ember-900",
-  "--fg-1",
-  "--fg-2",
-  "--fg-3",
-  "--fg-disabled",
-  "--fg-inverse",
-  "--fg-on-accent",
-  "--flare-100",
-  "--flare-300",
-  "--flare-500",
-  "--flare-700",
-  "--focus-ring",
-  "--font-mono",
-  "--font-sans",
-  "--gray-100",
-  "--gray-150",
-  "--gray-200",
-  "--gray-25",
-  "--gray-300",
-  "--gray-400",
-  "--gray-50",
-  "--gray-500",
-  "--gray-600",
-  "--gray-700",
-  "--gray-800",
-  "--gray-900",
-  "--gray-950",
-  "--green-100",
-  "--green-50",
-  "--green-500",
-  "--green-600",
-  "--green-700",
-  "--info",
-  "--info-border",
-  "--info-fg",
-  "--info-subtle",
-  "--leading-normal",
-  "--leading-snug",
-  "--leading-tight",
-  "--negative",
-  "--neutral-border",
-  "--neutral-fg",
-  "--neutral-subtle",
-  "--overlay",
-  "--page-padding",
-  "--positive",
-  "--primary",
-  "--primary-fg",
-  "--primary-hover",
-  "--primary-press",
-  "--radius-0",
-  "--radius-badge",
-  "--radius-card",
-  "--radius-control",
-  "--radius-dialog",
-  "--radius-full",
-  "--radius-lg",
-  "--radius-md",
-  "--radius-sm",
-  "--radius-xl",
-  "--radius-xs",
-  "--red-100",
-  "--red-50",
-  "--red-500",
-  "--red-600",
-  "--red-700",
-  "--row-default",
-  "--row-relaxed",
-  "--shadow-0",
-  "--shadow-1",
-  "--shadow-2",
-  "--shadow-3",
-  "--sidebar-active-bg",
-  "--sidebar-active-fg",
-  "--sidebar-bg",
-  "--sidebar-collapsed",
-  "--sidebar-fg",
-  "--sidebar-width",
-  "--space-0",
-  "--space-0-5",
-  "--space-1",
-  "--space-1-5",
-  "--space-10",
-  "--space-12",
-  "--space-16",
-  "--space-2",
-  "--space-3",
-  "--space-4",
-  "--space-5",
-  "--space-6",
-  "--space-8",
-  "--space-px",
-  "--success",
-  "--success-border",
-  "--success-fg",
-  "--success-subtle",
-  "--surface",
-  "--surface-hover",
-  "--surface-inverse",
-  "--surface-raised",
-  "--surface-selected",
-  "--surface-sunken",
-  "--teal-500",
-  "--text-2xl",
-  "--text-3xl",
-  "--text-4xl",
-  "--text-lg",
-  "--text-link",
-  "--text-link-hover",
-  "--text-md",
-  "--text-sm",
-  "--text-xl",
-  "--topbar-height",
-  "--tracking-caps",
-  "--tracking-normal",
-  "--tracking-tight",
-  "--type-body",
-  "--type-body-sm",
-  "--type-caption",
-  "--type-card-title",
-  "--type-label",
-  "--type-metric",
-  "--type-metric-sm",
-  "--type-mono",
-  "--type-overline",
-  "--type-page-title",
-  "--type-section-title",
-  "--violet-500",
-  "--warning",
-  "--warning-border",
-  "--warning-fg",
-  "--warning-subtle",
-  "--weight-medium",
-  "--weight-regular",
-  "--weight-semibold",
-  "--white",
-  "--z-base",
-  "--z-drawer",
-  "--z-dropdown",
-  "--z-modal",
-  "--z-sticky",
-  "--z-toast",
-  "--z-tooltip",
-] as const;
+const DECISION_0015_TOKENS = [
+  "--nha-background",
+  "--nha-foreground",
+  "--nha-card",
+  "--nha-popover",
+  "--nha-muted",
+  "--nha-muted-foreground",
+  "--nha-subtle-foreground",
+  "--nha-accent",
+  "--nha-accent-pressed",
+  "--nha-primary",
+  "--nha-primary-hover",
+  "--nha-primary-pressed",
+  "--nha-secondary",
+  "--nha-destructive",
+  "--nha-destructive-text",
+  "--nha-destructive-subtle",
+  "--nha-destructive-border",
+  "--nha-border",
+  "--nha-border-strong",
+  "--nha-input",
+  "--nha-ring",
+  "--nha-ring-halo",
+  "--nha-brand",
+  "--nha-brand-subtle",
+  "--nha-brand-subtle-foreground",
+  "--nha-indicator",
+  "--nha-overlay",
+  ...["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"].map(
+    (colour) => `--nha-member-${colour}-foreground`,
+  ),
+  ...["xs", "sm", "md", "lg", "xl", "full"].map((step) => `--nha-radius-${step}`),
+  ...["xs", "sm", "md", "lg"].map((step) => `--nha-shadow-${step}`),
+  ...["instant", "fast", "base", "slow", "exit"].map((step) => `--nha-duration-${step}`),
+  ...["out", "in-out", "in", "sheet"].map((step) => `--nha-ease-${step}`),
+  "--nha-press-scale",
+  ...["xs", "sm", "md", "lg"].map((step) => `--nha-field-${step}`),
+  "--nha-form-max",
+  "--nha-content-narrow",
+  "--nha-content-max",
+];
 
 /** A theme variable or utility with a valid name, or not exposed with a reason. */
 function isMapped(exposure: Exposure): boolean {
@@ -233,7 +72,9 @@ function isMapped(exposure: Exposure): boolean {
 /** Reads the repository's files, with one change in tokens.css: a renamed variable. */
 function drifted(path: string): string {
   const text = readFileSync(path, "utf8");
-  return path.endsWith("tokens.css") ? text.replace("--accent:", "--accent-drifted:") : text;
+  return path.endsWith("tokens.css")
+    ? text.replace("--nha-indicator:", "--nha-indicator-drifted:")
+    : text;
 }
 
 async function generatedThemeCss(): Promise<string> {
@@ -262,16 +103,36 @@ describe("build-tokens", () => {
 
   it("refuses a token no mapping covers", () => {
     expect(() =>
-      exposureOf("fontWeight", { name: "weight-black", value: "900", usage: "Not a real token." }),
+      exposureOf("fontWeight", {
+        name: "nha-weight-black",
+        value: "900",
+        usage: "Not a real token.",
+      }),
     ).toThrow(/weight-black/);
   });
 
-  it("defines every token of the source design system's documented list in tokens.css", () => {
-    const defined = new Set(
-      Array.from(tokensCss.matchAll(/^\s*(--[a-z0-9-]+):/gm), (match) => match[1]),
-    );
-    const missing = DOCUMENTED_TOKENS.filter((name) => !defined.has(name));
+  it("defines every token decision 0015 names in tokens.css", () => {
+    const missing = DECISION_0015_TOKENS.filter((name) => !definedProperties.has(name));
     expect(missing).toEqual([]);
+  });
+
+  it("prefixes every custom property of tokens.css and every token of tokens.json with nha-", () => {
+    expect([...definedProperties].filter((name) => !name.startsWith("--nha-"))).toEqual([]);
+    expect(allTokens(source).filter((token) => !token.name.startsWith("nha-"))).toEqual([]);
+  });
+
+  it("refers in theme.css only to the nha- custom properties", () => {
+    const referenced = Array.from(
+      renderThemeCss(source).matchAll(/var\((--[a-z0-9-]+)\)/g),
+      (match) => match[1] ?? "",
+    );
+    expect(referenced.filter((name) => !name.startsWith("--nha-"))).toEqual([]);
+  });
+
+  it("drops the radius roles for the one scale", () => {
+    expect(definedProperties.has("--nha-radius-control")).toBe(false);
+    expect(definedProperties.has("--nha-radius-card")).toBe(false);
+    expect(tokensCss).not.toMatch(/--radius-(control|card)\b/);
   });
 
   it("--check passes on the repository's files", async () => {

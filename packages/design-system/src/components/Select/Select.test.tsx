@@ -53,10 +53,10 @@ describe("Select", () => {
     expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("Admin");
   });
 
-  it("uses border-control, md size and a chevron", () => {
+  it("uses border-input, md size and a chevron", () => {
     const { container } = render(<Select aria-label="Role" options={["Admin"]} className="w-48" />);
     const select = screen.getByRole("combobox");
-    expect(select.classList).toContain("border-border-control");
+    expect(select.classList).toContain("border-input");
     expect(select.classList).toContain("focus-visible:shadow-focus");
     expect(select.classList).toContain("h-control-md");
     expect(select.classList).toContain("type-body");
@@ -78,7 +78,7 @@ describe("Select", () => {
     const select = screen.getByRole("combobox", { name: "Role" });
     expect(select.getAttribute("aria-invalid")).toBe("true");
     expect(select.getAttribute("aria-describedby")).toBe(screen.getByText("Choose a role").id);
-    expect(select.classList).toContain("aria-invalid:border-danger");
+    expect(select.classList).toContain("aria-invalid:border-destructive");
   });
 
   it("is disabled", () => {

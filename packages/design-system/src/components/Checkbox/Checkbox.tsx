@@ -84,9 +84,9 @@ export function Checkbox({
           aria-describedby={describedBy === "" ? undefined : describedBy}
           onChange={(event) => onChange?.(event.target.checked, event)}
           className={cn(
-            "peer absolute inset-0 m-0 size-4 cursor-pointer appearance-none rounded-badge border border-solid border-border-control bg-surface",
+            "peer absolute inset-0 m-0 size-4 cursor-pointer appearance-none rounded-xs border border-solid border-input bg-card",
             "transition-colors duration-fast ease-out focus-visible:shadow-focus",
-            "checked:border-accent checked:bg-accent indeterminate:border-accent indeterminate:bg-accent",
+            "checked:border-indicator checked:bg-indicator indeterminate:border-indicator indeterminate:bg-indicator",
             "disabled:cursor-not-allowed disabled:opacity-50",
           )}
           {...rest}
@@ -95,22 +95,25 @@ export function Checkbox({
           name="check"
           size={14}
           strokeWidth={3}
-          className="pointer-events-none relative hidden text-fg-on-accent peer-checked:block peer-indeterminate:hidden"
+          className="pointer-events-none relative hidden text-brand-foreground peer-checked:block peer-indeterminate:hidden"
         />
         <Icon
           name="minus"
           size={14}
           strokeWidth={3}
-          className="pointer-events-none absolute hidden text-fg-on-accent peer-indeterminate:block"
+          className="pointer-events-none absolute hidden text-brand-foreground peer-indeterminate:block"
         />
       </span>
       {label != null && (
         <span className="flex flex-col">
-          <span id={labelId} className="type-label text-fg-1 group-has-disabled:text-fg-disabled">
+          <span
+            id={labelId}
+            className="type-label text-foreground group-has-disabled:text-disabled-foreground"
+          >
             {label}
           </span>
           {description != null && (
-            <span id={descriptionId} className="type-caption text-fg-3">
+            <span id={descriptionId} className="type-caption text-subtle-foreground">
               {description}
             </span>
           )}

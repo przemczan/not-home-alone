@@ -7,8 +7,8 @@ const tagVariants = cva(
   {
     variants: {
       selected: {
-        true: "border-fg-1 bg-surface-inverse text-fg-inverse",
-        false: "border-border-strong bg-surface text-fg-1",
+        true: "border-foreground bg-inverse text-inverse-foreground",
+        false: "border-border-strong bg-card text-foreground",
       },
       removable: { true: "pr-0.5 pl-2.5", false: "px-2.5" },
     },
@@ -73,7 +73,7 @@ export function Tag({
         type="button"
         aria-pressed={selected}
         onClick={onClick}
-        className={cn(classes, pressableClasses, !selected && "hover:bg-control-hover")}
+        className={cn(classes, pressableClasses, !selected && "hover:bg-accent")}
       >
         {content}
       </button>

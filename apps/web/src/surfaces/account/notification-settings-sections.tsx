@@ -151,11 +151,11 @@ function QuietHoursSection({ settings }: { readonly settings: NotificationSettin
         ) : sameTimesError === undefined ? null : (
           <Alert tone="danger">{sameTimesError}</Alert>
         )}
-        <p className="m-0 type-caption text-fg-3">
+        <p className="m-0 type-caption text-subtle-foreground">
           {t("settings.quietHours.timeZone", { zone: zoneLabel(settings.timeZone) })}{" "}
           <Link
             to="/account/profile"
-            className="text-accent underline hover:text-fg-1 focus-visible:shadow-focus"
+            className="text-indicator underline hover:text-foreground focus-visible:shadow-focus"
           >
             {t("settings.quietHours.changeTimeZone")}
           </Link>
@@ -234,13 +234,13 @@ function TypesSection({
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        <h2 id={headingId} className="m-0 type-section-title text-foreground">
           {t("settings.types.title")}
         </h2>
-        <p className="m-0 type-body text-fg-2">{t("settings.types.intro")}</p>
+        <p className="m-0 type-body text-muted-foreground">{t("settings.types.intro")}</p>
       </div>
       {groups.length === 0 ? (
-        <p className="m-0 type-body text-fg-2">{t("settings.types.empty")}</p>
+        <p className="m-0 type-body text-muted-foreground">{t("settings.types.empty")}</p>
       ) : null}
       {groups.map((group) => (
         <Card key={group.key} title={group.title} padding="none">
@@ -282,7 +282,7 @@ function TypeRow({
   const nameId = useId();
   return (
     <li className="flex min-w-0 flex-col gap-1 border-b border-solid border-border px-4 py-3 last:border-b-0">
-      <span id={nameId} className="type-body font-semibold break-words text-fg-1">
+      <span id={nameId} className="type-body font-semibold break-words text-foreground">
         {t(type.labelKey, { ns: type.namespace })}
       </span>
       <div

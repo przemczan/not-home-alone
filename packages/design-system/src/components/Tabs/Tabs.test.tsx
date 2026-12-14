@@ -38,7 +38,7 @@ describe("Tabs", () => {
     expect(screen.getByRole("tablist", { name: "Settings sections" })).toBeTruthy();
     const selected = screen.getByRole("tab", { selected: true });
     expect(selected.textContent).toBe("General");
-    expect(selected.classList).toContain("border-accent");
+    expect(selected.classList).toContain("border-indicator");
     const panel = screen.getByRole("tabpanel", { name: "General" });
     expect(selected.getAttribute("aria-controls")).toBe(panel.id);
     expect(panel.textContent).toBe("Panel General");
@@ -105,7 +105,7 @@ describe("Tabs", () => {
       const current = screen.getByRole("link", { name: "Sessions" });
       expect(current.getAttribute("href")).toBe("/settings/sessions");
       expect(current.getAttribute("aria-current")).toBe("page");
-      expect(current.classList).toContain("border-accent");
+      expect(current.classList).toContain("border-indicator");
       expect(screen.getByRole("link", { name: "Profile" }).hasAttribute("aria-current")).toBe(
         false,
       );

@@ -40,8 +40,8 @@ describe("Toast", () => {
     const toast = screen.getByRole("status");
     expect(toast.textContent).toContain("Link revoked");
     expect(toast.textContent).toContain("Nobody can open it now.");
-    expect(toast.classList).toContain("shadow-floating");
-    expect(toast.querySelector(".text-success-fg svg")).not.toBeNull();
+    expect(toast.classList).toContain("shadow-lg");
+    expect(toast.querySelector(".text-success-foreground svg")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(onClose).toHaveBeenCalledTimes(1);

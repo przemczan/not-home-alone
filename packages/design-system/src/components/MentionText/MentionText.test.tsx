@@ -43,28 +43,28 @@ describe("MentionText", () => {
   it("marks mentions in the accent, never in a member colour", () => {
     renderText();
     const mention = screen.getByText("@Ann Lee");
-    expect(mention.classList).toContain("bg-accent-subtle");
-    expect(mention.classList).toContain("text-accent-subtle-fg");
+    expect(mention.classList).toContain("bg-brand-subtle");
+    expect(mention.classList).toContain("text-brand-subtle-foreground");
     expect(mention.className).not.toMatch(/member-/);
   });
 
   it("shows a mention of the viewer stronger, filled", () => {
     renderText({ selfMemberId: "m_ann" });
     const self = screen.getByText("@Ann Lee");
-    expect(self.classList).toContain("bg-accent-fill");
+    expect(self.classList).toContain("bg-brand");
     expect(self.classList).toContain("font-semibold");
     const other = screen.getByText("@Bo (removed)");
-    expect(other.classList).toContain("bg-accent-subtle");
+    expect(other.classList).toContain("bg-brand-subtle");
     expect(other.classList).not.toContain("font-semibold");
   });
 
   it("reads on the accent fill of an own bubble", () => {
     renderText({ tone: "on-accent", selfMemberId: "m_bo" });
     const other = screen.getByText("@Ann Lee");
-    expect(other.classList).toContain("text-fg-on-accent");
-    expect(other.classList).not.toContain("bg-accent-subtle");
+    expect(other.classList).toContain("text-brand-foreground");
+    expect(other.classList).not.toContain("bg-brand-subtle");
     const self = screen.getByText("@Bo (removed)");
-    expect(self.classList).toContain("bg-fg-on-accent");
-    expect(self.classList).toContain("text-accent-fill");
+    expect(self.classList).toContain("bg-brand-foreground");
+    expect(self.classList).toContain("text-brand");
   });
 });

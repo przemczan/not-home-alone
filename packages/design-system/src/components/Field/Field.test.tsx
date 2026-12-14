@@ -45,7 +45,7 @@ describe("Field", () => {
     const input = screen.getByRole("textbox", { name: "Email" });
     expect(input.getAttribute("aria-invalid")).toBeNull();
     expect(screen.getByText("Used for sign-in").id).toBe(input.getAttribute("aria-describedby"));
-    expect(screen.getByText("Used for sign-in").classList).toContain("text-fg-3");
+    expect(screen.getByText("Used for sign-in").classList).toContain("text-subtle-foreground");
   });
 
   it("replaces the hint with the error and marks the control invalid", () => {
@@ -59,7 +59,7 @@ describe("Field", () => {
     expect(screen.queryByText("Whole seats")).toBeNull();
     const error = screen.getByText("Enter a whole number");
     expect(input.getAttribute("aria-describedby")).toBe(error.id);
-    expect(error.classList).toContain("text-danger-fg");
+    expect(error.classList).toContain("text-destructive-text");
   });
 
   it("shows a hidden required marker and sets required on the control", () => {

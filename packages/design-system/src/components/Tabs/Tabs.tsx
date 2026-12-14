@@ -5,11 +5,11 @@ import { cn } from "../../lib/cn.ts";
 const tabClasses = [
   // At least 44px wide too, so a short label ("Files") is still a whole touch target.
   "-mb-px inline-flex h-control-md min-w-control-md flex-none cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-0 border-b-2 border-solid border-transparent bg-transparent p-0",
-  "type-label text-fg-3 no-underline transition-colors duration-fast ease-out hover:text-fg-1 focus-visible:shadow-focus",
-  "disabled:cursor-not-allowed disabled:text-fg-disabled",
+  "type-label text-subtle-foreground no-underline transition-colors duration-fast ease-out hover:text-foreground focus-visible:shadow-focus",
+  "disabled:cursor-not-allowed disabled:text-disabled-foreground",
 ].join(" ");
 
-const activeTabClasses = "border-accent font-semibold text-fg-1";
+const activeTabClasses = "border-indicator font-semibold text-foreground";
 
 /** One tab of Tabs. */
 export interface TabItem {
@@ -71,7 +71,7 @@ function TabLabel({ item }: { readonly item: TabItem }) {
     <>
       {item.label}
       {item.count != null && (
-        <span className="rounded-badge border border-solid border-border bg-surface-sunken px-1.25 py-0.5 type-overline text-fg-2 tabular-nums">
+        <span className="rounded-xs border border-solid border-border bg-muted px-1.25 py-0.5 type-overline text-muted-foreground tabular-nums">
           {item.count}
         </span>
       )}

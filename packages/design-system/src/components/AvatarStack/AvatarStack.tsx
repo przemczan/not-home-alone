@@ -52,7 +52,7 @@ export function AvatarStack({ members, label, max = 4, className }: AvatarStackP
         <span
           key={member.id}
           aria-hidden="true"
-          className={cn("inline-flex rounded-full ring-2 ring-surface", index > 0 && "-ml-1.5")}
+          className={cn("inline-flex rounded-full ring-2 ring-card", index > 0 && "-ml-1.5")}
         >
           <Avatar
             name={member.name}
@@ -65,7 +65,7 @@ export function AvatarStack({ members, label, max = 4, className }: AvatarStackP
       {more > 0 ? (
         <span
           aria-hidden="true"
-          className="-ml-1.5 inline-grid h-6 min-w-6 place-items-center rounded-full bg-neutral-subtle px-1 type-caption font-semibold text-neutral-fg ring-2 ring-surface"
+          className="-ml-1.5 inline-grid h-6 min-w-6 place-items-center rounded-full bg-neutral-subtle px-1 type-caption font-semibold text-neutral-foreground ring-2 ring-card"
         >
           {`+${String(more)}`}
         </span>

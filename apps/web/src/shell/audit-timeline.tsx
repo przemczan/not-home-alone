@@ -155,7 +155,7 @@ export function AuditTimeline({
     }
     group.items.push({
       id: entry.id,
-      title: <span className="font-semibold text-fg-1">{titleOf(entry, t)}</span>,
+      title: <span className="font-semibold text-foreground">{titleOf(entry, t)}</span>,
       time: timeFormat.format(at),
       dateTime: entry.at,
       icon: iconOf(entry),
@@ -167,7 +167,7 @@ export function AuditTimeline({
         duration: (minutes) => formatDuration(minutes, language),
       }),
       meta: (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-fg-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-muted-foreground">
           <Badge tone={outcomeTone[entry.outcome]}>{t(`audit.outcomes.${entry.outcome}`)}</Badge>
           {showPeople ? <span>{t("audit.by", { name: actorOf(entry) })}</span> : null}
           {showPeople && entry.targetMemberId !== null ? (

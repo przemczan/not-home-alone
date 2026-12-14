@@ -49,7 +49,7 @@ export function CategoryOrderPage() {
         <Alert tone="danger">{t("categoryOrder.loadFailed")}</Alert>
       ) : null}
       {!canEdit && order.data !== undefined ? (
-        <p className="m-0 type-body-sm text-fg-3">{t("categoryOrder.viewOnly")}</p>
+        <p className="m-0 type-body-sm text-subtle-foreground">{t("categoryOrder.viewOnly")}</p>
       ) : null}
       {order.data === undefined ? null : (
         <Card padding="none">
@@ -61,7 +61,7 @@ export function CategoryOrderPage() {
                   key={category}
                   className="flex min-h-row items-center gap-2 border-t border-solid border-border px-4 py-1 first:border-t-0"
                 >
-                  <span className="min-w-0 flex-1 type-body text-fg-1">{name}</span>
+                  <span className="min-w-0 flex-1 type-body text-foreground">{name}</span>
                   {canEdit ? (
                     <>
                       <NeedsConnection offline={!online}>

@@ -113,12 +113,14 @@ function ModuleStorageTable({
   const language = i18n.language;
   return (
     <section aria-label={name} className="flex min-w-0 flex-col gap-2">
-      <h3 className="m-0 type-card-title text-fg-1">{name}</h3>
+      <h3 className="m-0 type-card-title text-foreground">{name}</h3>
       <DataTable<MemberStorageUse>
         caption={name}
         rowKey="memberId"
         empty={
-          <p className="m-0 py-4 type-body-sm text-fg-2">{t("settings.files.storageUse.empty")}</p>
+          <p className="m-0 py-4 type-body-sm text-muted-foreground">
+            {t("settings.files.storageUse.empty")}
+          </p>
         }
         columns={[
           {
@@ -162,7 +164,7 @@ function ModuleStorageTable({
         rows={[...module.members]}
       />
       {module.members.length === 0 ? null : (
-        <p className="m-0 type-body-sm text-fg-2">
+        <p className="m-0 type-body-sm text-muted-foreground">
           {t("settings.files.storageUse.total", {
             size: formatBytesToRead(module.totalBytes, language),
           })}
@@ -297,7 +299,9 @@ function FileSettingsForm({ settings }: { readonly settings: FileSettings }) {
           onChange={(event) => {
             edit(setSizeLimit, event.target.value);
           }}
-          suffix={<span className="type-body-sm text-fg-3">{sizeLimitField.unit}</span>}
+          suffix={
+            <span className="type-body-sm text-subtle-foreground">{sizeLimitField.unit}</span>
+          }
           hint={t("settings.files.sizeLimit.hint", boundsOf(sizeLimitField, language))}
           error={errorOf(sizeLimitCheck, sizeLimitField)}
         />
@@ -310,11 +314,13 @@ function FileSettingsForm({ settings }: { readonly settings: FileSettings }) {
             onChange={(event) => {
               edit(setReserve, event.target.value);
             }}
-            suffix={<span className="type-body-sm text-fg-3">{reserveField.unit}</span>}
+            suffix={
+              <span className="type-body-sm text-subtle-foreground">{reserveField.unit}</span>
+            }
             hint={t("settings.files.reserve.hint", boundsOf(reserveField, language))}
             error={errorOf(reserveCheck, reserveField)}
           />
-          <p className="m-0 type-body-sm text-fg-2">
+          <p className="m-0 type-body-sm text-muted-foreground">
             {t("settings.files.freeSpaceNow", {
               size:
                 freeSpaceBytes === null

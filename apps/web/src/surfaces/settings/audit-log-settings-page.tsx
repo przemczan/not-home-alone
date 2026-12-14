@@ -285,7 +285,9 @@ function Retention({ settings }: { readonly settings: SecuritySettings }) {
             changeSettings.reset();
           }}
           suffix={
-            <span className="type-body-sm text-fg-3">{t("settings.auditLog.retention.unit")}</span>
+            <span className="type-body-sm text-subtle-foreground">
+              {t("settings.auditLog.retention.unit")}
+            </span>
           }
           hint={t("settings.auditLog.retention.hint", retentionBounds)}
           error={

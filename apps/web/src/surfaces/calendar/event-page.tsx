@@ -256,7 +256,7 @@ function EventFacts({ event }: { readonly event: CalendarEvent }) {
     <Card>
       <div className="flex flex-col gap-4">
         {event.description === "" ? null : (
-          <p className="m-0 type-body whitespace-pre-wrap text-fg-1 wrap-anywhere">
+          <p className="m-0 type-body whitespace-pre-wrap text-foreground wrap-anywhere">
             {event.description}
           </p>
         )}

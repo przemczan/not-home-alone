@@ -52,7 +52,7 @@ export function SaveConflictPanel({
       }
     >
       <div className="flex flex-col gap-3">
-        <p className="m-0 type-body-sm text-fg-2">{t("conflict.hint")}</p>
+        <p className="m-0 type-body-sm text-muted-foreground">{t("conflict.hint")}</p>
         <p className="m-0 type-body font-semibold wrap-anywhere">
           {note.title === "" ? t("untitled") : note.title}
         </p>

@@ -70,7 +70,7 @@ export function MyReminders({ event }: { readonly event: CalendarEvent }) {
           />
         ) : (
           <>
-            <p className="m-0 type-body text-fg-1">{summaryText(reminders.data, t)}</p>
+            <p className="m-0 type-body text-foreground">{summaryText(reminders.data, t)}</p>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
@@ -117,7 +117,7 @@ export function MyReminders({ event }: { readonly event: CalendarEvent }) {
           <Alert tone="danger">{eventErrorText(failed, t, t("reminders.mine.saveFailed"))}</Alert>
         )}
         {event.repeat === null ? null : (
-          <p className="m-0 inline-flex items-center gap-1 type-caption text-fg-3">
+          <p className="m-0 inline-flex items-center gap-1 type-caption text-subtle-foreground">
             <Icon name="repeat" size={14} />
             {t("reminders.mine.everyRepeat")}
           </p>
@@ -251,7 +251,7 @@ function RemindersEditor({
 
   return (
     <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-      <p className="m-0 type-body-sm text-fg-2">
+      <p className="m-0 type-body-sm text-muted-foreground">
         {t("reminders.mine.editorHint", { count: OWN_REMINDERS_MAX })}
       </p>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">

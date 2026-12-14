@@ -7,15 +7,15 @@ import { Input, type InputProps } from "../Input/index.ts";
 /** Under the input's box, as wide as it: the box is the list's positioned ancestor. */
 const listboxClasses = [
   "absolute top-full right-0 left-0 z-dropdown m-0 mt-1 max-h-64 list-none overflow-y-auto",
-  "rounded-card border border-solid border-border bg-surface-raised p-1 text-fg-1 shadow-floating",
+  "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-lg",
 ];
 
 const optionVariants = cva(
-  "flex h-control-md cursor-pointer items-center gap-2 rounded-badge px-2.5 type-body-sm text-fg-1 hover:bg-control-hover",
+  "flex h-control-md cursor-pointer items-center gap-2 rounded-xs px-2.5 type-body-sm text-foreground hover:bg-accent",
   {
     variants: {
       active: {
-        true: "bg-control-hover",
+        true: "bg-accent",
         false: "",
       },
     },
@@ -184,7 +184,7 @@ export function Combobox({
       {loading && (
         <li
           role="presentation"
-          className="flex h-control-md items-center px-2.5 type-body-sm text-fg-3"
+          className="flex h-control-md items-center px-2.5 type-body-sm text-subtle-foreground"
         >
           {loadingLabel}
         </li>

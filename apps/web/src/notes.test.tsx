@@ -623,7 +623,7 @@ describe("folders, pins and archive", () => {
     expect(bens.parentElement).toHaveClass("bg-member-red-subtle");
     const other = screen.getByRole("region", { name: "Other" });
     expect(within(other).getByRole("link", { name: /^Holidays/ }).parentElement).toHaveClass(
-      "bg-surface",
+      "bg-card",
     );
     expect(calls.find((call) => call.path === NOTES)?.query.get("archived")).toBe("false");
 

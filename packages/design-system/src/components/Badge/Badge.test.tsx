@@ -13,16 +13,16 @@ describe("Badge", () => {
     render(<Badge>Draft</Badge>);
     const { classList } = badgeOf("Draft");
     expect(classList).toContain("bg-neutral-subtle");
-    expect(classList).toContain("text-neutral-fg");
+    expect(classList).toContain("text-neutral-foreground");
     expect(classList).toContain("h-6.5");
   });
 
   it.each([
-    ["success", "bg-success-subtle", "text-success-fg"],
-    ["warning", "bg-warning-subtle", "text-warning-fg"],
-    ["danger", "bg-danger-subtle", "text-danger-fg"],
-    ["info", "bg-info-subtle", "text-info-fg"],
-    ["accent", "bg-accent-subtle", "text-accent-subtle-fg"],
+    ["success", "bg-success-subtle", "text-success-foreground"],
+    ["warning", "bg-warning-subtle", "text-warning-foreground"],
+    ["danger", "bg-destructive-subtle", "text-destructive-text"],
+    ["info", "bg-info-subtle", "text-info-foreground"],
+    ["accent", "bg-brand-subtle", "text-brand-subtle-foreground"],
   ] as const)("colours the %s tone", (tone, bg, fg) => {
     render(<Badge tone={tone}>Status</Badge>);
     const { classList } = badgeOf("Status");
@@ -38,7 +38,7 @@ describe("Badge", () => {
     );
     const dot = badgeOf("Suspended").firstElementChild;
     expect(dot?.getAttribute("aria-hidden")).toBe("true");
-    expect(dot?.classList).toContain("bg-danger");
+    expect(dot?.classList).toContain("bg-destructive");
   });
 
   it("has no dot by default", () => {

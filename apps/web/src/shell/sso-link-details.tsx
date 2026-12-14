@@ -17,7 +17,9 @@ export function LinkDetails({
   return (
     <span className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
       <span className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="type-body font-semibold break-words text-fg-1">{link.providerName}</span>
+        <span className="type-body font-semibold break-words text-foreground">
+          {link.providerName}
+        </span>
         {link.providerEnabled ? null : (
           <Badge tone="warning" size="sm">
             {t("signInMethods.linked.providerDisabled")}
@@ -25,9 +27,9 @@ export function LinkDetails({
         )}
       </span>
       {link.email === null ? null : (
-        <span className="type-body-sm break-words text-fg-2">{link.email}</span>
+        <span className="type-body-sm break-words text-muted-foreground">{link.email}</span>
       )}
-      <span className="type-body-sm text-fg-3">
+      <span className="type-body-sm text-subtle-foreground">
         {t("signInMethods.linked.linkedAt", { moment: format(link.createdAt) })}
         {" · "}
         {link.lastUsedAt === null
@@ -35,7 +37,7 @@ export function LinkDetails({
           : t("signInMethods.authenticatorApps.lastUsedAt", { moment: format(link.lastUsedAt) })}
       </span>
       {link.providerEnabled ? null : (
-        <span className="type-body-sm break-words text-fg-3">
+        <span className="type-body-sm break-words text-subtle-foreground">
           {t("signInMethods.linked.providerDisabledNote")}
         </span>
       )}

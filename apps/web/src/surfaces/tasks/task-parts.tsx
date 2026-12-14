@@ -89,7 +89,7 @@ export function PointsMark({ points }: { readonly points: number }) {
 export function PrivateMark() {
   const { t } = useTranslation("tasks");
   return (
-    <span className="inline-flex items-center gap-1 type-body-sm text-fg-2">
+    <span className="inline-flex items-center gap-1 type-body-sm text-muted-foreground">
       <Icon name="lock" size={14} />
       {t("task.private")}
     </span>
@@ -128,8 +128,8 @@ export function Assignee({ assigneeId }: { readonly assigneeId: string | null })
   const members = useMembers();
   if (assigneeId === null) {
     return (
-      <span className="inline-flex min-w-0 items-center gap-2 type-body-sm text-fg-2">
-        <span className="grid size-6 flex-none place-items-center rounded-full bg-surface-sunken text-fg-3">
+      <span className="inline-flex min-w-0 items-center gap-2 type-body-sm text-muted-foreground">
+        <span className="grid size-6 flex-none place-items-center rounded-full bg-muted text-subtle-foreground">
           <Icon name="users" size={14} />
         </span>
         {t("task.anyone")}
@@ -139,7 +139,7 @@ export function Assignee({ assigneeId }: { readonly assigneeId: string | null })
   if (!members.isSuccess) return null;
   const member = members.data.members.find((candidate) => candidate.id === assigneeId);
   return (
-    <span className="inline-flex min-w-0 items-center gap-2 type-body-sm text-fg-2">
+    <span className="inline-flex min-w-0 items-center gap-2 type-body-sm text-muted-foreground">
       {member === undefined ? null : (
         // The name beside it says who it is; the avatar is decoration here.
         <span aria-hidden="true" className="grid flex-none">
@@ -164,7 +164,7 @@ export function BackLink() {
   return (
     <Link
       to={tasksPath}
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-fg-2 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground focus-visible:shadow-focus"
     >
       <Icon name="arrow-left" size={16} />
       {t("task.backToTasks")}

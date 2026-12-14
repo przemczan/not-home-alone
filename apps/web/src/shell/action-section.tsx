@@ -15,7 +15,7 @@ export function SectionGroup({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+      <h2 id={headingId} className="m-0 type-section-title text-foreground">
         {title}
       </h2>
       <Card padding="none">
@@ -77,8 +77,8 @@ export function ConfirmedAction({
     <div className="flex min-w-0 flex-col gap-3 border-b border-solid border-border px-4 py-4 last:border-b-0">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
-          <h3 className="m-0 type-body font-semibold text-fg-1">{title}</h3>
-          <p className="m-0 type-body-sm text-fg-2">{description}</p>
+          <h3 className="m-0 type-body font-semibold text-foreground">{title}</h3>
+          <p className="m-0 type-body-sm text-muted-foreground">{description}</p>
         </div>
         <Button
           variant={variant}

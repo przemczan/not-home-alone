@@ -16,7 +16,7 @@ export function BadScreen({ offset, html }: { offset: number; html: string }) {
   return (
     <div className={cn("w-[13px] text-gray-500", tones.fg)} style={{ marginTop: 8 }}>
       <style>{"@keyframes spin { to { rotate: 1turn; } }"}</style>
-      <span className={`shadow-lg ${tones.fg}`} data-offset={`0 ${offset}px`} />
+      <span className={`shadow-2xl ${tones.fg}`} data-offset={`0 ${offset}px`} />
       <p dangerouslySetInnerHTML={{ __html: html }} />
       <FaBeer />
       <Button />

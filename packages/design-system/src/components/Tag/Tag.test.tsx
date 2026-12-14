@@ -9,7 +9,7 @@ describe("Tag", () => {
     const { rerender } = render(<Tag onClick={onClick}>Failed</Tag>);
     const tag = screen.getByRole("button", { name: "Failed", pressed: false });
     expect(tag.classList).toContain("rounded-full");
-    expect(tag.classList).toContain("bg-surface");
+    expect(tag.classList).toContain("bg-card");
     await userEvent.click(tag);
     expect(onClick).toHaveBeenCalledTimes(1);
     rerender(
@@ -18,8 +18,8 @@ describe("Tag", () => {
       </Tag>,
     );
     const pressed = screen.getByRole("button", { name: "Failed", pressed: true });
-    expect(pressed.classList).toContain("bg-surface-inverse");
-    expect(pressed.classList).toContain("text-fg-inverse");
+    expect(pressed.classList).toContain("bg-inverse");
+    expect(pressed.classList).toContain("text-inverse-foreground");
   });
 
   it("is a static label without handlers", () => {

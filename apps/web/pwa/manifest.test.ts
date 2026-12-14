@@ -33,14 +33,14 @@ describe("the web manifest", () => {
     });
   });
 
-  it("takes its colours from the design system's light --bg", () => {
-    const bg = resolveValue(loadTokenSource(), "bg", "light").toLowerCase();
+  it("takes its colours from the design system's light --nha-background", () => {
+    const bg = resolveValue(loadTokenSource(), "nha-background", "light").toLowerCase();
 
     expect(manifest.theme_color).toBe(bg);
     expect(manifest.background_color).toBe(bg);
     expect(themeColours()).toEqual({
       light: bg,
-      dark: resolveValue(loadTokenSource(), "bg", "dark").toLowerCase(),
+      dark: resolveValue(loadTokenSource(), "nha-background", "dark").toLowerCase(),
     });
   });
 

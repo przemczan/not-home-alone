@@ -28,7 +28,7 @@ export function LinkCard({ title, body, label, url }: LinkCardProps) {
   return (
     <Card title={<span className="break-words">{title}</span>}>
       <div className="flex min-w-0 flex-col gap-4">
-        <p className="m-0 type-body break-words text-fg-2">{body}</p>
+        <p className="m-0 type-body break-words text-muted-foreground">{body}</p>
         <CopyField
           label={label}
           value={url}

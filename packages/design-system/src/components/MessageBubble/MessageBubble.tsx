@@ -4,18 +4,18 @@ import { cn } from "../../lib/cn.ts";
 import { Icon } from "../Icon/index.ts";
 
 const bubbleVariants = cva(
-  "m-0 min-w-0 rounded-card px-3 py-2 type-body break-words whitespace-pre-wrap wrap-anywhere transition-shadow duration-slow ease-out",
+  "m-0 min-w-0 rounded-lg px-3 py-2 type-body break-words whitespace-pre-wrap wrap-anywhere transition-shadow duration-slow ease-out",
   {
     variants: {
       tone: {
-        // The one fill of the accent behind text (spec › Colours): fg-on-accent reads on it.
-        own: "bg-accent-fill text-fg-on-accent",
-        other: "border border-solid border-border bg-surface text-fg-1",
-        deleted: "border border-dashed border-border-strong bg-transparent text-fg-3",
+        // The one brand fill behind text (spec › Colours): brand-foreground reads on it.
+        own: "bg-brand text-brand-foreground",
+        other: "border border-solid border-border bg-card text-foreground",
+        deleted: "border border-dashed border-border-strong bg-transparent text-subtle-foreground",
       },
       // A brief ring when the caller brings the message into view (a quote's original, a pin).
       highlighted: {
-        true: "ring-2 ring-border-focus ring-offset-2 ring-offset-bg",
+        true: "ring-2 ring-ring ring-offset-2 ring-offset-background",
         false: "",
       },
     },
@@ -127,14 +127,23 @@ export function MessageBubble({
       >
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 type-body-sm">
           {!own && sender !== undefined ? (
-            <strong className="min-w-0 font-semibold break-words text-fg-1">{sender.name}</strong>
+            <strong className="min-w-0 font-semibold break-words text-foreground">
+              {sender.name}
+            </strong>
           ) : null}
-          <time dateTime={dateTime} className="whitespace-nowrap type-mono text-fg-3">
+          <time dateTime={dateTime} className="whitespace-nowrap type-mono text-subtle-foreground">
             {time}
           </time>
-          {edited !== undefined && !isDeleted ? <span className="text-fg-3">{edited}</span> : null}
+          {edited !== undefined && !isDeleted ? (
+            <span className="text-subtle-foreground">{edited}</span>
+          ) : null}
           {pinned === undefined ? null : (
-            <span role="img" aria-label={pinned} title={pinned} className="self-center text-fg-3">
+            <span
+              role="img"
+              aria-label={pinned}
+              title={pinned}
+              className="self-center text-subtle-foreground"
+            >
               <Icon name="pin" size={14} />
             </span>
           )}

@@ -100,7 +100,7 @@ function MemberDetails({
         <Component key={key} viewer={viewer} member={member} surfaces={surfaces} />
       ))}
       {sections.length === 0 ? (
-        <p className="m-0 type-body text-fg-2">
+        <p className="m-0 type-body text-muted-foreground">
           {self ? t("member.nothingForSelf") : t("member.nothingToManage")}
         </p>
       ) : null}
@@ -140,7 +140,7 @@ function BackLink() {
   return (
     <Link
       to="/members"
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-fg-2 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground focus-visible:shadow-focus"
     >
       <Icon name="arrow-left" size={16} />
       {t("member.backToMembers")}

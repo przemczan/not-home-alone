@@ -94,17 +94,17 @@ function TopbarNav({
             "aria-current": active ? ("page" as const) : undefined,
             onClick: () => onSelect?.(item.id),
             className: cn(
-              "flex h-control-md cursor-pointer items-center gap-2 rounded-control border-0 px-2.5 type-label no-underline",
+              "flex h-control-md cursor-pointer items-center gap-2 rounded-md border-0 px-2.5 type-label no-underline",
               "transition-colors duration-fast ease-out focus-visible:shadow-focus",
               active
-                ? "bg-sidebar-active text-sidebar-active-fg hover:text-sidebar-active-fg"
-                : "bg-transparent text-fg-2 hover:bg-control-hover hover:text-fg-1",
+                ? "bg-sidebar-accent text-sidebar-accent-foreground hover:text-sidebar-accent-foreground"
+                : "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
             ),
           };
           const content = (
             <>
               {item.icon && (
-                <span className={cn("grid", active && "text-accent")}>
+                <span className={cn("grid", active && "text-indicator")}>
                   <Icon name={item.icon} size={16} />
                 </span>
               )}
@@ -186,7 +186,7 @@ export function AppShell({
 
   if (!admin) {
     return (
-      <div className={cn("flex min-h-screen flex-col bg-bg text-fg-1", className)}>
+      <div className={cn("flex min-h-screen flex-col bg-background text-foreground", className)}>
         <Topbar
           left={
             <>
@@ -207,7 +207,7 @@ export function AppShell({
   }
 
   return (
-    <div className={cn("flex h-screen bg-bg text-fg-1", className)}>
+    <div className={cn("flex h-screen bg-background text-foreground", className)}>
       <Sidebar
         collapsed={collapsed}
         header={collapsed ? <Logo variant="mark" /> : <Logo />}

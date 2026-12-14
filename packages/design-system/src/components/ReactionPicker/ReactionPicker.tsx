@@ -18,20 +18,20 @@ const OPTION_SELECTOR = "[data-reaction-option]";
 /** By the trigger, as wide as the six quick emoji and the "more" button. */
 const popoverClasses = [
   "fixed inset-auto top-(--nha-picker-y) left-(--nha-picker-x) z-dropdown m-0 w-84 max-w-full overflow-visible",
-  "rounded-card border border-solid border-border bg-surface-raised p-2 text-fg-1 shadow-floating",
+  "rounded-lg border border-solid border-border bg-popover p-2 text-foreground shadow-lg",
 ];
 
 const optionVariants = cva(
   [
-    "grid size-control-md flex-none cursor-pointer place-items-center rounded-control border border-solid p-0 type-section-title",
+    "grid size-control-md flex-none cursor-pointer place-items-center rounded-md border border-solid p-0 type-section-title",
     "transition-colors duration-fast ease-out focus-visible:shadow-focus",
   ],
   {
     variants: {
       // The viewer's own: the accent's tint, never a member colour.
       pressed: {
-        true: "border-accent bg-accent-subtle",
-        false: "border-transparent bg-transparent hover:bg-control-hover",
+        true: "border-indicator bg-brand-subtle",
+        false: "border-transparent bg-transparent hover:bg-accent",
       },
     },
   },
@@ -266,7 +266,7 @@ export function ReactionPicker({
             const headingId = `${groupsId}-group-${String(index)}`;
             return (
               <section key={group.label} aria-labelledby={headingId}>
-                <h3 id={headingId} className="m-0 px-1 pb-1 type-overline text-fg-3">
+                <h3 id={headingId} className="m-0 px-1 pb-1 type-overline text-subtle-foreground">
                   {group.label}
                 </h3>
                 <div className="flex flex-wrap gap-0.5">{group.options.map(optionButton)}</div>

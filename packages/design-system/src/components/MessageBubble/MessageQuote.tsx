@@ -4,14 +4,14 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
 const quoteVariants = cva(
-  "flex w-full min-w-0 flex-col rounded-badge border-0 border-l-2 border-solid py-1 pr-2 pl-2 text-left type-body-sm",
+  "flex w-full min-w-0 flex-col rounded-xs border-0 border-l-2 border-solid py-1 pr-2 pl-2 text-left type-body-sm",
   {
     variants: {
       tone: {
         // On a neutral bubble or a composer: the accent's edge, never the author's member colour.
-        default: "border-accent bg-surface-sunken text-fg-2",
+        default: "border-indicator bg-muted text-muted-foreground",
         // On the accent fill of an own bubble: a tint of its text colour.
-        "on-accent": "border-fg-on-accent bg-fg-on-accent/15 text-fg-on-accent",
+        "on-accent": "border-brand-foreground bg-brand-foreground/15 text-brand-foreground",
       },
       interactive: {
         true: "relative hit-area cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
@@ -19,16 +19,16 @@ const quoteVariants = cva(
       },
     },
     compoundVariants: [
-      { tone: "default", interactive: true, className: "hover:bg-control-hover" },
-      { tone: "on-accent", interactive: true, className: "hover:bg-fg-on-accent/25" },
+      { tone: "default", interactive: true, className: "hover:bg-accent" },
+      { tone: "on-accent", interactive: true, className: "hover:bg-brand-foreground/25" },
     ],
     defaultVariants: { tone: "default", interactive: false },
   },
 );
 
 const deletedTone = {
-  default: "text-fg-3",
-  "on-accent": "text-fg-on-accent/75",
+  default: "text-subtle-foreground",
+  "on-accent": "text-brand-foreground/75",
 } as const;
 
 export interface MessageQuoteProps {

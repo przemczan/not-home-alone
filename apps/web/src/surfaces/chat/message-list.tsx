@@ -166,11 +166,11 @@ export function MessageList({
         </div>
       ) : null}
       {shown.length === 0 ? (
-        <p className="m-0 type-body-sm text-fg-3">{t("messages.empty")}</p>
+        <p className="m-0 type-body-sm text-subtle-foreground">{t("messages.empty")}</p>
       ) : (
         daysOf(shown, dayLabel).map((day) => (
           <section key={day.key} aria-label={day.label} className="flex flex-col gap-3">
-            <h2 className="m-0 text-center type-label text-fg-3">{day.label}</h2>
+            <h2 className="m-0 text-center type-label text-subtle-foreground">{day.label}</h2>
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
               {day.messages.map((message) => (
                 <li key={message.id} className="flex flex-col gap-1">
@@ -208,11 +208,11 @@ function NewMessagesLine({ lineRef }: { readonly lineRef: RefObject<HTMLDivEleme
       ref={lineRef}
       role="separator"
       aria-label={t("messages.newMessages")}
-      className="mb-2 flex items-center gap-3 type-label text-accent"
+      className="mb-2 flex items-center gap-3 type-label text-indicator"
     >
-      <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+      <span aria-hidden="true" className="h-px flex-1 bg-indicator" />
       <span aria-hidden="true">{t("messages.newMessages")}</span>
-      <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+      <span aria-hidden="true" className="h-px flex-1 bg-indicator" />
     </div>
   );
 }

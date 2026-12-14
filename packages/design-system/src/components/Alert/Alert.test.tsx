@@ -15,14 +15,14 @@ describe("Alert", () => {
   it("announces a danger alert at once", () => {
     render(<Alert tone="danger">The email or password is wrong.</Alert>);
     const alert = screen.getByRole("alert");
-    expect(alert.classList).toContain("bg-danger-subtle");
-    expect(alert.classList).toContain("border-danger-border");
+    expect(alert.classList).toContain("bg-destructive-subtle");
+    expect(alert.classList).toContain("border-destructive-border");
   });
 
   it.each([
     ["success", "bg-success-subtle"],
     ["warning", "bg-warning-subtle"],
-    ["neutral", "bg-surface-raised"],
+    ["neutral", "bg-popover"],
   ] as const)("styles the %s tone", (tone, expected) => {
     render(<Alert tone={tone}>Message</Alert>);
     expect(screen.getByRole("status").classList).toContain(expected);

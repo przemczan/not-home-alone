@@ -273,7 +273,7 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
             {t("signIn.withPasskey")}
           </Button>
           {passkeys ? null : (
-            <p id={passkeyHintId} className="m-0 type-body-sm text-fg-3">
+            <p id={passkeyHintId} className="m-0 type-body-sm text-subtle-foreground">
               {t("signIn.passkeyUnsupported")}
             </p>
           )}

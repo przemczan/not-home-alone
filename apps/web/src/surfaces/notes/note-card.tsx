@@ -34,15 +34,13 @@ export function NoteCard({
     // keeps its tint and shows it by its border.
     <div
       className={cn(
-        "flex items-start gap-1 rounded-card border border-solid border-border pr-2 has-[>a:hover]:border-border-strong",
-        note.colour === null
-          ? "bg-surface has-[>a:hover]:bg-control-hover"
-          : noteTints[note.colour],
+        "flex items-start gap-1 rounded-lg border border-solid border-border pr-2 has-[>a:hover]:border-border-strong",
+        note.colour === null ? "bg-card has-[>a:hover]:bg-accent" : noteTints[note.colour],
       )}
     >
       <Link
         to={notePath(note.id)}
-        className="flex min-h-row min-w-0 flex-1 flex-col gap-1 rounded-card px-4 py-3 text-fg-1 no-underline focus-visible:shadow-focus"
+        className="flex min-h-row min-w-0 flex-1 flex-col gap-1 rounded-lg px-4 py-3 text-foreground no-underline focus-visible:shadow-focus"
       >
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1 type-body font-semibold wrap-anywhere">
@@ -52,12 +50,12 @@ export function NoteCard({
           <Mark icon={note.shared ? "users" : "lock"} label={sharing} />
         </span>
         {note.preview === "" ? null : (
-          <span className="line-clamp-3 type-body-sm text-fg-2 wrap-anywhere">
+          <span className="line-clamp-3 type-body-sm text-muted-foreground wrap-anywhere">
             {plainPreview(note.preview)}
           </span>
         )}
         {note.checklistCount === 0 ? null : (
-          <span className="flex items-center gap-1.5 type-body-sm text-fg-2">
+          <span className="flex items-center gap-1.5 type-body-sm text-muted-foreground">
             <Icon name="list-checks" size={14} />
             {t("checklist.done", {
               ticked: note.checklistTickedCount,
@@ -67,7 +65,7 @@ export function NoteCard({
         )}
         {/* Named once the members load: a name not found before then isn't one who left. */}
         {note.ownerId === viewerId || !members.isSuccess ? null : (
-          <span className="type-body-sm text-fg-3">
+          <span className="type-body-sm text-subtle-foreground">
             {t("list.by", {
               name: owner === undefined ? t("note.unknownMember") : memberName(owner, t),
             })}
@@ -90,7 +88,7 @@ function Mark({
   readonly label: string;
 }) {
   return (
-    <span title={label} className="flex-none text-fg-3">
+    <span title={label} className="flex-none text-subtle-foreground">
       <Icon name={icon} size={16} />
       <span className="sr-only">{label}</span>
     </span>

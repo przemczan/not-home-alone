@@ -108,28 +108,28 @@ function FileChip({
       aria-label={name}
       aria-describedby={note === undefined ? sizeId : `${sizeId} ${noteId}`}
       className={cn(
-        "flex min-h-control-md max-w-full min-w-0 items-center gap-2.5 rounded-card border border-solid border-border bg-surface px-3 py-2 text-fg-1 no-underline",
-        "whitespace-normal transition-colors duration-fast ease-out hover:bg-control-hover focus-visible:shadow-focus",
+        "flex min-h-control-md max-w-full min-w-0 items-center gap-2.5 rounded-lg border border-solid border-border bg-card px-3 py-2 text-foreground no-underline",
+        "whitespace-normal transition-colors duration-fast ease-out hover:bg-accent focus-visible:shadow-focus",
         className,
       )}
     >
-      <span className="grid size-8 flex-none place-items-center rounded-control bg-surface-sunken text-fg-2">
+      <span className="grid size-8 flex-none place-items-center rounded-md bg-muted text-muted-foreground">
         <Icon name={iconOf(kind, mediaType)} size={16} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="min-w-0 type-body-sm font-medium">
           <MiddleTruncatedName name={name} />
         </span>
-        <span id={sizeId} className="type-caption text-fg-3">
+        <span id={sizeId} className="type-caption text-subtle-foreground">
           {formatBytes(size)}
         </span>
         {note === undefined ? null : (
-          <span id={noteId} className="type-caption text-fg-2">
+          <span id={noteId} className="type-caption text-muted-foreground">
             {note}
           </span>
         )}
       </span>
-      <span className="flex-none text-fg-3">
+      <span className="flex-none text-subtle-foreground">
         <Icon name="download" size={16} />
       </span>
     </a>
@@ -171,7 +171,7 @@ export function MessageAttachment({
         onClick={onOpen}
         aria-label={labels.openImage(name)}
         className={cn(
-          "m-0 block min-h-control-md min-w-control-md max-w-full cursor-pointer rounded-card border-0 bg-surface-sunken p-0 whitespace-normal focus-visible:shadow-focus",
+          "m-0 block min-h-control-md min-w-control-md max-w-full cursor-pointer rounded-lg border-0 bg-muted p-0 whitespace-normal focus-visible:shadow-focus",
           className,
         )}
       >
@@ -182,7 +182,7 @@ export function MessageAttachment({
           height={height ?? undefined}
           loading="lazy"
           decoding="async"
-          className="block h-auto max-h-80 max-w-full rounded-card object-contain"
+          className="block h-auto max-h-80 max-w-full rounded-lg object-contain"
         />
       </button>
     );
@@ -217,7 +217,7 @@ export function MessageAttachment({
           title={name}
           aria-label={name}
           onError={onError}
-          className="block h-auto max-w-full rounded-card bg-surface-sunken"
+          className="block h-auto max-w-full rounded-lg bg-muted"
         />
       ) : (
         <audio

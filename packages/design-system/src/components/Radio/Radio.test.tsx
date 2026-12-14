@@ -31,8 +31,8 @@ describe("Radio", () => {
     const radio = screen.getByLabelText("Email");
     expect(radio).toBe(screen.getByRole("radio", { name: "Email" }));
     expect(radio.getAttribute("aria-describedby")).toBe(screen.getByText("Default").id);
-    expect(radio.classList).toContain("border-border-control");
-    expect(radio.classList).toContain("checked:border-accent");
+    expect(radio.classList).toContain("border-input");
+    expect(radio.classList).toContain("checked:border-indicator");
   });
 
   it("calls onChange with true when selected", async () => {

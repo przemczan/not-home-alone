@@ -4,7 +4,7 @@ import { cn } from "../../lib/cn.ts";
 
 const iconButtonVariants = cva(
   [
-    "inline-grid flex-none place-items-center rounded-control border border-solid p-0",
+    "inline-grid flex-none place-items-center rounded-md border border-solid p-0",
     "cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
     "disabled:cursor-not-allowed disabled:opacity-45",
   ],
@@ -12,11 +12,11 @@ const iconButtonVariants = cva(
     variants: {
       variant: {
         ghost:
-          "border-transparent bg-transparent text-fg-2 enabled:hover:bg-control-hover enabled:hover:text-fg-1 enabled:active:bg-control-press",
+          "border-transparent bg-transparent text-muted-foreground enabled:hover:bg-accent enabled:hover:text-foreground enabled:active:bg-accent-pressed",
         secondary:
-          "border-border-strong bg-surface text-fg-1 enabled:hover:bg-control-hover enabled:active:bg-control-press",
+          "border-border-strong bg-card text-foreground enabled:hover:bg-accent enabled:active:bg-accent-pressed",
         primary:
-          "border-transparent bg-primary text-primary-fg enabled:hover:bg-primary-hover enabled:active:bg-primary-press",
+          "border-transparent bg-primary text-primary-foreground enabled:hover:bg-primary-hover enabled:active:bg-primary-pressed",
       },
       size: {
         md: "size-control-md",
@@ -76,16 +76,16 @@ export function IconButton({
 
 const iconButtonLinkVariants = cva(
   [
-    "inline-grid flex-none place-items-center rounded-control border border-solid p-0 no-underline",
+    "inline-grid flex-none place-items-center rounded-md border border-solid p-0 no-underline",
     "cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
   ],
   {
     variants: {
       variant: {
         ghost:
-          "border-transparent bg-transparent text-fg-2 hover:bg-control-hover hover:text-fg-1 active:bg-control-press",
+          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground active:bg-accent-pressed",
         secondary:
-          "border-border-strong bg-surface text-fg-1 hover:bg-control-hover active:bg-control-press",
+          "border-border-strong bg-card text-foreground hover:bg-accent active:bg-accent-pressed",
       },
       size: {
         md: "size-control-md",

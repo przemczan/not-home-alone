@@ -20,7 +20,7 @@ type Side = "top" | "bottom" | "left" | "right";
 const tooltipVariants = cva(
   [
     "fixed inset-auto top-(--nha-tooltip-y) left-(--nha-tooltip-x) z-tooltip m-0 overflow-visible",
-    "pointer-events-none whitespace-nowrap rounded-badge border-0 bg-surface-inverse px-2 py-1.25 type-caption text-fg-inverse shadow-raised",
+    "pointer-events-none whitespace-nowrap rounded-xs border-0 bg-inverse px-2 py-1.25 type-caption text-inverse-foreground shadow-md",
   ],
   {
     variants: {

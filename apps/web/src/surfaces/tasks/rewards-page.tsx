@@ -119,7 +119,7 @@ function Section({
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        <h2 id={headingId} className="m-0 type-section-title text-foreground">
           {title}
         </h2>
         {action}
@@ -159,11 +159,11 @@ function RewardText({ reward, marks }: { readonly reward: Reward; readonly marks
         {marks}
       </span>
       {reward.description === "" ? null : (
-        <span className="type-body-sm whitespace-pre-wrap text-fg-2 wrap-anywhere">
+        <span className="type-body-sm whitespace-pre-wrap text-muted-foreground wrap-anywhere">
           {reward.description}
         </span>
       )}
-      <span className="type-body-sm text-fg-1 tabular-nums">
+      <span className="type-body-sm text-foreground tabular-nums">
         {t("rewards.cost", { cost: reward.cost, count: reward.cost })}
       </span>
     </span>
@@ -208,7 +208,7 @@ function Shop({
                         {t("rewards.buy")}
                       </Button>
                       {missing !== undefined && missing > 0 ? (
-                        <span className="type-body-sm text-fg-3 tabular-nums">
+                        <span className="type-body-sm text-subtle-foreground tabular-nums">
                           {t("rewards.missing", { points: missing, count: missing })}
                         </span>
                       ) : null}
@@ -326,10 +326,10 @@ function PurchaseText({
         <span className="type-body font-semibold wrap-anywhere">{purchase.rewardName}</span>
         {marks}
       </span>
-      <span className="type-body-sm text-fg-1 tabular-nums">
+      <span className="type-body-sm text-foreground tabular-nums">
         {t("rewards.cost", { cost: purchase.points, count: purchase.points })}
       </span>
-      <span className="type-body-sm text-fg-3">
+      <span className="type-body-sm text-subtle-foreground">
         <time dateTime={purchase.boughtAt}>{below}</time>
       </span>
     </span>

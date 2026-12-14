@@ -25,7 +25,7 @@ export function PasswordSection({ methods }: { readonly methods: SignInMethods }
   return (
     <Card title={t("signInMethods.password.title")}>
       <div className="flex min-w-0 flex-col gap-4">
-        <p className="m-0 type-body break-words text-fg-2">
+        <p className="m-0 type-body break-words text-muted-foreground">
           {hasPassword ? t("signInMethods.password.body") : t("signInMethods.password.none")}
         </p>
         {changing ? (
@@ -60,7 +60,7 @@ export function PasswordSection({ methods }: { readonly methods: SignInMethods }
           </div>
         )}
         {onlyMethod && !changing ? (
-          <p id={onlyMethodId} className="m-0 type-body-sm break-words text-fg-3">
+          <p id={onlyMethodId} className="m-0 type-body-sm break-words text-subtle-foreground">
             {t("signInMethods.password.onlyMethod")}
           </p>
         ) : null}

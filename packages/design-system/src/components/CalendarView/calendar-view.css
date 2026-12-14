@@ -17,6 +17,6 @@
  * the skeleton's own :root values.
  */
 :root {
-  --fc-sticky-header-footer-z: var(--z-sticky);
-  --fc-popover-z: var(--z-dropdown);
+  --fc-sticky-header-footer-z: var(--nha-z-sticky);
+  --fc-popover-z: var(--nha-z-dropdown);
 }

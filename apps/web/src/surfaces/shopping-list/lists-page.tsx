@@ -101,7 +101,7 @@ function HeaderLink({
   return (
     <Link
       to={to}
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-fg-2 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground focus-visible:shadow-focus"
     >
       <Icon name={icon} size={16} />
       {label}
@@ -119,7 +119,7 @@ function ListRow({ list }: { readonly list: ShoppingList }) {
     <li className="border-t border-solid border-border first:border-t-0">
       <Link
         to={listPath(list.id)}
-        className="flex min-h-row items-center gap-3 px-4 py-2.5 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+        className="flex min-h-row items-center gap-3 px-4 py-2.5 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -127,11 +127,11 @@ function ListRow({ list }: { readonly list: ShoppingList }) {
             {list.pinned ? <Mark icon="pin" label={t("lists.pinned")} /> : null}
             {list.private ? <Mark icon="lock" label={t("lists.private")} /> : null}
           </span>{" "}
-          <span className="type-body-sm text-fg-3">
+          <span className="type-body-sm text-subtle-foreground">
             {t("lists.openItemCount", { count: list.openItemCount })}
           </span>
         </span>
-        <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
+        <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
       </Link>
     </li>
   );
@@ -140,7 +140,7 @@ function ListRow({ list }: { readonly list: ShoppingList }) {
 /** An icon that says something of the list, named for screen readers. */
 function Mark({ icon, label }: { readonly icon: IconName; readonly label: string }) {
   return (
-    <span role="img" aria-label={label} className="grid flex-none text-fg-3">
+    <span role="img" aria-label={label} className="grid flex-none text-subtle-foreground">
       <Icon name={icon} size={14} />
     </span>
   );
@@ -171,7 +171,7 @@ function NewListForm() {
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+      <h2 id={headingId} className="m-0 type-section-title text-foreground">
         {t("newList.title")}
       </h2>
       <form onSubmit={submit} className="flex flex-col gap-3">

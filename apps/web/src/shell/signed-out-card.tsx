@@ -33,13 +33,13 @@ export function SignedOutCard({ title, description, familyName, children }: Sign
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             {familyName === undefined ? null : (
-              <p className="m-0 type-body-sm break-words text-fg-2">
+              <p className="m-0 type-body-sm break-words text-muted-foreground">
                 {t("familyName", { name: familyName })}
               </p>
             )}
-            <h1 className="m-0 type-section-title break-words text-fg-1">{title}</h1>
+            <h1 className="m-0 type-section-title break-words text-foreground">{title}</h1>
             {description === undefined ? null : (
-              <p className="m-0 type-body break-words text-fg-2">{description}</p>
+              <p className="m-0 type-body break-words text-muted-foreground">{description}</p>
             )}
           </div>
           {children}

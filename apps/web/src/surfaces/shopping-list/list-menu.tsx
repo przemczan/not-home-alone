@@ -56,7 +56,7 @@ export function ListMenu({
     ) : (
       <span className="flex flex-col">
         <span>{text}</span>{" "}
-        <span className="type-caption text-fg-3">{t("offline.needsConnection")}</span>
+        <span className="type-caption text-subtle-foreground">{t("offline.needsConnection")}</span>
       </span>
     );
 

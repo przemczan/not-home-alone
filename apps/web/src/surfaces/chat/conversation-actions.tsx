@@ -312,7 +312,7 @@ function MembersDrawer({
                     ? {}
                     : { src: member.avatarUrl })}
                 />
-                <span className="type-body text-fg-1">{nameOf(memberId)}</span>
+                <span className="type-body text-foreground">{nameOf(memberId)}</span>
               </li>
             );
           })}

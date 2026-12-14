@@ -75,10 +75,10 @@ describe("the brand files", () => {
 
     expect(svg).toMatch(
       new RegExp(
-        `@media \\(prefers-color-scheme: dark\\) \\{\\s*\\.square \\{ fill: ${token("bg", "dark")}; \\}`,
+        `@media \\(prefers-color-scheme: dark\\) \\{\\s*\\.square \\{ fill: ${token("nha-background", "dark")}; \\}`,
       ),
     );
-    expect(svg).toContain(`.square { fill: ${token("bg", "light")}; }`);
+    expect(svg).toContain(`.square { fill: ${token("nha-background", "light")}; }`);
   });
 
   it.each(brandIcons.map((icon) => [icon.output, icon.size] as const))(
@@ -126,11 +126,13 @@ describe.each(logoFiles)("%s", (file) => {
   });
 
   it(`takes its colours from the ${theme} tokens`, () => {
-    expect(square?.["fill"]).toBe(token("bg", theme));
-    expect(roof?.["stroke"]).toBe(token("accent", theme));
-    for (const circle of circles) expect(circle["fill"]).toBe(token("accent", theme));
-    // The full logo's one other path is the name, in fg-1.
-    expect(namePaths.map((path) => path["fill"])).toEqual(full ? [token("fg-1", theme)] : []);
+    expect(square?.["fill"]).toBe(token("nha-background", theme));
+    expect(roof?.["stroke"]).toBe(token("nha-indicator", theme));
+    for (const circle of circles) expect(circle["fill"]).toBe(token("nha-indicator", theme));
+    // The full logo's one other path is the name, in foreground.
+    expect(namePaths.map((path) => path["fill"])).toEqual(
+      full ? [token("nha-foreground", theme)] : [],
+    );
   });
 });
 

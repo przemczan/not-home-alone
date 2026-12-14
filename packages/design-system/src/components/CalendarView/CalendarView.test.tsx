@@ -90,10 +90,10 @@ describe("CalendarView", () => {
   it("tints an event in its member's colour, and one without a colour in the neutral tone", () => {
     renderCalendar({ view: "list" });
     expect(eventNamed("Dentist").className).toContain(
-      "bg-member-teal-subtle text-member-teal-fg border-member-teal",
+      "bg-member-teal-subtle text-member-teal-foreground border-member-teal",
     );
     expect(eventNamed("Dentist").className).toContain("border-s-4");
-    expect(eventNamed("Trip").className).toContain("bg-neutral-subtle text-neutral-fg");
+    expect(eventNamed("Trip").className).toContain("bg-neutral-subtle text-neutral-foreground");
   });
 
   it("names an event by its title first, with the time and a lock on a private one", () => {
@@ -109,15 +109,15 @@ describe("CalendarView", () => {
     const { container, unmount } = renderCalendar();
     const today = cellOf(container, "2026-12-14");
     expect(today.getAttribute("aria-current")).toBe("date");
-    expect(within(today).getByText("14").className).toContain("bg-accent");
+    expect(within(today).getByText("14").className).toContain("bg-indicator");
     expect(within(cellOf(container, "2026-12-15")).getByText("15").className).not.toContain(
-      "bg-accent",
+      "bg-indicator",
     );
     unmount();
 
     renderCalendar({ view: "week" });
     const header = screen.getByRole("columnheader", { name: /December 14, 2026/ });
-    expect(within(header).getByText("14").className).toContain("bg-accent");
+    expect(within(header).getByText("14").className).toContain("bg-indicator");
   });
 
   it("reports the month's visible days from Monday to Sunday, both included", () => {
@@ -204,7 +204,7 @@ describe("CalendarView", () => {
       renderCalendar({ compact: true, pickedDate: "2026-12-15", onDayPick });
       const picked = screen.getByRole("link", { name: "December 15, 2026" });
       expect(picked.getAttribute("aria-current")).toBe("true");
-      expect(picked.className).toContain("bg-surface-selected");
+      expect(picked.className).toContain("bg-row-selected");
       expect(picked.className).toContain("min-h-row");
       const other = screen.getByRole("link", { name: "December 18, 2026" });
       expect(other.getAttribute("aria-current")).toBeNull();

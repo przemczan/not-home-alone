@@ -115,8 +115,10 @@ function ReminderSettingsForm({ settings }: { readonly settings: CalendarReminde
   return (
     <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4 px-4 py-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="m-0 type-body font-semibold text-fg-1">{t("reminders.settings.title")}</h3>
-        <p className="m-0 type-body-sm text-fg-2">{t("reminders.settings.intro")}</p>
+        <h3 className="m-0 type-body font-semibold text-foreground">
+          {t("reminders.settings.title")}
+        </h3>
+        <p className="m-0 type-body-sm text-muted-foreground">{t("reminders.settings.intro")}</p>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
         <Select
@@ -148,11 +150,11 @@ function ReminderSettingsForm({ settings }: { readonly settings: CalendarReminde
         checked={checked}
         onChange={setBirthdays}
       />
-      <p className="m-0 type-caption text-fg-3">
+      <p className="m-0 type-caption text-subtle-foreground">
         {t("reminders.settings.timeZone")}{" "}
         <Link
           to="/account/profile"
-          className="text-accent underline hover:text-fg-1 focus-visible:shadow-focus"
+          className="text-indicator underline hover:text-foreground focus-visible:shadow-focus"
         >
           {t("reminders.settings.changeTimeZone")}
         </Link>

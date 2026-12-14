@@ -81,7 +81,7 @@ function PinList({
   if (pins.isError) return <Alert tone="danger">{t("pins.loadFailed")}</Alert>;
   if (!pins.isSuccess) return null;
   if (pins.data.pins.length === 0) {
-    return <p className="m-0 type-body-sm text-fg-3">{t("pins.empty")}</p>;
+    return <p className="m-0 type-body-sm text-subtle-foreground">{t("pins.empty")}</p>;
   }
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -119,12 +119,12 @@ function PinItem({
     <div className="flex items-start gap-2">
       <button
         type="button"
-        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-card border border-solid border-border bg-surface px-3 py-2 text-left text-fg-1 hover:bg-control-hover focus-visible:shadow-focus"
+        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-lg border border-solid border-border bg-card px-3 py-2 text-left text-foreground hover:bg-accent focus-visible:shadow-focus"
         onClick={() => {
           onShowMessage(message.id);
         }}
       >
-        <span className="type-label text-fg-2">{author}</span>
+        <span className="type-label text-muted-foreground">{author}</span>
         <span className="line-clamp-3 type-body break-words whitespace-pre-wrap wrap-anywhere">
           {message.text === "" ? (
             <MessageFilesSummary

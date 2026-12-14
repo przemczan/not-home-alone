@@ -10,10 +10,10 @@ const TYPE_AHEAD_RESET_MS = 500;
 
 const triggerVariants = cva(
   [
-    "flex w-full cursor-pointer items-center rounded-control border border-solid border-border-control bg-surface pr-8 pl-2.5 text-left text-fg-1 shadow-control outline-none",
-    "transition duration-fast ease-out focus-visible:border-border-focus focus-visible:shadow-focus",
-    "aria-invalid:border-danger aria-invalid:focus-visible:border-danger",
-    "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-60",
+    "flex w-full cursor-pointer items-center rounded-md border border-solid border-input bg-card pr-8 pl-2.5 text-left text-foreground shadow-xs outline-none",
+    "transition duration-fast ease-out focus-visible:border-ring focus-visible:shadow-focus",
+    "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive",
+    "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
   ],
   {
     variants: {
@@ -29,15 +29,15 @@ const triggerVariants = cva(
 /** Under the trigger, at least as wide as it and at most 24rem: the wrapper is its positioned ancestor. */
 const listboxClasses = [
   "absolute top-full left-0 z-dropdown m-0 mt-1 max-h-64 w-max max-w-96 min-w-full list-none overflow-y-auto",
-  "rounded-card border border-solid border-border bg-surface-raised p-1 text-fg-1 shadow-floating",
+  "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-lg",
 ];
 
 const optionVariants = cva(
-  "flex min-h-control-md cursor-pointer items-center gap-2 rounded-badge px-2.5 py-1.5 hover:bg-control-hover",
+  "flex min-h-control-md cursor-pointer items-center gap-2 rounded-xs px-2.5 py-1.5 hover:bg-accent",
   {
     variants: {
       active: {
-        true: "bg-control-hover",
+        true: "bg-accent",
         false: "",
       },
     },
@@ -304,7 +304,7 @@ function SelectMenuControl({
         }}
       >
         {selected === undefined ? (
-          <span className="min-w-0 truncate text-fg-3">{placeholder}</span>
+          <span className="min-w-0 truncate text-subtle-foreground">{placeholder}</span>
         ) : (
           <span className="min-w-0 truncate" title={selected.label}>
             {selected.label}
@@ -314,7 +314,7 @@ function SelectMenuControl({
       <Icon
         name="chevron-down"
         size={14}
-        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-3"
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-subtle-foreground"
       />
       {/* The trigger keeps focus and handles the keys (aria-activedescendant), so the list needs neither. */}
       <ul
@@ -335,16 +335,19 @@ function SelectMenuControl({
             onClick={() => choose(index)}
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate type-body-sm text-fg-1" title={option.label}>
+              <span className="truncate type-body-sm text-foreground" title={option.label}>
                 {option.label}
               </span>
               {option.description !== undefined && (
-                <span className="truncate type-caption text-fg-3" title={option.description}>
+                <span
+                  className="truncate type-caption text-subtle-foreground"
+                  title={option.description}
+                >
                   {option.description}
                 </span>
               )}
             </span>
-            <span className="grid w-3.5 flex-none text-accent">
+            <span className="grid w-3.5 flex-none text-indicator">
               {index === selectedIndex && <Icon name="check" size={14} />}
             </span>
           </li>

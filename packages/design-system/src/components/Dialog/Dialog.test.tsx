@@ -168,14 +168,14 @@ describe("Dialog", () => {
   it("has no close button without onClose, and a warning glyph for danger", () => {
     const { container } = render(<Dialog open title="Delete 3 files?" tone="danger" />);
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    expect(container.querySelector(".bg-danger-subtle svg")).not.toBeNull();
+    expect(container.querySelector(".bg-destructive-subtle svg")).not.toBeNull();
   });
 
   it("sets its width only through a custom property", () => {
     render(<Dialog open title="Wide" width={640} />);
     expect(dialog().getAttribute("style")).toBe("--nha-dialog-w: 640px;");
     expect(dialog().classList).toContain("w-(--nha-dialog-w)");
-    expect(dialog().classList).toContain("rounded-dialog");
+    expect(dialog().classList).toContain("rounded-xl");
   });
 
   it("renders inline as a named section without a modal", () => {

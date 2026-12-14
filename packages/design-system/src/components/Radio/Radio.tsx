@@ -62,20 +62,20 @@ export function Radio({
           aria-describedby={describedBy === "" ? undefined : describedBy}
           onChange={(event) => onChange?.(event.target.checked, event)}
           className={cn(
-            "peer absolute inset-0 m-0 size-4 cursor-pointer appearance-none rounded-full border border-solid border-border-control bg-surface",
-            "transition-colors duration-fast ease-out focus-visible:shadow-focus checked:border-accent disabled:cursor-not-allowed",
+            "peer absolute inset-0 m-0 size-4 cursor-pointer appearance-none rounded-full border border-solid border-input bg-card",
+            "transition-colors duration-fast ease-out focus-visible:shadow-focus checked:border-indicator disabled:cursor-not-allowed",
           )}
           {...rest}
         />
-        <span className="pointer-events-none relative hidden size-2 rounded-full bg-accent peer-checked:block" />
+        <span className="pointer-events-none relative hidden size-2 rounded-full bg-indicator peer-checked:block" />
       </span>
       {label != null && (
         <span className="flex flex-col">
-          <span id={labelId} className="type-label text-fg-1">
+          <span id={labelId} className="type-label text-foreground">
             {label}
           </span>
           {description != null && (
-            <span id={descriptionId} className="type-caption text-fg-3">
+            <span id={descriptionId} className="type-caption text-subtle-foreground">
               {description}
             </span>
           )}
@@ -159,7 +159,7 @@ export function RadioGroup({
       className={cn("flex flex-col gap-2", className)}
     >
       {label != null && (
-        <span id={labelId} className="type-label text-fg-1">
+        <span id={labelId} className="type-label text-foreground">
           {label}
         </span>
       )}

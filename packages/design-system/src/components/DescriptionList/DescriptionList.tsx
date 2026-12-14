@@ -58,8 +58,8 @@ function CopyButton({ text }: { readonly text: string }) {
       title={copied ? "Copied" : "Copy"}
       onClick={() => void copy().catch(() => undefined)}
       className={cn(
-        "relative hit-area ml-1.5 inline-grid cursor-pointer place-items-center rounded-badge border-0 bg-transparent p-0.5 align-middle focus-visible:shadow-focus",
-        copied ? "text-success" : "text-fg-3 hover:text-fg-1",
+        "relative hit-area ml-1.5 inline-grid cursor-pointer place-items-center rounded-xs border-0 bg-transparent p-0.5 align-middle focus-visible:shadow-focus",
+        copied ? "text-success" : "text-subtle-foreground hover:text-foreground",
       )}
     >
       <Icon name={copied ? "check" : "copy"} size={14} />
@@ -86,7 +86,7 @@ function Value({
   return (
     <dd
       className={cn(
-        "m-0 min-w-0 wrap-anywhere text-fg-1",
+        "m-0 min-w-0 wrap-anywhere text-foreground",
         item.mono ? "type-mono" : "type-body",
         className,
       )}
@@ -120,7 +120,7 @@ export function DescriptionList({
       <dl className={cn("m-0 grid gap-x-6 gap-y-4", columnClasses[columns], className)}>
         {items.map((item, index) => (
           <div key={index} className="min-w-0">
-            <dt className="mb-1 type-caption text-fg-3">{item.label}</dt>
+            <dt className="mb-1 type-caption text-subtle-foreground">{item.label}</dt>
             <Value item={item} />
           </div>
         ))}
@@ -137,7 +137,9 @@ export function DescriptionList({
           key={index}
           className="flex items-baseline gap-4 border-b border-solid border-border-subtle py-2.5"
         >
-          <dt className="w-(--nha-dl-label) flex-none type-body-sm text-fg-3">{item.label}</dt>
+          <dt className="w-(--nha-dl-label) flex-none type-body-sm text-subtle-foreground">
+            {item.label}
+          </dt>
           <Value item={item} className="flex-1" />
         </div>
       ))}

@@ -22,15 +22,22 @@ export type GroupKey =
   | "borderWidth"
   | "duration"
   | "easing"
+  | "scale"
   | "zIndex";
 
-/** Colour aliases whose class differs from the token's name. */
-const colorRenames: Readonly<Record<string, string>> = {
-  "sidebar-bg": "sidebar",
-  "sidebar-active-bg": "sidebar-active",
-  "text-link": "link",
-  "text-link-hover": "link-hover",
-};
+/**
+ * Every custom property the package defines carries this prefix, the ramps included
+ * (docs/design-system/decisions/0015-redesign-direction.md). Tailwind maps the tokens without it,
+ * so a copied shadcn/ui component's `bg-primary` works as it is.
+ */
+export const tokenPrefix = "nha-";
+
+/** A token's name as Tailwind knows it: without the prefix. */
+export function unprefixed(token: Token): string {
+  if (!token.name.startsWith(tokenPrefix))
+    throw new Error(`The token "${token.name}" lacks the "${tokenPrefix}" prefix.`);
+  return token.name.slice(tokenPrefix.length);
+}
 
 const layoutSizes: Readonly<Record<string, string>> = {
   "space-1": "--spacing",
@@ -44,13 +51,20 @@ const layoutSizes: Readonly<Record<string, string>> = {
   "bottom-bar-height": "--spacing-bottom-bar",
   "page-padding": "--spacing-page",
   "card-padding": "--spacing-card",
+  "field-xs": "--container-field-xs",
+  "field-sm": "--container-field-sm",
+  "field-md": "--container-field-md",
+  "field-lg": "--container-field-lg",
+  "form-max": "--container-form",
+  "content-narrow": "--container-content-narrow",
   "content-max": "--container-content",
 };
 
 const shadows: Readonly<Record<string, string>> = {
-  "shadow-1": "--shadow-control",
-  "shadow-2": "--shadow-raised",
-  "shadow-3": "--shadow-floating",
+  "shadow-xs": "--shadow-xs",
+  "shadow-sm": "--shadow-sm",
+  "shadow-md": "--shadow-md",
+  "shadow-lg": "--shadow-lg",
   "focus-ring": "--shadow-focus",
 };
 
@@ -58,17 +72,6 @@ const fontWeights: Readonly<Record<string, string>> = {
   "weight-regular": "--font-weight-normal",
   "weight-medium": "--font-weight-medium",
   "weight-semibold": "--font-weight-semibold",
-};
-
-/**
- * The radius roles of the source's component stylesheet: screens round corners by role, never by
- * size. tokens.css defines them; theme.css exposes them as `rounded-<role>`.
- */
-export const radiusRoles: Readonly<Record<string, string>> = {
-  "radius-control": "radius-xl",
-  "radius-card": "radius-2xl",
-  "radius-dialog": "radius-3xl",
-  "radius-badge": "radius-sm",
 };
 
 function themeVariable(variable: string): Exposure {
@@ -80,12 +83,14 @@ function notExposed(reason: string): Exposure {
 }
 
 function colorExposure(token: Token): Exposure {
-  if (token.name.startsWith("chart-"))
+  const name = unprefixed(token);
+  if (name.startsWith("chart-"))
     return notExposed("Charts are not ported yet; the first chart exposes these.");
-  // A literal value is a ramp step; aliases are references or per-theme values.
-  if (!isThemed(token.value) && !token.value.startsWith("{"))
+  // A ramp step (`ember-500`, `white`) has a literal value; aliases are references, per-theme
+  // values or, like `ring-halo`, a literal of their own.
+  if (!isThemed(token.value) && !token.value.startsWith("{") && /^[a-z]+(-\d+)?$/.test(name))
     return notExposed("A ramp: use it through the semantic aliases.");
-  return themeVariable(`--color-${colorRenames[token.name] ?? token.name}`);
+  return themeVariable(`--color-${name}`);
 }
 
 /** Maps a token through a table; one not in it is `notExposed` for the reason given, or an error without one. */
@@ -94,7 +99,7 @@ function lookup(
   token: Token,
   otherwise?: string,
 ): Exposure {
-  const variable = table[token.name];
+  const variable = table[unprefixed(token)];
   if (variable !== undefined) return themeVariable(variable);
   if (otherwise === undefined)
     throw new Error(
@@ -103,16 +108,13 @@ function lookup(
   return notExposed(otherwise);
 }
 
-function radiusExposure(token: Token): Exposure {
-  if (token.name === "radius-full") return themeVariable("--radius-full");
-  if (token.name === "radius-0") return notExposed("`rounded-none`.");
-  return notExposed(
-    "Reached through the radius roles: rounded-control, rounded-card, rounded-dialog, rounded-badge.",
-  );
+/** `--nha-radius-md` is `rounded-md`: the scale's steps keep Tailwind's names. */
+function sameName(token: Token): Exposure {
+  return themeVariable(`--${unprefixed(token)}`);
 }
 
-function sameName(token: Token): Exposure {
-  return themeVariable(`--${token.name}`);
+function utility(property: string, name: (token: Token) => string = unprefixed) {
+  return (token: Token): Exposure => ({ kind: "utility", utility: name(token), property });
 }
 
 /** One mapping per token group; the Record type makes a new group in tokens.json a compile error here. */
@@ -120,16 +122,18 @@ const exposureByGroup: Readonly<Record<GroupKey, (token: Token) => Exposure>> = 
   color: colorExposure,
   spacing: (token) =>
     lookup(layoutSizes, token, "A multiple of --spacing (space-1): `p-5` is space-5."),
-  radius: radiusExposure,
-  shadow: (token) => lookup(shadows, token, "`shadow-none`."),
+  radius: sameName,
+  shadow: (token) => lookup(shadows, token),
   fontWeight: (token) => lookup(fontWeights, token),
   fontSize: () => notExposed("Font sizes are set by the type-* roles, never one by one."),
   lineHeight: sameName,
   letterSpacing: sameName,
   easing: sameName,
   borderWidth: () => notExposed("Tailwind's `border` is this 1px."),
-  duration: (token) => ({ kind: "utility", utility: token.name, property: "transition-duration" }),
-  zIndex: (token) => ({ kind: "utility", utility: token.name, property: "z-index" }),
+  duration: utility("transition-duration"),
+  // `active:scale-press`: the press-scale token, as Tailwind's scale-* utilities set it.
+  scale: utility("scale", (token) => `scale-${unprefixed(token).replace(/-scale$/, "")}`),
+  zIndex: utility("z-index"),
 };
 
 export function exposureOf(group: GroupKey, token: Token): Exposure {

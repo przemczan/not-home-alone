@@ -128,7 +128,7 @@ function NotificationRow({ notification, onChoose }: NotificationRowProps) {
   const content = (
     <>
       <span aria-hidden="true" className="grid w-2 flex-none place-items-center pt-2">
-        {unread ? <span className="size-2 rounded-full bg-accent" /> : null}
+        {unread ? <span className="size-2 rounded-full bg-indicator" /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         {/* type-body sets the font shorthand, so the weight goes on the text inside it. */}
@@ -139,21 +139,25 @@ function NotificationRow({ notification, onChoose }: NotificationRowProps) {
           </span>
         </span>
         {notification.bodyKey === null ? null : (
-          <span className="type-body-sm text-fg-2 wrap-anywhere">
+          <span className="type-body-sm text-muted-foreground wrap-anywhere">
             {t(notification.bodyKey, { ...params, ns: namespace })}
           </span>
         )}
-        <time dateTime={notification.createdAt} className="type-body-sm text-fg-3">
+        <time dateTime={notification.createdAt} className="type-body-sm text-subtle-foreground">
           {moment.format(new Date(notification.createdAt))}
         </time>
       </span>
       {notification.link === null ? null : (
-        <Icon name="chevron-right" size={16} className="flex-none self-center text-fg-3" />
+        <Icon
+          name="chevron-right"
+          size={16}
+          className="flex-none self-center text-subtle-foreground"
+        />
       )}
     </>
   );
 
-  const rowClass = "flex min-h-row w-full items-start gap-3 px-4 py-2.5 text-left text-fg-1";
+  const rowClass = "flex min-h-row w-full items-start gap-3 px-4 py-2.5 text-left text-foreground";
   if (!actionable) return <div className={rowClass}>{content}</div>;
   return (
     <button
@@ -161,7 +165,7 @@ function NotificationRow({ notification, onChoose }: NotificationRowProps) {
       onClick={onChoose}
       className={cn(
         rowClass,
-        "cursor-pointer border-0 bg-transparent hover:bg-control-hover focus-visible:shadow-focus",
+        "cursor-pointer border-0 bg-transparent hover:bg-accent focus-visible:shadow-focus",
       )}
     >
       {content}

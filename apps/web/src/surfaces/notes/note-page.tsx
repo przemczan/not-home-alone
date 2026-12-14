@@ -328,7 +328,7 @@ function NoteForm({
         >
           {t("note.save")}
         </Button>
-        <p role="status" className="m-0 type-body-sm text-fg-3">
+        <p role="status" className="m-0 type-body-sm text-subtle-foreground">
           {save.isSuccess && draft === undefined ? t("note.saved") : null}
         </p>
       </div>

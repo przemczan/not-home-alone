@@ -19,11 +19,11 @@ export function SettingsGroup({ title, description, flush = false, children }: S
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        <h2 id={headingId} className="m-0 type-section-title text-foreground">
           {title}
         </h2>
         {description === undefined ? null : (
-          <p className="m-0 type-body-sm text-fg-2">{description}</p>
+          <p className="m-0 type-body-sm text-muted-foreground">{description}</p>
         )}
       </div>
       <Card padding={flush ? "none" : "md"}>{children}</Card>

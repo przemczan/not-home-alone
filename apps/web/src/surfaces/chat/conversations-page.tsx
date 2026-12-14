@@ -131,9 +131,9 @@ function ConversationCard({ conversation }: { readonly conversation: ChatConvers
   return (
     <Link
       to={conversationPath(conversation.id)}
-      className="flex min-h-row items-center gap-3 rounded-card border border-solid border-border bg-surface px-4 py-3 text-fg-1 no-underline hover:border-border-strong hover:bg-control-hover focus-visible:shadow-focus"
+      className="flex min-h-row items-center gap-3 rounded-lg border border-solid border-border bg-card px-4 py-3 text-foreground no-underline hover:border-border-strong hover:bg-accent focus-visible:shadow-focus"
     >
-      <span title={t(`kind.${conversation.kind}`)} className="flex-none text-fg-3">
+      <span title={t(`kind.${conversation.kind}`)} className="flex-none text-subtle-foreground">
         <Icon name={conversationIcons[conversation.kind]} size={16} />
         <span className="sr-only">{t(`kind.${conversation.kind}`)}</span>
       </span>

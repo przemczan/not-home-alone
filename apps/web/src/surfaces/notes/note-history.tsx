@@ -87,7 +87,7 @@ function VersionList({
   if (versions.isError) return <Alert tone="danger">{t("history.loadFailed")}</Alert>;
   if (!versions.isSuccess) return null;
   if (versions.data.versions.length === 0) {
-    return <p className="m-0 type-body text-fg-3">{t("history.empty")}</p>;
+    return <p className="m-0 type-body text-subtle-foreground">{t("history.empty")}</p>;
   }
   return (
     <ul aria-label={t("history.versions")} className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -121,7 +121,7 @@ function VersionEntry({
     <button
       type="button"
       onClick={onChoose}
-      className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-control border-0 bg-transparent px-2.5 py-2 text-left text-fg-1 transition-colors duration-fast ease-out hover:bg-control-hover focus-visible:shadow-focus"
+      className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-md border-0 bg-transparent px-2.5 py-2 text-left text-foreground transition-colors duration-fast ease-out hover:bg-accent focus-visible:shadow-focus"
     >
       <VersionLabel version={version} current={current} />
       <span className="type-body wrap-anywhere">

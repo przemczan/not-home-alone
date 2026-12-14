@@ -1,30 +1,38 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { radiusRoles } from "./theme-mapping.ts";
 import { loadTokenSource, resolveValue, typeStyles } from "./token-source.ts";
 
 /**
  * The values docs/design-system/spec.md sets, so an edit to tokens.json can't drift from it:
- * Colours, Sizes and Tone and look › Corners.
+ * Colours, Sizes and Tokens.
  */
 const source = loadTokenSource();
 
-/** spec.md › Colours, alias by alias, as [light, dark]. */
+/** spec.md › Colours, token by token, as [light, dark]. */
 const SPEC_COLOURS: Readonly<Record<string, readonly [string, string]>> = {
-  accent: ["#f23d0f", "#f23d0f"],
-  "accent-fill": ["#cc2f07", "#cc2f07"],
-  "fg-on-accent": ["#ffffff", "#ffffff"],
-  "accent-subtle": ["#fff2ed", "rgba(242, 61, 15, 0.16)"],
-  "accent-subtle-fg": ["#9e2406", "#ff9370"],
-  bg: ["#f4f4f2", "#0f0f0e"],
-  surface: ["#ffffff", "#181817"],
-  "fg-1": ["#0f0f0e", "#f4f4f2"],
-  "fg-2": ["#50504c", "#b1b1ab"],
-  "fg-3": ["#6b6b66", "#8a8a84"],
-  border: ["#dededa", "#262624"],
-  "border-control": ["#8a8a84", "#6b6b66"],
-  primary: ["#181817", "#f4f4f2"],
-  "primary-fg": ["#ffffff", "#0f0f0e"],
+  "nha-background": ["#f4f4f2", "#0f0f0e"],
+  "nha-foreground": ["#0f0f0e", "#f4f4f2"],
+  "nha-card": ["#ffffff", "#181817"],
+  "nha-popover": ["#ffffff", "#181817"],
+  "nha-primary": ["#181817", "#f4f4f2"],
+  "nha-primary-foreground": ["#ffffff", "#0f0f0e"],
+  "nha-secondary": ["#e9e9e6", "#262624"],
+  "nha-muted": ["#f4f4f2", "#0a0a09"],
+  "nha-muted-foreground": ["#50504c", "#b1b1ab"],
+  "nha-subtle-foreground": ["#6b6b66", "#8a8a84"],
+  "nha-accent": ["#f4f4f2", "#262624"],
+  "nha-accent-pressed": ["#e9e9e6", "#3a3a37"],
+  "nha-destructive": ["#c8102e", "#c8102e"],
+  "nha-destructive-text": ["#8e0b20", "#ff8a97"],
+  "nha-border": ["#dededa", "#262624"],
+  "nha-border-strong": ["#d1d1cc", "#3a3a37"],
+  "nha-input": ["#8a8a84", "#6b6b66"],
+  "nha-ring": ["#f23d0f", "#f23d0f"],
+  "nha-brand": ["#cc2f07", "#cc2f07"],
+  "nha-brand-foreground": ["#ffffff", "#ffffff"],
+  "nha-brand-subtle": ["#fff2ed", "rgba(242, 61, 15, 0.16)"],
+  "nha-brand-subtle-foreground": ["#9e2406", "#ff9370"],
+  "nha-indicator": ["#f23d0f", "#f23d0f"],
 };
 
 /** One spelling per colour: lower case, no spaces. */
@@ -39,7 +47,10 @@ function pixels(value: string): number {
 }
 
 /** The tokens of a group whose name matches, each as [name, value]; sizes are the same in both themes. */
-function tokensOf(group: "spacing" | "fontSize", prefix: RegExp): [string, string][] {
+function tokensOf(
+  group: "spacing" | "fontSize" | "radius" | "duration",
+  prefix: RegExp,
+): [string, string][] {
   return source[group].tokens
     .filter((token) => prefix.test(token.name))
     .map((token) => [token.name, resolveValue(source, token.name, "light")]);
@@ -57,11 +68,16 @@ describe("tokens.json against spec.md", () => {
   });
 
   describe("Sizes", () => {
-    const sizes = tokensOf("spacing", /^(control|row)-/);
+    const sizes = tokensOf("spacing", /^nha-(control|row)-/);
 
     it("has control and row tokens to check", () => {
       expect(sizes.map(([name]) => name)).toEqual(
-        expect.arrayContaining(["control-md", "control-lg", "row-default", "row-relaxed"]),
+        expect.arrayContaining([
+          "nha-control-md",
+          "nha-control-lg",
+          "nha-row-default",
+          "nha-row-relaxed",
+        ]),
       );
     });
 
@@ -69,7 +85,7 @@ describe("tokens.json against spec.md", () => {
       expect(pixels(value)).toBeGreaterThanOrEqual(44);
     });
 
-    it.each(tokensOf("fontSize", /^text-/))(
+    it.each(tokensOf("fontSize", /^nha-text-/))(
       "the font-size step --%s (%s) is at least 14px",
       (_name, value) => {
         expect(pixels(value)).toBeGreaterThanOrEqual(14);
@@ -88,22 +104,51 @@ describe("tokens.json against spec.md", () => {
       },
     );
 
-    it("sets --text-body at 16px", () => {
+    it("sets the body type role at 16px", () => {
       const body = typeStyles(source).find((style) => style.name === "body");
       expect(body?.fontSize).toBe("16px");
-      expect(resolveValue(source, "text-md", "light")).toBe("16px");
+      expect(resolveValue(source, "nha-text-md", "light")).toBe("16px");
     });
   });
 
-  describe("Corners", () => {
-    it.each([
-      ["radius-control", "12px"],
-      ["radius-card", "14px"],
-      ["radius-dialog", "20px"],
-    ])("--%s is %s", (role, value) => {
-      const step = radiusRoles[role];
-      if (step === undefined) throw new Error(`theme-mapping.ts has no radius role ${role}.`);
-      expect(resolveValue(source, step, "light")).toBe(value);
+  it.each([
+    ["nha-field-xs", "112px"],
+    ["nha-field-sm", "128px"],
+    ["nha-field-md", "176px"],
+    ["nha-field-lg", "272px"],
+    ["nha-form-max", "560px"],
+    ["nha-content-narrow", "720px"],
+    ["nha-content-max", "1440px"],
+  ])("Sizes: --%s is %s", (name, value) => {
+    expect(resolveValue(source, name, "light")).toBe(value);
+  });
+
+  describe("Tokens › Corners", () => {
+    it("has one radius scale: 6, 8, 12, 16, 20 and full", () => {
+      expect(tokensOf("radius", /^nha-radius-/)).toEqual([
+        ["nha-radius-xs", "6px"],
+        ["nha-radius-sm", "8px"],
+        ["nha-radius-md", "12px"],
+        ["nha-radius-lg", "16px"],
+        ["nha-radius-xl", "20px"],
+        ["nha-radius-full", "999px"],
+      ]);
+    });
+  });
+
+  describe("Tokens › Motion", () => {
+    it("has the durations instant 80, fast 120, base 200, slow 280 and exit 150ms", () => {
+      expect(tokensOf("duration", /^nha-duration-/)).toEqual([
+        ["nha-duration-instant", "80ms"],
+        ["nha-duration-fast", "120ms"],
+        ["nha-duration-base", "200ms"],
+        ["nha-duration-slow", "280ms"],
+        ["nha-duration-exit", "150ms"],
+      ]);
+    });
+
+    it("presses to 0.97", () => {
+      expect(resolveValue(source, "nha-press-scale", "light")).toBe("0.97");
     });
   });
 });

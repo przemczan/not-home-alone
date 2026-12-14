@@ -16,7 +16,7 @@ describe("IconButton", () => {
     render(<IconButton label="More" icon={<Icon name="more-horizontal" />} />);
     const { classList } = screen.getByRole("button");
     expect(classList).toContain("bg-transparent");
-    expect(classList).toContain("text-fg-2");
+    expect(classList).toContain("text-muted-foreground");
     expect(classList).toContain("size-control-md");
   });
 

@@ -35,7 +35,7 @@ export function TypingLine({
           : t("typing.several");
 
   return (
-    <p aria-live="polite" className="m-0 min-h-5 type-body-sm text-fg-3">
+    <p aria-live="polite" className="m-0 min-h-5 type-body-sm text-subtle-foreground">
       {line}
     </p>
   );

@@ -45,12 +45,14 @@ export function EmptyState({
         className,
       )}
     >
-      <span className="grid size-10 place-items-center rounded-card border border-solid border-border bg-surface-sunken text-fg-3">
+      <span className="grid size-10 place-items-center rounded-lg border border-solid border-border bg-muted text-subtle-foreground">
         <Icon name={icon} size={20} />
       </span>
       <div className="max-w-90">
-        <p className="m-0 type-card-title text-fg-1">{title}</p>
-        {description != null && <p className="m-0 mt-1 type-body-sm text-fg-3">{description}</p>}
+        <p className="m-0 type-card-title text-foreground">{title}</p>
+        {description != null && (
+          <p className="m-0 mt-1 type-body-sm text-subtle-foreground">{description}</p>
+        )}
       </div>
       {action}
     </div>

@@ -6,10 +6,10 @@ import { Icon } from "../Icon/index.ts";
 
 const selectVariants = cva(
   [
-    "block w-full cursor-pointer appearance-none rounded-control border border-solid border-border-control bg-surface pr-8 pl-2.5 text-fg-1 shadow-control outline-none",
-    "transition duration-fast ease-out focus-visible:border-border-focus focus-visible:shadow-focus",
-    "aria-invalid:border-danger aria-invalid:focus-visible:border-danger",
-    "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-60",
+    "block w-full cursor-pointer appearance-none rounded-md border border-solid border-input bg-card pr-8 pl-2.5 text-foreground shadow-xs outline-none",
+    "transition duration-fast ease-out focus-visible:border-ring focus-visible:shadow-focus",
+    "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive",
+    "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
   ],
   {
     variants: {
@@ -119,7 +119,7 @@ function SelectControl({
       <Icon
         name="chevron-down"
         size={14}
-        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-3"
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-subtle-foreground"
       />
     </div>
   );

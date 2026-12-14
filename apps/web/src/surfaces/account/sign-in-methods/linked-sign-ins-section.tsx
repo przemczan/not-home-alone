@@ -50,7 +50,7 @@ export function LinkedSignInsSection({ methods }: { readonly methods: SignInMeth
   return (
     <Card title={t("signInMethods.linked.title")}>
       <div className="flex min-w-0 flex-col gap-4">
-        <p className="m-0 type-body break-words text-fg-2">
+        <p className="m-0 type-body break-words text-muted-foreground">
           {links.length === 0 ? t("signInMethods.linked.none") : t("signInMethods.linked.body")}
         </p>
         {links.length === 0 ? null : (
@@ -60,7 +60,7 @@ export function LinkedSignInsSection({ methods }: { readonly methods: SignInMeth
             </p>
             <ul
               aria-labelledby={headingId}
-              className="m-0 flex list-none flex-col rounded-card border border-solid border-border p-0"
+              className="m-0 flex list-none flex-col rounded-lg border border-solid border-border p-0"
             >
               {links.map((link) => (
                 <LinkRow
@@ -77,7 +77,7 @@ export function LinkedSignInsSection({ methods }: { readonly methods: SignInMeth
               ))}
             </ul>
             {onlyMethod ? (
-              <p id={onlyMethodId} className="m-0 type-body-sm break-words text-fg-3">
+              <p id={onlyMethodId} className="m-0 type-body-sm break-words text-subtle-foreground">
                 {t("signInMethods.linked.onlyMethod")}
               </p>
             ) : null}

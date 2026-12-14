@@ -61,7 +61,9 @@ export function PasskeysSection({ methods }: { readonly methods: SignInMethods }
   return (
     <Card title={t("signInMethods.passkeys.title")}>
       <div className="flex min-w-0 flex-col gap-4">
-        <p className="m-0 type-body break-words text-fg-2">{t("signInMethods.passkeys.body")}</p>
+        <p className="m-0 type-body break-words text-muted-foreground">
+          {t("signInMethods.passkeys.body")}
+        </p>
         {passkeys.length === 0 ? null : (
           <>
             <p id={headingId} className="sr-only">
@@ -69,7 +71,7 @@ export function PasskeysSection({ methods }: { readonly methods: SignInMethods }
             </p>
             <ul
               aria-labelledby={headingId}
-              className="m-0 flex list-none flex-col rounded-card border border-solid border-border p-0"
+              className="m-0 flex list-none flex-col rounded-lg border border-solid border-border p-0"
             >
               {passkeys.map((passkey) => (
                 <PasskeyRow
@@ -89,7 +91,7 @@ export function PasskeysSection({ methods }: { readonly methods: SignInMethods }
               ))}
             </ul>
             {kept ? (
-              <p id={keptId} className="m-0 type-body-sm break-words text-fg-3">
+              <p id={keptId} className="m-0 type-body-sm break-words text-subtle-foreground">
                 {onlyMethod
                   ? t("signInMethods.passkeys.onlyMethod")
                   : t("signInMethods.lastForAdmin")}
@@ -100,7 +102,7 @@ export function PasskeysSection({ methods }: { readonly methods: SignInMethods }
         {removeError === undefined ? null : <Alert tone="danger">{removeError}</Alert>}
         {recoveryCodes === undefined ? null : (
           <div className="flex min-w-0 flex-col gap-2">
-            <h3 className="m-0 type-label text-fg-1">{t("recoveryCodes.title")}</h3>
+            <h3 className="m-0 type-label text-foreground">{t("recoveryCodes.title")}</h3>
             <RecoveryCodes
               codes={recoveryCodes}
               continueLabel={t("signInMethods.done")}
@@ -202,8 +204,8 @@ function PasskeyRow({
   return (
     <li className="flex min-h-row min-w-0 flex-wrap items-center gap-3 border-b border-solid border-border px-4 py-2 last:border-b-0">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="type-body font-semibold break-words text-fg-1">{passkey.name}</span>
-        <span className="type-body-sm text-fg-3">
+        <span className="type-body font-semibold break-words text-foreground">{passkey.name}</span>
+        <span className="type-body-sm text-subtle-foreground">
           {t("signInMethods.authenticatorApps.addedAt", { moment: format(passkey.createdAt) })}
           {" · "}
           {passkey.lastUsedAt === null
@@ -270,7 +272,7 @@ function AddPasskeyForm({ onCancel, onAdded }: AddPasskeyFormProps) {
 
   return (
     <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-      <h3 className="m-0 type-label text-fg-1">{t("signInMethods.passkeys.addTitle")}</h3>
+      <h3 className="m-0 type-label text-foreground">{t("signInMethods.passkeys.addTitle")}</h3>
       <Input
         label={t("signInMethods.passkeys.nameLabel")}
         autoComplete="off"

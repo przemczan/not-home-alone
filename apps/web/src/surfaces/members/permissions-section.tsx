@@ -32,11 +32,11 @@ export function PermissionsSection({ member, surfaces }: MemberSectionProps) {
   const loaded = useMemberPermissions(member.id);
   return (
     <SectionGroup title={t("member.permissions.title")}>
-      <p className="m-0 border-b border-solid border-border px-4 py-4 type-body-sm text-fg-2 last:border-b-0">
+      <p className="m-0 border-b border-solid border-border px-4 py-4 type-body-sm text-muted-foreground last:border-b-0">
         {t("member.permissions.intro", { displayName: member.displayName })}
       </p>
       {loaded.isPending ? (
-        <p role="status" className="m-0 px-4 py-4 type-body-sm text-fg-2">
+        <p role="status" className="m-0 px-4 py-4 type-body-sm text-muted-foreground">
           {t("member.permissions.loading")}
         </p>
       ) : null}
@@ -101,7 +101,11 @@ function PermissionsForm({
   }
 
   if (modules.length === 0) {
-    return <p className="m-0 px-4 py-4 type-body text-fg-2">{t("member.permissions.noModules")}</p>;
+    return (
+      <p className="m-0 px-4 py-4 type-body text-muted-foreground">
+        {t("member.permissions.noModules")}
+      </p>
+    );
   }
 
   const error = actionError(setPermissions.error, t);
@@ -163,7 +167,7 @@ function ModulePermission({
       className="flex min-w-0 flex-col gap-3 border-b border-solid border-border px-4 py-4"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 id={nameId} className="m-0 min-w-0 break-words type-body font-semibold text-fg-1">
+        <h3 id={nameId} className="m-0 min-w-0 break-words type-body font-semibold text-foreground">
           {name}
         </h3>
         {differs ? <Badge tone="info">{t("member.permissions.differs")}</Badge> : null}
@@ -194,7 +198,7 @@ function ModulePermission({
           </Button>
         ) : null}
       </div>
-      <p id={hintId} className="m-0 type-body-sm text-fg-2">
+      <p id={hintId} className="m-0 type-body-sm text-muted-foreground">
         {t("member.permissions.roleDefault", {
           permission: t(`member.permissions.levels.${roleDefault}`),
         })}

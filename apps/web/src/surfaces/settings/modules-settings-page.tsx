@@ -44,7 +44,7 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
       </PageHeader>
       {modules.isError ? <Alert tone="danger">{t("settings.modules.loadFailed")}</Alert> : null}
       {modules.isSuccess && modules.data.modules.length === 0 ? (
-        <p className="m-0 type-body text-fg-2">{t("settings.modules.empty")}</p>
+        <p className="m-0 type-body text-muted-foreground">{t("settings.modules.empty")}</p>
       ) : null}
       {modules.isSuccess && modules.data.modules.length > 0 ? (
         <Card padding="none">

@@ -98,10 +98,10 @@ export function Field({
     <FieldContext value={context}>
       <div className={cn(ownChrome ? "flex min-w-0 flex-col gap-1.5" : "contents", className)}>
         {label !== undefined && (
-          <label id={labelId} htmlFor={context.id} className="type-label text-fg-1">
+          <label id={labelId} htmlFor={context.id} className="type-label text-foreground">
             {label}
             {required && (
-              <span aria-hidden="true" className="ml-0.5 text-danger-fg">
+              <span aria-hidden="true" className="ml-0.5 text-destructive-text">
                 *
               </span>
             )}
@@ -111,7 +111,10 @@ export function Field({
         {message !== undefined && (
           <p
             id={messageId}
-            className={cn("m-0 type-caption", error === undefined ? "text-fg-3" : "text-danger-fg")}
+            className={cn(
+              "m-0 type-caption",
+              error === undefined ? "text-subtle-foreground" : "text-destructive-text",
+            )}
           >
             {message}
           </p>

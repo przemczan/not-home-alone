@@ -4,7 +4,7 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
 const segmentedVariants = cva(
-  "inline-flex flex-none gap-0.5 rounded-control border border-solid border-border bg-surface-sunken p-0.5",
+  "inline-flex flex-none gap-0.5 rounded-md border border-solid border-border bg-muted p-0.5",
   {
     variants: {
       size: {
@@ -17,9 +17,9 @@ const segmentedVariants = cva(
 
 const segmentVariants = cva(
   [
-    "relative hit-area inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-badge border-0 bg-transparent px-2.5 text-fg-2",
-    "transition-colors duration-fast ease-out hover:text-fg-1 focus-visible:shadow-focus",
-    "aria-checked:bg-surface aria-checked:text-fg-1 aria-checked:shadow-control aria-checked:ring-1 aria-checked:ring-border",
+    "relative hit-area inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border-0 bg-transparent px-2.5 text-muted-foreground",
+    "transition-colors duration-fast ease-out hover:text-foreground focus-visible:shadow-focus",
+    "aria-checked:bg-card aria-checked:text-foreground aria-checked:shadow-xs aria-checked:ring-1 aria-checked:ring-border",
   ],
   {
     variants: {

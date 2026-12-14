@@ -169,7 +169,7 @@ export function CommentsSection<C extends SectionComment>({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+      <h2 id={headingId} className="m-0 type-section-title text-foreground">
         {t("comments.title")}
       </h2>
       <Card>

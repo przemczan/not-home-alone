@@ -3,16 +3,16 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 
 const badgeVariants = cva(
-  "inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-badge border border-solid type-caption",
+  "inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-xs border border-solid type-caption",
   {
     variants: {
       tone: {
-        neutral: "border-neutral-border bg-neutral-subtle text-neutral-fg",
-        accent: "border-accent-subtle bg-accent-subtle text-accent-subtle-fg",
-        success: "border-success-border bg-success-subtle text-success-fg",
-        warning: "border-warning-border bg-warning-subtle text-warning-fg",
-        danger: "border-danger-border bg-danger-subtle text-danger-fg",
-        info: "border-info-border bg-info-subtle text-info-fg",
+        neutral: "border-neutral-border bg-neutral-subtle text-neutral-foreground",
+        accent: "border-brand-subtle bg-brand-subtle text-brand-subtle-foreground",
+        success: "border-success-border bg-success-subtle text-success-foreground",
+        warning: "border-warning-border bg-warning-subtle text-warning-foreground",
+        danger: "border-destructive-border bg-destructive-subtle text-destructive-text",
+        info: "border-info-border bg-info-subtle text-info-foreground",
       },
       size: {
         sm: "h-5.5 px-1.5",
@@ -24,11 +24,11 @@ const badgeVariants = cva(
 );
 
 const dotTone = {
-  neutral: "bg-fg-3",
-  accent: "bg-accent",
+  neutral: "bg-subtle-foreground",
+  accent: "bg-indicator",
   success: "bg-success",
   warning: "bg-warning",
-  danger: "bg-danger",
+  danger: "bg-destructive",
   info: "bg-info",
 } as const;
 

@@ -45,7 +45,7 @@ describe("Timeline", () => {
   it("tints the node by tone and draws the connector except after the last event", () => {
     const { container } = render(<Timeline items={items} />);
     expect(container.querySelector(".bg-success-subtle svg")).not.toBeNull();
-    expect(container.querySelector(".bg-surface-sunken svg")).not.toBeNull();
+    expect(container.querySelector(".bg-muted svg")).not.toBeNull();
     expect(container.querySelectorAll(".bg-border")).toHaveLength(1);
   });
 

@@ -166,7 +166,7 @@ function Section({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+      <h2 id={headingId} className="m-0 type-section-title text-foreground">
         {title}
       </h2>
       <Card padding="none">
@@ -194,8 +194,10 @@ function Row({
   return (
     <li className="flex min-h-row items-center gap-2 border-t border-solid border-border px-4 py-1 first:border-t-0">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
-        <span className="type-body text-fg-1 wrap-anywhere">{name}</span>
-        {detail === undefined ? null : <span className="type-body-sm text-fg-3">{detail}</span>}
+        <span className="type-body text-foreground wrap-anywhere">{name}</span>
+        {detail === undefined ? null : (
+          <span className="type-body-sm text-subtle-foreground">{detail}</span>
+        )}
       </span>
       {actions}
     </li>

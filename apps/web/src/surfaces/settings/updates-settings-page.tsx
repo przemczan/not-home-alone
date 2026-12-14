@@ -139,7 +139,7 @@ function Release({
                     href={latest.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="type-body-sm text-accent underline hover:text-fg-1 focus-visible:shadow-focus"
+                    className="type-body-sm text-indicator underline hover:text-foreground focus-visible:shadow-focus"
                   >
                     {t("settings.updates.release.notesLink")}
                   </a>
@@ -162,7 +162,7 @@ function Release({
                     <span className="flex min-w-0 flex-col gap-1">
                       <span>{formatMoment(check.lastFailedAt)}</span>
                       {check.failure === null ? null : (
-                        <span className="type-body-sm break-words text-fg-2">
+                        <span className="type-body-sm break-words text-muted-foreground">
                           {t(`settings.updates.checkFailure.${checkFailureKeys[check.failure]}`)}
                         </span>
                       )}
@@ -248,7 +248,7 @@ function RunSummary({ run }: { readonly run: UpdateRun }) {
         <StateBadge state={run.state} />
       </span>
       {run.reason === null ? null : (
-        <span className="type-body-sm break-words text-fg-2">
+        <span className="type-body-sm break-words text-muted-foreground">
           {t(`settings.updates.reason.${reasonKeys[run.reason]}`)}
         </span>
       )}
@@ -260,7 +260,9 @@ function CheckNow({ overview }: { readonly overview: UpdatesOverview }) {
   const { t } = useTranslation();
   const check = useCheckForUpdates();
   if (!overview.check.enabled) {
-    return <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.check.off")}</p>;
+    return (
+      <p className="m-0 type-body-sm text-muted-foreground">{t("settings.updates.check.off")}</p>
+    );
   }
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -348,7 +350,7 @@ function Action({
     return (
       <>
         {upToDate}
-        <p className="m-0 type-body-sm text-fg-2">
+        <p className="m-0 type-body-sm text-muted-foreground">
           {overview.availability === "checks-off"
             ? t("settings.updates.checksOff")
             : t("settings.updates.unsupported")}
@@ -358,7 +360,9 @@ function Action({
   }
   if (latest !== null && newer) return <InstallUpdate version={latest.version} install={install} />;
   return (
-    upToDate ?? <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.noRelease")}</p>
+    upToDate ?? (
+      <p className="m-0 type-body-sm text-muted-foreground">{t("settings.updates.noRelease")}</p>
+    )
   );
 }
 
@@ -395,7 +399,9 @@ function SwitchedOff({ overview }: { readonly overview: UpdatesOverview }) {
   const { repository } = overview;
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.switchedOff.body")}</p>
+      <p className="m-0 type-body-sm text-muted-foreground">
+        {t("settings.updates.switchedOff.body")}
+      </p>
       <CopyField
         label={t("settings.updates.switchedOff.switchOn")}
         value={updateFromUiOn}
@@ -505,7 +511,7 @@ function RunProgress({
         });
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <p className="m-0 type-label text-fg-1">
+      <p className="m-0 type-label text-foreground">
         {t("settings.updates.run.installing", { version: run.toVersion })}
       </p>
       <ProgressBar
@@ -514,14 +520,16 @@ function RunProgress({
         max={UPDATE_STEP_COUNT}
         tone={index === null ? "warning" : "accent"}
       />
-      <p className="m-0 type-body-sm text-fg-2" aria-live="polite">
+      <p className="m-0 type-body-sm text-muted-foreground" aria-live="polite">
         {label}
       </p>
       {index === null ? (
         <p className="m-0 type-body-sm text-warning">{t("settings.updates.run.rollingBack")}</p>
       ) : null}
       {step === "restarting" ? (
-        <p className="m-0 type-body-sm text-fg-2">{t("settings.updates.run.restarting")}</p>
+        <p className="m-0 type-body-sm text-muted-foreground">
+          {t("settings.updates.run.restarting")}
+        </p>
       ) : null}
     </div>
   );
@@ -537,7 +545,7 @@ function RunResult({ run }: { readonly run: UpdateRun }) {
         {t(`settings.updates.result.${stateKeys[run.state]}`, { version: run.toVersion })}
       </span>
       {run.reason === null ? null : (
-        <p className="m-0 type-body-sm break-words text-fg-2">
+        <p className="m-0 type-body-sm break-words text-muted-foreground">
           {t(`settings.updates.reason.${reasonKeys[run.reason]}`)}
         </p>
       )}

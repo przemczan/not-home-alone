@@ -37,11 +37,11 @@ describe("Input", () => {
     expect(screen.getByLabelText("Email").id).toBe("email");
   });
 
-  it("uses border-control, focus and md size on the box by default", () => {
+  it("uses border-input, focus and md size on the box by default", () => {
     render(<Input aria-label="Name" />);
     const box = screen.getByRole("textbox").parentElement;
-    expect(box?.classList).toContain("border-border-control");
-    expect(box?.classList).toContain("focus-within:border-border-focus");
+    expect(box?.classList).toContain("border-input");
+    expect(box?.classList).toContain("focus-within:border-ring");
     expect(box?.classList).toContain("focus-within:shadow-focus");
     expect(box?.classList).toContain("h-control-md");
   });
@@ -80,7 +80,7 @@ describe("Input", () => {
       screen.getByText("Enter a whole number").id,
     );
     expect(screen.queryByText("Whole seats")).toBeNull();
-    expect(input.parentElement?.classList).toContain("has-aria-invalid:border-danger");
+    expect(input.parentElement?.classList).toContain("has-aria-invalid:border-destructive");
   });
 
   it("keeps the same input element when an error appears", () => {
@@ -94,7 +94,7 @@ describe("Input", () => {
     render(<Input aria-label="Name" disabled />);
     const input = screen.getByRole<HTMLInputElement>("textbox");
     expect(input.disabled).toBe(true);
-    expect(input.parentElement?.classList).toContain("has-disabled:bg-surface-sunken");
+    expect(input.parentElement?.classList).toContain("has-disabled:bg-muted");
   });
 
   it("sets required", () => {

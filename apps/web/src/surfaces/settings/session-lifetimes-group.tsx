@@ -107,7 +107,7 @@ function SessionLifetimesForm({ lifetimes }: { readonly lifetimes: SessionLifeti
   return (
     <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-5">
       <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-        <legend className="mb-3 p-0 type-card-title text-fg-1">
+        <legend className="mb-3 p-0 type-card-title text-foreground">
           {t("settings.signIn.lifetimes.own.title")}
         </legend>
         <Input
@@ -136,7 +136,7 @@ function SessionLifetimesForm({ lifetimes }: { readonly lifetimes: SessionLifeti
         />
       </fieldset>
       <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-        <legend className="mb-3 p-0 type-card-title text-fg-1">
+        <legend className="mb-3 p-0 type-card-title text-foreground">
           {t("settings.signIn.lifetimes.shared.title")}
         </legend>
         <HoursAndMinutesFields
@@ -192,7 +192,7 @@ function HoursAndMinutesFields({
   const hintId = useId();
   return (
     <fieldset aria-describedby={hintId} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-2 p-0 type-label text-fg-1">{label}</legend>
+      <legend className="mb-2 p-0 type-label text-foreground">{label}</legend>
       <div className="grid min-w-0 grid-cols-2 gap-3">
         <Input
           label={t("settings.signIn.lifetimes.hoursLabel")}
@@ -216,7 +216,7 @@ function HoursAndMinutesFields({
           }}
         />
       </div>
-      <p id={hintId} className="m-0 type-body-sm text-fg-2">
+      <p id={hintId} className="m-0 type-body-sm text-muted-foreground">
         {hint}
       </p>
     </fieldset>

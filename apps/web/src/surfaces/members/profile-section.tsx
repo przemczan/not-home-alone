@@ -15,7 +15,7 @@ export function ProfileSection({ member }: MemberSectionProps) {
   const profile = useMemberProfile(member.id);
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+      <h2 id={headingId} className="m-0 type-section-title text-foreground">
         {t("member.profile.title")}
       </h2>
       {profile.isError ? <Alert tone="danger">{t("profile.loadFailed")}</Alert> : null}

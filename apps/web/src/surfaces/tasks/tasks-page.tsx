@@ -214,19 +214,19 @@ function TaskCard({ task }: { readonly task: Task }) {
   return (
     <Link
       to={taskPath(task.id)}
-      className="flex min-h-row items-center gap-3 px-4 py-3 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+      className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span
           className={
             done
-              ? "type-body font-semibold wrap-anywhere text-fg-3 line-through"
+              ? "type-body font-semibold wrap-anywhere text-subtle-foreground line-through"
               : "type-body font-semibold wrap-anywhere"
           }
         >
           {task.title}
         </span>{" "}
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-fg-3">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
           {task.status === "waiting-for-approval" ? (
             <>
               <WaitingBadge />{" "}
@@ -255,7 +255,7 @@ function TaskCard({ task }: { readonly task: Task }) {
         </span>{" "}
         <Assignee assigneeId={task.assigneeId} />
       </span>
-      <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
+      <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
     </Link>
   );
 }

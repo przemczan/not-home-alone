@@ -51,14 +51,15 @@ export interface SidebarProps {
 
 const itemVariants = cva(
   [
-    "flex h-control-md w-full cursor-pointer items-center gap-2.5 rounded-control border-0 text-left type-label no-underline",
+    "flex h-control-md w-full cursor-pointer items-center gap-2.5 rounded-md border-0 text-left type-label no-underline",
     "transition-colors duration-fast ease-out focus-visible:shadow-focus",
   ],
   {
     variants: {
       active: {
-        true: "bg-sidebar-active text-sidebar-active-fg hover:text-sidebar-active-fg",
-        false: "bg-transparent text-sidebar-fg hover:bg-control-hover hover:text-sidebar-fg",
+        true: "bg-sidebar-accent text-sidebar-accent-foreground hover:text-sidebar-accent-foreground",
+        false:
+          "bg-transparent text-sidebar-foreground hover:bg-accent hover:text-sidebar-foreground",
       },
       collapsed: {
         true: "justify-center p-0",
@@ -87,7 +88,7 @@ function SidebarNavItem({ item, active, collapsed, onSelect }: SidebarNavItemPro
   const content = (
     <>
       {item.icon && (
-        <span className={cn("grid", active && "text-accent")}>
+        <span className={cn("grid", active && "text-indicator")}>
           <Icon name={item.icon} size={16} />
         </span>
       )}
@@ -100,8 +101,8 @@ function SidebarNavItem({ item, active, collapsed, onSelect }: SidebarNavItemPro
       {!collapsed && item.badge != null && (
         <span
           className={cn(
-            "rounded-badge border border-solid border-border px-1.5 py-0.75 type-overline text-fg-2",
-            active ? "bg-surface" : "bg-surface-sunken",
+            "rounded-xs border border-solid border-border px-1.5 py-0.75 type-overline text-muted-foreground",
+            active ? "bg-card" : "bg-muted",
           )}
         >
           {item.badge}
@@ -175,7 +176,10 @@ export function Sidebar({
         {sections.map((section, index) => (
           <div key={index} className="flex flex-col">
             {section.title && !collapsed && (
-              <div aria-hidden="true" className="px-2.5 pt-1 pb-1.5 type-overline text-fg-3">
+              <div
+                aria-hidden="true"
+                className="px-2.5 pt-1 pb-1.5 type-overline text-subtle-foreground"
+              >
                 {section.title}
               </div>
             )}

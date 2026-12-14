@@ -5,7 +5,7 @@ import { cn } from "../../lib/cn.ts";
 
 const trackVariants = cva(
   [
-    "peer m-0 block flex-none cursor-pointer appearance-none rounded-full bg-border-control checked:bg-accent",
+    "peer m-0 block flex-none cursor-pointer appearance-none rounded-full bg-input checked:bg-indicator",
     "transition-colors duration-fast ease-out focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50",
   ],
   {
@@ -20,7 +20,7 @@ const trackVariants = cva(
 );
 
 const thumbVariants = cva(
-  "pointer-events-none absolute top-0.5 left-0.5 rounded-full bg-fg-on-accent shadow-control transition-transform duration-base ease-out peer-disabled:opacity-50",
+  "pointer-events-none absolute top-0.5 left-0.5 rounded-full bg-brand-foreground shadow-xs transition-transform duration-base ease-out peer-disabled:opacity-50",
   {
     variants: {
       size: {
@@ -93,11 +93,14 @@ export function Switch({
     >
       {label != null && (
         <span className="flex flex-col">
-          <span id={labelId} className="type-label text-fg-1 group-has-disabled:text-fg-disabled">
+          <span
+            id={labelId}
+            className="type-label text-foreground group-has-disabled:text-disabled-foreground"
+          >
             {label}
           </span>
           {description != null && (
-            <span id={descriptionId} className="type-caption text-fg-3">
+            <span id={descriptionId} className="type-caption text-subtle-foreground">
               {description}
             </span>
           )}

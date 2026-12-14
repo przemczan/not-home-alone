@@ -61,7 +61,7 @@ export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: Ite
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+      <h2 id={headingId} className="m-0 type-section-title text-foreground">
         {t("list.items")}
       </h2>
       {items.length === 0 ? (
@@ -89,7 +89,7 @@ export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: Ite
       ) : null}
       {bought.length > 0 && !showBought ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="m-0 type-body-sm text-fg-3">
+          <p className="m-0 type-body-sm text-subtle-foreground">
             {t("showBought.hidden", { count: bought.length })}
           </p>
           {canEdit ? <ClearBought listId={listId} count={bought.length} /> : null}
@@ -126,7 +126,7 @@ function Group({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id={headingId} className="m-0 type-label text-fg-2">
+        <h3 id={headingId} className="m-0 type-label text-muted-foreground">
           {title}
         </h3>
         {action}

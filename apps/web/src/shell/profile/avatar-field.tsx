@@ -89,7 +89,7 @@ export function AvatarField({ profile, colour, memberId }: AvatarFieldProps) {
             }}
           />
         </div>
-        <p className="m-0 type-body-sm text-fg-2">{t("profile.avatar.hint")}</p>
+        <p className="m-0 type-body-sm text-muted-foreground">{t("profile.avatar.hint")}</p>
         {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
       </div>
     </Card>

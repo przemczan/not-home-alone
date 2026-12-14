@@ -41,7 +41,7 @@ not-unreachable's, unchanged ([0001](decisions/0001-ember-accent.md),
 | `--nha-card` / `--nha-popover` | `#ffffff` | `#181817` | cards, bars, lists, inputs / menus, dialogs, sheets, toasts |
 | `--nha-primary` / `-foreground` | `#181817` / `#ffffff` | `#f4f4f2` / `#0f0f0e` | the main button, one per view |
 | `--nha-secondary` | `#e9e9e6` | `#262624` | soft fills: segmented track, icon tiles, skeletons |
-| `--nha-muted` | `#f4f4f2` | `#262624` | sunken areas, disabled fields |
+| `--nha-muted` | `#f4f4f2` | `#0a0a09` | sunken areas, disabled fields |
 | `--nha-muted-foreground` | `#50504c` | `#b1b1ab` | descriptions, tab labels, nav |
 | `--nha-subtle-foreground` | `#6b6b66` | `#8a8a84` | help text, placeholders, times |
 | `--nha-accent` / `-pressed` | `#f4f4f2` / `#e9e9e6` | `#262624` / `#3a3a37` | hover and pressed fill of ghost and outline buttons, rows, menu items |
@@ -248,9 +248,9 @@ One pattern for every form
   on every screen. An icon smaller than that gets a 44px hit area
   ([0006](decisions/0006-touch-and-text-sizes.md)).
 - **Body text 16px; no text under 14px**, bottom bar labels included.
-- So the `--control-*` and `--row-*` tokens start at 44px, the body size
-  behind `--text-body` (not-unreachable's `--text-md`, 14px) becomes 16px, and
-  no text token is under 14px.
+- So the `--nha-control-*` and `--nha-row-*` size tokens start at 44px, the
+  body size `--nha-text-md` (not-unreachable's `--text-md`, 14px) becomes
+  16px, and no text token is under 14px.
 
 ## Member colours
 

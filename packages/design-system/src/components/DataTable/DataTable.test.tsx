@@ -70,7 +70,7 @@ describe("DataTable", () => {
     render(<DataTable columns={columns} rows={rows} />);
     const ip = screen.getByRole("cell", { name: "10.0.0.4" });
     expect(ip.classList).toContain("type-mono");
-    expect(ip.classList).toContain("text-fg-2");
+    expect(ip.classList).toContain("text-muted-foreground");
     const actions = screen.getByRole("columnheader", { name: "Actions" });
     expect(actions.getAttribute("style")).toBe("--nha-col-w: 120px;");
     expect(actions.classList).toContain("w-(--nha-col-w)");
@@ -159,8 +159,8 @@ describe("DataTable", () => {
 
   it("highlights rows on hover only when asked", () => {
     const { rerender } = render(<DataTable columns={columns} rows={rows} />);
-    expect(screen.getAllByRole("row")[1]!.classList).not.toContain("hover:bg-surface-hover");
+    expect(screen.getAllByRole("row")[1]!.classList).not.toContain("hover:bg-row-hover");
     rerender(<DataTable columns={columns} rows={rows} highlightRowOnHover />);
-    expect(screen.getAllByRole("row")[1]!.classList).toContain("hover:bg-surface-hover");
+    expect(screen.getAllByRole("row")[1]!.classList).toContain("hover:bg-row-hover");
   });
 });

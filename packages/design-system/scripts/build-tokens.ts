@@ -8,13 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
-import {
-  exposureOf,
-  radiusRoles,
-  resetNamespaces,
-  type Exposure,
-  type GroupKey,
-} from "./theme-mapping.ts";
+import { exposureOf, resetNamespaces, type Exposure, type GroupKey } from "./theme-mapping.ts";
 import {
   allTokens,
   cssValue,
@@ -74,13 +68,12 @@ export function renderTokensCss(source: TokenSource): string {
     isThemed(token.value) ? [`  --${token.name}: ${cssValue(token.value.dark)};`] : [],
   );
   const families = Object.entries(source.type.families).map(
-    ([key, stack]) => `  --font-${key}: ${stack};`,
+    ([key, stack]) => `  --nha-font-${key}: ${stack};`,
   );
-  const typeRoles = typeStyles(source).flatMap((style) => [
-    `  --text-${style.name}: ${style.fontWeight} ${fontSizeVariable(source, style.fontSize)}/${style.lineHeight} var(--font-${style.family}); ${comment(style.usage)}`,
-    `  --type-${style.name}: var(--text-${style.name});`,
-  ]);
-  const radii = Object.entries(radiusRoles).map(([role, size]) => `  --${role}: var(--${size});`);
+  const typeRoles = typeStyles(source).map(
+    (style) =>
+      `  --nha-type-${style.name}: ${style.fontWeight} ${fontSizeVariable(source, style.fontSize)}/${style.lineHeight} var(--nha-font-${style.family}); ${comment(style.usage)}`,
+  );
   return [
     header,
     ':root,\n[data-theme="light"] {',
@@ -91,9 +84,6 @@ export function renderTokensCss(source: TokenSource): string {
     "",
     "  /* Type roles: font shorthands, used through the type-* utilities */",
     ...typeRoles,
-    "",
-    "  /* Radius roles */",
-    ...radii,
     "}",
     "",
     '[data-theme="dark"] {',
@@ -107,21 +97,19 @@ function themeBlock(source: TokenSource): string[] {
   const variables = exposures(source).flatMap(({ token, exposure }) =>
     exposure.kind === "theme" ? [`  ${exposure.variable}: var(--${token.name});`] : [],
   );
-  const families = Object.entries(source.type.families).map(
-    ([key, stack]) => `  --font-${key}: ${stack};`,
+  const families = Object.keys(source.type.families).map(
+    (key) => `  --font-${key}: var(--nha-font-${key});`,
   );
-  const radii = Object.keys(radiusRoles).map((role) => `  --${role}: var(--${role});`);
   return [
     // `inline` puts var(--token) straight into each utility, and `reference` emits no Tailwind variable,
     // so the tokens.css variables (which change per theme) are the only ones on the page.
     "@theme inline reference {",
     ...resetNamespaces.map((namespace) => `  ${namespace}: initial;`),
     ...families,
-    ...radii,
     ...variables,
     "  --animate-spin: nha-spin 1s linear infinite;",
-    "  --default-transition-duration: var(--duration-fast);",
-    "  --default-transition-timing-function: var(--ease-out);",
+    "  --default-transition-duration: var(--nha-duration-fast);",
+    "  --default-transition-timing-function: var(--nha-ease-out);",
     "}",
   ];
 }
@@ -141,7 +129,7 @@ function fontFaces(source: TokenSource): string[] {
 function typeUtilities(source: TokenSource): string[] {
   return typeStyles(source).flatMap((style) => [
     `@utility type-${style.name} {`,
-    `  font: var(--type-${style.name});`,
+    `  font: var(--nha-type-${style.name});`,
     `  letter-spacing: ${letterSpacingVariable(source, style.letterSpacing)};`,
     ...(style.name === "overline" ? ["  text-transform: uppercase;"] : []),
     "}",
@@ -150,7 +138,7 @@ function typeUtilities(source: TokenSource): string[] {
 
 /**
  * Gives a control drawn smaller than the touch target a 44px tappable area: a centred `::after`
- * at least `--control-md` square, which taps hit as the element itself. Plain CSS, so it stays
+ * at least `--nha-control-md` square, which taps hit as the element itself. Plain CSS, so it stays
  * CSP-safe. The element must be positioned (`relative`, `absolute`…) for the area to centre on it.
  */
 const hitAreaUtility = `@utility hit-area {
@@ -159,8 +147,8 @@ const hitAreaUtility = `@utility hit-area {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: max(100%, var(--control-md));
-    height: max(100%, var(--control-md));
+    width: max(100%, var(--nha-control-md));
+    height: max(100%, var(--nha-control-md));
     transform: translate(-50%, -50%);
   }
 }`;
@@ -187,11 +175,11 @@ const safeAreaUtilities = `@utility pt-safe {
 }
 
 @utility pb-safe-bottom-bar {
-  padding-bottom: calc(var(--space-4) + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--nha-space-4) + var(--nha-bottom-bar-height) + env(safe-area-inset-bottom, 0px));
 }
 
 @utility scroll-mb-safe-bottom-bar {
-  scroll-margin-bottom: calc(var(--space-4) + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+  scroll-margin-bottom: calc(var(--nha-space-4) + var(--nha-bottom-bar-height) + env(safe-area-inset-bottom, 0px));
 }`;
 
 function tokenUtilities(source: TokenSource): string[] {
@@ -207,7 +195,7 @@ const baseRules = `@layer base {
   *,
   ::before,
   ::after {
-    border-color: var(--border);
+    border-color: var(--nha-border);
   }
 
   html {
@@ -221,24 +209,24 @@ const baseRules = `@layer base {
   }
 
   body {
-    background: var(--bg);
-    color: var(--fg-1);
-    font: var(--type-body);
+    background: var(--nha-background);
+    color: var(--nha-foreground);
+    font: var(--nha-type-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv11";
   }
 
   a {
-    color: var(--text-link);
+    color: var(--nha-link);
     text-decoration: underline;
-    text-decoration-thickness: var(--border-width);
+    text-decoration-thickness: var(--nha-border-width);
     text-underline-offset: 3px;
-    text-decoration-color: var(--border-strong);
+    text-decoration-color: var(--nha-border-strong);
   }
 
   a:hover {
-    color: var(--text-link-hover);
+    color: var(--nha-link-hover);
     text-decoration-color: currentColor;
   }
 
@@ -246,16 +234,16 @@ const baseRules = `@layer base {
   kbd,
   pre,
   samp {
-    font-family: var(--font-mono);
+    font-family: var(--nha-font-mono);
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 25%, transparent);
+    background: color-mix(in oklab, var(--nha-indicator) 25%, transparent);
   }
 
   :focus-visible {
     outline: none;
-    box-shadow: var(--focus-ring);
+    box-shadow: var(--nha-focus-ring);
   }
 
   h1,
@@ -275,7 +263,7 @@ const baseRules = `@layer base {
   }
 
   dialog::backdrop {
-    background: var(--overlay);
+    background: var(--nha-overlay);
   }
 
   @media (prefers-reduced-motion: reduce) {

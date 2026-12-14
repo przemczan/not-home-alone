@@ -3,16 +3,26 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 /**
  * Teaches tailwind-merge our theme (see the `@theme` block of theme.css): its named spacing,
- * radius, shadow and container sizes, and the class groups theme.css adds as `@utility`s. Without
+ * radius, shadow and container sizes and easings, and the class groups theme.css adds as
+ * `@utility`s. Without
  * this `cn("type-body", "type-label")` or `cn("px-page", "px-4")` would keep both classes and the
  * cascade would pick one at random.
  */
 const twMerge = extendTailwindMerge<"type-role" | "duration-token" | "z-token">({
   override: {
     theme: {
-      radius: ["control", "card", "dialog", "badge", "full"],
-      shadow: ["control", "raised", "floating", "focus"],
-      container: ["content"],
+      radius: ["xs", "sm", "md", "lg", "xl", "full"],
+      shadow: ["xs", "sm", "md", "lg", "focus"],
+      container: [
+        "field-xs",
+        "field-sm",
+        "field-md",
+        "field-lg",
+        "form",
+        "content-narrow",
+        "content",
+      ],
+      ease: ["out", "in", "in-out", "sheet"],
     },
   },
   extend: {
@@ -34,6 +44,7 @@ const twMerge = extendTailwindMerge<"type-role" | "duration-token" | "z-token">(
       ],
     },
     classGroups: {
+      scale: [{ scale: ["press"] }],
       "type-role": [
         {
           type: [
@@ -51,7 +62,7 @@ const twMerge = extendTailwindMerge<"type-role" | "duration-token" | "z-token">(
           ],
         },
       ],
-      "duration-token": [{ duration: ["instant", "fast", "base", "slow"] }],
+      "duration-token": [{ duration: ["instant", "fast", "base", "slow", "exit"] }],
       "z-token": [{ z: ["base", "sticky", "dropdown", "drawer", "modal", "toast", "tooltip"] }],
     },
     conflictingClassGroups: {

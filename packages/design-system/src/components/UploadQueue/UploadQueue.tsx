@@ -150,7 +150,10 @@ function UploadRow({
   return (
     <li className="flex items-center gap-3 border-b border-solid border-border-subtle px-4 py-2.5 last:border-b-0">
       <span
-        className={cn("grid flex-none", item.state === "failed" ? "text-danger-fg" : "text-fg-3")}
+        className={cn(
+          "grid flex-none",
+          item.state === "failed" ? "text-destructive-text" : "text-subtle-foreground",
+        )}
       >
         <Icon
           name={
@@ -164,7 +167,7 @@ function UploadRow({
         />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="truncate type-body-sm font-medium text-fg-1" title={item.name}>
+        <span className="truncate type-body-sm font-medium text-foreground" title={item.name}>
           {item.name}
         </span>
         <ProgressBar
@@ -176,7 +179,7 @@ function UploadRow({
         <span
           className={cn(
             "truncate type-caption",
-            item.state === "failed" ? "text-danger-fg" : "text-fg-3",
+            item.state === "failed" ? "text-destructive-text" : "text-subtle-foreground",
           )}
         >
           {statusOf(item, labels)}
@@ -258,7 +261,7 @@ export function UploadQueue({
       subtitle={summaryOf(items, labels)}
       className={cn(
         placement === "docked"
-          ? "fixed right-6 bottom-6 z-drawer w-96 max-w-full shadow-floating"
+          ? "fixed right-6 bottom-6 z-drawer w-96 max-w-full shadow-lg"
           : "w-full min-w-0",
         className,
       )}

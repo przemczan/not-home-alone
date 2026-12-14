@@ -40,10 +40,12 @@ export function SsoLinksSection({ member }: MemberSectionProps) {
       after={error === undefined ? null : <Alert tone="danger">{error}</Alert>}
     >
       {links.isError ? (
-        <p className="m-0 px-4 py-4 type-body text-fg-2">{t("member.ssoLinks.loadFailed")}</p>
+        <p className="m-0 px-4 py-4 type-body text-muted-foreground">
+          {t("member.ssoLinks.loadFailed")}
+        </p>
       ) : null}
       {links.isSuccess && links.data.links.length === 0 ? (
-        <p className="m-0 px-4 py-4 type-body text-fg-2">
+        <p className="m-0 px-4 py-4 type-body text-muted-foreground">
           {t("member.ssoLinks.none", { displayName })}
         </p>
       ) : null}

@@ -28,28 +28,37 @@ export interface AuthLayoutProps {
 export function AuthLayout({ title, description, footer, children, className }: AuthLayoutProps) {
   const titleId = useId();
   return (
-    <main className={cn("grid min-h-screen place-items-center bg-bg p-6 text-fg-1", className)}>
+    <main
+      className={cn(
+        "grid min-h-screen place-items-center bg-background p-6 text-foreground",
+        className,
+      )}
+    >
       <div className="flex w-full max-w-95 flex-col gap-6">
         <div className="flex justify-center">
           <Logo />
         </div>
         <section
           aria-labelledby={title != null ? titleId : undefined}
-          className="flex flex-col gap-4 rounded-dialog border border-solid border-border bg-surface p-7 shadow-raised"
+          className="flex flex-col gap-4 rounded-xl border border-solid border-border bg-card p-7 shadow-md"
         >
           {(title != null || description != null) && (
             <div className="flex flex-col gap-1">
               {title != null && (
-                <h1 id={titleId} className="m-0 type-section-title text-fg-1">
+                <h1 id={titleId} className="m-0 type-section-title text-foreground">
                   {title}
                 </h1>
               )}
-              {description != null && <p className="m-0 type-body-sm text-fg-3">{description}</p>}
+              {description != null && (
+                <p className="m-0 type-body-sm text-subtle-foreground">{description}</p>
+              )}
             </div>
           )}
           {children}
         </section>
-        {footer != null && <p className="m-0 text-center type-caption text-fg-3">{footer}</p>}
+        {footer != null && (
+          <p className="m-0 text-center type-caption text-subtle-foreground">{footer}</p>
+        )}
       </div>
     </main>
   );

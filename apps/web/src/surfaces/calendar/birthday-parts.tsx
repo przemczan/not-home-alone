@@ -77,18 +77,18 @@ export function BirthdayList({
               // The href, which keeps an occurrence's `?at=`, wins over `to`.
               to={address}
               href={address}
-              className="flex min-h-row items-center gap-3 px-4 py-3 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+              className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
             >
               <span aria-hidden="true" className="flex-none type-body">
                 {BIRTHDAY_MARK}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="type-body font-semibold wrap-anywhere">{nameOf(birthday)}</span>{" "}
-                <span className="type-body-sm text-fg-3">
+                <span className="type-body-sm text-subtle-foreground">
                   {whenText(birthday, today, t, i18n.language)}
                 </span>
               </span>
-              <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
+              <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
             </Link>
           </li>
         );

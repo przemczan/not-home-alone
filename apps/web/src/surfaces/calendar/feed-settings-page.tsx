@@ -98,10 +98,10 @@ function FeedGroup({
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={headingId} className="m-0 type-section-title text-fg-1">
+        <h2 id={headingId} className="m-0 type-section-title text-foreground">
           {title}
         </h2>
-        <p className="m-0 type-body-sm text-fg-2">{description}</p>
+        <p className="m-0 type-body-sm text-muted-foreground">{description}</p>
       </div>
       {/* min-w-0, so a wide table scrolls inside the card rather than widening the page. */}
       <Card padding={flush ? "none" : "md"} className="min-w-0">
@@ -194,7 +194,7 @@ function ExistingLink({
   const turnOff = useTurnOffCalendarFeed();
   return (
     <>
-      <p className="m-0 type-body text-fg-1">
+      <p className="m-0 type-body text-foreground">
         {link.lastFetchedAt === null
           ? t("feed.madeNever", { createdAt: formatMoment(link.createdAt) })
           : t("feed.madeFetched", {
@@ -290,7 +290,9 @@ function MemberFeedLinksSection() {
         <DataTable<MemberCalendarFeedLink>
           caption={t("feed.members.title")}
           rowKey="memberId"
-          empty={<p className="m-0 py-4 type-body-sm text-fg-2">{t("feed.members.empty")}</p>}
+          empty={
+            <p className="m-0 py-4 type-body-sm text-muted-foreground">{t("feed.members.empty")}</p>
+          }
           columns={[
             { key: "displayName", header: t("feed.members.member"), wrap: true },
             {

@@ -34,7 +34,7 @@ export function DayList({
   const onDay = events.filter((event) => fallsOn(event, day));
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="m-0 type-section-title text-fg-1">{heading}</h2>
+      <h2 className="m-0 type-section-title text-foreground">{heading}</h2>
       <Card padding="none">
         {onDay.length === 0 ? (
           <EmptyState icon="calendar" title={t("noEvents")} compact />
@@ -46,18 +46,20 @@ export function DayList({
                   // The id is the occurrence's address; the href, which keeps its `?at=`, wins over `to`.
                   to={event.id}
                   href={event.id}
-                  className="flex min-h-row items-center gap-3 px-4 py-3 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
+                  className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
                       "size-2.5 flex-none rounded-full",
-                      event.colour === null ? "bg-fg-3" : memberColourSwatches[event.colour],
+                      event.colour === null
+                        ? "bg-subtle-foreground"
+                        : memberColourSwatches[event.colour],
                     )}
                   />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="type-body font-semibold wrap-anywhere">{event.title}</span>{" "}
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-fg-3">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Icon name="clock" size={14} />
                         {event.allDay
@@ -72,7 +74,11 @@ export function DayList({
                       ) : null}
                     </span>
                   </span>
-                  <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
+                  <Icon
+                    name="chevron-right"
+                    size={16}
+                    className="flex-none text-subtle-foreground"
+                  />
                 </Link>
               </li>
             ))}

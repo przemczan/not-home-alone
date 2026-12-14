@@ -9,11 +9,11 @@ const DEFAULT_DURATION = 5000;
 export type ToastTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const toneIcon: Record<ToastTone, { readonly name: IconName; readonly className: string }> = {
-  neutral: { name: "info", className: "text-fg-2" },
-  info: { name: "info", className: "text-info-fg" },
-  success: { name: "circle-check", className: "text-success-fg" },
-  warning: { name: "triangle-alert", className: "text-warning-fg" },
-  danger: { name: "circle-alert", className: "text-danger-fg" },
+  neutral: { name: "info", className: "text-muted-foreground" },
+  info: { name: "info", className: "text-info-foreground" },
+  success: { name: "circle-check", className: "text-success-foreground" },
+  warning: { name: "triangle-alert", className: "text-warning-foreground" },
+  danger: { name: "circle-alert", className: "text-destructive-text" },
 };
 
 export interface ToastProps {
@@ -52,7 +52,7 @@ function ToastCard({
   return (
     <Root
       className={cn(
-        "flex w-90 max-w-full items-start gap-2.5 rounded-card border border-solid border-border bg-surface-raised px-3.5 py-3 shadow-floating",
+        "flex w-90 max-w-full items-start gap-2.5 rounded-lg border border-solid border-border bg-popover px-3.5 py-3 shadow-lg",
         className,
       )}
     >
@@ -61,8 +61,10 @@ function ToastCard({
       </span>
       <div className="min-w-0 flex-1">
         {/* type-body-sm sets the 13px size; the weight goes on the text, as the font shorthand would override it. */}
-        {title != null && <p className="m-0 type-body-sm font-semibold text-fg-1">{title}</p>}
-        {description != null && <p className="m-0 type-body-sm text-fg-2">{description}</p>}
+        {title != null && <p className="m-0 type-body-sm font-semibold text-foreground">{title}</p>}
+        {description != null && (
+          <p className="m-0 type-body-sm text-muted-foreground">{description}</p>
+        )}
         {action != null && <div className="mt-2">{action}</div>}
       </div>
       {onClose && (
@@ -71,7 +73,7 @@ function ToastCard({
           aria-label="Dismiss"
           title="Dismiss"
           onClick={onClose}
-          className="relative hit-area grid flex-none cursor-pointer rounded-badge border-0 bg-transparent p-0.5 text-fg-3 hover:text-fg-1 focus-visible:shadow-focus"
+          className="relative hit-area grid flex-none cursor-pointer rounded-xs border-0 bg-transparent p-0.5 text-subtle-foreground hover:text-foreground focus-visible:shadow-focus"
         >
           <Icon name="x" size={14} />
         </button>

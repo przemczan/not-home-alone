@@ -20,7 +20,7 @@ describe("ProgressBar", () => {
     const fill = fillOf(bar);
     expect(fill.style.getPropertyValue("--nha-progress")).toBe("12.5%");
     expect(fill.classList).toContain("w-(--nha-progress)");
-    expect(fill.classList).toContain("bg-accent");
+    expect(fill.classList).toContain("bg-indicator");
   });
 
   it("keeps the fill inside the track and takes a tone", () => {
@@ -29,7 +29,7 @@ describe("ProgressBar", () => {
     expect(bar.getAttribute("aria-valuenow")).toBe("100");
     const fill = fillOf(bar);
     expect(fill.style.getPropertyValue("--nha-progress")).toBe("100%");
-    expect(fill.classList).toContain("bg-danger");
+    expect(fill.classList).toContain("bg-destructive");
   });
 
   it("is indeterminate without a value", () => {

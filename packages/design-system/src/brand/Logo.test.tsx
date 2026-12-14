@@ -39,11 +39,11 @@ describe("Logo", () => {
 
       expect(svg?.getAttribute("viewBox")).toBe(MARK_VIEW_BOX);
       expect(square?.getAttribute("rx")).toBe(String(MARK_CORNER_RADIUS));
-      expect(square?.getAttribute("class")).toBe("fill-bg");
+      expect(square?.getAttribute("class")).toBe("fill-background");
       expect(roof?.getAttribute("d")).toBe(mark.roof);
       expect(roof?.getAttribute("stroke-width")).toBe(String(mark.roofWidth));
       expect(roof?.getAttribute("stroke-linecap")).toBe("round");
-      expect(roof?.getAttribute("class")).toBe("stroke-accent");
+      expect(roof?.getAttribute("class")).toBe("stroke-indicator");
       expect(
         dots.map((dot) => ({
           cx: Number(dot.getAttribute("cx")),
@@ -51,7 +51,7 @@ describe("Logo", () => {
           r: Number(dot.getAttribute("r")),
         })),
       ).toEqual(mark.dots);
-      for (const dot of dots) expect(dot.getAttribute("class")).toBe("fill-accent");
+      for (const dot of dots) expect(dot.getAttribute("class")).toBe("fill-indicator");
       expect(container.querySelector("style")).toBeNull();
       expect(container.innerHTML).not.toMatch(
         /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(|currentColor/i,
@@ -87,18 +87,18 @@ describe("Logo", () => {
 
     expect(firstChild(container).getAttribute("data-theme")).toBe(theme);
     expect(screen.getByText("NotHomeAlone").getAttribute("data-theme")).toBe(theme);
-    expect(container.querySelector("rect")?.getAttribute("class")).toBe("fill-bg");
+    expect(container.querySelector("rect")?.getAttribute("class")).toBe("fill-background");
   });
 });
 
 describe("Wordmark", () => {
-  it("renders the name in Geist semibold, tight tracking, fg-1", () => {
+  it("renders the name in Geist semibold, tight tracking, foreground", () => {
     render(<Wordmark />);
     const name = screen.getByText("NotHomeAlone");
 
     expect(name.className).toContain("font-sans");
     expect(name.className).toContain("font-semibold");
     expect(name.className).toContain("tracking-tight");
-    expect(name.className).toContain("text-fg-1");
+    expect(name.className).toContain("text-foreground");
   });
 });

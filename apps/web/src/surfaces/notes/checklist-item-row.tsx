@@ -182,7 +182,7 @@ export function ChecklistItemRow({
     },
   ];
 
-  const textClass = cn(ticked && "text-fg-3 line-through");
+  const textClass = cn(ticked && "text-subtle-foreground line-through");
   return (
     <li
       className={cn(
@@ -220,7 +220,7 @@ export function ChecklistItemRow({
           <span className={cn("type-body wrap-anywhere", textClass)}>{item.text}</span>
         )}
         {tickedBy === undefined ? null : (
-          <span id={tickedById} className="type-caption text-fg-3">
+          <span id={tickedById} className="type-caption text-subtle-foreground">
             {t("checklist.tickedBy", { name: tickedBy })}
           </span>
         )}

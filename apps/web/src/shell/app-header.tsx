@@ -44,11 +44,11 @@ interface AppHeaderProps {
  */
 export function AppHeader({ familyName, account }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-sticky border-0 border-b border-solid border-border bg-surface pt-safe pr-safe pl-safe">
+    <header className="sticky top-0 z-sticky border-0 border-b border-solid border-border bg-card pt-safe pr-safe pl-safe">
       <div className="flex h-topbar items-center gap-3 px-4 md:px-page">
         <Link
           to="/"
-          className="flex min-h-control-md min-w-0 flex-1 items-center gap-2.5 text-fg-1 no-underline hover:text-fg-1"
+          className="flex min-h-control-md min-w-0 flex-1 items-center gap-2.5 text-foreground no-underline hover:text-foreground"
         >
           {/* The family name names the link; the mark beside it is decoration here. */}
           <span aria-hidden="true" className="grid flex-none">

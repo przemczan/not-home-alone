@@ -6,7 +6,9 @@ export function navTabClassName(active: boolean): string {
   return cn(
     "relative flex h-full min-h-control-md w-full flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1 type-label no-underline",
     "cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
-    active ? "font-semibold text-accent hover:text-accent" : "text-fg-2 hover:text-fg-1",
+    active
+      ? "font-semibold text-indicator hover:text-indicator"
+      : "text-muted-foreground hover:text-foreground",
   );
 }
 

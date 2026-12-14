@@ -108,6 +108,6 @@ describe("SegmentedControl", () => {
     expect(segment?.classList).toContain("type-label");
     expect(segment?.classList).toContain("hit-area");
     expect(segment?.classList).toContain("relative");
-    expect(segment?.classList).toContain("aria-checked:bg-surface");
+    expect(segment?.classList).toContain("aria-checked:bg-card");
   });
 });

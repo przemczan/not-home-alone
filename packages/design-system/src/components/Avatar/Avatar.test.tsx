@@ -29,7 +29,7 @@ describe("Avatar", () => {
     unmount();
     render(<Avatar name="Jan Nowak" />);
     expect(screen.getByRole("img").className).toBe(first);
-    expect(first).toMatch(/bg-(info|success|warning|accent|neutral|danger)-subtle/);
+    expect(first).toMatch(/bg-(info|success|warning|brand|neutral|destructive)-subtle/);
     expect(paletteIndexOf("Jan Nowak")).toBe(paletteIndexOf("Jan Nowak"));
   });
 
@@ -50,7 +50,7 @@ describe("Avatar", () => {
     render(<Avatar name="Jan Nowak" color="teal" />);
     const avatar = screen.getByRole("img", { name: "Jan Nowak" });
     expect(avatar.classList).toContain("bg-member-teal-subtle");
-    expect(avatar.classList).toContain("text-member-teal-fg");
+    expect(avatar.classList).toContain("text-member-teal-foreground");
     expect(avatar.classList).toContain("ring-member-teal");
     expect(avatar.className).not.toMatch(/bg-(info|success|warning|accent|danger)-subtle/);
   });

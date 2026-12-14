@@ -40,39 +40,42 @@ const plugins = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin];
  * so Tailwind finds every class (docs/design-system/decisions/0007-member-colours.md).
  */
 const memberColourClasses = {
-  red: { event: "bg-member-red-subtle text-member-red-fg border-member-red", dot: "bg-member-red" },
+  red: {
+    event: "bg-member-red-subtle text-member-red-foreground border-member-red",
+    dot: "bg-member-red",
+  },
   orange: {
-    event: "bg-member-orange-subtle text-member-orange-fg border-member-orange",
+    event: "bg-member-orange-subtle text-member-orange-foreground border-member-orange",
     dot: "bg-member-orange",
   },
   yellow: {
-    event: "bg-member-yellow-subtle text-member-yellow-fg border-member-yellow",
+    event: "bg-member-yellow-subtle text-member-yellow-foreground border-member-yellow",
     dot: "bg-member-yellow",
   },
   green: {
-    event: "bg-member-green-subtle text-member-green-fg border-member-green",
+    event: "bg-member-green-subtle text-member-green-foreground border-member-green",
     dot: "bg-member-green",
   },
   teal: {
-    event: "bg-member-teal-subtle text-member-teal-fg border-member-teal",
+    event: "bg-member-teal-subtle text-member-teal-foreground border-member-teal",
     dot: "bg-member-teal",
   },
   blue: {
-    event: "bg-member-blue-subtle text-member-blue-fg border-member-blue",
+    event: "bg-member-blue-subtle text-member-blue-foreground border-member-blue",
     dot: "bg-member-blue",
   },
   violet: {
-    event: "bg-member-violet-subtle text-member-violet-fg border-member-violet",
+    event: "bg-member-violet-subtle text-member-violet-foreground border-member-violet",
     dot: "bg-member-violet",
   },
   pink: {
-    event: "bg-member-pink-subtle text-member-pink-fg border-member-pink",
+    event: "bg-member-pink-subtle text-member-pink-foreground border-member-pink",
     dot: "bg-member-pink",
   },
 } as const satisfies Record<MemberColour, { event: string; dot: string }>;
 
 /** An event without a member colour. */
-const neutralEventClasses = "bg-neutral-subtle text-neutral-fg border-border-strong";
+const neutralEventClasses = "bg-neutral-subtle text-neutral-foreground border-border-strong";
 
 /** A compact month day shows at most this many dots, one per member colour. */
 const MAX_DOTS = 4;
@@ -276,8 +279,8 @@ export function CalendarView({
             className={cn(
               "grid size-7 place-items-center rounded-full tabular-nums",
               info.isToday
-                ? "bg-accent font-semibold text-fg-on-accent"
-                : info.isOther && "text-fg-3",
+                ? "bg-indicator font-semibold text-brand-foreground"
+                : info.isOther && "text-subtle-foreground",
             )}
           >
             {info.dayNumberText}
@@ -310,23 +313,23 @@ export function CalendarView({
     const dayTopInnerClass = (info: DayCellInfo): string =>
       compact
         ? cn(
-            "flex min-h-row w-full flex-col items-center justify-center gap-0.5 rounded-control py-1 outline-none",
-            "hover:bg-control-hover focus-visible:shadow-focus",
-            dayOf(info.date) === pickedDate && "bg-surface-selected",
+            "flex min-h-row w-full flex-col items-center justify-center gap-0.5 rounded-md py-1 outline-none",
+            "hover:bg-accent focus-visible:shadow-focus",
+            dayOf(info.date) === pickedDate && "bg-row-selected",
           )
         : cn(
             "rounded-full",
             slotsPickable &&
-              "relative hit-area outline-none hover:bg-control-hover focus-visible:shadow-focus",
+              "relative hit-area outline-none hover:bg-accent focus-visible:shadow-focus",
           );
 
     const renderTimeGridDayHeader = (info: DayHeaderInfo) => (
       <span className="flex flex-col items-center gap-0.5 py-1">
-        <span className="type-caption text-fg-2">{info.weekdayText}</span>
+        <span className="type-caption text-muted-foreground">{info.weekdayText}</span>
         <span
           className={cn(
             "grid size-8 place-items-center rounded-full type-card-title tabular-nums",
-            info.isToday && "bg-accent text-fg-on-accent",
+            info.isToday && "bg-indicator text-brand-foreground",
           )}
         >
           {info.dayNumberText}
@@ -384,14 +387,14 @@ export function CalendarView({
         : {}),
 
       // The frame and the grid's hairlines; FullCalendar's skeleton drops the doubled borders.
-      viewClass: cn("rounded-card border border-border bg-surface text-fg-1"),
-      tableHeaderClass: cn("bg-surface"),
+      viewClass: cn("rounded-lg border border-border bg-card text-foreground"),
+      tableHeaderClass: cn("bg-card"),
       dayHeaderRowClass: cn("border border-border"),
       dayHeaderClass: (info) =>
         cn(
-          "border border-border type-label text-fg-2",
-          info.inPopover ? "items-start bg-surface-sunken" : "items-center",
-          info.isToday && "text-accent",
+          "border border-border type-label text-muted-foreground",
+          info.inPopover ? "items-start bg-muted" : "items-center",
+          info.isToday && "text-indicator",
         ),
       // FullCalendar's skeleton zeroes the header cell's own padding: the inner element takes it.
       dayHeaderInnerClass: (info) => cn(info.inPopover ? "px-2 py-1" : "py-2"),
@@ -409,33 +412,33 @@ export function CalendarView({
 
       eventClass: (info) =>
         cn(
-          "cursor-pointer overflow-hidden rounded-badge border-s-4 type-body-sm outline-none",
+          "cursor-pointer overflow-hidden rounded-xs border-s-4 type-body-sm outline-none",
           "focus-visible:shadow-focus",
           toneOf(info),
         ),
       eventContent: renderEvent,
       rowEventClass: cn("mx-0.5 mb-px"),
-      columnEventClass: cn("ring-1 ring-surface"),
+      columnEventClass: cn("ring-1 ring-card"),
 
       moreLinkClass: cn(
-        "cursor-pointer rounded-badge text-fg-2 outline-none hover:bg-control-hover focus-visible:shadow-focus",
+        "cursor-pointer rounded-xs text-muted-foreground outline-none hover:bg-accent focus-visible:shadow-focus",
       ),
       rowMoreLinkClass: cn("mx-0.5 px-1.5 type-body-sm"),
-      columnMoreLinkClass: cn("bg-surface-sunken px-1 type-body-sm ring-1 ring-surface"),
+      columnMoreLinkClass: cn("bg-muted px-1 type-body-sm ring-1 ring-card"),
       popoverClass: cn(
-        "min-w-56 overflow-hidden rounded-card border border-border bg-surface-raised text-fg-1 shadow-floating",
+        "min-w-56 overflow-hidden rounded-lg border border-border bg-popover text-foreground shadow-lg",
       ),
       popoverCloseClass: cn(
-        "relative hit-area me-1 grid size-7 place-items-center rounded-full text-fg-2 outline-none hover:bg-control-hover focus-visible:shadow-focus",
+        "relative hit-area me-1 grid size-7 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:shadow-focus",
       ),
       popoverCloseContent,
       dayCellInnerClass: (info) => cn(info.inPopover && "p-1"),
 
-      nowIndicatorLineClass: cn("border-t-2 border-accent"),
-      nowIndicatorDotClass: cn("-ms-1 -mt-1.5 size-2.5 rounded-full bg-accent"),
+      nowIndicatorLineClass: cn("border-t-2 border-indicator"),
+      nowIndicatorDotClass: cn("-ms-1 -mt-1.5 size-2.5 rounded-full bg-indicator"),
 
       noEventsClass: cn("flex items-center justify-center"),
-      noEventsInnerClass: cn("py-12 type-body text-fg-2"),
+      noEventsInnerClass: cn("py-12 type-body text-muted-foreground"),
 
       views: {
         dayGrid: {
@@ -454,11 +457,13 @@ export function CalendarView({
         timeGrid: {
           dayHeaderContent: renderTimeGridDayHeader,
           allDayHeaderClass: cn("items-center justify-end"),
-          allDayHeaderInnerClass: cn("px-2 type-caption text-fg-3"),
-          allDayDividerClass: cn("border-y border-border bg-surface-sunken pb-0.5"),
+          allDayHeaderInnerClass: cn("px-2 type-caption text-subtle-foreground"),
+          allDayDividerClass: cn("border-y border-border bg-muted pb-0.5"),
           slotHeaderClass: cn("border border-border-subtle"),
           // The label's 44px row sets each hour's height: FullCalendar measures it (decision 0006).
-          slotHeaderInnerClass: cn("min-h-row px-2 type-caption text-fg-3 tabular-nums"),
+          slotHeaderInnerClass: cn(
+            "min-h-row px-2 type-caption text-subtle-foreground tabular-nums",
+          ),
           slotHeaderDividerClass: cn("border-e border-border"),
           slotLaneClass: cn("border border-border-subtle"),
           dayLaneClass: cn("border border-border", slotsPickable && "cursor-pointer"),
@@ -467,9 +472,12 @@ export function CalendarView({
         list: {
           listItemEventClass: cn("mx-2 my-1 min-h-row items-center"),
           listDayClass: cn("border-b border-border last:border-b-0"),
-          listDayHeaderClass: cn("flex items-center justify-between bg-surface-sunken px-3"),
+          listDayHeaderClass: cn("flex items-center justify-between bg-muted px-3"),
           listDayHeaderInnerClass: (info) =>
-            cn("min-h-row content-center type-label", info.isToday ? "text-accent" : "text-fg-2"),
+            cn(
+              "min-h-row content-center type-label",
+              info.isToday ? "text-indicator" : "text-muted-foreground",
+            ),
         },
       },
     };
@@ -490,7 +498,10 @@ export function CalendarView({
   ]);
 
   return (
-    <div data-nha-calendar="" className={cn("min-w-0 type-body-sm text-fg-1", timeGrid && "h-160")}>
+    <div
+      data-nha-calendar=""
+      className={cn("min-w-0 type-body-sm text-foreground", timeGrid && "h-160")}
+    >
       <FullCalendar
         ref={calendarRef}
         {...options}

@@ -25,11 +25,11 @@ describe("Textarea", () => {
     expect(textarea.value).toBe("Hi");
   });
 
-  it("uses border-control with focus styles and merges className", () => {
+  it("uses border-input with focus styles and merges className", () => {
     render(<Textarea aria-label="Note" className="mt-2" />);
     const { classList } = screen.getByRole("textbox");
-    expect(classList).toContain("border-border-control");
-    expect(classList).toContain("focus-visible:border-border-focus");
+    expect(classList).toContain("border-input");
+    expect(classList).toContain("focus-visible:border-ring");
     expect(classList).toContain("focus-visible:shadow-focus");
     expect(classList).toContain("mt-2");
   });
@@ -39,7 +39,7 @@ describe("Textarea", () => {
     const textarea = screen.getByRole("textbox", { name: "Reason" });
     expect(textarea.getAttribute("aria-invalid")).toBe("true");
     expect(textarea.getAttribute("aria-describedby")).toBe(screen.getByText("Give a reason").id);
-    expect(textarea.classList).toContain("aria-invalid:border-danger");
+    expect(textarea.classList).toContain("aria-invalid:border-destructive");
   });
 
   it("is disabled and required", () => {

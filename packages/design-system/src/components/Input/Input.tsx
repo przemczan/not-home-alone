@@ -5,10 +5,10 @@ import { Field, joinIds, useFieldControl } from "../Field/index.ts";
 
 const inputBoxVariants = cva(
   [
-    "flex min-w-0 items-center gap-2 rounded-control border border-solid border-border-control bg-surface px-2.5 text-fg-3 shadow-control",
-    "transition duration-fast ease-out focus-within:border-border-focus focus-within:shadow-focus",
-    "has-aria-invalid:border-danger has-aria-invalid:focus-within:border-danger",
-    "has-disabled:cursor-not-allowed has-disabled:bg-surface-sunken has-disabled:opacity-60",
+    "flex min-w-0 items-center gap-2 rounded-md border border-solid border-input bg-card px-2.5 text-subtle-foreground shadow-xs",
+    "transition duration-fast ease-out focus-within:border-ring focus-within:shadow-focus",
+    "has-aria-invalid:border-destructive has-aria-invalid:focus-within:border-destructive",
+    "has-disabled:cursor-not-allowed has-disabled:bg-muted has-disabled:opacity-60",
   ],
   {
     variants: {
@@ -23,8 +23,8 @@ const inputBoxVariants = cva(
 
 const inputVariants = cva(
   [
-    "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-fg-1 shadow-none outline-none",
-    "placeholder:text-fg-3 focus-visible:shadow-none disabled:cursor-not-allowed",
+    "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-foreground shadow-none outline-none",
+    "placeholder:text-subtle-foreground focus-visible:shadow-none disabled:cursor-not-allowed",
   ],
   {
     variants: {

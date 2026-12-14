@@ -22,7 +22,7 @@ export const manifestIcons: readonly ManifestIcon[] = [
   { file: "icon-512.png", size: 512, purpose: "maskable" },
 ];
 
-/** The design system's `--bg` in each theme, which the browser paints around the app. */
+/** The design system's `--nha-background` in each theme, which the browser paints around the app. */
 export interface ThemeColours {
   readonly light: string;
   readonly dark: string;
@@ -31,8 +31,8 @@ export interface ThemeColours {
 export function themeColours(): ThemeColours {
   const source = loadTokenSource();
   return {
-    light: resolveValue(source, "bg", "light").toLowerCase(),
-    dark: resolveValue(source, "bg", "dark").toLowerCase(),
+    light: resolveValue(source, "nha-background", "light").toLowerCase(),
+    dark: resolveValue(source, "nha-background", "dark").toLowerCase(),
   };
 }
 

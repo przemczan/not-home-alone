@@ -3,25 +3,25 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 import { Icon, type IconName } from "../Icon/index.ts";
 
-const alertVariants = cva("flex items-start gap-2.5 rounded-card border border-solid px-3 py-2.5", {
+const alertVariants = cva("flex items-start gap-2.5 rounded-lg border border-solid px-3 py-2.5", {
   variants: {
     tone: {
-      neutral: "border-border bg-surface-raised",
+      neutral: "border-border bg-popover",
       info: "border-info-border bg-info-subtle",
       success: "border-success-border bg-success-subtle",
       warning: "border-warning-border bg-warning-subtle",
-      danger: "border-danger-border bg-danger-subtle",
+      danger: "border-destructive-border bg-destructive-subtle",
     },
   },
   defaultVariants: { tone: "info" },
 });
 
 const toneIcon: Record<AlertTone, { readonly name: IconName; readonly className: string }> = {
-  neutral: { name: "info", className: "text-fg-2" },
-  info: { name: "info", className: "text-info-fg" },
-  success: { name: "circle-check", className: "text-success-fg" },
-  warning: { name: "triangle-alert", className: "text-warning-fg" },
-  danger: { name: "circle-alert", className: "text-danger-fg" },
+  neutral: { name: "info", className: "text-muted-foreground" },
+  info: { name: "info", className: "text-info-foreground" },
+  success: { name: "circle-check", className: "text-success-foreground" },
+  warning: { name: "triangle-alert", className: "text-warning-foreground" },
+  danger: { name: "circle-alert", className: "text-destructive-text" },
 };
 
 export type AlertTone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -78,8 +78,10 @@ export function Alert({
       <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2.5 gap-y-2">
         <div className="min-w-0 grow basis-64">
           {/* type-body-sm sets the 13px size; the weight goes on the text, as the font shorthand would override it. */}
-          {title != null && <p className="m-0 type-body-sm font-semibold text-fg-1">{title}</p>}
-          {children != null && <div className="type-body-sm text-fg-2">{children}</div>}
+          {title != null && (
+            <p className="m-0 type-body-sm font-semibold text-foreground">{title}</p>
+          )}
+          {children != null && <div className="type-body-sm text-muted-foreground">{children}</div>}
         </div>
         {action != null && <div className="max-w-full flex-none">{action}</div>}
       </div>
@@ -89,7 +91,7 @@ export function Alert({
           aria-label={closeLabel}
           title={closeLabel}
           onClick={onClose}
-          className="relative hit-area grid flex-none cursor-pointer rounded-badge border-0 bg-transparent p-0.5 text-fg-3 hover:text-fg-1 focus-visible:shadow-focus"
+          className="relative hit-area grid flex-none cursor-pointer rounded-xs border-0 bg-transparent p-0.5 text-subtle-foreground hover:text-foreground focus-visible:shadow-focus"
         >
           <Icon name="x" size={14} />
         </button>

@@ -53,7 +53,7 @@ export function NoteColourField({
             <span className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="size-5 flex-none rounded-full border border-solid border-border bg-surface"
+                className="size-5 flex-none rounded-full border border-solid border-border bg-card"
               />
               {t("colour.none")}
             </span>

@@ -7,13 +7,13 @@ import { useModalDialog } from "../../lib/useModalDialog.ts";
 import { Icon } from "../Icon/index.ts";
 import { IconButton } from "../IconButton/index.ts";
 
-const drawerVariants = cva("flex-col bg-surface-raised text-fg-1", {
+const drawerVariants = cva("flex-col bg-popover text-foreground", {
   variants: {
     inline: {
       // `open:flex`, never `flex`: a display class would show the closed dialog.
       false: [
         "fixed m-0 max-w-full open:flex",
-        "border-0 border-solid border-border shadow-floating",
+        "border-0 border-solid border-border shadow-lg",
         "transition duration-slow ease-out starting:open:opacity-0",
       ],
       true: "flex h-full w-(--nha-drawer-w) max-w-full border-l border-solid border-border",
@@ -32,7 +32,7 @@ const drawerVariants = cva("flex-col bg-surface-raised text-fg-1", {
       placement: "bottom",
       // The bottom safe area pads the sheet, so its last row stays above the home indicator.
       className:
-        "inset-x-0 top-auto bottom-0 max-h-full w-full rounded-t-dialog border-t pb-safe starting:open:translate-y-6",
+        "inset-x-0 top-auto bottom-0 max-h-full w-full rounded-t-xl border-t pb-safe starting:open:translate-y-6",
     },
   ],
 });
@@ -116,12 +116,12 @@ export function Drawer({
       <header className="flex flex-none items-start gap-3 border-b border-solid border-border px-5 py-4">
         <div className="min-w-0 flex-1">
           {title != null && (
-            <h2 id={titleId} className="m-0 type-section-title text-fg-1">
+            <h2 id={titleId} className="m-0 type-section-title text-foreground">
               {title}
             </h2>
           )}
           {description != null && (
-            <p id={descriptionId} className="m-0 mt-0.5 type-body-sm text-fg-3">
+            <p id={descriptionId} className="m-0 mt-0.5 type-body-sm text-subtle-foreground">
               {description}
             </p>
           )}
@@ -137,7 +137,7 @@ export function Drawer({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
       {footer != null && (
-        <footer className="flex flex-none justify-end gap-2 border-t border-solid border-border bg-surface-sunken px-5 py-3">
+        <footer className="flex flex-none justify-end gap-2 border-t border-solid border-border bg-muted px-5 py-3">
           {footer}
         </footer>
       )}

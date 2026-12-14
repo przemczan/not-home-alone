@@ -157,7 +157,7 @@ function NoteSection({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-label text-fg-3">
+      <h2 id={headingId} className="m-0 type-label text-subtle-foreground">
         {title}
       </h2>
       <NoteList notes={notes} canEdit={canEdit} labelledBy={headingId} />

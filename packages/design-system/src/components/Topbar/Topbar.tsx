@@ -7,7 +7,7 @@ import { cn } from "../../lib/cn.ts";
  * have, and a translucent bar without the blur shows the page through it.
  */
 const topbarVariants = cva(
-  "top-0 z-sticky flex h-topbar flex-none items-center gap-4 border-b border-solid border-border bg-surface px-page",
+  "top-0 z-sticky flex h-topbar flex-none items-center gap-4 border-b border-solid border-border bg-card px-page",
   {
     variants: {
       sticky: { true: "sticky", false: "relative" },

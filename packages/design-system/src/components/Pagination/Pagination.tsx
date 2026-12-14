@@ -48,7 +48,7 @@ export function Pagination({
       className={cn("flex flex-wrap items-center justify-between gap-3", className)}
     >
       {summary != null ? (
-        <span className="type-body-sm text-fg-3 tabular-nums">{summary}</span>
+        <span className="type-body-sm text-subtle-foreground tabular-nums">{summary}</span>
       ) : (
         <span />
       )}

@@ -4,12 +4,12 @@ import { cn } from "../../lib/cn.ts";
 import { Icon, type IconName } from "../Icon/index.ts";
 
 const nodeTone = {
-  neutral: "bg-surface-sunken text-fg-2",
-  accent: "bg-accent-subtle text-accent-subtle-fg",
-  success: "bg-success-subtle text-success-fg",
-  warning: "bg-warning-subtle text-warning-fg",
-  danger: "bg-danger-subtle text-danger-fg",
-  info: "bg-info-subtle text-info-fg",
+  neutral: "bg-muted text-muted-foreground",
+  accent: "bg-brand-subtle text-brand-subtle-foreground",
+  success: "bg-success-subtle text-success-foreground",
+  warning: "bg-warning-subtle text-warning-foreground",
+  danger: "bg-destructive-subtle text-destructive-text",
+  info: "bg-info-subtle text-info-foreground",
 } as const;
 
 export interface TimelineItem {
@@ -76,7 +76,7 @@ function TimelineList({ items }: { readonly items: TimelineItem[] }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "relative grid size-7 place-items-center rounded-full border border-solid border-surface ring-1 ring-border",
+                  "relative grid size-7 place-items-center rounded-full border border-solid border-card ring-1 ring-border",
                   nodeTone[item.tone ?? "neutral"],
                 )}
               >
@@ -85,10 +85,10 @@ function TimelineList({ items }: { readonly items: TimelineItem[] }) {
             </div>
             <div className={cn("min-w-0 flex-1", !last && "pb-5")}>
               <div className="flex min-h-7 items-baseline justify-between gap-3 pt-1">
-                <div className="min-w-0 type-body text-fg-2">
+                <div className="min-w-0 type-body text-muted-foreground">
                   {item.actor != null && (
                     <>
-                      <strong className="font-semibold text-fg-1">{item.actor}</strong>{" "}
+                      <strong className="font-semibold text-foreground">{item.actor}</strong>{" "}
                     </>
                   )}
                   {item.title}
@@ -98,18 +98,20 @@ function TimelineList({ items }: { readonly items: TimelineItem[] }) {
                     (item.dateTime != null ? (
                       <time
                         dateTime={item.dateTime}
-                        className="whitespace-nowrap type-mono text-fg-3"
+                        className="whitespace-nowrap type-mono text-subtle-foreground"
                       >
                         {item.time}
                       </time>
                     ) : (
-                      <span className="whitespace-nowrap type-mono text-fg-3">{item.time}</span>
+                      <span className="whitespace-nowrap type-mono text-subtle-foreground">
+                        {item.time}
+                      </span>
                     ))}
                   {item.action}
                 </div>
               </div>
               {item.description != null && (
-                <div className="mt-0.5 type-body-sm text-fg-3">{item.description}</div>
+                <div className="mt-0.5 type-body-sm text-subtle-foreground">{item.description}</div>
               )}
               {item.meta != null && <div className="mt-2">{item.meta}</div>}
             </div>
@@ -125,11 +127,11 @@ function TimelineSection({ group }: { readonly group: TimelineGroup }) {
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-baseline gap-2 border-b border-solid border-border pb-2">
-        <h3 id={headingId} className="m-0 type-card-title text-fg-1">
+        <h3 id={headingId} className="m-0 type-card-title text-foreground">
           {group.heading}
         </h3>
         {group.description != null && (
-          <span className="type-body-sm text-fg-3">{group.description}</span>
+          <span className="type-body-sm text-subtle-foreground">{group.description}</span>
         )}
       </div>
       <TimelineList items={group.items} />

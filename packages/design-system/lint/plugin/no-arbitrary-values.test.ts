@@ -11,7 +11,7 @@ describe("isArbitrary", () => {
     "[mask-type:luminance]",
     "hover:w-[3px]",
     "md:hover:grid-cols-[1fr_2fr]",
-    "bg-accent/[0.5]",
+    "bg-indicator/[0.5]",
   ])("rejects %s", (candidate) => {
     expect(isArbitrary(candidate)).toBe(true);
   });
@@ -20,9 +20,9 @@ describe("isArbitrary", () => {
     "w-4",
     "p-1.5",
     "left-(--nha-menu-x)",
-    "data-[state=open]:bg-surface",
-    "aria-[sort=ascending]:text-fg-1",
-    "group-hover:text-fg-1",
+    "data-[state=open]:bg-card",
+    "aria-[sort=ascending]:text-foreground",
+    "group-hover:text-foreground",
     "max-w-95",
   ])("accepts %s", (candidate) => {
     expect(isArbitrary(candidate)).toBe(false);
@@ -38,9 +38,9 @@ describe("isArbitrary", () => {
 
 testRule("no-arbitrary-values", noArbitraryValues, {
   valid: [
-    `<div className="flex gap-2 p-1.5 text-fg-1" />`,
-    `<div className="left-(--nha-menu-x) data-[state=open]:bg-surface" />`,
-    `const c = cn("w-4", ok && "bg-surface", { "text-fg-2": muted });`,
+    `<div className="flex gap-2 p-1.5 text-foreground" />`,
+    `<div className="left-(--nha-menu-x) data-[state=open]:bg-card" />`,
+    `const c = cn("w-4", ok && "bg-card", { "text-muted-foreground": muted });`,
     `const label = "w-[13px]"; // not a class list`,
     `const v = cva("flex", { variants: { size: { sm: "h-8", md: ["h-9", "px-3"] } }, defaultVariants: { size: "sm" } });`,
     `<div title="w-[13px]" />`,

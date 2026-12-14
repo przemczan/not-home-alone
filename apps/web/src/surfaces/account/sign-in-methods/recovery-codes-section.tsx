@@ -44,10 +44,10 @@ export function RecoveryCodesSection({ methods }: { readonly methods: SignInMeth
       <div className="flex min-w-0 flex-col gap-4">
         {newCodes === undefined ? (
           <>
-            <p className="m-0 type-body break-words text-fg-2">
+            <p className="m-0 type-body break-words text-muted-foreground">
               {t("signInMethods.recoveryCodes.when")}
             </p>
-            <p className="m-0 type-body break-words text-fg-2">
+            <p className="m-0 type-body break-words text-muted-foreground">
               {hasSecondFactor
                 ? t("signInMethods.recoveryCodes.left", {
                     count: methods.recoveryCodesLeft,

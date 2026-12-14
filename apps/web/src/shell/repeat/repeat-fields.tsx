@@ -153,7 +153,7 @@ function WeekdayChips({
   const labelId = useId();
   return (
     <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1.5 sm:col-span-2">
-      <span id={labelId} className="type-label text-fg-1">
+      <span id={labelId} className="type-label text-foreground">
         {t("repeat.weekdays")}
       </span>
       <div className="flex flex-wrap gap-2">

@@ -142,7 +142,11 @@ export function ItemNameField({
           <span className="flex min-w-0 items-center gap-2">
             <span className="min-w-0 truncate">{suggestion.name}</span>
             {suggestion.favourite ? (
-              <span role="img" aria-label={t("suggestions.favourite")} className="grid text-fg-3">
+              <span
+                role="img"
+                aria-label={t("suggestions.favourite")}
+                className="grid text-subtle-foreground"
+              >
                 <Icon name="star" size={14} />
               </span>
             ) : null}

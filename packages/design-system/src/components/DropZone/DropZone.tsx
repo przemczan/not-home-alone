@@ -98,12 +98,14 @@ export function DropZone({
         className,
       )}
     >
-      <div className="flex size-full flex-col items-center justify-center gap-3 rounded-dialog border-2 border-dashed border-accent bg-surface-raised text-center shadow-floating">
-        <span className="grid size-10 place-items-center rounded-card bg-accent-subtle text-accent-subtle-fg">
+      <div className="flex size-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-indicator bg-popover text-center shadow-lg">
+        <span className="grid size-10 place-items-center rounded-lg bg-brand-subtle text-brand-subtle-foreground">
           <Icon name="upload" size={20} />
         </span>
-        <p className="m-0 type-section-title text-fg-1">{label}</p>
-        {description != null && <p className="m-0 type-body text-fg-2">{description}</p>}
+        <p className="m-0 type-section-title text-foreground">{label}</p>
+        {description != null && (
+          <p className="m-0 type-body text-muted-foreground">{description}</p>
+        )}
       </div>
     </section>
   );

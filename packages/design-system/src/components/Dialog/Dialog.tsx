@@ -7,7 +7,7 @@ import { Icon } from "../Icon/index.ts";
 import { IconButton } from "../IconButton/index.ts";
 
 const panelClasses =
-  "w-(--nha-dialog-w) overflow-hidden rounded-dialog border border-solid border-border bg-surface-raised text-fg-1 shadow-floating";
+  "w-(--nha-dialog-w) overflow-hidden rounded-xl border border-solid border-border bg-popover text-foreground shadow-lg";
 
 export interface DialogProps {
   /**
@@ -90,18 +90,18 @@ export function Dialog({
     <>
       <div className="flex items-start gap-3 px-5 pt-5">
         {tone === "danger" && (
-          <span className="grid size-8 flex-none place-items-center rounded-full bg-danger-subtle text-danger-fg">
+          <span className="grid size-8 flex-none place-items-center rounded-full bg-destructive-subtle text-destructive-text">
             <Icon name="triangle-alert" size={16} />
           </span>
         )}
         <div className="min-w-0 flex-1">
           {title != null && (
-            <h2 id={titleId} className="m-0 type-section-title text-fg-1">
+            <h2 id={titleId} className="m-0 type-section-title text-foreground">
               {title}
             </h2>
           )}
           {description != null && (
-            <p id={descriptionId} className="m-0 mt-1 type-body text-fg-2">
+            <p id={descriptionId} className="m-0 mt-1 type-body text-muted-foreground">
               {description}
             </p>
           )}
@@ -117,7 +117,7 @@ export function Dialog({
       </div>
       {children != null && <div className="px-5 pt-4">{children}</div>}
       {actions != null ? (
-        <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-solid border-border bg-surface-sunken px-5 py-4">
+        <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-solid border-border bg-muted px-5 py-4">
           {actions}
         </div>
       ) : (

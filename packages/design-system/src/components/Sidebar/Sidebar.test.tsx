@@ -38,11 +38,11 @@ describe("Sidebar", () => {
     render(<Sidebar sections={sections} activeId="users" />);
     const active = screen.getByRole("link", { name: /Users/ });
     expect(active.getAttribute("aria-current")).toBe("page");
-    expect(active.classList).toContain("bg-sidebar-active");
-    expect(active.classList).toContain("text-sidebar-active-fg");
+    expect(active.classList).toContain("bg-sidebar-accent");
+    expect(active.classList).toContain("text-sidebar-accent-foreground");
     const other = screen.getByRole("button", { name: "Overview" });
     expect(other.getAttribute("aria-current")).toBeNull();
-    expect(other.classList).toContain("text-sidebar-fg");
+    expect(other.classList).toContain("text-sidebar-foreground");
   });
 
   it("calls onSelect with the item's id and the click", async () => {

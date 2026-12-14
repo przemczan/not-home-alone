@@ -51,7 +51,7 @@ export function eventErrorText(error: unknown, t: TFunction<"calendar">, fallbac
 export function PrivateMark() {
   const { t } = useTranslation("calendar");
   return (
-    <span className="inline-flex items-center gap-1 type-body-sm text-fg-2">
+    <span className="inline-flex items-center gap-1 type-body-sm text-muted-foreground">
       <Icon name="lock" size={14} />
       {t("event.private")}
     </span>
@@ -64,7 +64,7 @@ export function BackLink() {
   return (
     <Link
       to={calendarPath}
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-fg-2 no-underline hover:text-fg-1 focus-visible:shadow-focus"
+      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground focus-visible:shadow-focus"
     >
       <Icon name="arrow-left" size={16} />
       {t("event.backToCalendar")}

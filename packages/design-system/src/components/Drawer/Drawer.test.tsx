@@ -101,7 +101,7 @@ describe("Drawer", () => {
     const sheet = screen.getByRole("dialog", { name: "More" });
     expect(sheet.classList).toContain("bottom-0");
     expect(sheet.classList).toContain("w-full");
-    expect(sheet.classList).toContain("rounded-t-dialog");
+    expect(sheet.classList).toContain("rounded-t-xl");
     expect(sheet.classList).toContain("pb-safe");
     expect(sheet.classList).toContain("starting:open:translate-y-6");
     expect(sheet.classList).not.toContain("w-(--nha-drawer-w)");

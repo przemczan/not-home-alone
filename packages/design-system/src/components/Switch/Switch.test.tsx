@@ -46,7 +46,7 @@ describe("Switch", () => {
     render(<Switch aria-label="Alerts" size={size} />);
     const control = screen.getByRole("switch");
     expect(control.classList).toContain(expected);
-    expect(control.classList).toContain("checked:bg-accent");
+    expect(control.classList).toContain("checked:bg-indicator");
     expect(control.classList).toContain("focus-visible:shadow-focus");
   });
 
