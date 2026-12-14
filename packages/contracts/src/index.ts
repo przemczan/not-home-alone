@@ -69,6 +69,7 @@ export {
   profileFields,
   ssoProviderFields,
   ssoSignInFailureReasons,
+  updateResults,
   type AdminResetPart,
   type AuditActorKind,
   type AuditEntry,
@@ -80,7 +81,23 @@ export {
   type AuditPage,
   type ProfileField,
   type SsoProviderField,
+  type UpdateResult,
 } from "./audit-log.ts";
+export {
+  archiveOutcomes,
+  backupFailedContexts,
+  backupsRoutes,
+  backupStatusSchema,
+  installMethods,
+  snapshotKinds,
+  snapshotSchema,
+  type ArchiveOutcome,
+  type BackupFailedContext,
+  type BackupStatus,
+  type InstallMethod,
+  type Snapshot,
+  type SnapshotKind,
+} from "./backups.ts";
 export {
   FILE_SIZE_LIMIT_MAX_BYTES,
   FILE_SIZE_LIMIT_MIN_BYTES,
@@ -140,6 +157,15 @@ export {
   type MemberModulePermission,
   type MemberPermissions,
 } from "./member-permissions.ts";
+export {
+  COMMENT_BODY_MAX_LENGTH,
+  commentBodySchema,
+  mentionedMemberIds,
+  mentionToken,
+  parseCommentBody,
+  serializeCommentBody,
+  type CommentSegment,
+} from "./mentions.ts";
 export * from "./live-updates/index.ts";
 export {
   MODULE_KEY_PATTERN,
@@ -279,7 +305,9 @@ export {
   type SignInMethods,
   type TotpEnrolment,
 } from "./sign-in-methods.ts";
+export * from "./notes/index.ts";
 export * from "./shopping-list/index.ts";
+export * from "./tasks/index.ts";
 export {
   addSsoProviderSchema,
   changeSsoProviderSchema,
@@ -312,6 +340,33 @@ export {
   type SsoStarted,
 } from "./sso.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";
+export {
+  installUpdateSchema,
+  RELEASE_NOTES_MAX_LENGTH,
+  releaseCheckFailures,
+  releaseCheckSchema,
+  releaseSchema,
+  releaseVersionSchema,
+  updateAvailabilities,
+  updateRunReasons,
+  updateRunSchema,
+  updateRunStates,
+  updateRunSteps,
+  updatesOverviewSchema,
+  updatesRoutes,
+  updatesSchema,
+  type InstallUpdate,
+  type Release,
+  type ReleaseCheck,
+  type ReleaseCheckFailure,
+  type UpdatesOverview,
+  type UpdateAvailability,
+  type UpdateRun,
+  type UpdateRunReason,
+  type UpdateRunState,
+  type UpdateRunStep,
+  type Updates,
+} from "./updates.ts";
 export {
   PUSH_ENDPOINT_MAX_LENGTH,
   pushSubscriptionSchema,

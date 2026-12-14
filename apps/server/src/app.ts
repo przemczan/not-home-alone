@@ -9,10 +9,13 @@ import {
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
+import { accountMembers } from "./account-members.ts";
 import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
 import {
   createAccountsModule,
+  memberIdsOfFamily,
+  memberOwnTimeZone,
   type AvatarProcessor,
   type PasskeyVerifier,
   type PasswordHasher,
@@ -21,12 +24,18 @@ import {
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
 import { AuditRetention } from "./platform/audit/audit-retention.ts";
+import {
+  BackupService,
+  createBackupsHandlers,
+  DailyBackupTimer,
+  type DailyBackupTimerTiming,
+} from "./platform/backups/index.ts";
 import { HourlyChores } from "./platform/hourly-chores.ts";
 import { createSecuritySettingsHandlers } from "./platform/security/security-settings-routes.ts";
 import { systemClock, type Clock } from "./platform/clock.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { instanceOrigin, type Config } from "./platform/config.ts";
-import type { Database } from "./platform/database/open.ts";
+import type { Database, Db } from "./platform/database/open.ts";
 import type { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import {
   ApiVersionLifecycle,
@@ -64,6 +73,7 @@ import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
 import { FamilySettings } from "./platform/family-settings.ts";
 import { createFamilySettingsHandlers } from "./platform/family-settings-routes.ts";
+import { dataPaths } from "./platform/paths.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
 import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
@@ -76,8 +86,19 @@ import {
 } from "./platform/storage/uploads/upload-routes.ts";
 import { TusUploads, UPLOAD_CREATION_LIMIT } from "./platform/storage/uploads/tus-uploads.ts";
 import {
+  createUpdatesHandlers,
+  createUpdatesOverviewHandlers,
+  HelperUpdateService,
+  readRunningRelease,
+  ReleaseCheck,
+  ReleaseCheckTimer,
+  type Fetch,
+  type UpdateService,
+} from "./platform/updates/index.ts";
+import {
   createModulesPlatform,
   MemberRemoval,
+  MemberTimeZonesChange,
   type ModuleFactory,
   type ModulePlatform,
 } from "./platform/modules/index.ts";
@@ -97,6 +118,17 @@ export interface AppDependencies {
   readonly familyId: string;
   /** The server's release, which `GET /api/meta` answers. */
   readonly release: string;
+  /**
+   * The release's top folder, with its `ARCH`, `REPOSITORY` and pinned keys; without it, as in
+   * tests, updates from Settings are unsupported.
+   */
+  readonly releaseRoot?: string;
+  /** Updates from Settings through the helper service by default; tests pass a fake. */
+  readonly updates?: UpdateService;
+  /** Reaches GitHub for the release check; tests pass a fake, which reaches nothing. */
+  readonly fetch?: Fetch;
+  /** A number in [0, 1) for the release check's timing, `Math.random` by default. */
+  readonly random?: () => number;
   /** The API versions and their state; the contracts' list by default, tests declare their own. */
   readonly apiVersions?: readonly ApiVersion[];
   readonly events: DomainEventBus;
@@ -113,6 +145,8 @@ export interface AppDependencies {
   readonly modules: readonly ModuleFactory[];
   /** How often live-updates sockets are pinged and their sessions checked; shorter in tests. */
   readonly liveUpdatesTiming?: LiveUpdatesTiming;
+  /** When the daily backup catches up and retries; tests shorten it. */
+  readonly dailyBackupTiming?: DailyBackupTimerTiming;
   /** Told when a session ends, such as on sign-out; one of its own when left out. */
   readonly sessionEnded?: SessionEndedHook;
   readonly clock?: Clock;
@@ -181,6 +215,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     if (notifications === undefined) throw new Error("Notifications were used before start");
     return notifications;
   };
+  const familyTimeZoneIn = (tx: Db): string =>
+    new FamilySettings({ db: tx, familyId: deps.familyId }).current().timeZone;
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
@@ -206,6 +242,17 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         startedNotifications().reminders.removeForItem(tx, scope);
       },
     },
+    timeZones: {
+      family: familyTimeZoneIn,
+      ofMember: (tx, memberId) =>
+        memberOwnTimeZone(tx, deps.familyId, memberId) ?? familyTimeZoneIn(tx),
+    },
+    // Accounts and the module permissions are built below; modules read members only once serving.
+    members: accountMembers(
+      () => accounts.listMembers,
+      () => modules.permissions,
+      deps.familyId,
+    ),
   };
   const modules = createModulesPlatform({
     modules: deps.modules.map((createModule) => createModule(platform)),
@@ -260,6 +307,10 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       webPush,
     }),
   });
+  const memberTimeZonesChange = new MemberTimeZonesChange({
+    registry: modules.registry,
+    db: deps.db.db,
+  });
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
@@ -270,6 +321,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     familyProfile: familySettings,
     files: deps.files,
     modulePermissions: modules.permissions,
+    memberTimeZones: memberTimeZonesChange,
     memberData: new MemberRemoval({
       registry: modules.registry,
       db: deps.db.db,
@@ -339,12 +391,69 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       },
       webPush.orphansChore,
       { name: "free space", run: () => freeSpaceWatch.check() },
+      // Unlinks held back by a backup the `backup` command took, which can't tell this process.
+      { name: "pending file unlinks", run: () => deps.files.unlinkPending() },
     ],
     logger: deps.logger,
   });
   hourlyChores.start();
+  const backups = new BackupService({
+    database: deps.db,
+    files: deps.files,
+    paths: dataPaths(config.dataDir),
+    dataFolder: config.dataDir,
+    secretKey: deps.secretKey,
+    release: deps.release,
+    freeSpaceWatch,
+    delivery: notifications.delivery,
+    clock,
+    logger: deps.logger,
+    holder: "server",
+  });
+  const dailyBackupTimer = new DailyBackupTimer({
+    backups,
+    timeZone: () => familySettings.current().timeZone,
+    clock,
+    logger: deps.logger,
+    ...(deps.dailyBackupTiming === undefined ? {} : { timing: deps.dailyBackupTiming }),
+  });
+  dailyBackupTimer.start();
+  const updates =
+    deps.updates ??
+    new HelperUpdateService({
+      db: deps.db.db,
+      auditLog,
+      release: readRunningRelease({ releaseRoot: deps.releaseRoot, release: deps.release }),
+      updateCheck: config.updateCheck,
+      clock,
+      logger: deps.logger,
+    });
+  updates.start();
+  const releaseCheck = new ReleaseCheck({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    // A build run from the repository has no REPOSITORY file; UPDATE_CHECK_REPOSITORY names one.
+    repository: updates.runningRelease().repository ?? config.updateCheckRepository ?? null,
+    enabled: config.updateCheck,
+    clock,
+    logger: deps.logger,
+    apiOrigin: config.updateCheckApiOrigin,
+    ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }),
+  });
+  const releaseCheckTimer = new ReleaseCheckTimer({
+    check: releaseCheck,
+    clock,
+    logger: deps.logger,
+    ...(deps.random === undefined ? {} : { random: deps.random }),
+  });
+  // It sets no timer while the check is off or there is no repository to ask about.
+  releaseCheckTimer.start();
   app.addHook("onClose", async () => {
     hourlyChores.stop();
+    // Before the caller closes the file storage and the database, which a running backup uses.
+    await dailyBackupTimer.stop();
+    await releaseCheckTimer.stop();
+    await updates.stop();
     await startedNotifications().reminderTimer.stop();
   });
   registerRequestOriginCheck(app, { origin });
@@ -402,8 +511,32 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...accounts.handlers,
       ...modules.handlers,
       ...createFileSettingsHandlers({ fileSettings, freeSpace, auditLog }),
+      ...createBackupsHandlers({
+        backups,
+        timer: dailyBackupTimer,
+        freeSpace,
+        fileSettings,
+        installMethod: config.installMethod,
+      }),
+      ...createUpdatesHandlers(updates, releaseCheck),
+      ...createUpdatesOverviewHandlers({
+        updates,
+        releaseCheck,
+        installMethod: config.installMethod,
+        clock,
+      }),
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
-      ...createFamilySettingsHandlers({ familySettings, auditLog }),
+      ...createFamilySettingsHandlers({
+        familySettings,
+        auditLog,
+        database: deps.db,
+        familyTimeZoneChanged: () => {
+          memberTimeZonesChange.changed(
+            deps.familyId,
+            memberIdsOfFamily(deps.db.db, deps.familyId),
+          );
+        },
+      }),
       ...createAuditLogHandlers(auditLog),
       ...notifications.handlers,
       ...webPush.handlers,

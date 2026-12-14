@@ -54,6 +54,17 @@ describe("Combobox", () => {
     ]);
   });
 
+  it("stays closed on focus by default, and opens on focus with openOnFocus", async () => {
+    const { unmount } = render(<Fruits />);
+    await userEvent.click(input());
+    expect(input().getAttribute("aria-expanded")).toBe("false");
+    unmount();
+    render(<Fruits openOnFocus />);
+    await userEvent.click(input());
+    expect(input().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+  });
+
   it("shows an option's label when it has one", async () => {
     render(<Fruits />);
     await userEvent.click(input());

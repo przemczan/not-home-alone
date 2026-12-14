@@ -165,12 +165,22 @@ export function Menu({
       menu.hidePopover();
       return undefined;
     }
+    // Under the trigger, or above it when the viewport has no room below but has room above: a
+    // fixed menu doesn't scroll with the page, so items past the viewport's edge can't be reached.
     const place = () => {
       const rect = host.getBoundingClientRect();
-      setAnchor({ x: align === "end" ? rect.right : rect.left, y: rect.bottom + GAP });
+      const height = menu.offsetHeight;
+      const below = rect.bottom + GAP;
+      const above = rect.top - GAP - height;
+      const fitsBelow = below + height <= window.innerHeight;
+      setAnchor({
+        x: align === "end" ? rect.right : rect.left,
+        y: fitsBelow || above < 0 ? below : above,
+      });
     };
-    place();
+    // Shown first, so the menu has a height to place it by; both happen before the browser paints.
     menu.showPopover();
+    place();
     const list = enabledItemsOf(menu);
     (focusOnOpen.current === "last" ? list.at(-1) : list[0])?.focus();
     focusOnOpen.current = "first";

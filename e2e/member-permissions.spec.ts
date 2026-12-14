@@ -1,10 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { firstAdmin } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import { makeList, openLive, unique } from "./support/shopping-list.ts";
 
-// The instance's one module. Its permission is the Child's own, so this runs beside the others.
+// The shopping list. Its permission is the Child's own, so this runs beside the others.
 const MODULE_NAME = "Lista zakupów";
 
 /** The signed-in member's id, as the session gives it. */

@@ -1,46 +1,154 @@
-# Installing a release by hand
+# Installing NotHomeAlone
 
-Until the install script comes (part 12), a tarball from `pnpm release:build` is installed on
-64-bit Raspberry Pi OS, or any systemd Linux of its architecture, with these commands, run as
-root. Set `VERSION` and `ARCH` (`arm64` or `x64`) to the tarball's.
+NotHomeAlone runs as a systemd service on 64-bit Raspberry Pi OS, Debian 12 or newer, Ubuntu 24.04
+or newer, Fedora 40 or newer, or RHEL, AlmaLinux or Rocky 9 or newer, on x86-64 or arm64
+([installation 0001](../docs/installation/decisions/0001-supported-systems.md)). The install script
+checks this first and changes nothing on any other system; 32-bit Raspberry Pi OS is refused.
+[The install script](../docs/installation/install-script.md) describes every step and path.
+Step-by-step guides: [docs/guides/](../docs/guides/README.md).
+
+## Installing
+
+Run as root, with `OWNER` the GitHub account the releases come from:
 
 ```sh
-VERSION=0.0.0 ARCH=arm64
-mkdir -p /opt/nothomealone/$VERSION
-tar -xzf nothomealone-$VERSION-linux-$ARCH.tar.gz -C /opt/nothomealone/$VERSION --strip-components=1
-ln -sfn $VERSION /opt/nothomealone/current
-install -D -m 0644 /opt/nothomealone/current/deploy/sysusers/nothomealone.conf /etc/sysusers.d/nothomealone.conf
-systemd-sysusers
-install -d -m 0750 -g nothomealone /etc/nothomealone
-printf 'PUBLIC_ORIGIN=%s\n' 'https://home.example.org' > /etc/nothomealone/config.env
-chown root:nothomealone /etc/nothomealone/config.env && chmod 0640 /etc/nothomealone/config.env
-install -m 0644 /opt/nothomealone/current/deploy/systemd/nothomealone.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now nothomealone
-curl -fsS http://127.0.0.1:8470/api/v1/health
-systemd-run --pipe --wait --quiet --uid=nothomealone --gid=nothomealone --property=UMask=0077 \
-  --working-directory=/opt/nothomealone/current/server \
-  --property=EnvironmentFile=/etc/nothomealone/config.env --setenv=DATA_DIR=/var/lib/nothomealone \
-  /opt/nothomealone/current/node/bin/node dist/cli.js setup-link
+curl -fsSL https://github.com/OWNER/nothomealone/releases/latest/download/install.sh | sudo bash
 ```
 
-The last command prints the first admin's one-time set-up link, which also enrols the admin's
-authenticator app. The service runs the release's own Node, `/opt/nothomealone/current/node/bin/node`,
-never the system's.
+It downloads the newest release, checks `SHA256SUMS.sig` against the release signing keys written
+into it, then the tarball's checksum, and only then runs the installer inside the tarball. It asks
+for the public address members open (`https://home.example.org`, no path) and the default language
+(`pl` or `en`), then prints the first admin's one-time set-up link. Options go after `bash -s --`:
+
+```sh
+curl -fsSL https://github.com/OWNER/nothomealone/releases/latest/download/install.sh \
+  | sudo bash -s -- --public-origin https://home.example.org --language en --with-caddy --yes
+```
+
+- `--public-origin URL` and `--language pl|en` answer the questions; `--yes` asks nothing and fails
+  when the public address is missing.
+- `--with-caddy` installs Caddy from its signed package repository and serves the public address
+  with an automatic certificate. It needs a domain that points at this server, with ports 80 and
+  443 open. Without it, the install prints Caddy and nginx examples
+  ([`proxy/`](proxy/)) for the proxy you put in front: the service listens on `127.0.0.1:8470`
+  only. Without a domain, see [the Tailscale guide](../docs/guides/reach-it-with-tailscale.md).
+- `--version X.Y.Z` installs that release instead of the newest.
+
+From a downloaded tarball instead, after checking it with `pnpm release:verify`, run its installer:
+
+```sh
+tar -xzf nothomealone-X.Y.Z-linux-arm64.tar.gz
+sudo bash nothomealone-X.Y.Z-linux-arm64/installer/install.sh
+```
+
+The installer exits 0 when done, 1 when it failed or refused, and 2 for a wrong option. The
+service runs the release's own Node, `/opt/nothomealone/current/node/bin/node`, never the system's.
+Settings live in `/etc/nothomealone/config.env` (`PUBLIC_ORIGIN`, `DEFAULT_LANGUAGE`, and
+`LISTEN_PORT`, `LOG_LEVEL` and `UPDATE_CHECK` commented out), written once; restart the service
+after changing it.
+
+## Upgrading
+
+On an installed server, run:
+
+```sh
+sudo nothomealone update                        # the newest release; says so when it is installed
+sudo nothomealone update --version 1.4.0-rc.1   # that release, a prerelease too
+sudo nothomealone update --yes                  # asks nothing; other installer options pass through
+```
+
+It downloads the release's `install.sh` from the repository the installed release names, checks
+that the release's `SHA256SUMS`, signed by a key the installed release pins, lists it, and only
+then runs it from a file ([how it is trusted](../docs/installation/updates-and-backups.md#updating-from-the-servers-shell)).
+Running the one-line installer from [Installing](#installing) again does the same.
+
+The installer stops the service, takes a `pre-update` snapshot with the release that is installed,
+puts the new release in `/opt/nothomealone/<version>/` and points `current` at it, then starts the
+service and waits for it. The config, the key, the data and the user are kept; the previous
+release stays as `/opt/nothomealone/previous` and older ones are deleted. Installing an older
+release asks first, as the database may be migrated past what it knows.
+
+When the new release doesn't start, or a check after the swap fails, the installer prints the way
+back to the previous release with the data from before the update. The previous release goes in
+place first and the restore comes last, as the restore starts the release `current` points at:
+
+```sh
+sudo systemctl stop nothomealone
+sudo bash /opt/nothomealone/previous/installer/install.sh --apply-update
+sudo nothomealone restore pre-update-<time>
+```
+
+## Updating from Settings
+
+An admin can also install a newer release from Settings. The app downloads it and starts the update
+helper, `nothomealone-update.service`, which checks the release's signature with the keys the
+installed release pins and unpacks it without network access. It then starts
+`nothomealone-update-apply.service`, which does what an upgrade does: it stops the service, takes a
+`pre-update` snapshot, runs the new release's `installer/install.sh --apply-update`, starts the
+service and waits until it answers with the new version. When any step fails, it puts the previous
+release back, restores the snapshot if the new release had started, and starts the service again.
+
+The installer installs the helper in `/usr/lib/nothomealone/helper/`, both units, and the polkit
+rule `/etc/polkit-1/rules.d/50-nothomealone-update.rules`, which lets the service user start the
+first unit and nothing else (it installs polkit when the system lacks it). Updates from Settings
+are on by default:
+
+```sh
+sudo nothomealone update-from-ui off   # removes the rule; admins can't update from Settings
+sudo nothomealone update-from-ui on    # puts it back
+sudo nothomealone update-from-ui       # prints on or off
+```
+
+`off` writes `/etc/nothomealone/update-from-ui-off`, which the helper checks too, and upgrades keep
+it. When the server lost power or the helper was stopped in the middle of an update, Settings shows
+the update as interrupted; run `sudo nothomealone update-recover` to start the previous release
+again, or roll back, from the helper's journal in `/var/lib/nothomealone-update/`. It refuses while
+either helper unit is running.
+
+## Uninstalling
+
+```sh
+sudo bash /opt/nothomealone/current/installer/install.sh --uninstall
+```
+
+It removes the code, the units, the `nothomealone` command, the update state and NotHomeAlone's
+Caddy site, and keeps the config, the key, the data, the service user and Caddy itself, so
+installing again brings the family back. `--uninstall --purge` removes those too, the snapshots in
+`/var/lib/nothomealone/backups/` included, once you type `delete everything` on the terminal.
+Archives in the backup target are kept.
+
+## The `nothomealone` command
+
+Run as root, it runs the server's commands as the service user, in the service's own sandbox and
+with its secret key:
+
+| Command                                                 | What it does                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| `sudo nothomealone setup-link`                          | Prints a new set-up link for the first admin, while no admin exists |
+| `sudo nothomealone reset-admin <username>`              | Prints a locked-out admin's one-time link                           |
+| `sudo nothomealone backup`                              | Takes a snapshot now                                                |
+| `sudo nothomealone backup-target [<folder> \| --clear]` | Shows, sets or clears the folder snapshots are copied to            |
+| `sudo nothomealone restore <source>`                    | Restores a snapshot or an archive                                   |
+| `sudo nothomealone update-from-ui [on \| off]`          | Shows, or switches on or off, updates from Settings                 |
+| `sudo nothomealone update-recover`                      | Brings back the previous release after an update that was cut off   |
+| `sudo nothomealone update [--version X.Y.Z] [--yes]`    | Installs the newest release, or the one named                       |
+
+`update` runs as root itself, not as the service user. In the container, `nothomealone update`
+changes nothing and answers with the container's way: `docker compose pull && docker compose up -d`.
+
+In a development checkout, `pnpm setup-link`, `pnpm reset-admin <username>`, `pnpm backup`,
+`pnpm backup-target` and `pnpm restore <source>` run the same commands after `pnpm build`.
 
 ## The secret key
 
 The server seals second factors' secrets and keys recovery codes with one secret,
-`/var/lib/nothomealone/secret.key`: 32 random bytes the server makes on its first start, readable by
-the service user alone. The server commands read the same file. When systemd hands the service a
-credential named `secret.key` (`$CREDENTIALS_DIRECTORY/secret.key`), that one is read instead. A key
-of any other length stops the server from starting. Without the key, every member's second factor
-and recovery codes are lost: copy it along with the data folder, and keep the copy as private as
-the data.
-
-The unit doesn't give it with `LoadCredential=` yet. The install script (part 12) makes
-`/etc/nothomealone/credentials/secret.key` and adds the line; until then the file the line names
-doesn't exist, and systemd would refuse to start the service. The server commands, run with
-`systemd-run` as above, get no credential either, so both read the key in the data folder.
+`/etc/nothomealone/credentials/secret.key`: 32 random bytes the installer makes once and never
+overwrites, readable by root alone. systemd hands it to the service, and to every `nothomealone`
+command, as the credential `secret.key` (`LoadCredential=`). An install made by hand before the
+install script kept the key in `/var/lib/nothomealone/secret.key`; the installer takes that one
+over. A key of any other length stops the server from starting. Without the key, every member's
+second factor and recovery codes are lost: a backup archive holds it, so keep archives as private
+as the data.
 
 ## Sign-in providers
 
@@ -68,10 +176,57 @@ instead. Changing `PUBLIC_ORIGIN` to another host name leaves every passkey adde
 
 ## Resetting a locked-out admin
 
-When an admin can't sign in and no other admin can help, run the same `systemd-run` command with
-`dist/cli.js reset-admin <username>` in place of `dist/cli.js setup-link`. It clears the admin's
-password, second factors and recovery codes, ends every session they have, and prints a one-time
-link, valid for 1 hour, to set a new password and enrol a new authenticator app. It refuses an unknown username, a member who isn't an admin and a
-disabled admin. Both commands write their own entry in the audit log, by "server command". In a
-development checkout, `pnpm setup-link` and `pnpm reset-admin <username>` run them after
-`pnpm build`.
+When an admin can't sign in and no other admin can help, run `sudo nothomealone reset-admin
+<username>`. It clears the admin's password, second factors and recovery codes, ends every session
+they have, and prints a one-time link, valid for 1 hour, to set a new password and enrol a new
+authenticator app. It refuses an unknown username, a member who isn't an admin and a disabled
+admin. It and `setup-link` write their own entry in the audit log, by "server command".
+
+## Backups
+
+The server takes a snapshot of the database and the files every day at 03:00 in the family's time
+zone, in `/var/lib/nothomealone/backups/`. `sudo nothomealone backup` takes one now: it prints the
+new snapshot's folder, and exits 1 with the reason when the snapshot fails or another backup is
+running.
+
+To also copy each daily snapshot off the server as one `.tar` archive, mount a disk other than the
+data folder's, such as a USB disk or a NAS share (an `/etc/fstab` line, so it comes back after a
+reboot), then:
+
+```sh
+sudo mkdir /mnt/backup-disk/nothomealone
+sudo nothomealone backup-target /mnt/backup-disk/nothomealone
+```
+
+It refuses a folder on the data folder's own disk ("mount the disk first"), gives the folder to the
+service user (a vfat, exFAT or NTFS disk can't hold that: mount it with `uid=`/`gid=` options or use
+ext4), checks the server can use it, then adds the folder to the service's `ReadWritePaths=` in
+`/etc/systemd/system/nothomealone.service.d/backup-target.conf` and restarts the service.
+`sudo nothomealone backup-target` prints the target, or `not set`;
+`sudo nothomealone backup-target --clear` unsets it and removes the drop-in.
+
+An archive holds everything, the secret key included: keep the disk as private as the server.
+
+## Restoring
+
+```sh
+sudo nothomealone restore <snapshot folder, snapshot name or archive.tar>
+```
+
+It runs as root with the release's Node. It stops `nothomealone`, then runs the restore itself as
+the service user through `systemd-run`. That step keeps the current database and files as
+`/var/lib/nothomealone/backups/pre-restore-<time>/` (the newest 3 are kept) and puts back the
+backup's database and files. From an archive it also puts back `secret.key` and installs it as
+`/etc/nothomealone/credentials/secret.key`. Then it starts the service and waits for
+`/api/v1/health`. It prints the restored source and the kept snapshot. When any step fails, it
+exits 1, prints the kept snapshot's path, and points to `journalctl -u nothomealone`.
+
+The source is a snapshot folder, a snapshot's name in `backups/` such as
+`daily-20261213T020000000Z`, or an archive. **The service user must be able to read it:** copy an
+archive off a USB disk or out of `/root` into a folder it can read first. A restore refuses a
+damaged database, a backup from a newer release (update first), an unsafe or incomplete archive
+and too little free space, and changes nothing then. Run as the service user while the server
+runs, it refuses too: the server and restore share a lock on the data folder
+(`/var/lib/nothomealone/nothomealone.lock`).
+
+To move to a new server, install the release there, copy an archive over, and restore it.

@@ -96,6 +96,11 @@ export const problemTypes = {
   /** Discovery at the issuer failed, or its document names another issuer. */
   ssoDiscoveryFailed: "/problems/sso-discovery-failed",
   /**
+   * The shopping list is archived, so its items and name can't change until it is restored; an
+   * offline change refused with it is dropped.
+   */
+  listArchived: "/problems/list-archived",
+  /**
    * Push isn't offered on a shared device, as its text would show on the lock screen of a device
    * other people use; push stays off there.
    */
@@ -104,6 +109,46 @@ export const problemTypes = {
   pushServiceNotAllowed: "/problems/push-service-not-allowed",
   /** No notification type has this name, or the caller may not receive it now. */
   notificationTypeNotFound: "/problems/notification-type-not-found",
+  /**
+   * A task can't be given to this member: they have none on tasks, were removed or are unknown, or
+   * the task is private, so stays given to its owner. Answered with 422.
+   */
+  assigneeNotAllowed: "/problems/assignee-not-allowed",
+  /**
+   * The task isn't in the state the action needs: approving or sending back a task that isn't
+   * waiting for approval, undoing an open task, or changing a done task's points. Answered with 409.
+   */
+  taskStateChanged: "/problems/task-state-changed",
+  /** The reward costs more than the buyer's points total. Answered with 409. */
+  notEnoughPoints: "/problems/not-enough-points",
+  /** The reward is switched off, so nobody may buy it. Answered with 409. */
+  rewardSwitchedOff: "/problems/reward-switched-off",
+  /** The purchase was already given or turned down, most often by another Parent. Answered with 409. */
+  purchaseAlreadyDecided: "/problems/purchase-already-decided",
+  /** A comment mentions a member id that isn't of the family. Answered with 422. */
+  unknownMention: "/problems/unknown-mention",
+  /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
+  backupBusy: "/problems/backup-busy",
+  /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */
+  backupFailed: "/problems/backup-failed",
+  /** An update run is active; one runs at a time. */
+  updateInProgress: "/problems/update-in-progress",
+  /** The release asked for isn't newer than the one running; only a newer one is installed. */
+  updateNotNewer: "/problems/update-not-newer",
+  /**
+   * Updates can't be installed from Settings: switched off on the server, `UPDATE_CHECK=false`, or
+   * an install that doesn't support it, such as the container image.
+   */
+  updatesUnavailable: "/problems/updates-unavailable",
+  /** The release check is off by `UPDATE_CHECK=false`; nothing asks GitHub. */
+  releaseCheckOff: "/problems/release-check-off",
+  /** Only the latest release the check found can be installed from Settings. */
+  updateNotLatest: "/problems/update-not-latest",
+  /**
+   * The note's title and text were saved since the version the save started from; nothing was
+   * saved. The client reads the note again to show the newer title and text.
+   */
+  noteSavedSince: "/problems/note-saved-since",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

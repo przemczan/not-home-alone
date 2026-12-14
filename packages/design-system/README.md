@@ -138,9 +138,9 @@ The logo is "Not alone": a roof over two dots, a grown-up and a child, in `accen
 ## Components
 
 - **core:** Button (+ ButtonLink, a link that looks like one), IconButton (+ IconButtonLink), Badge, Tag, Avatar, Card, Icon, Tooltip, Menu
-- **forms:** Field, Input, Combobox (an Input with suggestions under it), PasswordInput, CodeInput (a one-time code, one box per digit), Textarea, Select, SelectMenu (a dropdown whose options can have a second line), Checkbox, Radio (+ RadioGroup), Switch, SegmentedControl
+- **forms:** Field, Input, Combobox (an Input with suggestions under it), MentionInput (a plain-text comment box that offers members after `@` and sends `MentionSegment`s), PasswordInput, CodeInput (a one-time code, one box per digit), Textarea, MarkdownEditor (formatted text whose value is Markdown, with a formatting toolbar; + MarkdownView to read it), Select, SelectMenu (a dropdown whose options can have a second line), Checkbox, Radio (+ RadioGroup), Switch, SegmentedControl
 - **navigation:** Sidebar, Topbar, PageHeader, Breadcrumbs, Tabs (+ TabPanel; link tabs for routes), Pagination (cursor-based)
-- **data:** DataTable, DescriptionList, CopyField (a value with a copy button), QrCodePanel (a QR code with its setup key), Timeline (flat or grouped by day)
+- **data:** DataTable, DescriptionList, CopyField (a value with a copy button), QrCodePanel (a QR code with its setup key), Timeline (flat or grouped by day), CommentList (plain-text comments oldest first, mentions as `@Name` badges; [0014](../../docs/design-system/decisions/0014-comments-and-mentions.md))
 - **overlays:** Dialog, Drawer (native `<dialog>` + `showModal()`)
 - **feedback:** Alert, Toast (+ ToastProvider, `useToast()`), EmptyState, Disclosure (a titled block that folds away, for help a form doesn't always need), ProgressBar
 - **uploads:** DropZone, UploadQueue

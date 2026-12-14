@@ -55,6 +55,11 @@ export interface DrawerProps {
   /** Called on Escape, the close button and a click on the backdrop; without it there is no close button. */
   onClose?: () => void;
   /**
+   * The close button's name in the screen's language.
+   * @defaultValue "Close"
+   */
+  closeLabel?: string;
+  /**
    * Where the panel comes from: `right`, a side panel; `bottom`, a full-width sheet with rounded top
    * corners that clears the bottom safe area, for phones.
    * @defaultValue "right"
@@ -92,6 +97,7 @@ export function Drawer({
   children,
   footer,
   onClose,
+  closeLabel = "Close",
   placement = "right",
   width = 480,
   inline = false,
@@ -122,7 +128,7 @@ export function Drawer({
         </div>
         {onClose && (
           <IconButton
-            label="Close"
+            label={closeLabel}
             icon={<Icon name="x" />}
             onClick={onClose}
             className="-my-2 -mr-2.5"

@@ -36,7 +36,7 @@ From [0002](decisions/0002-live-changes-per-module.md):
 | Shopping list | Lists and items | The history and suggestions |
 | Notes | The notes list, checklist items, a banner on an open note | — |
 | Chat | Messages, their edits, deletes, reactions and pins; read positions; typing (ephemeral) | — |
-| Tasks | Tasks, their status, approval and points | — |
+| Tasks | Tasks, their status, checklists and comments, points, rewards and purchases (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `points-changed`, `reward-changed`, `purchase-changed`, `comment-added`, `comment-deleted`) | — |
 | Calendar | Events and their comments | — |
 | Today | Its cards, from the same events | — |
 
@@ -67,11 +67,40 @@ From [0003](decisions/0003-permission-filter.md):
 | Shopping list | A private list and its items: the owner. A shared list: everyone with view ([0004](decisions/0004-shopping-list-sharing-events.md)) | Sharing a private list sends list-shown to every member with view |
 | Notes | A private note: the owner. A shared note: everyone with view | Making a note private again sends item-hidden to the others, whose screens close it with "This note is no longer shared" ([0005](decisions/0005-notes-hidden-and-saved-events.md)) |
 | Chat | A direct message or private room, read positions and typing included: its members. General and family rooms: everyone with view ([0006](decisions/0006-chat-conversation-audiences.md)) | Added: conversation-shown. Left or removed: conversation-hidden |
-| Tasks, Calendar | A private task or event: the owner. A shared one: everyone with view ([tasks 0007](../tasks/decisions/0007-private-tasks.md), [calendar 0006](../calendar/decisions/0006-edit-and-delete.md)) | Sharing a private one sends item-shown |
+| Tasks, Calendar | A private task or event, and its comments: the owner. A shared one: everyone with view ([tasks 0007](../tasks/decisions/0007-private-tasks.md), [calendar 0006](../calendar/decisions/0006-edit-and-delete.md)) | Sharing a private one sends item-shown (`tasks.task-shown` for tasks, [tasks 0009](../tasks/decisions/0009-tasks-core-as-built.md)); a shared one never turns private, so nothing is hidden |
+| Tasks points (`tasks.points-changed`) | The member whose points changed and every Parent ([tasks 0011](../tasks/decisions/0011-approval-and-points-as-built.md)) | — |
+| Tasks rewards (`tasks.reward-changed`) | Everyone with view ([tasks spec](../tasks/spec.md#rewards)) | — |
+| Tasks purchases (`tasks.purchase-changed`) | The buyer and every Parent ([tasks spec](../tasks/spec.md#rewards)) | — |
 
 - **A note saved by another member:** the event carries the note id, the new
   version and who saved, never the text; the banner reads "Saved by Anna"
   ([0005](decisions/0005-notes-hidden-and-saved-events.md)).
+
+### Notes events
+
+Each notes event carries ids only: the note's, and an item's for checklist
+events. `note-saved` also names who saved it (`savedBy`) and the version the
+note now is (`version`), so an open note can tell another member's save from
+its own and show "Saved by {name}".
+
+| Event | Sent when | Audience |
+|---|---|---|
+| `notes.note-created` | A member makes a note | The owner, as a new note is private |
+| `notes.note-saved` (`savedBy`, `version`) | A note's title and text are saved | A private note: the owner. A shared note: everyone with view |
+| `notes.checklist-item-added`, `-changed`, `-ticked`, `-unticked`, `-moved`, `-deleted` (`noteId`, `itemId`) | An item of a note's checklist is added, has its text or indent changed, is ticked, unticked, moved or deleted; a repeated tick or untick sends none | A private note: the owner. A shared note: everyone with view |
+| `notes.note-recoloured` (`noteId`) | A note's colour is changed | A private note: the owner. A shared note: everyone with view |
+| `notes.note-filed` (`noteId`) | A member files, pins or archives a note | Only that member's own devices |
+| `notes.folder-saved` (`folderId`) | A member makes, renames or recolours a folder | Only that member's own devices |
+| `notes.folder-deleted` (`folderId`) | A member deletes a folder | Only that member's own devices |
+| `notes.note-shown` | The owner shares a private note | Everyone with view |
+| `notes.note-hidden` | The owner makes a shared note private again | Everyone with view |
+| `notes.note-deleted` | A note is deleted | Whoever saw it: the owner if it was private, everyone with view if it was shared |
+
+- `note-hidden` goes to the whole module audience, the owner included, not
+  only to the members who lose the note. The owner's open note ignores it and
+  stays open; the others' close with "This note is no longer shared." and the
+  note leaves their notes list.
+- Sharing a shared note, or making a private note private, sends nothing.
 
 ## Offline shopping list
 
@@ -86,6 +115,11 @@ works offline ([product 0011](../product/decisions/0011-across-modules.md)).
   Deleting, clearing bought items and list changes need a connection.
 - **On reconnect:** the outbox is sent in order through the normal API
   routes, which ignore an id already applied; then the lists are refetched.
+- **Repeats:** an add carries the item's `id`, made on the device; a tick,
+  untick or edit carries an `Idempotency-Key` header. The server keeps the
+  keys it applied in `shopping_applied_changes` for 30 days, so a repeat
+  answers the item as it is now with no second effect, and the device never
+  sends an outbox entry older than 30 days.
 - **Merge:**
   - fields (name, quantity, unit, category, note): the change the server
     receives last wins;

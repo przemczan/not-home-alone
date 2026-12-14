@@ -13,7 +13,8 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateInvitation, useInvitations, useRevokeInvitation } from "../../api/invitations.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { LinkCard, useFormatMoment } from "./link-card.tsx";
+import { useFormatMoment } from "../../shell/format-moment.ts";
+import { LinkCard } from "./link-card.tsx";
 
 /**
  * Members › Invitations, for an admin: make a single-use link that lets someone join with a role,

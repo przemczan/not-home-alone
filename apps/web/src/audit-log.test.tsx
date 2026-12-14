@@ -234,6 +234,49 @@ describe("Settings › Audit log", () => {
     );
   });
 
+  it("describes an update asked for and its result", async () => {
+    const entries: AuditEntry[] = [
+      {
+        ...entryBase,
+        id: "u1",
+        at: "2026-12-12T11:00:00.000Z",
+        type: "update.finished",
+        outcome: "failed",
+        ip: null,
+        userAgent: null,
+        details: {
+          fromVersion: "1.2.0",
+          toVersion: "1.3.0",
+          result: "rolled-back",
+          reason: "unhealthy",
+        },
+      },
+      {
+        ...entryBase,
+        id: "u0",
+        at: "2026-12-12T10:55:00.000Z",
+        type: "update.requested",
+        details: { fromVersion: "1.2.0", toVersion: "1.3.0" },
+      },
+    ];
+    adminApi({ [`GET ${url}`]: () => ({ entries, nextCursor: null }) });
+    renderApp("/settings/audit-log");
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const finishedRow = within(itemOf(within(today).getByText("Update finished")));
+    expect(
+      finishedRow.getByText(
+        "From 1.2.0 to 1.3.0. Rolled back to 1.2.0. The new release didn't pass its health check.",
+      ),
+    ).toBeVisible();
+    const requestedRow = within(itemOf(within(today).getByText("Update requested")));
+    expect(requestedRow.getByText("From 1.2.0 to 1.3.0.")).toBeVisible();
+    expect(requestedRow.getByText("By: Anna")).toBeVisible();
+
+    const event = screen.getByLabelText("Event");
+    expect(within(event).getByRole("option", { name: "All updates" })).toHaveValue("area:update");
+  });
+
   it("describes a member's permissions changed, each module before and after", async () => {
     const entries: AuditEntry[] = [
       {

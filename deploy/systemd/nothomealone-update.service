@@ -1,0 +1,51 @@
+# The update helper's verify step (docs/installation/updates-and-backups.md#the-helper-service),
+# installed as /etc/systemd/system/nothomealone-update.service. The app starts it after writing its
+# request, as the polkit rule 50-nothomealone-update.rules lets the service user do. It checks the
+# downloaded release with the keys the installed release pins and unpacks it into its own state
+# folder; on success it starts nothomealone-update-apply.service, which no rule lets the app start.
+#
+# Root with CAP_DAC_READ_SEARCH alone: it reads the service user's 0700 request and download
+# folders, writes only its state folder, and has no network. The installer fails above an
+# exposure of 1.5 (systemd-analyze security).
+[Unit]
+Description=NotHomeAlone update: verify the release
+OnSuccess=nothomealone-update-apply.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete /usr/lib/nothomealone/helper/main.js verify
+StateDirectory=nothomealone-update
+StateDirectoryMode=0755
+# The status file is the app's to read.
+UMask=0022
+TimeoutStartSec=15min
+
+# Hardening
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# Local sockets only, such as the journal's: no network at all.
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount
+# V8's JIT needs writable and executable memory.
+MemoryDenyWriteExecute=no

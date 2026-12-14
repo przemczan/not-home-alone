@@ -34,6 +34,19 @@ Calendar screens show the device's zone
   profile suggests "Use this device's zone".
 - **Calendar** is unchanged: screens still show the device's zone.
 
+## Update
+
+2026-12-13, in [Tasks: reminders](/tasks/3a2b4943-282a-4a6c-84cb-0231c9606c0d):
+task reminders stored in a member's zone are re-timed when it changes.
+`memberTimeZonesChanged` re-times these members' future reminders and is
+called when the member's own zone or the family zone changes: for that member
+when they change their own, and for every member when the family's changes,
+as a timed task's due moment is read in the family zone even for a member
+with their own
+([modules 0013](../../modules/decisions/0013-module-contract-as-built.md),
+[tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)).
+Both calls run in the change's transaction.
+
 ## Reasons
 
 - A member who travels or lives in another zone gets quiet hours and reminders

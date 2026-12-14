@@ -1,11 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { apiHeaders, firstAdmin } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import { goTo } from "./support/navigation.ts";
 import { addItem, makeList, openLive, unique } from "./support/shopping-list.ts";
 
-// Switching the module off switches it off for every test on the instance, so this file runs in
+// Switching a module off switches it off for every test on the instance, so this file runs in
 // a project of its own, after all the others (the `switching` project in playwright.config.ts).
 
 const MODULE_NAME = "Lista zakupów";
@@ -100,5 +101,42 @@ test("switching the module off hides it from an open screen, and back on leaves 
       data: { on: true },
     });
     expect(response.status(), "switching the module back on").toBe(200);
+  }
+});
+
+test("switching notes off takes their entry from an open screen's navigation, and back on brings it back", async ({
+  browser,
+}) => {
+  const [admin, ben] = await signedInFamily(browser, [
+    { role: "parent", isAdmin: true },
+    { role: "parent" },
+  ]);
+  try {
+    await openLive(ben, "/notes");
+    const nav = ben.getByRole("navigation", { name: "Główne" });
+    await expect(nav.getByRole("link", { name: "Notatki" })).toBeVisible();
+
+    await admin.goto("/");
+    await goTo(admin, "Ustawienia");
+    const toggle = admin.getByRole("switch", { name: "Notatki" });
+    const row = admin.getByRole("listitem").filter({ has: toggle });
+
+    await toggle.click();
+    await expect(row.getByText("Wyłączony", { exact: true })).toBeVisible();
+    await expect(ben.getByRole("heading", { name: "Moduł Notatki jest wyłączony" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Notatki" })).toHaveCount(0);
+    // The other module stays.
+    await expect(nav.getByRole("link", { name: MODULE_NAME })).toBeVisible();
+
+    await toggle.click();
+    await expect(row.getByText("Włączony", { exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Notatki" })).toBeVisible();
+    await expect(ben.getByRole("heading", { level: 1, name: "Notatki" })).toBeVisible();
+  } finally {
+    const response = await admin.request.put("/api/v1/modules/notes/switch", {
+      headers: apiHeaders,
+      data: { on: true },
+    });
+    expect(response.status(), "switching notes back on").toBe(200);
   }
 });

@@ -407,6 +407,10 @@
       },
       "passkey": {
         "renamed": "Zmieniono nazwę klucza dostępu"
+      },
+      "update": {
+        "requested": "Zlecono aktualizację",
+        "finished": "Zakończono aktualizację"
       }
     },
     "areas": {
@@ -423,7 +427,8 @@
       "second-factor": "Wszystkie zmiany aplikacji uwierzytelniających i kluczy dostępu",
       "recovery-codes": "Wszystkie nowe kody odzyskiwania",
       "recovery-code": "Wszystkie użyte kody odzyskiwania",
-      "passkey": "Wszystkie zmiany nazw kluczy dostępu"
+      "passkey": "Wszystkie zmiany nazw kluczy dostępu",
+      "update": "Wszystkie aktualizacje"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -554,6 +559,35 @@
         "filesRemoved_few": "Usunięto {{count}} prywatne pliki.",
         "filesRemoved_many": "Usunięto {{count}} prywatnych plików.",
         "filesRemoved_other": "Usunięto {{count}} prywatnego pliku."
+      },
+      "update": {
+        "versions": "Z wersji {{from}} na {{to}}.",
+        "results": {
+          "succeeded": "Zainstalowano.",
+          "rolled-back": "Przywrócono wersję {{from}}.",
+          "failed": "Nie zainstalowano.",
+          "interrupted": "Przerwano przed końcem."
+        },
+        "reasons": {
+          "switched-off": "Aktualizacje z Ustawień są wyłączone na serwerze.",
+          "busy": "Trwała już inna aktualizacja.",
+          "interrupted": "Aktualizacja została przerwana.",
+          "bad-request": "Żądanie do usługi pomocniczej było nieprawidłowe.",
+          "download-missing": "Nie udało się pobrać wydania.",
+          "too-large": "Plik wydania był większy, niż to dozwolone.",
+          "no-space": "Na serwerze zabrakło miejsca.",
+          "no-pinned-keys": "Działające wydanie nie ma przypiętych kluczy podpisu.",
+          "bad-signature": "Podpis wydania był nieprawidłowy.",
+          "checksum-mismatch": "Wydanie nie zgadzało się z sumami kontrolnymi.",
+          "not-newer": "Wydanie nie było nowsze od działającego.",
+          "wrong-architecture": "Wydanie zbudowano dla innego procesora.",
+          "unsafe-archive": "Archiwum wydania zawierało niebezpieczne pliki.",
+          "backup-failed": "Kopia zapasowa przed aktualizacją się nie powiodła.",
+          "install-failed": "Instalacja wydania się nie powiodła.",
+          "start-failed": "Usługa się nie uruchomiła.",
+          "unhealthy": "Nowe wydanie nie przeszło kontroli stanu.",
+          "rollback-failed": "Wycofanie się nie powiodło; serwer jest zatrzymany."
+        }
       }
     },
     "today": "Dziś",

@@ -6,6 +6,11 @@ import { cn } from "../../lib/cn.ts";
 export interface FieldControlProps {
   /** The `id` the control takes, so the Field's `<label htmlFor>` names it. */
   id: string;
+  /**
+   * The id of the Field's `<label>`, for a control that `<label htmlFor>` can't name, such as a
+   * contenteditable (`aria-labelledby`); undefined without a label.
+   */
+  labelledBy: string | undefined;
   /** The id of the hint or error message, for the control's `aria-describedby`; undefined without one. */
   describedBy: string | undefined;
   /** True when the Field shows an error: the control sets `aria-invalid`. */
@@ -76,12 +81,14 @@ export function Field({
   const message = error ?? hint;
   const ownChrome = label !== undefined || message !== undefined;
   const messageId = `${generatedId}-message`;
+  const labelId = `${generatedId}-label`;
 
   const context: FieldControlProps =
     !ownChrome && parent !== null
       ? { ...parent, id: htmlFor ?? parent.id, required: required || parent.required }
       : {
           id: htmlFor ?? generatedId,
+          labelledBy: label === undefined ? undefined : labelId,
           describedBy: message === undefined ? undefined : messageId,
           invalid: error !== undefined,
           required,
@@ -91,7 +98,7 @@ export function Field({
     <FieldContext value={context}>
       <div className={cn(ownChrome ? "flex min-w-0 flex-col gap-1.5" : "contents", className)}>
         {label !== undefined && (
-          <label htmlFor={context.id} className="type-label text-fg-1">
+          <label id={labelId} htmlFor={context.id} className="type-label text-fg-1">
             {label}
             {required && (
               <span aria-hidden="true" className="ml-0.5 text-danger-fg">

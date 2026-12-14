@@ -1,21 +1,38 @@
 import {
+  boughtItemsClearedEvent,
+  categoryOrderChangedEvent,
   itemAddedEvent,
+  itemChangedEvent,
+  itemDeletedEvent,
   itemTickedEvent,
   itemUntickedEvent,
+  listArchivedEvent,
   listCreatedEvent,
+  listDeletedEvent,
   listRenamedEvent,
+  listRestoredEvent,
+  listShownEvent,
   type ShoppingListLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
-import type { ShoppingListChanges } from "../../ports/shopping-list-changes.ts";
+import type { ChangedList, ShoppingListChanges } from "../../ports/shopping-list-changes.ts";
 
-/**
- * Every list is shared for now, so every change reaches everyone with view on the module; private
- * lists will name their members as the audience.
- */
+/** Everyone with view on the module. */
 const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
 
-/** Sends the module's changes to open screens as its live events. */
+/**
+ * Who hears of a change to the list or its items, the one place that decides it: its owner alone
+ * for a private list, everyone with view for a shared one
+ * (docs/live-updates/decisions/0004-shopping-list-sharing-events.md).
+ */
+function audienceOf(list: ChangedList): PublishOptions {
+  if (list.visibility === "private") {
+    return { audience: { kind: "members", memberIds: [list.ownerId] } };
+  }
+  return everyoneWithView;
+}
+
+/** Sends the module's changes to open screens as their live events. */
 export class LiveShoppingListChanges implements ShoppingListChanges {
   readonly #events: LiveEvents<ShoppingListLiveEvent>;
 
@@ -23,23 +40,66 @@ export class LiveShoppingListChanges implements ShoppingListChanges {
     this.#events = events;
   }
 
-  listCreated(listId: string): void {
-    this.#events.publish({ type: listCreatedEvent.type, listId }, everyoneWithView);
+  listCreated(list: ChangedList): void {
+    this.#events.publish({ type: listCreatedEvent.type, listId: list.id }, audienceOf(list));
   }
 
-  listRenamed(listId: string): void {
-    this.#events.publish({ type: listRenamedEvent.type, listId }, everyoneWithView);
+  listRenamed(list: ChangedList): void {
+    this.#events.publish({ type: listRenamedEvent.type, listId: list.id }, audienceOf(list));
   }
 
-  itemAdded(listId: string, itemId: string): void {
-    this.#events.publish({ type: itemAddedEvent.type, listId, itemId }, everyoneWithView);
+  /** Every member with view now sees the list, so they all hear of it, whatever it was before. */
+  listShown(list: ChangedList): void {
+    this.#events.publish({ type: listShownEvent.type, listId: list.id }, everyoneWithView);
   }
 
-  itemTicked(listId: string, itemId: string): void {
-    this.#events.publish({ type: itemTickedEvent.type, listId, itemId }, everyoneWithView);
+  listArchived(list: ChangedList): void {
+    this.#events.publish({ type: listArchivedEvent.type, listId: list.id }, audienceOf(list));
   }
 
-  itemUnticked(listId: string, itemId: string): void {
-    this.#events.publish({ type: itemUntickedEvent.type, listId, itemId }, everyoneWithView);
+  listRestored(list: ChangedList): void {
+    this.#events.publish({ type: listRestoredEvent.type, listId: list.id }, audienceOf(list));
+  }
+
+  listDeleted(list: ChangedList): void {
+    this.#events.publish({ type: listDeletedEvent.type, listId: list.id }, audienceOf(list));
+  }
+
+  itemAdded(list: ChangedList, itemId: string): void {
+    this.#events.publish({ type: itemAddedEvent.type, listId: list.id, itemId }, audienceOf(list));
+  }
+
+  itemTicked(list: ChangedList, itemId: string): void {
+    this.#events.publish({ type: itemTickedEvent.type, listId: list.id, itemId }, audienceOf(list));
+  }
+
+  itemUnticked(list: ChangedList, itemId: string): void {
+    this.#events.publish(
+      { type: itemUntickedEvent.type, listId: list.id, itemId },
+      audienceOf(list),
+    );
+  }
+
+  itemChanged(list: ChangedList, itemId: string): void {
+    this.#events.publish(
+      { type: itemChangedEvent.type, listId: list.id, itemId },
+      audienceOf(list),
+    );
+  }
+
+  itemDeleted(list: ChangedList, itemId: string): void {
+    this.#events.publish(
+      { type: itemDeletedEvent.type, listId: list.id, itemId },
+      audienceOf(list),
+    );
+  }
+
+  boughtItemsCleared(list: ChangedList): void {
+    this.#events.publish({ type: boughtItemsClearedEvent.type, listId: list.id }, audienceOf(list));
+  }
+
+  /** The order is the family's, so it reaches everyone with view whatever lists they see. */
+  categoryOrderChanged(): void {
+    this.#events.publish({ type: categoryOrderChangedEvent.type }, everyoneWithView);
   }
 }

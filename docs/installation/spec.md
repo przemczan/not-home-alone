@@ -41,7 +41,8 @@ Two methods, with one data layout, one backup format and one command set
 - **No updates from Settings in the container:** Settings shows "update by
   pulling the image" instead ([0002](decisions/0002-install-methods.md)).
 - **Signed releases:** ed25519 over `SHA256SUMS`, fail closed
-  ([0013](decisions/0013-release-signing.md)). The image's digest is in
+  ([0013](decisions/0013-release-signing.md)); the maintainer's keys and
+  GitHub set-up are in [release-signing.md](release-signing.md). The image's digest is in
   `image-digest.txt`, listed in `SHA256SUMS`. An admin who verifies may pin
   `image: …@sha256:…` and then updates by editing the digest. A GitHub
   build-provenance attestation comes too
@@ -61,7 +62,7 @@ Two methods, with one data layout, one backup format and one command set
   address, with automatic certificates. It never edits other sites. Opt-in.
 - **Own proxy:** without `--with-caddy` the install prints Caddy and nginx
   examples.
-- **Without a domain:** the Tailscale guide
+- **Without a domain:** [the Tailscale guide](../guides/reach-it-with-tailscale.md)
   ([0022](decisions/0022-tailscale-guide.md)): `tailscale serve` gives
   `https://<machine>.<tailnet>.ts.net` a Let's Encrypt certificate Tailscale
   renews, which meets the PWA's need. Members install Tailscale on their
@@ -96,3 +97,19 @@ run through `docker compose exec`, where they apply.
 | `restore <snapshot or archive>` | root | Restores data, files and, from an archive, the key ([0009](decisions/0009-restore-command.md)); in the container through `docker compose run` ([0021](decisions/0021-restore-in-the-container.md)) |
 | `update-from-ui on\|off` | root | Switches updating from Settings ([0005](decisions/0005-helper-service.md)) |
 | `update-recover` | root | Resumes after an interrupted update ([updates](updates-and-backups.md#updating-from-settings)) |
+
+## As built (container)
+
+- **Assets:** each release also holds `compose.yaml` (`image:` is
+  `ghcr.io/<owner>/nothomealone:<tag>`) and `image-digest.txt`, both listed in
+  the signed `SHA256SUMS`.
+- **Tag rule:** the Compose tag is the major `X`, or `0.Y` while the major is 0,
+  so a pull never crosses a breaking change. A new major means editing the tag.
+- **Network:** `network_mode: host`, the app on 127.0.0.1, so a proxy in front
+  works as for the script install and each client keeps its own address for the
+  rate limits.
+- **User and key:** the image runs as uid/gid 10001. Compose mounts the key as a
+  secret at `/run/secrets/secret.key`.
+- **Restore:** a key from an archive can't replace the secret, so restore
+  leaves it as `/var/lib/nothomealone/restored-secret.key` for the admin to
+  copy out. The steps are in [`deploy/container/README.md`](../../deploy/container/README.md).

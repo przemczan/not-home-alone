@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInMember } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import { seedNotifications } from "./support/notifications.ts";

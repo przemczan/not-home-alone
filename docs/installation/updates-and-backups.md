@@ -39,15 +39,97 @@ server. Then the Settings screens, the alerts to admins and restore.
 2. **Verify:** signature against the installed release's keys, checksum,
    version (newer only) and architecture; unpacks with a reader that refuses
    links out, devices and setuid bits; starts apply.
-3. **Apply:** runs the new installer with `--apply-update`; the service
-   takes a full backup and migrates at start
-   ([0006](decisions/0006-update-rollback-with-files.md)); apply checks it
-   stays up and its health endpoint answers.
-4. **Rollback** on any failure: stop, restore the database **and the files**
-   from the pre-update backup, rerun the previous release's installer,
-   start. If that fails too, the service is left stopped.
+3. **Apply:** stops the service, takes a `pre-update` backup of the
+   database **and the files** with the installed release
+   ([0006](decisions/0006-update-rollback-with-files.md)), runs the new
+   installer with `--apply-update` and starts the service, which migrates at
+   start; apply checks it stays up and its health endpoint answers.
+4. **Rollback** on any failure: stop, rerun the previous release's
+   installer, then, if the new release had started, restore the database
+   and the files from the pre-update backup; start. If that fails too, the
+   service is left stopped.
 5. The result goes to a status file the app reads.
-   `sudo nothomealone update-recover` resumes after an interruption.
+   `sudo nothomealone update-recover` starts the previous release again, or
+   rolls back to it, after an interruption.
+
+### As built
+
+- **Code:** `packages/update-helper`, Node built-ins only, installed into
+  `/usr/lib/nothomealone/helper/` and run by the installed release's Node
+  as `main.js verify | apply | recover | check-installer <folder>` (the last
+  for [`nothomealone update`](#updating-from-the-servers-shell)). Its verify
+  side of the signing rule is a copy of `scripts/release/`'s; one committed
+  signed fixture
+  (`packages/update-helper/src/release/fixtures/signed-release/`) is checked
+  by both.
+- **Request:** `/run/nothomealone/update-requests/update.json`, written by the
+  app (0600, folder 0700, temp file and rename):
+  `{"format":1,"requestId":"<uuid>","version":"X.Y.Z"}`, at most 4 KiB,
+  exactly those keys.
+- **Downloads:** `SHA256SUMS` (16 KiB at most), `SHA256SUMS.sig` (4 KiB) and
+  `nothomealone-<version>-linux-<arch>.tar.gz` (256 MiB) in
+  `/var/lib/nothomealone/updates/`, 0600, over https only, at most 5
+  redirects. The app checks the signature and the hash before it starts the
+  helper, so a bad download fails early; verify checks again on its copies.
+- **Pinned reads:** verify opens each folder with `O_NOFOLLOW`, checks it is
+  the service user's with mode 0700, opens the file through
+  `/proc/self/fd/<folder>/<name>` and checks a regular file, the service
+  user's, mode 0600, one link, within its cap, then reads only its copy in
+  `work/`.
+- **Unpacking:** gzip and ustar with pax `x` headers only; every entry under
+  `nothomealone-<version>-linux-<arch>/`. Refused: `..` or absolute names,
+  links leaving the top folder, hard links to anything but an earlier file,
+  devices, FIFOs, `g` headers, setuid, setgid and sticky bits, more than
+  1 GiB. Modes become 0755 or 0644. The release's own `VERSION` and `ARCH`
+  must match, and `installer/install.sh` must be there.
+- **Helper state:** `/var/lib/nothomealone-update/` (root, 0755):
+  `status.json` (0644, read by the app), `staged.json` (what verify
+  checked), `journal.json` and `work/`. Each is written to a temp file,
+  synced and renamed.
+- **Status:** `{format, requestId, fromVersion, toVersion, state, step,
+  reason, detail, snapshot, startedAt, updatedAt, finishedAt}`. States:
+  `running`, `succeeded`, `rolled-back`, `failed`, `interrupted`. Steps:
+  `downloading` (the app's own), `checking`, `backing-up`, `installing`,
+  `restarting`, `rolling-back`. The app counts a run as `interrupted` when
+  it says `running`, neither helper unit is active, and it hasn't changed
+  for 60 s.
+- **Reason codes:** `switched-off`, `busy`, `interrupted`, `bad-request`,
+  `download-missing`, `too-large`, `no-space`, `no-pinned-keys`,
+  `bad-signature`, `checksum-mismatch`, `not-newer`, `wrong-architecture`,
+  `unsafe-archive`, `backup-failed`, `install-failed`, `start-failed`,
+  `unhealthy`, `rollback-failed`. A failed rollback's `detail` names the
+  commands to finish by hand; the service is left stopped.
+- **Journal phases:** `verified`, `backing-up`, `installing`, `restarting`,
+  `rolling-back`, each synced before it starts, with the snapshot and
+  whether the new release has started (`dataTouched`). A finished update
+  removes the journal. `update-recover` starts the old release after
+  `verified` or `backing-up` (result `interrupted`), and rolls back after
+  any later phase. A journal whose update already wrote its result, cut
+  off before removing it, is only removed. While a journal is unfinished,
+  verify refuses a new request as `interrupted`.
+- **Apply's order:** stop, `nothomealone backup --pre-update` (the installed
+  release), the new `install.sh --apply-update`, start, then `/api/v1/health`
+  answers 200 and `/api/meta` the new version within 60 s, and the unit stays
+  active with no restart for 30 s more. Rollback: stop, the old version's
+  `install.sh --apply-update` (from the journal, not `previous`), then
+  `nothomealone restore <snapshot>` if the new release had started, else a
+  start and the same health check.
+- **The switch:** the marker `/etc/nothomealone/update-from-ui-off` (root,
+  0644). Without it the installer copies the rule into
+  `/etc/polkit-1/rules.d/`; with it, it leaves the rule out, so an upgrade
+  keeps "off". Verify checks the marker itself, and the app reads it on each
+  request, so neither needs a restart.
+- **polkit:** the installer installs `polkitd` (apt) or `polkit` (dnf) when
+  it is missing; under `--apply-update` it only warns.
+- **Sandboxes:** verify (`nothomealone-update.service`) has
+  `CapabilityBoundingSet=CAP_DAC_READ_SEARCH`, `PrivateNetwork=yes`,
+  `IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`, the app unit's
+  Protect\* and `SystemCallFilter` set, and starts apply with `OnSuccess=`,
+  so it needs no D-Bus. Apply (`nothomealone-update-apply.service`) has
+  `CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH`,
+  `ProtectSystem=strict` with `ReadWritePaths=` for the install's paths
+  only, and `IPAddressAllow=localhost`. The installer's exposure limits: 1.5
+  for verify, 3.0 for apply.
 
 ### The release check
 
@@ -59,6 +141,46 @@ server. Then the Settings screens, the alerts to admins and restore.
 - **Check now:** once a minute, 10 times an hour at most. A failed check
   keeps the last good answer.
 - `UPDATE_CHECK=false` stops every request, under both install methods.
+
+#### As built
+
+- **Code:** `apps/server/src/platform/updates/release-check.ts` (the check),
+  `release-check-timer.ts` (the timer) and `updates-overview-routes.ts`.
+- **The request:** `GET https://api.github.com/repos/<owner>/<repo>/releases/latest`,
+  the repository from the release's signed `REPOSITORY` file, with only
+  `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`
+  and `User-Agent: NotHomeAlone`; no cookie or token. Redirects are refused,
+  the answer is given up after 15 s and refused past 1 MiB.
+- **The answer:** `tag_name` `vX.Y.Z` or `X.Y.Z`, not a draft or a
+  prerelease, `html_url` under `https://github.com/<owner>/<repo>/releases/`,
+  `published_at` a time; `body` is kept as plain text, cut to 20,000
+  characters. 404 means no release yet, a good answer with no latest
+  release. A failure is `rate-limited` (403 or 429), `network` (no answer,
+  a timeout or a redirect) or `bad-answer` (anything else).
+- **Storage:** `release_checks`, one row per family: the latest release's
+  version, URL, notes and publication time (null while there is none),
+  `checked_at` (the last good answer), and `failed_at` and `failure`, which
+  a good answer clears. A failure keeps the last good answer. Checks that
+  overlap, such as the timer's and Check now, share one request.
+- **The timer:** one `setTimeout` in the app process. At start, 1 to 5
+  minutes later when the last attempt (good or failed) is missing or over
+  6 hours old, else 6 hours ± 30 minutes after it, at least a minute from
+  now; then 6 hours ± 30 minutes after each check. It isn't started under
+  `UPDATE_CHECK=false` or without a repository.
+- **API:** `GET /api/v1/updates` answers the release running, the repository
+  (which the screen's one-liner names), the latest release, the check's state, whether the latest is newer and on the running
+  release's image tag track (`0.Y` while the major is 0, else the major), the
+  availability and the last run. `POST /api/v1/updates/check` runs the check
+  and answers the same, 200 even when the check failed; once a minute and 10
+  times an hour for the instance, else `rate-limited` with `Retry-After`;
+  `release-check-off` under `UPDATE_CHECK=false`. Both are for admins.
+- **Installs:** `POST /api/v1/updates/install` takes only the latest release
+  the check kept; any other version, or none kept, is `update-not-latest`.
+- **Development only:** `UPDATE_CHECK_API_ORIGIN` points the check at another
+  origin and `UPDATE_CHECK_REPOSITORY` names the repository of a build with
+  no `REPOSITORY` file; the server refuses to start with either under
+  `NODE_ENV=production`. The e2e tests use them with
+  `e2e/support/mock-github-release.ts`.
 
 ### Settings › Updates
 
@@ -78,6 +200,40 @@ server. Then the Settings screens, the alerts to admins and restore.
 - Each install request and its result goes to the audit log
   ([accounts 0015](../accounts-and-access/decisions/0015-audit-log.md)).
 
+## Updating from the server's shell
+
+`sudo nothomealone update` does what the one-line installer does, without its
+address to remember:
+
+- **Alone,** it installs the latest release, or says
+  `NotHomeAlone X is up to date` and changes nothing when the installed one is
+  as new. `--version X.Y.Z` installs that release, a prerelease such as
+  `1.4.0-rc.1` too, which "latest" never names. `--yes` asks nothing; every
+  other option, such as `--public-origin`, goes to the installer unchanged.
+- **Where from:** the installed release's `REPOSITORY`, written at build time
+  ([release signing](release-signing.md#what-a-release-holds)), so the same
+  `https://github.com/<owner>/<name>/releases/…/install.sh` the one-liner
+  uses, over HTTPS only.
+- **How it is trusted:** the wrapper downloads the release's `SHA256SUMS`,
+  `SHA256SUMS.sig` and `install.sh` into a root-only folder, each with a size
+  cap. The helper's `main.js check-installer <folder>` checks the signature
+  against the keys the **installed** release pins, that `SHA256SUMS` lists
+  `install.sh` with its hash, and reads the version of the one tarball listed
+  for this machine. Only then does the wrapper run that `install.sh` from the
+  file, with `--version` set to the version checked, so it installs exactly
+  that release; it checks the tarball against the pinned keys it carries, as
+  the one-liner does. A compromised download or mirror gets no further than an
+  update from Settings could ([Privilege boundary](#privilege-boundary)).
+- **From a terminal:** it runs from an ordinary SSH session; the service
+  user's one-off units never get the terminal as stdin, so the pre-update
+  snapshot works there.
+- **Not the helper service:** it runs as the admin's root shell and doesn't
+  start `nothomealone-update.service`, which stays the one root action for
+  updates from Settings. `update-from-ui off` doesn't turn it off.
+- **Container:** the image's `nothomealone update` changes nothing and
+  answers with `docker compose pull && docker compose up -d`, run on the host
+  from the folder of `compose.yaml`.
+
 ## Backups
 
 ([0007](decisions/0007-backups.md), [architecture 0009](../architecture/decisions/0009-backups-cover-files.md))
@@ -93,7 +249,8 @@ server. Then the Settings screens, the alerts to admins and restore.
   ([0006](decisions/0006-update-rollback-with-files.md)); how the port does it
   is [architecture 0017](../architecture/decisions/0017-write-once-storage-port.md).
 - **Kept on the server:** in `/var/lib/nothomealone/backups/`, the newest 7
-  daily snapshots, and the newest 3 pre-update ones apart.
+  daily or manual snapshots, and apart from them the newest 3 pre-update
+  and the newest 3 pre-restore ones.
 - **Off the server:** `sudo nothomealone backup-target <folder>` sets a folder
   the admin has mounted (USB disk, NAS). After each daily snapshot the app
   writes it there as one `.tar` **archive**, keeping the newest 7. In the
@@ -102,6 +259,31 @@ server. Then the Settings screens, the alerts to admins and restore.
   **Whoever holds an archive holds everything, the key included**
   ([0008](decisions/0008-secret-key-in-archives.md)).
 - Snapshots and archives belong to the service user, mode 0600, folders 0700.
+
+### As built
+
+- **Run time:** 03:00 in the family's time zone, once per local day; a start
+  after 03:00 that missed the day catches up 5 minutes later.
+- **Snapshot folders:** `backups/<kind>-<UTC timestamp>/`, kind `daily`,
+  `manual` (`nothomealone backup`), `pre-update` or `pre-restore`, such as
+  `daily-20261213T020000000Z/`, holding `nothomealone.sqlite` and `files/`.
+  One is built in `.incoming-<name>/` and renamed once whole.
+- **Kept:** daily and manual snapshots share one pool of the newest 7, so
+  backups by hand never keep more than 7 on the data volume, each taking the
+  oldest one's place; pre-update ones keep their own newest 3. `pre-migration-*.sqlite` files are the migration's own,
+  never touched.
+- **Archives:** `nothomealone-<UTC timestamp>.tar` (the snapshot's
+  timestamp), written as `.tar.partial` and renamed once whole. Entries:
+  `backup.json` (format 1, release, takenAt, kind), `nothomealone.sqlite`,
+  `files/<id>` and `secret.key`. Other files in the folder are never touched.
+- **Target:** stored in the database alone, also in the container, where the
+  same command sets the mounted folder. The install-script wrapper must do the
+  root steps first: mount the disk, `chown` the folder to the service user
+  with mode 0700, and add a drop-in with `ReadWritePaths=<folder>` (the unit
+  has `ProtectSystem=strict`), then `daemon-reload` and restart
+  ([deploy/README.md](../../deploy/README.md#backups)).
+- **Lock:** one backup runs at a time, across the server and the command;
+  while a snapshot is taken, the storage port unlinks no file.
 
 ### Settings › Backups
 
@@ -116,6 +298,21 @@ server. Then the Settings screens, the alerts to admins and restore.
   archive's time and result; free space on the target.
 - Free space on the data volume against the upload reserve.
 - No restore button: restore stays a server command.
+
+As built:
+
+- **API:** `GET /api/v1/settings/backups` answers the screen whole;
+  `POST /api/v1/settings/backups/snapshots` takes a `manual` snapshot, waits
+  for it and answers the new status with 201, `backup-busy` (409) while a
+  backup runs, or `backup-failed` (500), whose detail names no path. Both are
+  admin only; Back up now needs no recent sign-in and writes no audit entry.
+- **`INSTALL_METHOD`:** `script` by default; the container image sets
+  `container`. The screen builds the `restore` and `backup-target` commands
+  in that form (`sudo nothomealone …`, or `docker compose …`).
+- **Target:** shown only; it is set and cleared by `backup-target` alone.
+- **Failure:** `backup_status.daily_failure` keeps the last daily run's
+  failure context (`target-missing`, `not-mounted`, `not-writable`,
+  `out-of-space`, `snapshot-failed`), null once a run succeeds.
 
 ### Alerts to admins
 
@@ -171,3 +368,55 @@ There, restore skips its own stop and start. The server and restore both take
 the data volume's lock, so a restore refuses under a running server, and a
 server can't start during a restore. The archive is read from the data volume
 or the backup-target mount.
+
+### As built
+
+- **Lock:** `<DATA_DIR>/nothomealone.lock` (0600), an exclusive SQLite lock
+  (`fcntl`), freed when its process dies. The server takes it before
+  touching the data and holds it until it stops; restore's data step takes
+  it too. The other server commands don't, so they still run beside the
+  server.
+- **Marker:** `<DATA_DIR>/restore-in-progress`, naming the source, exists only
+  while the data is swapped in. While it is there the server and every
+  other command refuse with "A restore was interrupted; run restore
+  <source> again". Running restore again is the way out.
+- **Steps:** the data step stages the source in `<DATA_DIR>/.restore-<ts>/`.
+  It copies the database, hard-links a snapshot's files (or extracts an
+  archive's) at mode 0444, and checks the staged database. It then keeps
+  the current data as a `pre-restore-<ts>` snapshot and renames the staged
+  data into place. Any failure before the swap leaves the data and the
+  backups folder as they were.
+- **Kept:** the newest 3 `pre-restore` snapshots, in a pool of their own;
+  a snapshot being restored is never pruned by the one the restore takes.
+- **Key:** a differing archive key keeps the old one as `secret.key` in the
+  `pre-restore` folder, so restoring that folder puts it back. A key in the
+  data folder is replaced. A key given as a credential or a Docker secret is
+  never written: a differing key is written as
+  `<DATA_DIR>/restored-secret.key` (0600): the root step installs it over
+  `/etc/nothomealone/credentials/secret.key`; in the container the admin
+  replaces the secret with it before `start`. The server refuses to start
+  while that file differs from its key, and removes it once they match.
+- **Refused, changing nothing:** a damaged database (current or backup), a
+  backup whose database has a migration this release doesn't know ("taken
+  by a newer release"), an unsafe or malformed archive (`..`, absolute
+  names, links, unknown entries, a key that isn't 32 bytes), and too little
+  free space.
+- **Root:** on a systemd host, restore stops the unit, runs the data step
+  through `systemd-run` as the service user, installs a pending key, starts
+  the unit and polls `/api/v1/health` at `LISTEN_HOST:LISTEN_PORT` (loopback
+  for a wildcard address) for 30 s. As root without systemd it is
+  refused: run it as the service user.
+
+### As built (container)
+
+- **Release assets:** `compose.yaml` and `image-digest.txt`, both in the signed
+  `SHA256SUMS`. Updating is `docker compose pull && docker compose up -d`; a
+  pinned digest is updated by editing it.
+- **Tags:** the Compose file follows the major `X`, or `0.Y` while the major is
+  0, so a new major is an edit of the tag.
+- **Runtime:** host networking with the app on 127.0.0.1, run as uid 10001 (give
+  a backup-target folder to that uid), with the key at `/run/secrets/secret.key`.
+- **Restore of a key:** when the key comes from the secret, the archive's key
+  is left as `/var/lib/nothomealone/restored-secret.key` in the data volume.
+  Copy it out with `docker compose cp`, set it as `secret.key` (owner 10001,
+  mode 0400), remove the leftover and start the app.

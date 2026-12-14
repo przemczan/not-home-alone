@@ -1,7 +1,9 @@
 import {
+  NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
   SHOPPING_LIST_MODULE_KEY,
+  TASKS_MODULE_KEY,
   type ProblemType,
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse } from "fastify";
@@ -64,6 +66,8 @@ function expectProblem(response: LightMyRequestResponse, status: number, type: P
 /** A Child's permissions with nothing set for them. */
 const childDefaults = [
   { key: SHOPPING_LIST_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
+  { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
+  { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
   { key: FIXTURE_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
 ];
 
@@ -93,6 +97,8 @@ describe("GET and PUT /api/v1/members/:memberId/permissions", () => {
           roleDefault: "edit",
           overridden: true,
         },
+        { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
+        { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
         { key: FIXTURE_MODULE_KEY, permission: "edit", roleDefault: "view", overridden: true },
       ],
     };
@@ -102,7 +108,7 @@ describe("GET and PUT /api/v1/members/:memberId/permissions", () => {
 
     // Back to the default: it follows the default again.
     const reset = await put(child.member.id, parent.cookie, { [FIXTURE_MODULE_KEY]: "view" });
-    expect(reset.json<{ permissions: unknown[] }>().permissions[1]).toEqual(childDefaults[1]);
+    expect(reset.json<{ permissions: unknown[] }>().permissions[2]).toEqual(childDefaults[2]);
   });
 
   it("records one audit entry per save, with each changed module", async () => {
@@ -271,6 +277,8 @@ describe("a changed permission", () => {
     expect(modules.json()).toEqual({
       modules: [
         { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
+        { key: TASKS_MODULE_KEY, on: true, permission: "view" },
+        { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
         { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },
       ],
     });

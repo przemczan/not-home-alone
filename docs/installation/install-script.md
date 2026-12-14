@@ -84,7 +84,9 @@ volume and the key is the one secret ([0002](decisions/0002-install-methods.md))
 
 ([0012](decisions/0012-upgrade-and-uninstall.md))
 
-- Run the one-liner again, or update from Settings
+- Run `sudo nothomealone update`
+  ([from the server's shell](updates-and-backups.md#updating-from-the-servers-shell)),
+  run the one-liner again, or update from Settings
   ([updates](updates-and-backups.md#updating-from-settings)).
 - The new release is unpacked beside the others and `current` swapped
   atomically; config, key, data and the user are kept; units, rules and the
@@ -101,3 +103,36 @@ volume and the key is the one secret ([0002](decisions/0002-install-methods.md))
   it keeps config, key, data and the user.
 - `--purge` removes those too, after the admin types `delete everything`.
 - Caddy stays installed; only NotHomeAlone's own site file is removed.
+
+## As built
+
+What the scripts in `deploy/installer/` and `deploy/bin/nothomealone` settled beyond the steps
+above:
+
+- **Exit codes:** 0 done, 1 failed or refused, 2 a wrong option; the `nothomealone` command uses
+  the same codes.
+- **Free space:** the preflight needs 500 MB free for `/opt` and 2 GB for `/var/lib`.
+- **Releases:** each is copied to `/opt/nothomealone/.<version>.partial`, then renamed into place.
+  `previous` points at the release `current` pointed at before; only those two are kept, and
+  stale `.partial` and `.old` folders are deleted. Running an installed release's own
+  `installer/install.sh` uses its folder as it is, which is the rollback path.
+- **The pre-update backup** is taken by the release installed so far, before the swap
+  (`nothomealone backup --pre-update`), as the new one would migrate the database first. If that
+  release doesn't know `--pre-update` (exit 2), the upgrade warns and goes on; any other failure
+  starts the old release again and stops.
+- **Rollback by hand:** when a check or the start fails after the swap, the installer prints
+  `systemctl stop nothomealone`, then the previous release's `installer/install.sh --apply-update`,
+  then `nothomealone restore <pre-update snapshot>`. The restore comes last because it starts
+  `current`, and every server command opens the database with migrations: a newer `current` would
+  migrate the restored data again. A downgrade warns the same way.
+- **`--apply-update`**, the helper's contract: it asks nothing and updates only an existing install
+  (`current`, `config.env` and the key present). It puts the release in place, writes the units,
+  the CLI and the sysusers file, reloads systemd and runs the checks; it never stops or starts the
+  service, takes a backup, prints a link or touches Caddy. Its rollback is
+  `bash /opt/nothomealone/previous/installer/install.sh --apply-update`.
+- **Caddy:** NotHomeAlone's site is `/etc/caddy/sites/nothomealone.caddyfile`, and
+  `/etc/caddy/Caddyfile` gets one marked `import /etc/caddy/sites/*.caddyfile` line if it lacks
+  it. An upgrade rewrites the site file while it exists.
+- **For the helper Task**, the installer keeps each list in one place: `EXPOSURE_LIMITS` (unit and
+  `systemd-analyze security` limit), `layout_rows` (the audit), `UNINSTALL_PATHS` and
+  `apply_update_main`; the wrapper keeps its commands in `ROOT_COMMANDS`.

@@ -63,6 +63,9 @@ function iconOf(entry: AuditEntry): IconName {
       return "layout-dashboard";
     case "admin.reset":
       return "shield";
+    case "update.requested":
+    case "update.finished":
+      return "refresh-cw";
     case "second-factor.added":
     case "second-factor.removed":
     case "passkey.renamed":
@@ -377,6 +380,21 @@ function detailsOf(
       return t(`audit.details.recoveryCodesGenerated.${entry.details.reason}`);
     case "recovery-code.used":
       return t("audit.details.recoveryCodesLeft", { count: entry.details.remaining });
+    case "update.requested":
+      return t("audit.details.update.versions", {
+        from: entry.details.fromVersion,
+        to: entry.details.toVersion,
+      });
+    case "update.finished": {
+      const { fromVersion, toVersion, result, reason } = entry.details;
+      return [
+        t("audit.details.update.versions", { from: fromVersion, to: toVersion }),
+        t(`audit.details.update.results.${result}`, { from: fromVersion }),
+        reason === null ? undefined : t(`audit.details.update.reasons.${reason}`),
+      ]
+        .filter((line) => line !== undefined)
+        .join(" ");
+    }
     default:
       return undefined;
   }

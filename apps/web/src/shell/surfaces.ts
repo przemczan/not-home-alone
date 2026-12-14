@@ -29,12 +29,23 @@ export interface WebSurface {
   /** Its screen in Settings; the first module with settings fills it in. */
   readonly settingsScreen?: ComponentType;
   /**
+   * Its own notification settings: Account › Notifications renders it at the top of the module's
+   * card, above its types. The platform's card hosts the slot but owns none of its rules.
+   */
+  readonly notificationSettings?: ComponentType;
+  /**
    * The module's live event types, each with the queries an event of it makes out of date; the
    * live-updates provider subscribes to them and invalidates those queries, so they refetch. Every
    * key starts with the module's key. The event carries ids only, never what changed, so a screen
    * never patches its data from it.
    */
   readonly liveQueries?: Readonly<Record<string, (event: LiveEvent) => readonly QueryKey[]>>;
+  /**
+   * Of the types in `liveQueries`, those whose event says something is gone for good, each with
+   * the queries of it: the provider drops those no screen shows, so none opens later on a stale
+   * copy. A screen showing one refetches it through `liveQueries` and finds it gone itself.
+   */
+  readonly liveRemovedQueries?: Readonly<Record<string, (event: LiveEvent) => readonly QueryKey[]>>;
 }
 
 /** The query of a module's unread count, which its live queries keep up to date. */

@@ -11,6 +11,10 @@ export interface DataPaths {
   readonly files: string;
   /** Files being written, renamed into `files` once whole; on the same filesystem, so the rename is atomic. */
   readonly filesIncoming: string;
+  /** The data volume's lock, held by a running server or a restore (`instance-lock.ts`). */
+  readonly lock: string;
+  /** Present while a restore swaps the data in; names the restore's source. */
+  readonly restoreMarker: string;
 }
 
 export function dataPaths(dataDir: string): DataPaths {
@@ -19,6 +23,8 @@ export function dataPaths(dataDir: string): DataPaths {
     backups: join(dataDir, "backups"),
     files: join(dataDir, "files"),
     filesIncoming: join(dataDir, "files-incoming"),
+    lock: join(dataDir, "nothomealone.lock"),
+    restoreMarker: join(dataDir, "restore-in-progress"),
   };
 }
 

@@ -49,6 +49,12 @@ export interface ComboboxProps extends Omit<InputProps, "onSelect" | "value" | "
    * @defaultValue true
    */
   closeOnSelect?: boolean;
+  /**
+   * Opens the list when the input gets focus, for options worth showing before anything is typed,
+   * such as favourites; on a touch screen there is no ArrowDown to open it.
+   * @defaultValue false
+   */
+  openOnFocus?: boolean;
 }
 
 /**
@@ -73,10 +79,12 @@ export function Combobox({
   loading = false,
   loadingLabel = "Loading…",
   closeOnSelect = true,
+  openOnFocus = false,
   className,
   suffix,
   onChange,
   onKeyDown,
+  onFocus,
   onBlur,
   ...rest
 }: ComboboxProps) {
@@ -207,6 +215,10 @@ export function Combobox({
         setOpen(true);
       }}
       onKeyDown={handleKeyDown}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (openOnFocus) setOpen(true);
+      }}
       onBlur={(event) => {
         onBlur?.(event);
         close();

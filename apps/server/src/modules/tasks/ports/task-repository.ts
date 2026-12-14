@@ -1,0 +1,36 @@
+import type { Task } from "../domain/task.ts";
+
+/** Where a page of done tasks starts: after the task done at `doneAt` with `id`, newest first. */
+export interface CompletedPosition {
+  readonly doneAt: Date;
+  readonly id: string;
+}
+
+/**
+ * The family's tasks with their checklists; every call names the family it reads or changes, and an
+ * id of another family is never found. "Seen by" a member means shared, or their own private task.
+ */
+export interface TaskRepository {
+  /**
+   * The family's open and waiting tasks the member sees, in no particular order; only theirs with
+   * `assigneeId`.
+   */
+  openTasks(familyId: string, viewerId: string, filter?: { readonly assigneeId: string }): Task[];
+  /** Up to `limit` done tasks the member sees, newest done first (then by id), after `after`. */
+  completedTasks(
+    familyId: string,
+    viewerId: string,
+    after: CompletedPosition | undefined,
+    limit: number,
+  ): Task[];
+  find(familyId: string, taskId: string): Task | undefined;
+  /** The series' open copies, whoever sees them, in no particular order; never a waiting one. */
+  openCopies(familyId: string, seriesId: string): Task[];
+  /** The open tasks with a due date given to the member, private ones too, in no particular order. */
+  openDatedGivenTo(familyId: string, memberId: string): Task[];
+  add(task: Task): void;
+  /** Saves every field of the task and its checklist as it is now; its series is saved apart. */
+  update(task: Task): void;
+  /** Deletes the task with its checklist and comments. */
+  delete(familyId: string, taskId: string): void;
+}

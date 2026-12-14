@@ -48,6 +48,11 @@ export interface MemberRemovedContext extends ModuleDataContext {
   readonly memberId: string;
 }
 
+export interface MemberTimeZonesChangedContext extends ModuleDataContext {
+  /** The members whose reminders' time zone may have changed: their own, or the family's. */
+  readonly memberIds: readonly string[];
+}
+
 /**
  * What a data handler leaves for the platform: files on disk can't roll back with the database, so
  * the platform removes them through the storage port once the transaction commits
@@ -151,12 +156,61 @@ export interface ModuleDefinition {
    * (docs/modules/decisions/0006-data-of-a-switched-off-module.md).
    */
   deleteData(context: ModuleDataContext): DataRemoved;
+  /**
+   * Re-times these members' future reminders, called for every module, on or off, in the
+   * transaction of the change: for the member when their own zone changes in their profile, and
+   * for every member when the family zone changes, as it may be an input to anyone's reminders
+   * (docs/modules/decisions/0013-module-contract-as-built.md). It promises nothing about which zone
+   * changed, so a module re-syncs from the zones it reads now.
+   */
+  memberTimeZonesChanged?(context: MemberTimeZonesChangedContext): void;
   readonly notificationTypes?: readonly ModuleNotificationType[];
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;
   readonly linkTargets?: readonly ModuleLinkTarget[];
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
+}
+
+/** A member of the family as a module sees them: never a removed one. */
+export interface ModuleMember {
+  readonly memberId: string;
+  readonly displayName: string;
+  readonly role: "parent" | "child";
+}
+
+/** Whose module permission a module asks for: a member's id, role and whether they are an admin. */
+export interface ModuleMemberHolder {
+  readonly memberId: string;
+  readonly role: "parent" | "child";
+  readonly isAdmin: boolean;
+}
+
+/**
+ * The family's members and their module permissions, which a module's own rules need, such as
+ * who a task may be given to (docs/modules/decisions/0013-module-contract-as-built.md).
+ */
+export interface ModuleMembers {
+  /** The member, or undefined for a removed or unknown one. */
+  find(memberId: string): ModuleMember | undefined;
+  /** Every member of the family who isn't removed, in no particular order. */
+  list(): readonly ModuleMember[];
+  /** The family's Parents who aren't removed, in no particular order, such as who approves a task. */
+  parents(): readonly ModuleMember[];
+  /** The member's permission on the module: the one set for them, otherwise their role's default. */
+  permissionFor(member: ModuleMemberHolder, moduleKey: string): Permission;
+}
+
+/**
+ * The time zones a module reads its wall-clock dates in (docs/modules/decisions/0013-module-contract-as-built.md),
+ * each read through the caller's transaction, as the reminders port writes, so a change of zone and
+ * the work that reads it never disagree.
+ */
+export interface ModuleTimeZones {
+  /** The family's IANA time zone: the one set in Settings, otherwise the server's. */
+  family(tx: Db): string;
+  /** The member's own IANA time zone, set in their profile, otherwise the family's (accounts 0025). */
+  ofMember(tx: Db, memberId: string): string;
 }
 
 /** The platform's ports, which it gives each module's composition root. */
@@ -172,6 +226,10 @@ export interface ModulePlatform {
   readonly notifications: ModuleNotifications;
   /** Stores and removes the module's reminders, in the transaction of the change they follow. */
   readonly reminders: ModuleReminders;
+  /** Reads the time zones a module's wall-clock dates are in. */
+  readonly timeZones: ModuleTimeZones;
+  /** Reads the family's members, their roles and their module permissions. */
+  readonly members: ModuleMembers;
 }
 
 /**

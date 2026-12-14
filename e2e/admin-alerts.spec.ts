@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { memberIdByUsername, signedInFamily, signedInMember } from "./support/family.ts";
 import { apiHeaders, printAdminResetLink } from "./support/instance.ts";
 

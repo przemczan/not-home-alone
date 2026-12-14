@@ -92,6 +92,14 @@ data deletes its rows, in those transactions, with their notifications.
   none and `itemVisibleTo` is true, so a reminder is filtered exactly like any
   notification.
 
+## Update
+
+2026-12-13, in [Tasks: reminders](/tasks/3a2b4943-282a-4a6c-84cb-0231c9606c0d):
+Tasks, the first module to store reminders, deliberately declares no
+`nextReminders`, as each repeating copy is its own task
+([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)). The hook
+stays for items that repeat inside one item, such as birthdays.
+
 ## Alternatives rejected
 
 - **Send, then delete:** a crash after sending sends it again at the next

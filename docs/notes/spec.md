@@ -28,6 +28,9 @@ the same time, version history, and who may do what.
   screens. Their own folder, pin and archive for it are kept, hidden, and come
   back if the owner shares it again.
 - Notes aren't shared with chosen members.
+- A note has a title of up to 200 characters, once trimmed, and Markdown text
+  of up to 100,000 characters. Either may be empty, never both: text of only
+  spaces counts as empty.
 - A private note shows only for its owner everywhere: search and links.
 - When a member is removed, their private notes and their folders go; their
   shared notes stay under their name marked removed, and their filing of
@@ -38,11 +41,38 @@ the same time, version history, and who may do what.
 
 - Folders belong to one member and are never shared
   ([0002](decisions/0002-own-folders-pins-and-archive.md)).
-- Every member files a shared note in one of their own folders or in "No
+- Folders are each member's own: they make, rename, recolour and delete them,
+  and no other member ever sees them. Another member's folder answers as not
+  found.
+- A folder name is trimmed, 1 to 40 characters, and may repeat. There is no
+  limit on the number of folders. A folder always has a colour.
+- Note and folder colours are the eight member colours, shown as their subtle
+  tint ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
+  A note may also have "No colour".
+- Every member files a note they see in one of their own folders or in "No
   folder", where it sits until they file it.
-- Each member pins, archives and unarchives a shared note for themselves
-  only; it stays as it is for everyone else.
-- A note's colour is the same for everyone.
+- Each member pins, archives and unarchives a note they see for themselves
+  only; it stays as it is for everyone else. Filing, pin and archive cover any
+  note the member sees, their own private notes included, and need view only
+  ([0005](decisions/0005-edit-and-delete.md)). They never change
+  another member's notes page.
+- Archiving a note unpins it. An archived note shows only in Archive. Pinning
+  an archived note takes it out of Archive. Pinning a note that is already
+  pinned keeps its pin time.
+- The notes list shows pinned notes first, the latest pinned first, then the
+  rest by last updated. A folder's note count leaves out archived notes.
+  Listing a folder that isn't the member's own answers not found.
+- Deleting a folder moves its notes to "No folder". It never deletes them, as
+  they may be other members' notes.
+- A note's colour is the same for everyone. It needs edit, like saving the
+  note's content: for a private note its owner, for a shared note anyone with
+  edit. A colour change isn't an update: it doesn't change "last updated" or
+  the list order.
+- When a note is made private, other members' filing, pins and archive for it
+  are kept but hidden, and come back unchanged if it is shared again. Removing
+  a member deletes their folders, their filing, and other members' filing of
+  their private notes. Deleting a note, or the family's data, deletes its
+  filing.
 
 ## Editing at the same time
 
@@ -50,12 +80,31 @@ the same time, version history, and who may do what.
   ([0003](decisions/0003-version-check-on-save.md)).
 - A save of the title and text names the note's version it started from. If
   the note was saved since, the server refuses it, and the editor shows the
-  newer title and text: the member saves their own over it, or keeps theirs
-  as a new private note.
-- An open note shows a banner when another member saves it.
+  newer title and text and who saved them: the member saves their own over
+  it, keeps theirs as a new private note in No folder, or discards theirs
+  and takes the newer version, so closing the choice never leaves a draft
+  that can only clash again.
+- An open note shows "Saved by {name}" when another member saves it. With
+  no unsaved changes the note reloads quietly; with unsaved changes it stays
+  as the member left it, and the banner warns that saving will ask which to
+  keep.
+- Every note has a title, Markdown text and a checklist of 0 or more items;
+  there are no separate checklist notes. A note with items shows its
+  checklist under the text; one without offers "Add checklist". "New
+  checklist" on the notes page makes a note titled "Checklist", with empty
+  text, and opens it ready for its first item.
 - A checklist's items are rows of their own, not Markdown. Each item saves on
   its own (text, tick, order, indent), outside the version check, so ticks
-  never clash.
+  never clash. Item changes and ticks don't change the note's version or its
+  last updated, so ticking doesn't reorder anyone's list.
+- An item's text is 1 to 200 characters, and a note holds at most 200
+  items. An item is indented one level at most.
+- Items are reordered with Move up and Move down in the item's menu, or
+  Alt+↑ and Alt+↓. Enter adds an item below at the same indent, Tab and
+  Shift+Tab indent and outdent, and Backspace in an empty item deletes it.
+- Ticking needs edit, like any other change to a note; a member with view
+  sees the items read-only. Cards show how many items are done ("3 of 5
+  done").
 - The editor is Tiptap 3: members see formatted text, and the text is stored
   as Markdown ([design-system 0012](../design-system/decisions/0012-tiptap-markdown-editor.md)).
 
@@ -70,6 +119,25 @@ the same time, version history, and who may do what.
   note's version, any member with edit a shared note's. Restoring adds a new
   version.
 - Deleting a note deletes its history.
+- **Making a note records version 1**, so a note's first text can be got back
+  after someone saves over it.
+- **The 10 minutes run from the version's first save**, not its last, so a
+  long editing session still leaves a version every 10 minutes. A save by
+  another member in between, or a restore, starts a new version; nothing
+  folds into a restore.
+- Versions are numbered per note ("Version 14"); a number is never reused
+  once older versions are dropped.
+- **Restoring checklist items:** an item still on the checklist keeps its
+  current tick; an item that comes back takes the tick it had in the version.
+  A restore never unticks a list.
+- **A restore names no version it started from.** It is a deliberate
+  overwrite: the version it replaces stays in the history, and the note's
+  version goes one higher, so a save another member started earlier is
+  refused as saved since ([0003](decisions/0003-version-check-on-save.md)).
+  Restoring sends `note-saved`, so open notes show "Saved by" with the
+  restored text and checklist.
+- Removing a member deletes the versions of their private notes; their
+  versions on shared notes stay under their name, marked removed.
 
 ## Who may do what
 
@@ -92,6 +160,10 @@ the departures in bold ([0005](decisions/0005-edit-and-delete.md)):
 | Delete a note | its owner, a Parent or an admin |
 
 - A private note is seen and changed only by its owner.
+- Every change to a note needs edit, a member's own notes included: with
+  view, their notebook is read-only, and they can't make a note, change,
+  share or delete one, even their own. (The view departures above come with
+  folders, pins and archive.)
 - Deleting a note is final; there is no bin.
 
 ## Later

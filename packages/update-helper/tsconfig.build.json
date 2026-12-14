@@ -1,0 +1,13 @@
+{
+  // Emits JavaScript, which the installer copies into /usr/lib/nothomealone/helper/ for root to run.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/test-support/**"]
+}

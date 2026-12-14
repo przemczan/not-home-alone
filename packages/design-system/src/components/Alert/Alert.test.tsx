@@ -40,6 +40,15 @@ describe("Alert", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("names the dismiss button in the screen's language", () => {
+    render(
+      <Alert onClose={vi.fn<() => void>()} closeLabel="Zamknij">
+        Failed
+      </Alert>,
+    );
+    expect(screen.getByRole("button", { name: "Zamknij" })).toBeTruthy();
+  });
+
   it("has no dismiss button without onClose", () => {
     render(<Alert>Message</Alert>);
     expect(screen.queryByRole("button")).toBeNull();

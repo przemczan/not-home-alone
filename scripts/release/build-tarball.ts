@@ -3,6 +3,7 @@
 // installs the other native packages for the target (docs/installation/decisions/0003-bundled-node.md).
 //
 //   node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release]
+//     [--repository owner/name]   (GITHUB_REPOSITORY's by default; none for a local build)
 import { execFileSync } from "node:child_process";
 import { mkdir, realpath, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -77,10 +78,11 @@ function pack(folder: string, name: string, tarball: string): void {
 
 async function buildTarball(
   pins: Pins,
-  version: string,
+  release: { readonly version: string; readonly repository: string | null },
   architecture: Architecture,
   out: string,
 ): Promise<string> {
+  const { version } = release;
   const name = releaseName(version, architecture);
   const work = join(cache, "work");
   const stage = join(work, name);
@@ -97,7 +99,9 @@ async function buildTarball(
   await writeReleaseFiles(stage, {
     version,
     architecture,
+    repository: release.repository,
     deployFolder: join(repository, "deploy"),
+    builtHelper: join(repository, "packages", "update-helper", "dist"),
   });
   await checkStageLayout(stage);
   await checkArchitecture(stage, architecture);
@@ -115,6 +119,7 @@ async function main(): Promise<number> {
     args = parseBuildArguments(process.argv.slice(2), {
       version: await manifestVersion(join(repository, "package.json"), "package.json"),
       out: "dist/release",
+      repository: process.env["GITHUB_REPOSITORY"],
     });
   } catch (error) {
     if (!(error instanceof ArgumentsError)) throw error;
@@ -124,14 +129,10 @@ async function main(): Promise<number> {
   const pins = await loadPins();
   checkBetterSqlite3Version(pins, await readJson(join(repository, "apps/server/package.json")));
 
+  // Builds the server and the update helper's dist/ too.
   run("pnpm", ["build"]);
   for (const architecture of args.architectures) {
-    const tarball = await buildTarball(
-      pins,
-      args.version,
-      architecture,
-      resolve(repository, args.out),
-    );
+    const tarball = await buildTarball(pins, args, architecture, resolve(repository, args.out));
     process.stdout.write(`Built ${tarball}\n`);
   }
   return 0;

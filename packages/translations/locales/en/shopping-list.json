@@ -2,19 +2,28 @@
   "name": "Shopping list",
   "lists": {
     "title": "Shopping lists",
-    "empty": "There are no lists yet. Make the first one and the whole family sees it.",
+    "empty": "There are no lists yet. Make the first one.",
     "openItemCount_one": "{{count}} item to buy",
     "openItemCount_other": "{{count}} items to buy",
-    "loadFailed": "The lists couldn't be loaded. Try again."
+    "loadFailed": "The lists couldn't be loaded. Try again.",
+    "categoryOrder": "Category order",
+    "pinned": "Pinned",
+    "private": "Private",
+    "archived": "Archived",
+    "history": "History and favourites"
   },
   "newList": {
     "title": "New list",
     "name": "List name",
+    "private": "Private list",
+    "privateHint": "Only you will see it. You can share it with the family later.",
     "create": "Make the list"
   },
   "list": {
     "backToLists": "All lists",
     "rename": "Rename the list",
+    "madeBy": "Made by {{name}}",
+    "archivedNotice": "This list is archived. Restore it to change it.",
     "name": "List name",
     "save": "Save the name",
     "cancel": "Cancel",
@@ -27,6 +36,175 @@
     "boughtBy": "Bought by {{name}}",
     "unknownMember": "someone no longer in the family",
     "notFound": "There is no such list.",
-    "loadFailed": "The list couldn't be loaded. Try again."
+    "loadFailed": "The list couldn't be loaded. Try again.",
+    "bought": "Bought",
+    "newBadge": "New"
+  },
+  "listMenu": {
+    "label": "List actions",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "share": "Share with the family",
+    "archive": "Archive",
+    "restore": "Restore",
+    "delete": "Delete the list"
+  },
+  "shareList": {
+    "title": "Share {{name}} with the family?",
+    "body": "Everyone who can see the shopping list will see it and its items. This can't be undone: the list can't be made private again.",
+    "confirm": "Share",
+    "cancel": "Cancel"
+  },
+  "deleteList": {
+    "title": "Delete {{name}}?",
+    "body": "The list and all its items go for good.",
+    "confirm": "Delete",
+    "cancel": "Keep it"
+  },
+  "item": {
+    "openDetails": "Details of {{name}}",
+    "close": "Close",
+    "addedBy": "Added by {{name}}",
+    "boughtBy": "Bought by {{name}}",
+    "name": "Item name",
+    "quantity": "Quantity",
+    "quantityInvalid": "Give a number above 0 and up to 9999, with at most 3 decimal places.",
+    "unit": "Unit",
+    "noUnit": "No unit",
+    "category": "Category",
+    "note": "Note",
+    "edit": "Edit the item",
+    "save": "Save the item",
+    "cancel": "Cancel",
+    "delete": "Delete the item",
+    "deleteConfirmTitle": "Delete {{name}}?",
+    "deleteConfirmBody": "It leaves the list for good, for everyone.",
+    "deleteConfirm": "Delete",
+    "deleteCancel": "Keep it"
+  },
+  "units": {
+    "pieces": "pieces",
+    "pack": "pack",
+    "bag": "bag",
+    "can": "can",
+    "bottle": "bottle",
+    "jar": "jar",
+    "g": "g",
+    "dag": "dag",
+    "kg": "kg",
+    "ml": "ml",
+    "l": "l"
+  },
+  "amounts": {
+    "pieces_one": "{{amount}} piece",
+    "pieces_other": "{{amount}} pieces",
+    "pack_one": "{{amount}} pack",
+    "pack_other": "{{amount}} packs",
+    "bag_one": "{{amount}} bag",
+    "bag_other": "{{amount}} bags",
+    "can_one": "{{amount}} can",
+    "can_other": "{{amount}} cans",
+    "bottle_one": "{{amount}} bottle",
+    "bottle_other": "{{amount}} bottles",
+    "jar_one": "{{amount}} jar",
+    "jar_other": "{{amount}} jars",
+    "g": "{{amount}} g",
+    "dag": "{{amount}} dag",
+    "kg": "{{amount}} kg",
+    "ml": "{{amount}} ml",
+    "l": "{{amount}} l"
+  },
+  "categories": {
+    "produce": "Produce",
+    "dairy": "Dairy",
+    "meat-seafood": "Meat & Seafood",
+    "bakery": "Bakery",
+    "frozen": "Frozen",
+    "pantry": "Pantry",
+    "beverages": "Beverages",
+    "snacks": "Snacks",
+    "household": "Household",
+    "personal-care": "Personal Care",
+    "other": "Other"
+  },
+  "quickAdd": {
+    "moreDetails": "More details",
+    "several": "Add several",
+    "one": "Add one",
+    "names": "Items, one per line",
+    "namesHint": "Up to {{max}} at once. Each comes in as 1, under Other.",
+    "tooMany_one": "That's {{count}} item; add at most {{max}} at once.",
+    "tooMany_other": "That's {{count}} items; add at most {{max}} at once.",
+    "tooLong": "The name “{{name}}” is too long; it can have at most {{max}} characters.",
+    "addAll": "Add them all"
+  },
+  "clearBought": {
+    "button": "Clear bought items",
+    "title_one": "Clear {{count}} bought item?",
+    "title_other": "Clear {{count}} bought items?",
+    "body": "They leave the list for everyone, including items others added. Items still to buy stay.",
+    "confirm": "Clear",
+    "cancel": "Cancel"
+  },
+  "showBought": {
+    "label": "Show bought items",
+    "hidden_one": "{{count}} bought item hidden",
+    "hidden_other": "{{count}} bought items hidden"
+  },
+  "shoppingMode": {
+    "label": "Shopping mode",
+    "description": "Items others add from now on stand out until you open or tick them."
+  },
+  "categoryOrder": {
+    "title": "Category order",
+    "description": "Items to buy are grouped by category in this order, on every list, for the whole family.",
+    "viewOnly": "Only members who may change the shopping list can reorder the categories.",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "loadFailed": "The category order couldn't be loaded. Try again."
+  },
+  "history": {
+    "title": "History and favourites",
+    "description": "What the family buys on shared lists, and the names it starred. Both are suggested while adding an item.",
+    "heading": "History",
+    "empty": "Nothing bought yet. Items ticked off on shared lists show here.",
+    "bought_one": "Bought once",
+    "bought_other": "Bought {{count}} times",
+    "boughtLast_one": "Bought once, last on {{date}}",
+    "boughtLast_other": "Bought {{count}} times, last on {{date}}",
+    "removeNamed": "Remove {{name}} from the history",
+    "removeTitle": "Remove {{name}} from the history?",
+    "removeBody": "It's no longer suggested until someone buys it again.",
+    "removeBodyFavourite": "Its times bought are forgotten. It stays a favourite.",
+    "removeConfirm": "Remove",
+    "removeCancel": "Keep it",
+    "loadFailed": "The history couldn't be loaded. Try again."
+  },
+  "favourites": {
+    "title": "Favourites",
+    "empty": "No favourites yet. Star an item to have it suggested first.",
+    "star": "Star as a favourite",
+    "unstar": "Remove from favourites",
+    "starNamed": "Star {{name}} as a favourite",
+    "unstarNamed": "Remove {{name}} from favourites"
+  },
+  "suggestions": {
+    "favourite": "Favourite"
+  },
+  "errors": {
+    "listArchived": "This list is archived. Restore it to change it.",
+    "forbidden": "You can't do that on this list."
+  },
+  "offline": {
+    "banner": "You're offline.",
+    "bannerWithChanges_one": "You're offline. {{count}} change will be sent when you're back online.",
+    "bannerWithChanges_other": "You're offline. {{count}} changes will be sent when you're back online.",
+    "needsConnection": "Needs a connection",
+    "waiting": "Waiting to be sent"
+  },
+  "dropped": {
+    "message_one": "{{count}} offline change couldn't be applied: {{names}}",
+    "message_other": "{{count}} offline changes couldn't be applied: {{names}}",
+    "dismiss": "Dismiss"
   }
 }

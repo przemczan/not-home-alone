@@ -26,6 +26,7 @@ import {
   Checkbox,
   CodeInput,
   Combobox,
+  CommentList,
   CopyField,
   DataTable,
   DescriptionList,
@@ -39,6 +40,9 @@ import {
   IconButton,
   IconButtonLink,
   Input,
+  MarkdownEditor,
+  MarkdownView,
+  MentionInput,
   Menu,
   PageHeader,
   Pagination,
@@ -115,6 +119,9 @@ function hasOwnTouchTarget(element: Element): boolean {
  */
 function hasTouchTarget(element: Element): boolean {
   if (hasOwnTouchTarget(element)) return true;
+  // A link in formatted text (MarkdownEditor, MarkdownView) is a word in a sentence, not a control:
+  // WCAG 2.5.8 exempts inline targets whose size the line of text sets (decision 0006).
+  if (element.matches("[data-nha-prose] a[href]")) return true;
   if (element instanceof HTMLInputElement) {
     if (element.type === "checkbox" || element.type === "radio") {
       const row = element.closest("label");
@@ -308,6 +315,40 @@ const cases: Readonly<Record<string, Case>> = {
     },
     targets: 3,
   },
+  CommentList: {
+    element: (
+      <CommentList
+        items={[
+          {
+            id: "c_1",
+            author: { name: "Ada Lovelace", color: "teal" },
+            time: "14:02",
+            dateTime: "2026-10-20T14:02:00Z",
+            segments: [
+              { kind: "mention", memberId: "m_1" },
+              { kind: "text", text: " can you take this?" },
+            ],
+            canDelete: true,
+          },
+          {
+            id: "c_2",
+            author: { name: "Grace Hopper", avatarUrl: "/avatar.png" },
+            time: "14:05",
+            dateTime: "2026-10-20T14:05:00Z",
+            segments: [{ kind: "text", text: "Yes" }],
+            canDelete: false,
+          },
+        ]}
+        resolveMention={() => "Grace Hopper"}
+        unknownMentionLabel="Unknown member"
+        onDelete={() => undefined}
+        deleteLabel="Delete comment"
+        emptyText="No comments yet."
+      />
+    ),
+    // The delete button of the comment the viewer may delete.
+    targets: 1,
+  },
   CopyField: {
     element: <CopyField label="Command" value="npx create-vite@latest my-app" />,
     targets: 1,
@@ -426,6 +467,25 @@ const cases: Readonly<Record<string, Case>> = {
     ),
     targets: 2,
   },
+  MentionInput: {
+    element: (
+      <MentionInput
+        label="Comment"
+        submitLabel="Comment"
+        candidates={[
+          { memberId: "m_1", name: "Ada Lovelace", color: "teal" },
+          { memberId: "m_2", name: "Grace Hopper", avatarUrl: "/avatar.png" },
+        ]}
+        onSubmit={() => Promise.resolve()}
+      />
+    ),
+    interact: async (user) => {
+      await user.type(screen.getByRole("combobox", { name: "Comment" }), "@");
+      expect(screen.getAllByRole("option")).toHaveLength(2);
+    },
+    // The textarea, the send button and two options.
+    targets: 4,
+  },
   Menu: {
     element: (
       <>
@@ -446,6 +506,25 @@ const cases: Readonly<Record<string, Case>> = {
   Pagination: {
     element: <Pagination summary="Showing 50 events" hasPrevious hasNext />,
     targets: 2,
+  },
+  MarkdownEditor: {
+    element: (
+      <MarkdownEditor
+        label="Text"
+        value={"Buy **milk**, see [the plan](/plan)"}
+        onChange={() => undefined}
+      />
+    ),
+    interact: async (user) => {
+      await user.click(screen.getByRole("button", { name: "Link" }));
+      expect(screen.getByRole("dialog", { name: "Link" })).toBeTruthy();
+    },
+    // 8 toolbar buttons, the content link, and the dialog's field, close, Cancel and Save link.
+    targets: 13,
+  },
+  MarkdownView: {
+    element: <MarkdownView value="See [the plan](/plan)" />,
+    targets: 1,
   },
   PasswordInput: {
     element: (
@@ -729,6 +808,19 @@ describe("hasTouchTarget", () => {
     expect(hasTouchTarget(row!)).toBe(true);
     expect(hasTouchTarget(bare!)).toBe(false);
     expect(hasTouchTarget(screen.getByRole("textbox", { name: "Boxed" }))).toBe(true);
+  });
+
+  it("exempts a link in formatted text only", () => {
+    render(
+      <>
+        <p data-nha-prose="">
+          See <a href="/plan">the plan</a>
+        </p>
+        <a href="/home">Home</a>
+      </>,
+    );
+    expect(hasTouchTarget(screen.getByRole("link", { name: "the plan" }))).toBe(true);
+    expect(hasTouchTarget(screen.getByRole("link", { name: "Home" }))).toBe(false);
   });
 });
 
