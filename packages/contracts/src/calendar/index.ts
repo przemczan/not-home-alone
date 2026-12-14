@@ -9,6 +9,24 @@ export {
   type CalendarLiveEvent,
 } from "./events.ts";
 export {
+  calendarFeedLinkSchema,
+  calendarFeedLinkStatusSchema,
+  calendarFeedRoutes,
+  feedTokenPattern,
+  madeCalendarFeedLinkSchema,
+  makeCalendarFeedLinkSchema,
+  memberCalendarFeedLinkListSchema,
+  memberCalendarFeedLinkSchema,
+  setCalendarFeedLinkSchema,
+  type CalendarFeedLink,
+  type CalendarFeedLinkStatus,
+  type MadeCalendarFeedLink,
+  type MakeCalendarFeedLink,
+  type MemberCalendarFeedLink,
+  type MemberCalendarFeedLinkList,
+  type SetCalendarFeedLink,
+} from "./feed.ts";
+export {
   addCalendarCommentSchema,
   birthYearSchema,
   CALENDAR_MODULE_KEY,

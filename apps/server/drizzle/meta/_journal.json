@@ -281,6 +281,13 @@
       "when": 1797247934944,
       "tag": "0039_calendar_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1797249708027,
+      "tag": "0040_calendar_feed_links",
+      "breakpoints": true
     }
   ]
 }

@@ -131,6 +131,14 @@ export class ModulePermissions {
         for (const { moduleKey, after, roleDefault } of changed) {
           if (after === roleDefault) this.#deleteRow(member.memberId, moduleKey);
           else this.#upsertRow(member.memberId, moduleKey, after, at, actorMemberId);
+          // In the change's transaction, so what reaches the module with no session stops at once.
+          if (after === "none") {
+            this.#registry.get(moduleKey)?.accessLost?.({
+              tx: this.#db,
+              familyId: this.#familyId,
+              memberId: member.memberId,
+            });
+          }
         }
         this.#auditLog.record({
           type: "member.permissions-changed",

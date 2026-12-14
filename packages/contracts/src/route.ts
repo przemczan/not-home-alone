@@ -15,9 +15,11 @@ export type Access = (typeof accessLevels)[number];
 
 /**
  * The permission a module route needs (docs/modules/decisions/0010-permissions-and-role-defaults.md):
- * `view` lets a member read the module, `edit` change it too.
+ * `view` lets a member read the module, `edit` change it too. `secret-link` is for a GET answered
+ * to whoever holds a secret in its path, with no session, such as the calendar's iCal feed
+ * (docs/modules/decisions/0015-secret-link-access.md): the route checks the secret itself.
  */
-export const moduleAccessLevels = ["view", "edit"] as const;
+export const moduleAccessLevels = ["view", "edit", "secret-link"] as const;
 export type ModuleAccess = (typeof moduleAccessLevels)[number];
 
 /**
@@ -150,7 +152,8 @@ export interface PlatformRouteDefinition extends RouteShape {
 
 /**
  * A route of a switchable module (docs/modules/spec.md): it answers only while the module is on,
- * and only to a member whose permission on the module reaches its `access`.
+ * and only to a member whose permission on the module reaches its `access`; a `secret-link` GET
+ * answers with no session, to the holder of its secret.
  */
 export interface ModuleRouteDefinition extends RouteShape {
   /** The key of the module the route belongs to. */

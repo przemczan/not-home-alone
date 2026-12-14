@@ -10,6 +10,9 @@ import {
   CommentNotFound,
   EventAlreadyShared,
   EventEndsBeforeStart,
+  FeedLinkNotFound,
+  FeedLinksAdminOnly,
+  FeedRequestsLimited,
   InvalidComment,
   InvalidEvent,
   InvalidReminderChoice,
@@ -25,12 +28,23 @@ export function problemOf(error: unknown): unknown {
   if (
     error instanceof CalendarEventNotFound ||
     error instanceof OccurrenceNotFound ||
-    error instanceof CommentNotFound
+    error instanceof CommentNotFound ||
+    error instanceof FeedLinkNotFound
   ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
-  if (error instanceof CalendarActionNotAllowed || error instanceof CommentDeleteNotAllowed) {
+  if (
+    error instanceof CalendarActionNotAllowed ||
+    error instanceof CommentDeleteNotAllowed ||
+    error instanceof FeedLinksAdminOnly
+  ) {
     return new HttpProblem(403, problemTypes.forbidden, { detail: error.message });
+  }
+  if (error instanceof FeedRequestsLimited) {
+    return new HttpProblem(429, problemTypes.rateLimited, {
+      detail: error.message,
+      headers: { "retry-after": String(Math.ceil(error.retryAfterMs / 1000)) },
+    });
   }
   if (error instanceof EventEndsBeforeStart) {
     return new HttpProblem(400, problemTypes.eventEndsBeforeStart, { detail: error.message });

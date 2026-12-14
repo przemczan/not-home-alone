@@ -18,6 +18,7 @@ import type { WebSurface } from "../../shell/surfaces.ts";
 import { BirthdaysPage } from "./birthdays-page.tsx";
 import { CalendarPage } from "./calendar-page.tsx";
 import { validateCalendarSearch } from "./calendar-search.ts";
+import { CalendarSettingsPage } from "./feed-settings-page.tsx";
 import { EventPage } from "./event-page.tsx";
 import { NewEventPage } from "./new-event-page.tsx";
 import { validateEventSearch, validateNewEventSearch } from "./paths.ts";
@@ -57,7 +58,7 @@ const commentEvents = [calendarCommentAddedEvent, calendarCommentDeletedEvent] a
 /**
  * The calendar: its views at `/calendar?view=…&date=…`, a new event at `/calendar/new`, each event at
  * `/calendar/events/<id>?at=<occurrence>`, and the birthdays of the next 12 months at
- * `/calendar/birthdays`.
+ * `/calendar/birthdays`, and its settings, the phone calendar feed, at `/calendar/settings`.
  */
 export const calendarSurface: WebSurface = {
   key: CALENDAR_MODULE_KEY,
@@ -87,6 +88,11 @@ export const calendarSurface: WebSurface = {
       path: "birthdays",
       component: BirthdaysPage,
     });
+    const settingsRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "settings",
+      component: CalendarSettingsPage,
+    });
     const eventRoute = createRoute({
       getParentRoute: () => parent,
       path: "events/$eventId",
@@ -105,8 +111,9 @@ export const calendarSurface: WebSurface = {
         <EventPage key={[id, occurrence ?? ""].join("/")} eventId={id} occurrence={occurrence} />
       );
     }
-    return [calendarRoute, newEventRoute, birthdaysRoute, eventRoute];
+    return [calendarRoute, newEventRoute, birthdaysRoute, settingsRoute, eventRoute];
   },
+  settingsScreen: CalendarSettingsPage,
   notificationSettings: ReminderSettingsSection,
   liveQueries: {
     ...Object.fromEntries(

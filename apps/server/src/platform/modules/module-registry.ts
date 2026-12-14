@@ -54,7 +54,15 @@ function assertValid(definition: ModuleDefinition): void {
       );
     }
     if (!(moduleAccessLevels as readonly unknown[]).includes(route.access)) {
-      throw new ModuleRegistrationError(`${name} needs a view or edit access level`);
+      throw new ModuleRegistrationError(
+        `${name} needs a view or edit access level, or secret-link on a GET`,
+      );
+    }
+    // Fails closed: a secret in a link may only read (docs/modules/decisions/0015-secret-link-access.md).
+    if (route.access === "secret-link" && route.method !== "get") {
+      throw new ModuleRegistrationError(
+        `${name} has secret-link access, which only a GET may have`,
+      );
     }
   }
   const eventTypes = new Set<string>();

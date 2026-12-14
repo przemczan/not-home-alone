@@ -199,24 +199,36 @@ From [0006](decisions/0006-edit-and-delete.md) and
 
 ## The iCal feed
 
-From [0002](decisions/0002-ical-feed.md) and
-[0003](decisions/0003-feed-secret-link.md):
+From [0002](decisions/0002-ical-feed.md),
+[0003](decisions/0003-feed-secret-link.md) and, as built,
+[0013](decisions/0013-ical-feed-as-built.md):
 
-- Each member may have one read-only feed link for their phone's calendar.
+- Each member may have one read-only feed link for their phone's calendar. The
+  feed is `GET /api/v1/calendar/feed/<token>`, with `.ics` after it or not,
+  answered with no session
+  ([modules 0015](../modules/decisions/0015-secret-link-access.md)).
 - It holds every event the member may see (shared events, their own private
-  ones, birthdays), or with "Only events I take part in", just those. It uses
-  the same view check as the screens.
-- Repeats go as repeat rules, each event with its time zone; comments are
-  left out; past events go 1 year back.
-- **The secret:** at least 128 bits of randomness, stored hashed, shown once
-  when made, compared in constant time, never shown in full in server logs.
+  ones, birthdays), or with "Only events I take part in", just those and every
+  profile birthday. It uses the same view check as the screens.
+- Repeats go as repeat rules, each timed event with its `VTIMEZONE`; comments,
+  reminders and participants are left out; events that ended more than 1 year
+  ago go. A changed occurrence the member isn't in is left out of their
+  series, and one they are in of a series they aren't goes in as its own event.
+  The feed isn't translated: a profile birthday's title is English.
+- **The secret:** 256 bits of randomness, only its SHA-256 stored, shown once
+  when made, compared in constant time, and cut to the link's public id in
+  server logs. The token is `<12-character public id>_<43-character secret>`.
 - **No expiry.** "Make a new link" ends the old one at once; "Turn off feed"
   ends it. An admin may end any member's link.
-- It stops at once when the member is removed, their calendar permission
-  becomes none, or the calendar is switched off.
-- The feed has no session, so it has its own rate limit: wrong links 20 a
-  minute per IP, then that IP is blocked for 15 minutes; a valid link 60
-  fetches an hour, then 429 with `Retry-After`
+- It is ended at once when the member is removed, their calendar permission
+  is set to none, or the calendar is switched off, and stays ended when access
+  returns ([modules 0014](../modules/decisions/0014-member-change-hooks.md)).
+  A disabled member's link answers 404 meanwhile.
+- The answer carries an `ETag`, and `If-None-Match` gets 304. The file is the
+  same bytes for the same data.
+- The feed has no session, so it has its own limits, kept in memory: wrong
+  links 20 a minute per IP, then that IP is blocked for 15 minutes; a valid
+  link 60 fetches an hour, then 429 with `Retry-After`
   ([accounts 0022](../accounts-and-access/decisions/0022-ical-feed-rate-limit.md)).
 
 ## Who may do what

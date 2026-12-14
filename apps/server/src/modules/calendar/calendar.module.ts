@@ -9,7 +9,9 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { CryptoFeedSecrets } from "./adapters/crypto/feed-secret.ts";
 import { calendarRouteHandlers } from "./adapters/http/calendar-handlers.ts";
+import { feedRouteHandlers } from "./adapters/http/feed-handlers.ts";
 import { LiveCalendarChanges } from "./adapters/live-updates/live-calendar-changes.ts";
 import {
   MENTIONED,
@@ -27,6 +29,10 @@ import {
   deleteMemberPrivateEvents,
   SqliteEventRepository,
 } from "./adapters/sqlite/sqlite-event-repository.ts";
+import {
+  deleteFeedLinks,
+  SqliteFeedLinkRepository,
+} from "./adapters/sqlite/sqlite-feed-link-repository.ts";
 import { memberNamesOf } from "./adapters/sqlite/sqlite-member-names.ts";
 import {
   deleteMemberOwnReminders,
@@ -44,6 +50,9 @@ import { ChangeEvent } from "./application/change-event.ts";
 import { CreateEvent } from "./application/create-event.ts";
 import { DeleteComment } from "./application/delete-comment.ts";
 import { DeleteEvent } from "./application/delete-event.ts";
+import { FeedLinks } from "./application/feed-links.ts";
+import { FeedThrottle } from "./application/feed-throttle.ts";
+import { FetchFeed } from "./application/fetch-feed.ts";
 import { GetEvent } from "./application/get-event.ts";
 import { ListComments } from "./application/list-comments.ts";
 import { ListOccurrences } from "./application/list-occurrences.ts";
@@ -55,6 +64,9 @@ import type { CalendarWriting } from "./application/writing.ts";
 import { parseProfileBirthdayId } from "./domain/birthdays.ts";
 import type { Members } from "./ports/members.ts";
 import type { TimeZones } from "./ports/time-zones.ts";
+
+/** The calendar's name in a phone that adds the feed, as X-WR-CALNAME. */
+const FEED_CALENDAR_NAME = "NotHomeAlone";
 
 /**
  * The composition root of the calendar: events, repeats, time zones and who may do what
@@ -91,6 +103,8 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     members,
     clock: platform.clock,
   });
+  const feedLinks = new SqliteFeedLinkRepository(platform.database.db);
+  const feedSecrets = new CryptoFeedSecrets();
   const writing: CalendarWriting = {
     events,
     transactions,
@@ -145,40 +159,70 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     nameKey: "name",
     // docs/calendar/spec.md, Who may do what: a Parent starts with edit, a Child with view.
     roleDefaults: { parent: "edit", child: "view" },
-    routes: calendarRouteHandlers(
-      {
-        listOccurrences: new ListOccurrences(events, members, timeZones, OCCURRENCE_RANGE_MAX_DAYS),
-        listUpcomingBirthdays: new ListUpcomingBirthdays(
-          { events, members, timeZones },
-          OCCURRENCE_RANGE_MAX_DAYS,
-        ),
-        listParticipants: new ListParticipants(members),
-        createEvent: new CreateEvent(writing),
-        getEvent: new GetEvent(events, members),
-        changeEvent: new ChangeEvent(writing),
-        deleteEvent: new DeleteEvent(writing),
-        shareEvent: new ShareEvent(writing),
-        getReminderSettings: new GetReminderSettings(reminderSettings),
-        setReminderSettings: new SetReminderSettings({
-          settings: reminderSettings,
-          reminders,
-          transactions,
-          clock: platform.clock,
-        }),
-        ownReminders: new OwnReminders({
-          events,
-          ownReminders,
-          settings: reminderSettings,
-          reminders,
-          transactions,
-          clock: platform.clock,
-        }),
-        listComments: new ListComments(events, comments),
-        addComment: new AddComment(writing),
-        deleteComment: new DeleteComment(writing),
-      },
-      members,
-    ),
+    routes: [
+      ...calendarRouteHandlers(
+        {
+          listOccurrences: new ListOccurrences(
+            events,
+            members,
+            timeZones,
+            OCCURRENCE_RANGE_MAX_DAYS,
+          ),
+          listUpcomingBirthdays: new ListUpcomingBirthdays(
+            { events, members, timeZones },
+            OCCURRENCE_RANGE_MAX_DAYS,
+          ),
+          listParticipants: new ListParticipants(members),
+          createEvent: new CreateEvent(writing),
+          getEvent: new GetEvent(events, members),
+          changeEvent: new ChangeEvent(writing),
+          deleteEvent: new DeleteEvent(writing),
+          shareEvent: new ShareEvent(writing),
+          getReminderSettings: new GetReminderSettings(reminderSettings),
+          setReminderSettings: new SetReminderSettings({
+            settings: reminderSettings,
+            reminders,
+            transactions,
+            clock: platform.clock,
+          }),
+          ownReminders: new OwnReminders({
+            events,
+            ownReminders,
+            settings: reminderSettings,
+            reminders,
+            transactions,
+            clock: platform.clock,
+          }),
+          listComments: new ListComments(events, comments),
+          addComment: new AddComment(writing),
+          deleteComment: new DeleteComment(writing),
+        },
+        members,
+      ),
+      ...feedRouteHandlers(
+        {
+          feedLinks: new FeedLinks({
+            links: feedLinks,
+            secrets: feedSecrets,
+            members,
+            transactions,
+            clock: platform.clock,
+            instanceOrigin: platform.instanceOrigin,
+          }),
+          fetchFeed: new FetchFeed({
+            links: feedLinks,
+            secrets: feedSecrets,
+            events,
+            members,
+            throttle: new FeedThrottle(platform.clock),
+            clock: platform.clock,
+            calendarName: FEED_CALENDAR_NAME,
+            host: new URL(platform.instanceOrigin).host,
+          }),
+        },
+        members,
+      ),
+    ],
     eventTypes: calendarEvents,
     notificationTypes: [
       reminderType(EVENT_REMINDER, "eventReminder"),
@@ -190,8 +234,9 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     // (docs/modules/decisions/0012-removed-member-handler.md). Their reminder settings and own
     // reminders go, and so do everyone's reminders of their profile birthday; the platform removes
     // their own reminders. The comments on their private events go with them, and so do those
-    // comments' mentions.
+    // comments' mentions. Their feed link ends.
     memberRemoved: ({ tx, familyId, memberId }) => {
+      deleteFeedLinks(tx, familyId, memberId);
       commentNotifications.commentsDeleted(deleteMemberPrivateEvents(tx, familyId, memberId));
       deleteMemberReminderSettings(tx, familyId, memberId);
       deleteMemberOwnReminders(tx, familyId, memberId);
@@ -199,8 +244,15 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
       return noFilesToRemove;
     },
     deleteData: ({ tx, familyId }) => {
+      deleteFeedLinks(tx, familyId, null);
       deleteCalendarData(tx, familyId);
       return noFilesToRemove;
+    },
+    // A member who may no longer see the calendar loses their feed link, and switching the calendar
+    // off ends everyone's, at once and for good: turning it back on doesn't bring a link back
+    // (docs/calendar/decisions/0013-ical-feed-as-built.md).
+    accessLost: ({ tx, familyId, memberId }) => {
+      deleteFeedLinks(tx, familyId, memberId);
     },
     memberTimeZonesChanged: ({ familyId, memberIds }) => {
       for (const memberId of memberIds) reminders.syncMember(familyId, memberId);

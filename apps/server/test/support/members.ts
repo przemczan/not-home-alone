@@ -85,6 +85,8 @@ export type FamilyOptions = Pick<
   | "updates"
   | "fetch"
   | "random"
+  | "apiRateLimit"
+  | "logger"
 >;
 
 /**

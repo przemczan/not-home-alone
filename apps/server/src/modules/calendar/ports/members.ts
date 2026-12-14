@@ -6,6 +6,11 @@ export interface Member {
   readonly memberId: string;
   readonly displayName: string;
   readonly role: "parent" | "child";
+  /**
+   * Whether a Parent or an admin disabled them: their feed link answers as an unknown one meanwhile,
+   * though it isn't ended (docs/calendar/decisions/0013-ical-feed-as-built.md).
+   */
+  readonly disabled: boolean;
   /** Their profile birthday, which the calendar shows by itself. */
   readonly birthday: BirthdayDate | null;
 }

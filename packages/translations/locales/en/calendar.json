@@ -194,5 +194,59 @@
       "body": "In the event \"{{eventTitle}}\"",
       "settingsLabel": "Someone mentioned you in a comment on an event"
     }
+  },
+  "feed": {
+    "open": "Phone calendar",
+    "pageTitle": "Calendar settings",
+    "title": "Phone calendar",
+    "intro": "Subscribe in your phone's calendar app to see these events there. The feed is read-only. Anyone with the link sees your events, so keep it private.",
+    "loadFailed": "Your feed link couldn't be loaded. Try again.",
+    "onlyTakingPart": "Only events I take part in",
+    "onlyTakingPartHint": "Birthdays are always included.",
+    "make": "Make link",
+    "shownOnce": "You won't see it again. Copy it now, or add it to your calendar.",
+    "address": "Feed link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "The link couldn't be copied. Select it and copy it yourself.",
+    "addToCalendar": "Add to calendar",
+    "done": "Done",
+    "close": "Close",
+    "cancel": "Cancel",
+    "madeNever": "Made on {{createdAt}}, never fetched.",
+    "madeFetched": "Made on {{createdAt}}, last fetched {{lastFetchedAt}}.",
+    "renew": {
+      "title": "Make a new link",
+      "description": "Use it if the link got into the wrong hands or you lost it.",
+      "action": "Make a new link",
+      "confirmTitle": "Make a new link?",
+      "confirmBody": "The old link stops working. Add the new one to your phone's calendar again.",
+      "confirm": "Make new link"
+    },
+    "turnOff": {
+      "title": "Turn off feed",
+      "description": "Ends the link, so your phone's calendar stops updating.",
+      "action": "Turn off feed",
+      "confirmTitle": "Turn off the feed?",
+      "confirmBody": "The link stops working. You can make a new one later.",
+      "confirm": "Turn off feed",
+      "done": "The feed is off."
+    },
+    "members": {
+      "title": "Members' feed links",
+      "intro": "The phone calendar links members have made. End one if it shouldn't work any more.",
+      "loadFailed": "The feed links couldn't be loaded. Try again.",
+      "empty": "No member has a feed link.",
+      "member": "Member",
+      "madeOn": "Made on",
+      "lastFetched": "Last fetched",
+      "neverFetched": "Never",
+      "actions": "Actions",
+      "end": "End link",
+      "confirmTitle": "End {{displayName}}'s link?",
+      "confirmBody": "{{displayName}}'s phone calendar stops updating. They can make a new link.",
+      "confirm": "End link",
+      "done": "{{displayName}}'s link has ended."
+    }
   }
 }

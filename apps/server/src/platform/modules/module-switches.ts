@@ -3,6 +3,7 @@ import type { Clock } from "../clock.ts";
 import type { Db } from "../database/open.ts";
 import { moduleSwitches } from "../database/schema.ts";
 import type { DomainEventBus } from "../events/domain-event-bus.ts";
+import type { ModuleRegistry } from "./module-registry.ts";
 import { ModuleSwitched } from "./module-switched.ts";
 
 export interface ModuleSwitchesDependencies {
@@ -11,6 +12,8 @@ export interface ModuleSwitchesDependencies {
   readonly familyId: string;
   readonly events: DomainEventBus;
   readonly clock: Clock;
+  /** The modules told, in the switch's transaction, when one is switched off. */
+  readonly registry: ModuleRegistry;
 }
 
 /**
@@ -24,6 +27,7 @@ export class ModuleSwitches {
   readonly #familyId: string;
   readonly #events: DomainEventBus;
   readonly #clock: Clock;
+  readonly #registry: ModuleRegistry;
   /** The modules switched off; every other module is on. */
   readonly #off: Set<string>;
 
@@ -33,6 +37,7 @@ export class ModuleSwitches {
     this.#familyId = dependencies.familyId;
     this.#events = dependencies.events;
     this.#clock = dependencies.clock;
+    this.#registry = dependencies.registry;
     const rows = this.#db
       .select({ moduleKey: moduleSwitches.moduleKey, switchedOn: moduleSwitches.switchedOn })
       .from(moduleSwitches)
@@ -47,7 +52,9 @@ export class ModuleSwitches {
 
   /**
    * Switches a module on or off, saves it, then publishes {@link ModuleSwitched}. Switching it to
-   * the state it is in already saves and publishes nothing.
+   * the state it is in already saves and publishes nothing. Switching it off calls the module's
+   * `accessLost` for everyone in the same transaction
+   * (docs/modules/decisions/0014-member-change-hooks.md).
    *
    * @returns whether the switch changed the module's state.
    */
@@ -61,14 +68,24 @@ export class ModuleSwitches {
       changedAt: at,
       changedByMemberId: byMemberId,
     };
-    this.#db
-      .insert(moduleSwitches)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [moduleSwitches.familyId, moduleSwitches.moduleKey],
-        set: { switchedOn: on, changedAt: at, changedByMemberId: byMemberId },
-      })
-      .run();
+    this.#db.transaction(
+      () => {
+        this.#db
+          .insert(moduleSwitches)
+          .values(row)
+          .onConflictDoUpdate({
+            target: [moduleSwitches.familyId, moduleSwitches.moduleKey],
+            set: { switchedOn: on, changedAt: at, changedByMemberId: byMemberId },
+          })
+          .run();
+        if (!on) {
+          this.#registry
+            .get(moduleKey)
+            ?.accessLost?.({ tx: this.#db, familyId: this.#familyId, memberId: null });
+        }
+      },
+      { behavior: "immediate" },
+    );
     if (on) this.#off.delete(moduleKey);
     else this.#off.add(moduleKey);
     await this.#events.publish(new ModuleSwitched(moduleKey, on, byMemberId, at));

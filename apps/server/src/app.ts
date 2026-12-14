@@ -254,6 +254,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       () => modules.permissions,
       deps.familyId,
     ),
+    instanceOrigin: origin,
   };
   const modules = createModulesPlatform({
     modules: deps.modules.map((createModule) => createModule(platform)),

@@ -33,6 +33,8 @@ platform's ports, and its web surface; it never imports a module's internals.
   ([0010](decisions/0010-permissions-and-role-defaults.md)).
 - [ ] **Routes** from the contract table, each with the access level (view or
   edit) it needs ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
+  A GET may instead be `secret-link`, answered with no session to whoever
+  holds a secret in its path ([0015](decisions/0015-secret-link-access.md)).
 - [ ] **Live update event types** that reach screens, with the item-shown and
   item-hidden events for its private items; each event's audience is given
   when it is published
@@ -58,7 +60,8 @@ platform's ports, and its web surface; it never imports a module's internals.
   comes later ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)).
 - [ ] **Member-removed handler** ([0012](decisions/0012-removed-member-handler.md)).
 - [ ] **Member change hooks**, when the module works something out from a
-  member: `memberTimeZonesChanged` and `memberProfilesChanged`
+  member: `memberTimeZonesChanged` and `memberProfilesChanged`; and
+  `accessLost`, when the module lets anyone in with no session
   ([0014](decisions/0014-member-change-hooks.md)).
 - [ ] **Delete-data handler** ([0006](decisions/0006-data-of-a-switched-off-module.md)).
 
@@ -110,6 +113,11 @@ platform's ports, and its web surface; it never imports a module's internals.
   every module's matching hook, switched off or not, in the change's
   transaction; the module re-syncs from what it reads now
   ([0014](decisions/0014-member-change-hooks.md)).
+- When a member's permission on a module becomes none, or the module is
+  switched off, the platform calls the module's `accessLost` hook in the same
+  transaction, so a secret link it handed out stops at once
+  ([0014](decisions/0014-member-change-hooks.md),
+  [0015](decisions/0015-secret-link-access.md)).
 
 ## Switching a module on or off
 

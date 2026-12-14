@@ -5,6 +5,7 @@ import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-setti
 import { sessionsRoutes } from "./sessions.ts";
 import { signInMethodsRoutes } from "./sign-in-methods.ts";
 import { ssoRoutes } from "./sso.ts";
+import { calendarFeedRoutes } from "./calendar/feed.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { familySettingsRoutes } from "./family-settings.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
@@ -53,6 +54,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(filesRoutes),
   ...Object.values(shoppingListRoutes),
   ...Object.values(calendarRoutes),
+  ...Object.values(calendarFeedRoutes),
   ...Object.values(tasksRoutes),
   ...Object.values(notesRoutes),
 ];

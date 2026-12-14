@@ -118,6 +118,15 @@ a member is added to the family and when a member's profile birthday changes.
 It promises nothing about what changed, and re-syncing is idempotent.
 Calendar re-times birthday reminders with it.
 
+**Update, 2026-12-14** ([0015](0015-secret-link-access.md),
+[0014](0014-member-change-hooks.md)): a route's access may also be
+`secret-link`, a GET answered with no session to the holder of a secret in its
+path; the gate checks the switch and then lets it through with no caller.
+`ModuleDefinition.accessLost?` is called in the change's transaction when a
+member's own permission on the module is set to none, and with a null member
+when the module is switched off; it ends what lets someone in with no session.
+Calendar's iCal feed uses both.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only

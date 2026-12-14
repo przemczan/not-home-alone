@@ -271,6 +271,9 @@ importers:
       temporal-polyfill:
         specifier: 1.0.9
         version: 1.0.9
+      timezones-ical-library:
+        specifier: 3.2.0
+        version: 3.2.0
       web-push:
         specifier: 3.6.7
         version: 3.6.7(supports-color@7.2.0)
@@ -299,6 +302,9 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
+      ical.js:
+        specifier: 2.2.1
+        version: 2.2.1
       vite:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -3094,6 +3100,9 @@ packages:
       typescript:
         optional: true
 
+  ical.js@2.2.1:
+    resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
+
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
     engines: {node: '>=6'}
@@ -4197,6 +4206,9 @@ packages:
   time-span@5.1.0:
     resolution: {integrity: sha512-75voc/9G4rDIJleOo4jPvN4/YC4GRZrY8yy1uU4lwrB3XEQbWve8zXoO5No4eFrGcTAMYyoY67p8jRQdtA1HbA==}
     engines: {node: '>=12'}
+
+  timezones-ical-library@3.2.0:
+    resolution: {integrity: sha512-1cxrUpiRW5mzYAWjl1tBO962RkAv63w7wk4nXHZ+0Z1BMVBsLE4XB6EvrvQzRn5Wdz5uSwOhWy6inM8idD9dIg==}
 
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
@@ -6710,6 +6722,8 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
+  ical.js@2.2.1: {}
+
   import-fresh@3.3.1:
     dependencies:
       parent-module: 1.0.1
@@ -7748,6 +7762,8 @@ snapshots:
   time-span@5.1.0:
     dependencies:
       convert-hrtime: 5.0.0
+
+  timezones-ical-library@3.2.0: {}
 
   tinybench@6.2.5: {}
 

@@ -18,6 +18,7 @@ export function accountMembers(
         memberId: member.id,
         displayName: member.displayName,
         role: member.role,
+        disabled: member.disabledAt !== null,
         birthday: member.birthday,
       }));
   return {

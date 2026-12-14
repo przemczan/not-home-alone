@@ -206,5 +206,59 @@
       "body": "W wydarzeniu „{{eventTitle}}”",
       "settingsLabel": "Ktoś wspomina o tobie w komentarzu do wydarzenia"
     }
+  },
+  "feed": {
+    "open": "Kalendarz w telefonie",
+    "pageTitle": "Ustawienia kalendarza",
+    "title": "Kalendarz w telefonie",
+    "intro": "Zasubskrybuj go w aplikacji kalendarza w telefonie, żeby widzieć tam te wydarzenia. Kanał jest tylko do odczytu. Każdy, kto ma link, widzi Twoje wydarzenia, więc nie udostępniaj go.",
+    "loadFailed": "Nie udało się wczytać Twojego linku. Spróbuj ponownie.",
+    "onlyTakingPart": "Tylko wydarzenia, w których biorę udział",
+    "onlyTakingPartHint": "Urodziny są zawsze uwzględnione.",
+    "make": "Utwórz link",
+    "shownOnce": "Nie zobaczysz go ponownie. Skopiuj go teraz albo dodaj do kalendarza.",
+    "address": "Link do kanału",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "copyFailed": "Nie udało się skopiować linku. Zaznacz go i skopiuj samodzielnie.",
+    "addToCalendar": "Dodaj do kalendarza",
+    "done": "Gotowe",
+    "close": "Zamknij",
+    "cancel": "Anuluj",
+    "madeNever": "Utworzono {{createdAt}}, jeszcze nie pobrano.",
+    "madeFetched": "Utworzono {{createdAt}}, ostatnio pobrano {{lastFetchedAt}}.",
+    "renew": {
+      "title": "Utwórz nowy link",
+      "description": "Użyj, jeśli link trafił w niepowołane ręce albo go zgubisz.",
+      "action": "Utwórz nowy link",
+      "confirmTitle": "Utworzyć nowy link?",
+      "confirmBody": "Stary link przestanie działać. Dodaj nowy do kalendarza w telefonie.",
+      "confirm": "Utwórz nowy link"
+    },
+    "turnOff": {
+      "title": "Wyłącz kanał",
+      "description": "Kończy działanie linku, więc kalendarz w telefonie przestanie się aktualizować.",
+      "action": "Wyłącz kanał",
+      "confirmTitle": "Wyłączyć kanał?",
+      "confirmBody": "Link przestanie działać. Później możesz utworzyć nowy.",
+      "confirm": "Wyłącz kanał",
+      "done": "Kanał został wyłączony."
+    },
+    "members": {
+      "title": "Linki kanałów członków",
+      "intro": "Linki do kalendarza w telefonie utworzone przez członków. Zakończ link, który nie powinien już działać.",
+      "loadFailed": "Nie udało się wczytać linków. Spróbuj ponownie.",
+      "empty": "Żaden członek nie ma linku do kanału.",
+      "member": "Członek",
+      "madeOn": "Utworzono",
+      "lastFetched": "Ostatnie pobranie",
+      "neverFetched": "Nigdy",
+      "actions": "Działania",
+      "end": "Zakończ link",
+      "confirmTitle": "Zakończyć link użytkownika {{displayName}}?",
+      "confirmBody": "Kalendarz w telefonie użytkownika {{displayName}} przestanie się aktualizować. Może utworzyć nowy link.",
+      "confirm": "Zakończ link",
+      "done": "Link użytkownika {{displayName}} został zakończony."
+    }
   }
 }

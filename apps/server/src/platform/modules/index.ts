@@ -3,6 +3,7 @@
 export {
   moduleRoute,
   noFilesToRemove,
+  type AccessLostContext,
   type DataRemoved,
   type MemberProfilesChangedContext,
   type MemberRemovedContext,

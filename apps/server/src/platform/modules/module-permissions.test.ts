@@ -8,6 +8,7 @@ import type { Database } from "../database/open.ts";
 import { DomainEventBus } from "../events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../family.ts";
 import { MemberPermissionChanged } from "./member-permission-changed.ts";
+import type { AccessLostContext } from "./module-definition.ts";
 import { ModulePermissions, type PermissionHolder } from "./module-permissions.ts";
 import { ModuleRegistry } from "./module-registry.ts";
 
@@ -23,10 +24,13 @@ const by = {
   origin: { ip: "203.0.113.7", userAgent: "test-agent" } satisfies AuditOrigin,
 };
 
-/** The fixture (Parents edit, Children view) and a second module (Parents view, Children none). */
-function registry(): ModuleRegistry {
+/**
+ * The fixture (Parents edit, Children view) and a second module (Parents view, Children none); the
+ * fixture's `accessLost` when given.
+ */
+function registry(accessLost?: (context: AccessLostContext) => void): ModuleRegistry {
   return new ModuleRegistry([
-    fixtureModule(),
+    { ...fixtureModule(), ...(accessLost === undefined ? {} : { accessLost }) },
     {
       ...fixtureModule({ parent: "view", child: "none" }),
       key: OTHER_MODULE_KEY,
@@ -36,7 +40,10 @@ function registry(): ModuleRegistry {
   ]);
 }
 
-function setup(database: Database = migratedDatabase()) {
+function setup(
+  database: Database = migratedDatabase(),
+  accessLost?: (context: AccessLostContext) => void,
+) {
   const familyId = ensureInstanceFamily(database.db);
   const clock = new FakeClock();
   const auditLog = new AuditLog({ db: database.db, familyId, clock });
@@ -46,7 +53,7 @@ function setup(database: Database = migratedDatabase()) {
     published.push(event);
   });
   const permissions = new ModulePermissions({
-    registry: registry(),
+    registry: registry(accessLost),
     db: database.db,
     familyId,
     events,
@@ -216,5 +223,40 @@ describe("ModulePermissions", () => {
     expect(published).toEqual([]);
     expect(rows(database)).toEqual(before);
     expect(answer).toEqual(permissions.listFor(child));
+  });
+
+  it("tells the module, in the change's transaction, when a member's permission becomes none", async () => {
+    const calls: { familyId: string; memberId: string | null; inTransaction: boolean }[] = [];
+    const database = migratedDatabase();
+    const { familyId, permissions } = setup(database, ({ familyId: family, memberId }) => {
+      calls.push({ familyId: family, memberId, inTransaction: database.sqlite.inTransaction });
+    });
+
+    await permissions.setFor(parent, { [FIXTURE_MODULE_KEY]: "view" }, by);
+    expect(calls).toEqual([]);
+    await permissions.setFor(
+      child,
+      { [FIXTURE_MODULE_KEY]: "none", [OTHER_MODULE_KEY]: "view" },
+      by,
+    );
+    expect(calls).toEqual([{ familyId, memberId: child.memberId, inTransaction: true }]);
+    // Already none: nothing changes, so nothing is lost.
+    await permissions.setFor(child, { [FIXTURE_MODULE_KEY]: "none" }, by);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("keeps the permission as it was when the module fails to end what it gave out", async () => {
+    const { database, permissions, published, entries } = setup(migratedDatabase(), () => {
+      throw new Error("The module failed");
+    });
+
+    await expect(permissions.setFor(child, { [FIXTURE_MODULE_KEY]: "none" }, by)).rejects.toThrow(
+      "The module failed",
+    );
+
+    expect(permissions.permissionFor(child, FIXTURE_MODULE_KEY)).toBe("view");
+    expect(rows(database)).toEqual([]);
+    expect(entries()).toEqual([]);
+    expect(published).toEqual([]);
   });
 });

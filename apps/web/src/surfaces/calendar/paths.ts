@@ -12,6 +12,9 @@ export const newEventPath: string = `${calendarPath}/new`;
 /** The screen listing the birthdays of the next 12 months. */
 export const birthdaysPath: string = `${calendarPath}/birthdays`;
 
+/** The calendar's settings: the phone calendar feed. */
+export const calendarSettingsPath: string = `${calendarPath}/settings`;
+
 /** The screen that makes a birthday: a new event of the Birthday category. */
 export const newBirthdayHref: string = `${newEventPath}?category=birthday`;
 

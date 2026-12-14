@@ -245,6 +245,22 @@ describe("registerRoutes", () => {
     }).toThrow(/unknown access level/);
   });
 
+  it.each(["post", "put", "patch", "delete"] as const)(
+    "fails on a secret-link module route on %s, as only a GET may have it",
+    (method) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a route the types refuse.
+      const secretLink = {
+        ...route,
+        method,
+        module: "notes",
+        access: "secret-link",
+      } as unknown as RouteDefinition;
+      expect(() => {
+        register([secretLink], handlers);
+      }).toThrow(/of module notes has secret-link access, which only a GET may have/);
+    },
+  );
+
   it("fails on a module route when no module guard is given", () => {
     const moduleRoute = { ...route, module: "notes", access: "view" } as const;
     expect(() => {

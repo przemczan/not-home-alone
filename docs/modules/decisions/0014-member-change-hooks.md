@@ -41,6 +41,18 @@ The hooks on `ModuleDefinition` that react to member changes:
   ([accounts 0020](../../accounts-and-access/decisions/0020-profile-birthday.md)).
   A profile change that leaves the birthday as it was calls nothing.
   The context is `ModuleDataContext` with `memberIds`.
+- **`accessLost?({ tx, familyId, memberId })`**, new: ends what lets someone
+  reach the module's data with no session, such as the calendar's feed link
+  ([0015](0015-secret-link-access.md),
+  [calendar 0003](../../calendar/decisions/0003-feed-secret-link.md)). A
+  `memberId` is a member whose effective permission on the module became
+  `none`; `null` means the module was switched off, for everyone. It is
+  called synchronously, in the same transaction as the change, so the access
+  stops at once and a hook that throws rolls the change back. Today it is
+  called in two places: when a member's own permission is set to none
+  (`ModulePermissions.setFor`), and when the module is switched off
+  (`ModuleSwitches.switch`, with `memberId` null). Removal stays with
+  `memberRemoved`.
 
 How each hook is built:
 
@@ -61,8 +73,17 @@ How each hook is built:
 Calendar uses `memberProfilesChanged` to re-time birthday reminders
 ([calendar 0011](../../calendar/decisions/0011-reminders-as-built.md)).
 
-Later hooks of this kind, such as the iCal feed's `accessLost`, are added to
-this decision.
+Calendar uses `accessLost` to end feed links
+([calendar 0013](../../calendar/decisions/0013-ical-feed-as-built.md)). A link
+ended this way stays ended when access returns.
+
+**Paths that don't exist yet.** Role defaults are static in `ModuleDefinition`
+and a member can't change role, so no change of a role's default or of a
+member's role makes a permission none today. Any future path that makes a
+member's effective permission none, such as editable role defaults or a role
+change, must call `accessLost` in its transaction.
+
+Later hooks of this kind are added to this decision.
 
 ## Reasons
 

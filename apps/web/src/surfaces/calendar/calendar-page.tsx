@@ -26,7 +26,7 @@ import { DayList } from "./day-list.tsx";
 import { mayEdit } from "./event-rules.ts";
 import { memberColoursOf, ofMembers } from "./member-colours.ts";
 import { viewEventsOf } from "./occurrence-view.ts";
-import { newEventHref, newEventPath } from "./paths.ts";
+import { calendarSettingsPath, newEventHref, newEventPath } from "./paths.ts";
 import { useShownTimeZone } from "./shown-time-zone.tsx";
 import { instantAt, wallClockIn } from "./time.ts";
 import { UpcomingBirthdays } from "./upcoming-birthdays.tsx";
@@ -116,11 +116,16 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
       <PageHeader
         title={t("name")}
         actions={
-          mayMake ? (
-            <RouterButtonLink to={newEventPath} iconLeft={<Icon name="plus" size={14} />}>
-              {t("toolbar.newEvent")}
+          <>
+            <RouterButtonLink to={calendarSettingsPath} variant="secondary">
+              {t("feed.open")}
             </RouterButtonLink>
-          ) : null
+            {mayMake ? (
+              <RouterButtonLink to={newEventPath} iconLeft={<Icon name="plus" size={14} />}>
+                {t("toolbar.newEvent")}
+              </RouterButtonLink>
+            ) : null}
+          </>
         }
       />
       <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">

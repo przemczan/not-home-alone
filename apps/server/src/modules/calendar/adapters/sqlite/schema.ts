@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  blob,
   check,
   index,
   integer,
@@ -233,5 +234,36 @@ export const calendarEventComments = sqliteTable(
       table.eventId,
       table.createdAt,
     ),
+  ],
+);
+
+/**
+ * Each member's iCal feed link, at most one (docs/calendar/decisions/0013-ical-feed-as-built.md).
+ * The link's token is `<id>_<secret>`; only the secret's SHA-256 is kept, so the database alone
+ * never opens a feed. A new link replaces the row, which ends the old one at once.
+ */
+export const calendarFeedLinks = sqliteTable(
+  "calendar_feed_links",
+  {
+    /** The link's public id: 12 characters of `[a-z0-9]`, the part of the token logs may hold. */
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .unique()
+      .references(() => membersTable.id),
+    /** The SHA-256 of the secret, 32 bytes. */
+    secretHash: blob("secret_hash", { mode: "buffer" }).notNull(),
+    /** Only the events the member takes part in, and every profile birthday. */
+    onlyTakingPart: integer("only_taking_part", { mode: "boolean" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When a calendar last fetched it, written at most every 5 minutes; null if never. */
+    lastFetchedAt: integer("last_fetched_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("calendar_feed_links_family_idx").on(table.familyId),
+    check("calendar_feed_links_secret_hash_check", sql`length(${table.secretHash}) = 32`),
   ],
 );

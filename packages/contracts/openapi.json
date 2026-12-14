@@ -30804,6 +30804,653 @@
         }
       }
     },
+    "/api/v1/calendar/feed/{token}": {
+      "get": {
+        "operationId": "getCalendarFeed",
+        "description": "The member's read-only iCal feed (RFC 5545), for a phone's calendar, with no session: the secret in the path is the key. It holds the events the member may see, or with only-taking-part just those they take part in, and every profile birthday; repeats as RRULE, each timed event with its VTIMEZONE; no comments, reminders or participants; nothing that ended more than a year ago. `If-None-Match` with its ETag answers 304. An unknown, ended or malformed link is `not-found`, as is a member who may no longer see the calendar. Wrong links: 20 a minute per address, then that address is refused 15 minutes; a valid link: 60 fetches an hour; each over is `rate-limited` with `Retry-After`.",
+        "x-module": "calendar",
+        "x-access": "secret-link",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "The link's token, `<public id>_<secret>`, with `.ics` after it or not.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The link's token, `<public id>_<secret>`, with `.ics` after it or not."
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+            "required": false,
+            "schema": {
+              "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The feed, an iCalendar file.",
+            "content": { "text/calendar": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its contents' SHA-256, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its contents' SHA-256, quoted."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the client alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the client alone, and checked again before each use."
+                }
+              },
+              "content-disposition": {
+                "description": "Shown in place, named calendar.ics.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "inline; filename=\"calendar.ics\"",
+                  "description": "Shown in place, named calendar.ics."
+                }
+              },
+              "x-robots-tag": {
+                "description": "Kept out of search engines.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "noindex",
+                  "description": "Kept out of search engines."
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The caller's copy is the feed.",
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its contents' SHA-256, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its contents' SHA-256, quoted."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the client alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the client alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/feed-link": {
+      "get": {
+        "operationId": "getMyCalendarFeedLink",
+        "description": "Whether the caller has a feed link, when it was made and last fetched: never its address, which is shown only once.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "Whether the caller has a feed link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "onlyTakingPart": {
+                              "type": "boolean",
+                              "description": "`true` for only the events the member takes part in, and every profile birthday."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When the link was made."
+                            },
+                            "lastFetchedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When a calendar last fetched it, to the nearest 5 minutes; null if never."
+                            }
+                          },
+                          "required": ["onlyTakingPart", "createdAt", "lastFetchedAt"],
+                          "additionalProperties": false,
+                          "description": "The caller's feed link, without its secret."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's link, or null with none."
+                    }
+                  },
+                  "required": ["link"],
+                  "additionalProperties": false,
+                  "description": "Whether the caller has a feed link."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "makeCalendarFeedLink",
+        "description": "Makes the caller a new feed link, ending their old one at once, and answers its address: the only time it is answered.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "requestBody": {
+          "required": true,
+          "description": "What the new link holds.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "onlyTakingPart": {
+                    "type": "boolean",
+                    "description": "`true` for only the events the member takes part in, and every profile birthday."
+                  }
+                },
+                "required": ["onlyTakingPart"],
+                "additionalProperties": false,
+                "description": "What the new link holds."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The feed link made, shown once.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The feed's address, with its secret: shown once, never again."
+                    },
+                    "webcalUrl": {
+                      "type": "string",
+                      "format": "starts_with",
+                      "pattern": "^webcal:\\/\\/.*",
+                      "description": "The same address as `webcal://`, which opens the phone's calendar to add it."
+                    },
+                    "onlyTakingPart": {
+                      "type": "boolean",
+                      "description": "`true` for only the events the member takes part in, and every profile birthday."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the link was made."
+                    }
+                  },
+                  "required": ["url", "webcalUrl", "onlyTakingPart", "createdAt"],
+                  "additionalProperties": false,
+                  "description": "The feed link made, shown once."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "setMyCalendarFeedLink",
+        "description": "Sets whether the caller's feed holds only the events they take part in; the link stays. With no link, `not-found`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "requestBody": {
+          "required": true,
+          "description": "What the link holds from now on.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "onlyTakingPart": {
+                    "type": "boolean",
+                    "description": "`true` for only the events the member takes part in, and every profile birthday."
+                  }
+                },
+                "required": ["onlyTakingPart"],
+                "additionalProperties": false,
+                "description": "What the link holds from now on."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's feed link, without its secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "onlyTakingPart": {
+                      "type": "boolean",
+                      "description": "`true` for only the events the member takes part in, and every profile birthday."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the link was made."
+                    },
+                    "lastFetchedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When a calendar last fetched it, to the nearest 5 minutes; null if never."
+                    }
+                  },
+                  "required": ["onlyTakingPart", "createdAt", "lastFetchedAt"],
+                  "additionalProperties": false,
+                  "description": "The caller's feed link, without its secret."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "turnOffCalendarFeed",
+        "description": "Ends the caller's feed link at once, with no new one. With none, nothing changes.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "responses": {
+          "204": { "description": "The caller has no feed link." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/feed-links": {
+      "get": {
+        "operationId": "listCalendarFeedLinks",
+        "description": "Lists every member's feed link, without its address; only an admin may, anyone else is `forbidden`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "Every member's feed link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member whose link it is."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the link was made."
+                          },
+                          "lastFetchedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When a calendar last fetched it, to the nearest 5 minutes; null if never."
+                          }
+                        },
+                        "required": ["memberId", "displayName", "createdAt", "lastFetchedAt"],
+                        "additionalProperties": false,
+                        "description": "A member's feed link."
+                      },
+                      "description": "The members' links, by display name."
+                    }
+                  },
+                  "required": ["links"],
+                  "additionalProperties": false,
+                  "description": "Every member's feed link."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/feed-links/{memberId}": {
+      "delete": {
+        "operationId": "endMemberCalendarFeedLink",
+        "description": "Ends a member's feed link at once; only an admin may, anyone else is `forbidden`. A member with no link is `not-found`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The member's link is ended." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tasks": {
       "get": {
         "operationId": "listTasks",

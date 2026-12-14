@@ -18,6 +18,7 @@ The Calendar module: the family's events, what happens when.
 - [0010-birthdays-as-built.md](decisions/0010-birthdays-as-built.md): birthdays as built: virtual profile birthdays, the year of birth on Birthday events, "Turns N", the upcoming-birthdays route and panel.
 - [0011-reminders-as-built.md](decisions/0011-reminders-as-built.md): reminders as built: default settings, own reminders per series, birthday reminders, only each member's next moment stored, and what re-times them.
 - [0012-comments-as-built.md](decisions/0012-comments-as-built.md): comments as built: they attach to the opened row, the `?occurrence=` key, the comment code copied into the module, and the shared web section.
+- [0013-ical-feed-as-built.md](decisions/0013-ical-feed-as-built.md): the iCal feed as built: the token and its hash, the routes, the file and its ETag, VTIMEZONE blocks, the in-memory limits, log redaction, and what ends a link.
 
 ## Research
 

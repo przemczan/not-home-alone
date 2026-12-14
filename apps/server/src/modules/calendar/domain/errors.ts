@@ -111,3 +111,35 @@ export class UnknownMention extends CalendarError {
     super("The comment mentions someone who isn't a member of the family.");
   }
 }
+
+/**
+ * No feed link: the caller has none, or a feed's token is unknown, ended, malformed or of a member
+ * who may no longer see the calendar. Each answers alike, so no answer tells which links exist
+ * (docs/calendar/decisions/0013-ical-feed-as-built.md).
+ */
+export class FeedLinkNotFound extends CalendarError {
+  override readonly name = "FeedLinkNotFound";
+  constructor() {
+    super("There is no such feed link.");
+  }
+}
+
+/** Only an admin lists the family's feed links or ends another member's. */
+export class FeedLinksAdminOnly extends CalendarError {
+  override readonly name = "FeedLinksAdminOnly";
+  constructor() {
+    super("Only an admin may manage the family's feed links.");
+  }
+}
+
+/** Too many feed requests: wrong links from one address, or fetches of one link. */
+export class FeedRequestsLimited extends CalendarError {
+  override readonly name = "FeedRequestsLimited";
+  /** How long until the caller may ask again. */
+  readonly retryAfterMs: number;
+
+  constructor(retryAfterMs: number) {
+    super("Too many feed requests. Try again later.");
+    this.retryAfterMs = retryAfterMs;
+  }
+}

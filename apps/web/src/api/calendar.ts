@@ -1,5 +1,6 @@
 import {
   CALENDAR_MODULE_KEY,
+  calendarFeedRoutes,
   calendarRoutes,
   type CalendarEvent,
   type CalendarReminderSettings,
@@ -376,4 +377,77 @@ function invalidateLists(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: occurrencesQueryKey }),
     queryClient.invalidateQueries({ queryKey: birthdaysQueryKey }),
   ]);
+}
+
+/** The member's own feed link, and every member's for an admin. */
+export const calendarFeedLinkQueryKey = [...calendarQueryKey, "feed-link"] as const;
+export const calendarFeedLinksQueryKey = [...calendarQueryKey, "feed-links"] as const;
+
+/** Whether the member has a feed link, and when it was made and last fetched; never its address. */
+export function useMyCalendarFeedLink() {
+  return useQuery({
+    queryKey: calendarFeedLinkQueryKey,
+    queryFn: () => callRoute(calendarFeedRoutes.getMyCalendarFeedLink),
+  });
+}
+
+/** Makes the member a new feed link, ending the old one; answers its address this once. */
+export function useMakeCalendarFeedLink() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (onlyTakingPart: boolean) =>
+      callRoute(calendarFeedRoutes.makeCalendarFeedLink, { body: { onlyTakingPart } }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: calendarFeedLinkQueryKey }),
+        queryClient.invalidateQueries({ queryKey: calendarFeedLinksQueryKey }),
+      ]),
+  });
+}
+
+/** Sets whether the feed holds only the events the member takes part in. */
+export function useSetMyCalendarFeedLink() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (onlyTakingPart: boolean) =>
+      callRoute(calendarFeedRoutes.setMyCalendarFeedLink, { body: { onlyTakingPart } }),
+    onSuccess: (link) => {
+      queryClient.setQueryData(calendarFeedLinkQueryKey, { link });
+    },
+  });
+}
+
+/** Ends the member's feed link, with no new one. */
+export function useTurnOffCalendarFeed() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(calendarFeedRoutes.turnOffCalendarFeed),
+    onSuccess: () => {
+      queryClient.setQueryData(calendarFeedLinkQueryKey, { link: null });
+      return queryClient.invalidateQueries({ queryKey: calendarFeedLinksQueryKey });
+    },
+  });
+}
+
+/** Every member's feed link. Admins only. */
+export function useCalendarFeedLinks(enabled: boolean) {
+  return useQuery({
+    queryKey: calendarFeedLinksQueryKey,
+    queryFn: enabled ? () => callRoute(calendarFeedRoutes.listCalendarFeedLinks) : skipToken,
+  });
+}
+
+/** Ends a member's feed link. */
+export function useEndMemberCalendarFeedLink() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (memberId: string) =>
+      callRoute(calendarFeedRoutes.endMemberCalendarFeedLink, { params: { memberId } }),
+    // Gone either way: ended now, or already (not-found).
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: calendarFeedLinksQueryKey }),
+        queryClient.invalidateQueries({ queryKey: calendarFeedLinkQueryKey }),
+      ]),
+  });
 }
