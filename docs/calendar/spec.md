@@ -27,6 +27,9 @@ Open questions are in the [README](README.md#open-questions).
   decides who gets the default reminder and who sees the event under "Only
   events I take part in", never who may edit it
   ([0006](decisions/0006-edit-and-delete.md)).
+- One occurrence, this and the following ones, or the whole series can be
+  changed or deleted; how each is stored is in
+  [0008](decisions/0008-events-core-as-built.md).
 
 ## Who sees an event
 
@@ -63,7 +66,8 @@ From [0004](decisions/0004-time-zones.md):
 - A timed event keeps its own time zone, by default the family's, and may
   pick another. It is stored as local time plus its IANA zone; repeats are
   worked out in that zone, so they keep their local time across
-  daylight-saving changes.
+  daylight-saving changes ([0007](decisions/0007-recurrence-library.md),
+  [0008](decisions/0008-events-core-as-built.md)).
 - Screens show times in the device's time zone; when that differs from the
   family's, a note such as "Times in New York time" shows, with a switch to
   family time.

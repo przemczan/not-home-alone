@@ -1,15 +1,15 @@
 import {
   REPEAT_INTERVAL_MAX,
   REPEAT_TIMES_MAX,
+  type Repeat,
   type RepeatEnd,
   type RepeatUnit,
-  type TaskRepeat,
 } from "@nothomealone/contracts";
 import { isoWeekdayOf, localDate } from "./repeat-summary.ts";
 
-/** A task's repeat as the form holds it: numbers as typed, and the details of every unit. */
+/** A task's or an event's repeat as a form holds it: numbers as typed, and the details of every unit. */
 export interface RepeatDraft {
-  /** The unit, or "" for a task that doesn't repeat. */
+  /** The unit, or "" for one that doesn't repeat. */
   readonly unit: RepeatUnit | "";
   readonly interval: string;
   /** ISO weekdays, 1 Monday to 7 Sunday, in order. */
@@ -31,7 +31,7 @@ export const noRepeat: RepeatDraft = {
   times: "10",
 };
 
-export function repeatDraftOf(repeat: TaskRepeat | null): RepeatDraft {
+export function repeatDraftOf(repeat: Repeat | null): RepeatDraft {
   if (repeat === null) return noRepeat;
   return {
     unit: repeat.unit,
@@ -45,33 +45,69 @@ export function repeatDraftOf(repeat: TaskRepeat | null): RepeatDraft {
 }
 
 /**
- * Switches the unit. Weeks start on the due date's weekday and months on its day, where the first
- * copy falls; "doesn't repeat" forgets the rest.
+ * Switches the unit. Weeks start on the first date's weekday (a task's due date, an event's start)
+ * and months on its day, where the first copy or occurrence falls; "doesn't repeat" forgets the
+ * rest.
  */
-export function withUnit(draft: RepeatDraft, unit: RepeatUnit | "", dueDate: string): RepeatDraft {
+export function withUnit(
+  draft: RepeatDraft,
+  unit: RepeatUnit | "",
+  firstDate: string,
+): RepeatDraft {
   switch (unit) {
     case "":
       return noRepeat;
     case "week":
-      return { ...draft, unit, weekdays: [isoWeekdayOf(dueDate)] };
+      return { ...draft, unit, weekdays: [isoWeekdayOf(firstDate)] };
     case "month":
-      return { ...draft, unit, dayOfMonth: String(localDate(dueDate).getDate()) };
+      return { ...draft, unit, dayOfMonth: String(localDate(firstDate).getDate()) };
     default:
       return { ...draft, unit };
   }
 }
 
+/**
+ * Keeps a repeat on its first date when that moves, as an event's must be (the iCal feed needs it):
+ * a weekly repeat swaps the old date's weekday for the new one's, a monthly one takes the new day.
+ * A date not yet whole (`""`) changes nothing.
+ */
+export function withFirstDate(draft: RepeatDraft, before: string, after: string): RepeatDraft {
+  if (after === "" || after === before) return draft;
+  switch (draft.unit) {
+    case "week": {
+      const kept =
+        before === ""
+          ? draft.weekdays
+          : draft.weekdays.filter((day) => day !== isoWeekdayOf(before));
+      const weekday = isoWeekdayOf(after);
+      return {
+        ...draft,
+        weekdays: kept.includes(weekday) ? kept : [...kept, weekday].toSorted((a, b) => a - b),
+      };
+    }
+    case "month":
+      return { ...draft, dayOfMonth: String(localDate(after).getDate()) };
+    default:
+      return draft;
+  }
+}
+
 /** Chooses a weekday or leaves it out; the last one stays, as a weekly repeat needs one. */
-export function toggleWeekday(draft: RepeatDraft, weekday: number): RepeatDraft {
+export function toggleWeekday(
+  draft: RepeatDraft,
+  weekday: number,
+  /** A weekday that must stay chosen, as an event's start's. */
+  kept?: number,
+): RepeatDraft {
   if (!draft.weekdays.includes(weekday)) {
     return { ...draft, weekdays: [...draft.weekdays, weekday].toSorted((a, b) => a - b) };
   }
-  if (draft.weekdays.length === 1) return draft;
+  if (draft.weekdays.length === 1 || weekday === kept) return draft;
   return { ...draft, weekdays: draft.weekdays.filter((chosen) => chosen !== weekday) };
 }
 
 /** The repeat as it is sent, or null for none. The inputs' bounds keep the numbers in range. */
-export function repeatOf(draft: RepeatDraft): TaskRepeat | null {
+export function repeatOf(draft: RepeatDraft): Repeat | null {
   if (draft.unit === "") return null;
   const interval = whole(draft.interval, REPEAT_INTERVAL_MAX);
   const ends = endOf(draft);
@@ -103,11 +139,11 @@ function whole(text: string, max: number): number {
 }
 
 /** Whether two repeats are the same rule, whatever the order of their weekdays. */
-export function sameRepeat(a: TaskRepeat | null, b: TaskRepeat | null): boolean {
+export function sameRepeat(a: Repeat | null, b: Repeat | null): boolean {
   return ruleKey(a) === ruleKey(b);
 }
 
-function ruleKey(repeat: TaskRepeat | null): string {
+function ruleKey(repeat: Repeat | null): string {
   if (repeat === null) return "";
   const { ends } = repeat;
   return JSON.stringify([

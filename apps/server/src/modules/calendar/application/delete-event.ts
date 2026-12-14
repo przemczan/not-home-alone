@@ -1,0 +1,77 @@
+import { splitSeries, type CalendarEvent } from "../domain/event.ts";
+import { mayDelete } from "../domain/event-permissions.ts";
+import { hasOccurrencesLeft } from "../domain/recurrence.ts";
+import type { Actor } from "./actor.ts";
+import { requiredOccurrence } from "./shown-event.ts";
+import { requireAllowed, visibleEvent } from "./visible-event.ts";
+import type { CalendarWriting } from "./writing.ts";
+
+/**
+ * What a change or a delete of a repeating event takes: `this` occurrence alone, `following`, it
+ * and the ones after it, or the whole `series`. An event that doesn't repeat ignores it.
+ */
+export type EventScope = "this" | "following" | "series";
+
+/**
+ * Deletes an event, one occurrence, the ones from an occurrence on, or the whole series. Its owner,
+ * a Parent or an admin may, with edit (docs/calendar/decisions/0006-edit-and-delete.md).
+ */
+export class DeleteEvent {
+  readonly #writing: CalendarWriting;
+
+  constructor(writing: CalendarWriting) {
+    this.#writing = writing;
+  }
+
+  /**
+   * Throws `CalendarEventNotFound` for an event the actor doesn't see, `CalendarActionNotAllowed`
+   * for one they may not delete, `InvalidEvent` for `this` or `following` without an occurrence
+   * and `OccurrenceNotFound` for a key that isn't one.
+   */
+  execute(actor: Actor, eventId: string, scope: EventScope = "series", key?: string): void {
+    const { events, transactions, changes, clock } = this.#writing;
+    const deleted = transactions.run((): CalendarEvent => {
+      const series = visibleEvent(events, actor, eventId);
+      const { event } = series;
+      requireAllowed(mayDelete(actor, event), "delete");
+      if (event.repeat === null || scope === "series") {
+        events.delete(actor.familyId, [event.id]);
+        return event;
+      }
+      const occurrence = requiredOccurrence(series, key);
+      if (scope === "this") {
+        const left = {
+          event,
+          changedOccurrences: series.changedOccurrences.filter(
+            (changed) => changed.originalStart !== occurrence,
+          ),
+          exclusions: [...series.exclusions, occurrence],
+        };
+        // A series whose every occurrence was deleted alone is gone, not kept empty.
+        if (hasOccurrencesLeft(left)) events.save(left);
+        else events.delete(actor.familyId, [event.id]);
+        return event;
+      }
+      if (occurrence === event.startLocal) {
+        events.delete(actor.familyId, [event.id]);
+        return event;
+      }
+      // The series ends the day before, or after the occurrences before it.
+      const ended = {
+        event: {
+          ...event,
+          repeat: splitSeries(series, occurrence, {}).ended,
+          updatedAt: clock.now(),
+        },
+        changedOccurrences: series.changedOccurrences.filter(
+          (changed) => changed.originalStart < occurrence,
+        ),
+        exclusions: series.exclusions.filter((excluded) => excluded < occurrence),
+      };
+      if (hasOccurrencesLeft(ended)) events.save(ended);
+      else events.delete(actor.familyId, [event.id]);
+      return ended.event;
+    });
+    changes.eventDeleted(deleted);
+  }
+}

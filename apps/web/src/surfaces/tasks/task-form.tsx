@@ -28,8 +28,14 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeTask, useCreateTask, useTaskAssignees } from "../../api/tasks.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { noRepeat, repeatDraftOf, repeatOf, sameRepeat, type RepeatDraft } from "./repeat-draft.ts";
-import { RepeatFields } from "./repeat-fields.tsx";
+import {
+  noRepeat,
+  repeatDraftOf,
+  repeatOf,
+  sameRepeat,
+  type RepeatDraft,
+} from "../../shell/repeat/repeat-draft.ts";
+import { RepeatFields } from "../../shell/repeat/repeat-fields.tsx";
 import { useMemberNameOf } from "./task-parts.tsx";
 import { maySetPoints } from "./task-rules.ts";
 import { useTaskViewer } from "./use-task-viewer.ts";
@@ -307,7 +313,8 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
       </div>
       <RepeatFields
         repeat={draft.repeat}
-        dueDate={draft.dueDate}
+        firstDate={draft.dueDate}
+        needsDateHint={t("form.repeatNeedsDate")}
         onChange={(repeat) => {
           change({ repeat });
         }}

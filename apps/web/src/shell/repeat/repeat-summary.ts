@@ -1,9 +1,9 @@
-import type { RepeatEnd, TaskRepeat } from "@nothomealone/contracts";
+import type { Repeat, RepeatEnd } from "@nothomealone/contracts";
 import type { TFunction } from "i18next";
 
 /**
- * A `YYYY-MM-DD` day as a local Date at midnight. The day is the family's wall clock, so it is
- * read as it is, never moved between time zones.
+ * A `YYYY-MM-DD` day as a local Date at midnight. The day is a wall-clock date, so it is read as
+ * it is, never moved between time zones.
  */
 export function localDate(day: string): Date {
   const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
@@ -27,12 +27,12 @@ export function weekdayNames(language: string): readonly string[] {
   return Array.from({ length: 7 }, (_, index) => format.format(new Date(2024, 0, 1 + index)));
 }
 
-/** How a task repeats, in words: "Every 2 weeks on Mon, Thu until Dec 31, 2026". */
-export function repeatSummary(repeat: TaskRepeat, t: TFunction<"tasks">, language: string): string {
+/** How a task or an event repeats, in words, in the common namespace: "Every 2 weeks on Mon, Thu until Dec 31, 2026". */
+export function repeatSummary(repeat: Repeat, t: TFunction<"common">, language: string): string {
   return withEnd(ruleText(repeat, t, language), repeat.ends, t, language);
 }
 
-function ruleText(repeat: TaskRepeat, t: TFunction<"tasks">, language: string): string {
+function ruleText(repeat: Repeat, t: TFunction<"common">, language: string): string {
   const count = repeat.interval;
   switch (repeat.unit) {
     case "day":
@@ -51,7 +51,7 @@ function ruleText(repeat: TaskRepeat, t: TFunction<"tasks">, language: string): 
   }
 }
 
-function withEnd(rule: string, ends: RepeatEnd, t: TFunction<"tasks">, language: string): string {
+function withEnd(rule: string, ends: RepeatEnd, t: TFunction<"common">, language: string): string {
   switch (ends.kind) {
     case "never":
       return rule;

@@ -1,0 +1,307 @@
+import { problemTypes, type CalendarEvent, type EventScope } from "@nothomealone/contracts";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  DescriptionList,
+  Dialog,
+  Icon,
+  PageHeader,
+} from "@nothomealone/design-system";
+import { useNavigate } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  useCalendarEvent,
+  useDeleteCalendarEvent,
+  useShareCalendarEvent,
+} from "../../api/calendar.ts";
+import { problemTypeOf } from "../../shell/errors.ts";
+import { repeatSummary } from "../../shell/repeat/repeat-summary.ts";
+import { BackLink, eventErrorText, PrivateMark, whenText } from "./event-parts.tsx";
+import { EventForm } from "./event-form.tsx";
+import { mayDelete, mayEdit, mayShare, type EventViewer } from "./event-rules.ts";
+import { calendarPath, eventPath } from "./paths.ts";
+import { ScopeDialog } from "./scope-dialog.tsx";
+import { TimeZoneNote, useShownTimeZone } from "./shown-time-zone.tsx";
+import { zoneName } from "./time.ts";
+import { useEventViewer } from "./use-event-viewer.ts";
+
+/**
+ * One event at one occurrence: when it is, in the zone shown, where, who takes part and how it
+ * repeats, with the actions the member may take on it, each shown only when the server's rules
+ * allow it (event-rules.ts).
+ */
+export function EventPage({
+  eventId,
+  occurrence,
+}: {
+  readonly eventId: string;
+  readonly occurrence: string | undefined;
+}) {
+  const { t } = useTranslation("calendar");
+  const navigate = useNavigate();
+  const details = useCalendarEvent(eventId, occurrence);
+  const viewer = useEventViewer();
+  const { family } = useShownTimeZone();
+  const [editing, setEditing] = useState(false);
+  const backLink = <BackLink />;
+
+  if (details.isError) {
+    // An event deleted while the member looks at it, or another's private one, is not found.
+    const notFound = problemTypeOf(details.error) === problemTypes.notFound;
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        {backLink}
+        <Alert tone="danger">{t(notFound ? "event.notFound" : "event.loadFailed")}</Alert>
+      </div>
+    );
+  }
+  if (!details.isSuccess || viewer === undefined || family === undefined) return backLink;
+  const event = details.data;
+
+  if (editing) {
+    return (
+      <div className="flex min-w-0 flex-col gap-6">
+        <PageHeader eyebrow={backLink} title={t("form.editTitle")} />
+        <EventForm
+          event={event}
+          familyZone={family}
+          memberId={viewer.memberId}
+          onSaved={(saved) => {
+            setEditing(false);
+            void navigate({ href: eventPath(saved.id, saved.occurrence) });
+          }}
+          onCancel={() => {
+            setEditing(false);
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <EventHeading
+        event={event}
+        viewer={viewer}
+        backLink={backLink}
+        onEdit={() => {
+          setEditing(true);
+        }}
+      />
+      <TimeZoneNote />
+      <EventFacts event={event} />
+    </div>
+  );
+}
+
+/**
+ * The title with Edit, Delete and Share beside it, and Delete's confirmation, which asks of a
+ * repeating event what to delete.
+ */
+function EventHeading({
+  event,
+  viewer,
+  backLink,
+  onEdit,
+}: {
+  readonly event: CalendarEvent;
+  readonly viewer: EventViewer;
+  readonly backLink: ReactNode;
+  readonly onEdit: () => void;
+}) {
+  const { t } = useTranslation("calendar");
+  const navigate = useNavigate();
+  const deleteEvent = useDeleteCalendarEvent(event.id);
+  const share = useShareCalendarEvent(event.id);
+  const [confirming, setConfirming] = useState(false);
+  const [pendingScope, setPendingScope] = useState<EventScope | undefined>(undefined);
+  const canEdit = mayEdit(viewer);
+  const canDelete = mayDelete(viewer, event);
+  const canShare = mayShare(viewer, event);
+  const repeating = event.repeat !== null;
+  const close = () => {
+    setConfirming(false);
+  };
+  const remove = (scope: EventScope | undefined) => {
+    setPendingScope(scope);
+    deleteEvent.mutate(
+      scope === undefined
+        ? {}
+        : { scope, ...(event.occurrence === null ? {} : { occurrence: event.occurrence }) },
+      {
+        onSuccess: () => {
+          void navigate({ to: calendarPath });
+        },
+        onSettled: () => {
+          setPendingScope(undefined);
+        },
+      },
+    );
+  };
+  const deleteError = deleteEvent.isError
+    ? eventErrorText(deleteEvent.error, t, t("event.actionFailed"))
+    : undefined;
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={backLink}
+        title={<span className="wrap-anywhere">{event.title}</span>}
+        meta={event.private ? <PrivateMark /> : null}
+        description={event.private ? t("event.privateHint") : undefined}
+        actions={
+          canEdit || canDelete || canShare ? (
+            <>
+              {canEdit ? (
+                <Button
+                  variant="secondary"
+                  iconLeft={<Icon name="pencil" size={14} />}
+                  onClick={onEdit}
+                >
+                  {t("event.edit")}
+                </Button>
+              ) : null}
+              {canShare ? (
+                <Button
+                  variant="secondary"
+                  iconLeft={<Icon name="share-2" size={14} />}
+                  loading={share.isPending}
+                  onClick={() => {
+                    share.mutate();
+                  }}
+                >
+                  {t("event.share")}
+                </Button>
+              ) : null}
+              {canDelete ? (
+                <Button
+                  variant="danger-ghost"
+                  iconLeft={<Icon name="trash-2" size={14} />}
+                  onClick={() => {
+                    deleteEvent.reset();
+                    setConfirming(true);
+                  }}
+                >
+                  {t("event.delete")}
+                </Button>
+              ) : null}
+            </>
+          ) : null
+        }
+      />
+      {share.isError ? (
+        <Alert tone="danger">{eventErrorText(share.error, t, t("event.actionFailed"))}</Alert>
+      ) : null}
+      {repeating ? (
+        <ScopeDialog
+          open={confirming}
+          danger
+          title={t("scopes.deleteTitle")}
+          description={t("scopes.deleteBody", { title: event.title })}
+          pending={pendingScope}
+          error={deleteError}
+          onChoose={remove}
+          onClose={close}
+        />
+      ) : (
+        <Dialog
+          open={confirming}
+          tone="danger"
+          title={t("event.deleteTitle")}
+          description={t("event.deleteBody", { title: event.title })}
+          closeLabel={t("event.close")}
+          onClose={close}
+          actions={
+            <>
+              <Button variant="secondary" onClick={close}>
+                {t("event.cancel")}
+              </Button>
+              <Button
+                variant="danger"
+                loading={deleteEvent.isPending}
+                onClick={() => {
+                  remove(undefined);
+                }}
+              >
+                {t("event.deleteConfirm")}
+              </Button>
+            </>
+          }
+        >
+          {deleteError === undefined ? null : <Alert tone="danger">{deleteError}</Alert>}
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+/** When, its zone, where, its category, who takes part, how it repeats, and its description. */
+function EventFacts({ event }: { readonly event: CalendarEvent }) {
+  const { t, i18n } = useTranslation("calendar");
+  const { t: common } = useTranslation("common");
+  const zone = useShownTimeZone();
+
+  return (
+    <Card>
+      <div className="flex flex-col gap-4">
+        {event.description === "" ? null : (
+          <p className="m-0 type-body whitespace-pre-wrap text-fg-1 wrap-anywhere">
+            {event.description}
+          </p>
+        )}
+        <DescriptionList
+          items={[
+            {
+              label: t("event.when"),
+              value: event.allDay
+                ? t("event.allDayDates", {
+                    dates: whenText(event, zone.shown, i18n.language),
+                  })
+                : whenText(event, zone.shown, i18n.language),
+            },
+            ...(event.timeZone === null
+              ? []
+              : [{ label: t("event.timeZone"), value: zoneName(event.timeZone) }]),
+            ...(event.place === "" ? [] : [{ label: t("event.place"), value: event.place }]),
+            { label: t("event.category"), value: t(`categories.${event.category}`) },
+            {
+              label: t("event.participants"),
+              value:
+                event.participants.length === 0 ? (
+                  t("event.nobody")
+                ) : (
+                  <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                    {event.participants.map((participant) => (
+                      <li key={participant.memberId}>
+                        <Badge tone={participant.removed ? "neutral" : "accent"} size="sm">
+                          {participant.removed
+                            ? t("event.removedParticipant", { name: participant.displayName })
+                            : participant.displayName}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ),
+            },
+            ...(event.repeat === null
+              ? []
+              : [
+                  {
+                    label: t("event.repeats"),
+                    value: (
+                      <span className="inline-flex items-center gap-1">
+                        <Icon name="repeat" size={14} />
+                        {repeatSummary(event.repeat, common, i18n.language)}
+                      </span>
+                    ),
+                  },
+                ]),
+          ]}
+        />
+      </div>
+    </Card>
+  );
+}

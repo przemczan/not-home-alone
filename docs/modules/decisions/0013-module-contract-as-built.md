@@ -135,7 +135,12 @@ publishes: `{kind: "module"}` for everyone with view, or `{kind: "members"}`
 for chosen members. The permission filter drops every event of a module that
 is off, and every event for a member whose permission is `none`. Every
 shopping-list event goes to `{kind: "module"}`, since every list is shared in
-this part. On the web, `liveQueries` maps each event type to the query keys it
+this part. The calendar publishes `calendar.event-created`, `event-changed`,
+`event-deleted` and `event-shown`, ids only: a private event's to
+`{kind: "members"}` with its owner alone, a shared event's and sharing's to
+`{kind: "module"}`
+([calendar 0008](../../calendar/decisions/0008-events-core-as-built.md)).
+On the web, `liveQueries` maps each event type to the query keys it
 makes out of date. The shell invalidates them and the screens refetch; nothing
 is patched from an event.
 

@@ -12,6 +12,8 @@ The Calendar module: the family's events, what happens when.
 - [0004-time-zones.md](decisions/0004-time-zones.md): events keep their own time zone, screens show the device's.
 - [0005-reminders.md](decisions/0005-reminders.md): each member sets their own event reminders.
 - [0006-edit-and-delete.md](decisions/0006-edit-and-delete.md): with view, a member comments, sets reminders and sends to chat; events may be private.
+- [0007-recurrence-library.md](decisions/0007-recurrence-library.md): rrule-temporal works out repeats, on the event's wall clock.
+- [0008-events-core-as-built.md](decisions/0008-events-core-as-built.md): the events core as built: storage, the occurrence key, scopes, permissions, problem answers and live events.
 
 ## Research
 

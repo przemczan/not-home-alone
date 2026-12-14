@@ -253,6 +253,13 @@
       "when": 1797235705254,
       "tag": "0035_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797237888806,
+      "tag": "0036_calendar_events",
+      "breakpoints": true
     }
   ]
 }

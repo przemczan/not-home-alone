@@ -1,0 +1,37 @@
+import { Alert, PageHeader } from "@nothomealone/design-system";
+import { useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { BackLink } from "./event-parts.tsx";
+import { EventForm } from "./event-form.tsx";
+import { mayEdit } from "./event-rules.ts";
+import { calendarPath, eventPath } from "./paths.ts";
+import { useShownTimeZone } from "./shown-time-zone.tsx";
+import { useEventViewer } from "./use-event-viewer.ts";
+
+/** Makes an event, then opens it; a member who may only view is told so instead of a form. */
+export function NewEventPage() {
+  const { t } = useTranslation("calendar");
+  const navigate = useNavigate();
+  const viewer = useEventViewer();
+  const { family } = useShownTimeZone();
+
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader eyebrow={<BackLink />} title={t("form.newTitle")} />
+      {viewer === undefined || family === undefined ? null : mayEdit(viewer) ? (
+        <EventForm
+          familyZone={family}
+          memberId={viewer.memberId}
+          onSaved={(event) => {
+            void navigate({ href: eventPath(event.id, event.occurrence) });
+          }}
+          onCancel={() => {
+            void navigate({ to: calendarPath });
+          }}
+        />
+      ) : (
+        <Alert tone="danger">{t("errors.modulePermissionTooLow", { ns: "common" })}</Alert>
+      )}
+    </div>
+  );
+}

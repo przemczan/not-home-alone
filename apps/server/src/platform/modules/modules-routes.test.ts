@@ -1,4 +1,5 @@
 import {
+  CALENDAR_MODULE_KEY,
   defineLiveEvent,
   NOTES_MODULE_KEY,
   problemMediaType,
@@ -139,6 +140,11 @@ describe("starting with modules", () => {
   });
 });
 
+/** The calendar module as GET /api/v1/modules lists it for a caller with this permission. */
+function calendar(permission: string): object {
+  return { key: CALENDAR_MODULE_KEY, on: true, permission };
+}
+
 /** The tasks module as GET /api/v1/modules lists it for a caller with this permission. */
 function tasks(permission: string): object {
   return { key: TASKS_MODULE_KEY, on: true, permission };
@@ -163,6 +169,7 @@ describe("GET /api/v1/modules", () => {
     expect(await listed(admin.cookie)).toEqual({
       modules: [
         shoppingList,
+        calendar("edit"),
         tasks("edit"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
@@ -171,6 +178,7 @@ describe("GET /api/v1/modules", () => {
     expect(await listed(parent.cookie)).toEqual({
       modules: [
         shoppingList,
+        calendar("edit"),
         tasks("edit"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
@@ -179,6 +187,7 @@ describe("GET /api/v1/modules", () => {
     expect(await listed(child.cookie)).toEqual({
       modules: [
         shoppingList,
+        calendar("view"),
         tasks("view"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },
@@ -378,7 +387,8 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
       expect(listed.json()).toEqual({
         modules: [
           { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
-          { key: TASKS_MODULE_KEY, on: true, permission: "edit" },
+          calendar("edit"),
+          tasks("edit"),
           { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
           { key: FIXTURE_MODULE_KEY, on: false, permission: "edit" },
         ],

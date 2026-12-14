@@ -25727,6 +25727,3399 @@
         }
       }
     },
+    "/api/v1/calendar/occurrences": {
+      "get": {
+        "operationId": "listCalendarOccurrences",
+        "description": "Lists the occurrences of the events the caller sees that overlap the days `from` to `to`, at most 400 days, the days cut in `timeZone`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The first day, `YYYY-MM-DD`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The first day, `YYYY-MM-DD`."
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The last day, `YYYY-MM-DD`, not before `from`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The last day, `YYYY-MM-DD`, not before `from`."
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "description": "The zone the days are cut in; the family's when left out.",
+            "required": false,
+            "schema": {
+              "description": "The zone the days are cut in; the family's when left out.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "takingPart",
+            "in": "query",
+            "description": "`true` for only the events the caller takes part in.",
+            "required": false,
+            "schema": {
+              "description": "`true` for only the events the caller takes part in.",
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The occurrences of a range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "occurrences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "event",
+                            "description": "An event made in the calendar."
+                          },
+                          "eventId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The event's id."
+                          },
+                          "occurrence": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The occurrence's key; null for an event that doesn't repeat."
+                          },
+                          "title": { "type": "string", "description": "The event's title." },
+                          "place": {
+                            "type": "string",
+                            "description": "Where the event is; empty for none."
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "event",
+                              "birthday",
+                              "anniversary",
+                              "appointment",
+                              "sport",
+                              "meeting",
+                              "bill",
+                              "holiday",
+                              "other"
+                            ],
+                            "description": "The event's category, from a fixed list; `event` when not chosen."
+                          },
+                          "private": {
+                            "type": "boolean",
+                            "description": "Whether only its owner sees the event."
+                          },
+                          "participantIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "description": "The members taking part."
+                          },
+                          "repeats": {
+                            "type": "boolean",
+                            "description": "Whether the event repeats."
+                          },
+                          "allDay": {
+                            "type": "boolean",
+                            "description": "Whether the event takes whole days, from `start` to `end`."
+                          },
+                          "start": {
+                            "type": "string",
+                            "description": "When it starts, on the event's wall clock."
+                          },
+                          "end": {
+                            "type": "string",
+                            "description": "When it ends, on the event's wall clock; for an all-day event its last day."
+                          },
+                          "timeZone": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The IANA zone the event's times are in; null for an all-day event."
+                          },
+                          "startsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The moment it starts; null for an all-day event, which is dates everywhere."
+                          },
+                          "endsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The moment it ends; null for an all-day event."
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "eventId",
+                          "occurrence",
+                          "title",
+                          "place",
+                          "category",
+                          "private",
+                          "participantIds",
+                          "repeats",
+                          "allDay",
+                          "start",
+                          "end",
+                          "timeZone",
+                          "startsAt",
+                          "endsAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One occurrence of an event in the range."
+                      },
+                      "description": "The occurrences in the range, by start; all-day ones first on their day."
+                    }
+                  },
+                  "required": ["occurrences"],
+                  "additionalProperties": false,
+                  "description": "The occurrences of a range."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/participants": {
+      "get": {
+        "operationId": "listCalendarParticipants",
+        "description": "Lists the members who may take part in an event: those with view or edit on the calendar.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "The members who may take part.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "participants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          }
+                        },
+                        "required": ["memberId", "displayName"],
+                        "additionalProperties": false,
+                        "description": "A member who may take part in an event."
+                      },
+                      "description": "The members, by display name."
+                    }
+                  },
+                  "required": ["participants"],
+                  "additionalProperties": false,
+                  "description": "The members who may take part."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events": {
+      "post": {
+        "operationId": "createCalendarEvent",
+        "description": "Makes an event owned by the caller. An end before the start is `event-ends-before-start`; a repeat not on the start's weekday or day `repeat-not-on-start`; a participant without view or edit, or anyone but the caller on a private event, `participant-not-allowed`.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "requestBody": {
+          "required": true,
+          "description": "The new event.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "The event's title, 1–120 characters once trimmed."
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "The event's description, at most 2000 characters once trimmed; empty for none."
+                  },
+                  "place": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Where the event is, at most 200 characters once trimmed; empty for none."
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "event",
+                      "birthday",
+                      "anniversary",
+                      "appointment",
+                      "sport",
+                      "meeting",
+                      "bill",
+                      "holiday",
+                      "other"
+                    ],
+                    "description": "The event's category, from a fixed list; `event` when not chosen."
+                  },
+                  "allDay": {
+                    "type": "boolean",
+                    "description": "Whether the event takes whole days."
+                  },
+                  "start": {
+                    "type": "string",
+                    "description": "A time on the event's own wall clock: `YYYY-MM-DD` for an all-day event, `YYYY-MM-DDTHH:mm` for a timed one."
+                  },
+                  "end": {
+                    "type": "string",
+                    "description": "A time on the event's own wall clock: `YYYY-MM-DD` for an all-day event, `YYYY-MM-DDTHH:mm` for a timed one."
+                  },
+                  "timeZone": {
+                    "description": "A timed event's IANA zone; the family's when left out. Not for an all-day event.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "participants": {
+                    "description": "The members taking part, each with view or edit on the calendar; none by default. A private event's only participant may be its owner.",
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "private": {
+                    "description": "Whether only the caller sees the event; shared when left out.",
+                    "type": "boolean"
+                  },
+                  "repeat": {
+                    "description": "How the event repeats, or null for not at all, the default. A weekly rule's weekdays include the start's, and a monthly rule's day is the start's.",
+                    "anyOf": [
+                      {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "unit": {
+                                "type": "string",
+                                "const": "day",
+                                "description": "Repeats every `interval` days."
+                              },
+                              "interval": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 99,
+                                "description": "Every how many days, weeks, months or years, 1–99."
+                              },
+                              "ends": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "never",
+                                        "description": "The series never ends."
+                                      }
+                                    },
+                                    "required": ["kind"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "on",
+                                        "description": "No occurrence starts after `date`."
+                                      },
+                                      "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                        "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                      }
+                                    },
+                                    "required": ["kind", "date"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "after",
+                                        "description": "The series ends after `times` occurrences."
+                                      },
+                                      "times": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999,
+                                        "description": "How many occurrences, the first included, 1–999."
+                                      }
+                                    },
+                                    "required": ["kind", "times"],
+                                    "additionalProperties": false
+                                  }
+                                ],
+                                "description": "How the series ends."
+                              }
+                            },
+                            "required": ["unit", "interval", "ends"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "unit": {
+                                "type": "string",
+                                "const": "week",
+                                "description": "Repeats every `interval` weeks on `weekdays`."
+                              },
+                              "interval": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 99,
+                                "description": "Every how many days, weeks, months or years, 1–99."
+                              },
+                              "weekdays": {
+                                "minItems": 1,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 7,
+                                  "description": "A weekday, 1 Monday to 7 Sunday."
+                                },
+                                "description": "The weekdays an occurrence falls on, at least one."
+                              },
+                              "ends": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "never",
+                                        "description": "The series never ends."
+                                      }
+                                    },
+                                    "required": ["kind"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "on",
+                                        "description": "No occurrence starts after `date`."
+                                      },
+                                      "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                        "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                      }
+                                    },
+                                    "required": ["kind", "date"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "after",
+                                        "description": "The series ends after `times` occurrences."
+                                      },
+                                      "times": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999,
+                                        "description": "How many occurrences, the first included, 1–999."
+                                      }
+                                    },
+                                    "required": ["kind", "times"],
+                                    "additionalProperties": false
+                                  }
+                                ],
+                                "description": "How the series ends."
+                              }
+                            },
+                            "required": ["unit", "interval", "weekdays", "ends"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "unit": {
+                                "type": "string",
+                                "const": "month",
+                                "description": "Repeats every `interval` months on `dayOfMonth`."
+                              },
+                              "interval": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 99,
+                                "description": "Every how many days, weeks, months or years, 1–99."
+                              },
+                              "dayOfMonth": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 31,
+                                "description": "The day of the month; past the month's end, its last day."
+                              },
+                              "ends": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "never",
+                                        "description": "The series never ends."
+                                      }
+                                    },
+                                    "required": ["kind"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "on",
+                                        "description": "No occurrence starts after `date`."
+                                      },
+                                      "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                        "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                      }
+                                    },
+                                    "required": ["kind", "date"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "after",
+                                        "description": "The series ends after `times` occurrences."
+                                      },
+                                      "times": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999,
+                                        "description": "How many occurrences, the first included, 1–999."
+                                      }
+                                    },
+                                    "required": ["kind", "times"],
+                                    "additionalProperties": false
+                                  }
+                                ],
+                                "description": "How the series ends."
+                              }
+                            },
+                            "required": ["unit", "interval", "dayOfMonth", "ends"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "unit": {
+                                "type": "string",
+                                "const": "year",
+                                "description": "Repeats every `interval` years on the first occurrence's day."
+                              },
+                              "interval": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 99,
+                                "description": "Every how many days, weeks, months or years, 1–99."
+                              },
+                              "ends": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "never",
+                                        "description": "The series never ends."
+                                      }
+                                    },
+                                    "required": ["kind"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "on",
+                                        "description": "No occurrence starts after `date`."
+                                      },
+                                      "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                        "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                      }
+                                    },
+                                    "required": ["kind", "date"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "after",
+                                        "description": "The series ends after `times` occurrences."
+                                      },
+                                      "times": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999,
+                                        "description": "How many occurrences, the first included, 1–999."
+                                      }
+                                    },
+                                    "required": ["kind", "times"],
+                                    "additionalProperties": false
+                                  }
+                                ],
+                                "description": "How the series ends."
+                              }
+                            },
+                            "required": ["unit", "interval", "ends"],
+                            "additionalProperties": false
+                          }
+                        ],
+                        "description": "How it repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first occurrence's day."
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["title", "allDay", "start", "end"],
+                "additionalProperties": false,
+                "description": "The new event."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The event made, at its first occurrence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The event's id."
+                    },
+                    "occurrence": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The occurrence shown, by its key; null for an event that doesn't repeat."
+                    },
+                    "title": { "type": "string", "description": "The event's title." },
+                    "description": {
+                      "type": "string",
+                      "description": "The event's description; empty for none."
+                    },
+                    "place": {
+                      "type": "string",
+                      "description": "Where the event is; empty for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "event",
+                        "birthday",
+                        "anniversary",
+                        "appointment",
+                        "sport",
+                        "meeting",
+                        "bill",
+                        "holiday",
+                        "other"
+                      ],
+                      "description": "The event's category, from a fixed list; `event` when not chosen."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees the event; nobody else takes part in a private one."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the event."
+                    },
+                    "participants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "description": "Whether the member was removed from the family."
+                          }
+                        },
+                        "required": ["memberId", "displayName", "removed"],
+                        "additionalProperties": false,
+                        "description": "A member taking part in the event."
+                      },
+                      "description": "The members taking part, by display name."
+                    },
+                    "allDay": {
+                      "type": "boolean",
+                      "description": "Whether the event takes whole days, from `start` to `end`."
+                    },
+                    "start": {
+                      "type": "string",
+                      "description": "When it starts, on the event's wall clock."
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "When it ends, on the event's wall clock; for an all-day event its last day."
+                    },
+                    "timeZone": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The IANA zone the event's times are in; null for an all-day event."
+                    },
+                    "startsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it starts; null for an all-day event, which is dates everywhere."
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it ends; null for an all-day event."
+                    },
+                    "repeat": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "day",
+                                  "description": "Repeats every `interval` days."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "week",
+                                  "description": "Repeats every `interval` weeks on `weekdays`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7,
+                                    "description": "A weekday, 1 Monday to 7 Sunday."
+                                  },
+                                  "description": "The weekdays an occurrence falls on, at least one."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "weekdays", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "month",
+                                  "description": "Repeats every `interval` months on `dayOfMonth`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "dayOfMonth": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31,
+                                  "description": "The day of the month; past the month's end, its last day."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "dayOfMonth", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "year",
+                                  "description": "Repeats every `interval` years on the first occurrence's day."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "How it repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first occurrence's day."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "How the event's series repeats, or null for an event that doesn't repeat."
+                    },
+                    "changed": {
+                      "type": "boolean",
+                      "description": "Whether this occurrence was changed apart from its series."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was last changed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "occurrence",
+                    "title",
+                    "description",
+                    "place",
+                    "category",
+                    "private",
+                    "ownerId",
+                    "participants",
+                    "allDay",
+                    "start",
+                    "end",
+                    "timeZone",
+                    "startsAt",
+                    "endsAt",
+                    "repeat",
+                    "changed",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The event made, at its first occurrence."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events/{eventId}": {
+      "get": {
+        "operationId": "getCalendarEvent",
+        "description": "Gives an event at one occurrence; another member's private event, or a key off its schedule, is `not-found`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "An occurrence of a repeating event, by its original start on the event's wall clock.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An event, at one of its occurrences when it repeats.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The event's id."
+                    },
+                    "occurrence": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The occurrence shown, by its key; null for an event that doesn't repeat."
+                    },
+                    "title": { "type": "string", "description": "The event's title." },
+                    "description": {
+                      "type": "string",
+                      "description": "The event's description; empty for none."
+                    },
+                    "place": {
+                      "type": "string",
+                      "description": "Where the event is; empty for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "event",
+                        "birthday",
+                        "anniversary",
+                        "appointment",
+                        "sport",
+                        "meeting",
+                        "bill",
+                        "holiday",
+                        "other"
+                      ],
+                      "description": "The event's category, from a fixed list; `event` when not chosen."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees the event; nobody else takes part in a private one."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the event."
+                    },
+                    "participants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "description": "Whether the member was removed from the family."
+                          }
+                        },
+                        "required": ["memberId", "displayName", "removed"],
+                        "additionalProperties": false,
+                        "description": "A member taking part in the event."
+                      },
+                      "description": "The members taking part, by display name."
+                    },
+                    "allDay": {
+                      "type": "boolean",
+                      "description": "Whether the event takes whole days, from `start` to `end`."
+                    },
+                    "start": {
+                      "type": "string",
+                      "description": "When it starts, on the event's wall clock."
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "When it ends, on the event's wall clock; for an all-day event its last day."
+                    },
+                    "timeZone": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The IANA zone the event's times are in; null for an all-day event."
+                    },
+                    "startsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it starts; null for an all-day event, which is dates everywhere."
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it ends; null for an all-day event."
+                    },
+                    "repeat": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "day",
+                                  "description": "Repeats every `interval` days."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "week",
+                                  "description": "Repeats every `interval` weeks on `weekdays`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7,
+                                    "description": "A weekday, 1 Monday to 7 Sunday."
+                                  },
+                                  "description": "The weekdays an occurrence falls on, at least one."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "weekdays", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "month",
+                                  "description": "Repeats every `interval` months on `dayOfMonth`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "dayOfMonth": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31,
+                                  "description": "The day of the month; past the month's end, its last day."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "dayOfMonth", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "year",
+                                  "description": "Repeats every `interval` years on the first occurrence's day."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "How it repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first occurrence's day."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "How the event's series repeats, or null for an event that doesn't repeat."
+                    },
+                    "changed": {
+                      "type": "boolean",
+                      "description": "Whether this occurrence was changed apart from its series."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was last changed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "occurrence",
+                    "title",
+                    "description",
+                    "place",
+                    "category",
+                    "private",
+                    "ownerId",
+                    "participants",
+                    "allDay",
+                    "start",
+                    "end",
+                    "timeZone",
+                    "startsAt",
+                    "endsAt",
+                    "repeat",
+                    "changed",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "An event, at one of its occurrences when it repeats."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeCalendarEvent",
+        "description": "Changes an event, one occurrence, the ones from an occurrence on, or the series. Answers the event to open: for `following`, the new series at its first occurrence.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A change to an event, one of its occurrences, or the ones from it on.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": ["this", "following", "series"],
+                    "description": "For a repeating event: `this` occurrence alone, `following`, this one and the ones after it, or the whole `series`; a non-repeating event ignores it."
+                  },
+                  "occurrence": {
+                    "description": "The occurrence changed, by its key; needed for `this` and `following`. With `series`, the times changed are this occurrence's, and the series moves with it; without it, they are the series' first occurrence's.",
+                    "type": "string"
+                  },
+                  "changes": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "description": "The event's title, 1–120 characters once trimmed."
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "The event's description, at most 2000 characters once trimmed; empty for none."
+                      },
+                      "place": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Where the event is, at most 200 characters once trimmed; empty for none."
+                      },
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "event",
+                          "birthday",
+                          "anniversary",
+                          "appointment",
+                          "sport",
+                          "meeting",
+                          "bill",
+                          "holiday",
+                          "other"
+                        ],
+                        "description": "The event's category, from a fixed list; `event` when not chosen."
+                      },
+                      "allDay": {
+                        "description": "Whether the event takes whole days.",
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "type": "string",
+                        "description": "A time on the event's own wall clock: `YYYY-MM-DD` for an all-day event, `YYYY-MM-DDTHH:mm` for a timed one."
+                      },
+                      "end": {
+                        "type": "string",
+                        "description": "A time on the event's own wall clock: `YYYY-MM-DD` for an all-day event, `YYYY-MM-DDTHH:mm` for a timed one."
+                      },
+                      "timeZone": {
+                        "description": "A timed event's IANA zone; ignored for an all-day event.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "participants": {
+                        "description": "Replaces the members taking part, each with view or edit on the calendar.",
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "repeat": {
+                        "description": "How the series repeats from here on, or null to stop it; not for one occurrence alone.",
+                        "anyOf": [
+                          {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "unit": {
+                                    "type": "string",
+                                    "const": "day",
+                                    "description": "Repeats every `interval` days."
+                                  },
+                                  "interval": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 99,
+                                    "description": "Every how many days, weeks, months or years, 1–99."
+                                  },
+                                  "ends": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "never",
+                                            "description": "The series never ends."
+                                          }
+                                        },
+                                        "required": ["kind"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "on",
+                                            "description": "No occurrence starts after `date`."
+                                          },
+                                          "date": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                            "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                          }
+                                        },
+                                        "required": ["kind", "date"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "after",
+                                            "description": "The series ends after `times` occurrences."
+                                          },
+                                          "times": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999,
+                                            "description": "How many occurrences, the first included, 1–999."
+                                          }
+                                        },
+                                        "required": ["kind", "times"],
+                                        "additionalProperties": false
+                                      }
+                                    ],
+                                    "description": "How the series ends."
+                                  }
+                                },
+                                "required": ["unit", "interval", "ends"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "unit": {
+                                    "type": "string",
+                                    "const": "week",
+                                    "description": "Repeats every `interval` weeks on `weekdays`."
+                                  },
+                                  "interval": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 99,
+                                    "description": "Every how many days, weeks, months or years, 1–99."
+                                  },
+                                  "weekdays": {
+                                    "minItems": 1,
+                                    "maxItems": 7,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 7,
+                                      "description": "A weekday, 1 Monday to 7 Sunday."
+                                    },
+                                    "description": "The weekdays an occurrence falls on, at least one."
+                                  },
+                                  "ends": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "never",
+                                            "description": "The series never ends."
+                                          }
+                                        },
+                                        "required": ["kind"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "on",
+                                            "description": "No occurrence starts after `date`."
+                                          },
+                                          "date": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                            "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                          }
+                                        },
+                                        "required": ["kind", "date"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "after",
+                                            "description": "The series ends after `times` occurrences."
+                                          },
+                                          "times": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999,
+                                            "description": "How many occurrences, the first included, 1–999."
+                                          }
+                                        },
+                                        "required": ["kind", "times"],
+                                        "additionalProperties": false
+                                      }
+                                    ],
+                                    "description": "How the series ends."
+                                  }
+                                },
+                                "required": ["unit", "interval", "weekdays", "ends"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "unit": {
+                                    "type": "string",
+                                    "const": "month",
+                                    "description": "Repeats every `interval` months on `dayOfMonth`."
+                                  },
+                                  "interval": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 99,
+                                    "description": "Every how many days, weeks, months or years, 1–99."
+                                  },
+                                  "dayOfMonth": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 31,
+                                    "description": "The day of the month; past the month's end, its last day."
+                                  },
+                                  "ends": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "never",
+                                            "description": "The series never ends."
+                                          }
+                                        },
+                                        "required": ["kind"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "on",
+                                            "description": "No occurrence starts after `date`."
+                                          },
+                                          "date": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                            "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                          }
+                                        },
+                                        "required": ["kind", "date"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "after",
+                                            "description": "The series ends after `times` occurrences."
+                                          },
+                                          "times": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999,
+                                            "description": "How many occurrences, the first included, 1–999."
+                                          }
+                                        },
+                                        "required": ["kind", "times"],
+                                        "additionalProperties": false
+                                      }
+                                    ],
+                                    "description": "How the series ends."
+                                  }
+                                },
+                                "required": ["unit", "interval", "dayOfMonth", "ends"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "unit": {
+                                    "type": "string",
+                                    "const": "year",
+                                    "description": "Repeats every `interval` years on the first occurrence's day."
+                                  },
+                                  "interval": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 99,
+                                    "description": "Every how many days, weeks, months or years, 1–99."
+                                  },
+                                  "ends": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "never",
+                                            "description": "The series never ends."
+                                          }
+                                        },
+                                        "required": ["kind"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "on",
+                                            "description": "No occurrence starts after `date`."
+                                          },
+                                          "date": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                            "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                          }
+                                        },
+                                        "required": ["kind", "date"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "after",
+                                            "description": "The series ends after `times` occurrences."
+                                          },
+                                          "times": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999,
+                                            "description": "How many occurrences, the first included, 1–999."
+                                          }
+                                        },
+                                        "required": ["kind", "times"],
+                                        "additionalProperties": false
+                                      }
+                                    ],
+                                    "description": "How the series ends."
+                                  }
+                                },
+                                "required": ["unit", "interval", "ends"],
+                                "additionalProperties": false
+                              }
+                            ],
+                            "description": "How it repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first occurrence's day."
+                          },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "What changes; a field left out stays as it is. A private event becomes shared only through sharing it."
+                  }
+                },
+                "required": ["changes"],
+                "additionalProperties": false,
+                "description": "A change to an event, one of its occurrences, or the ones from it on."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The event as it is now, at the occurrence to open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The event's id."
+                    },
+                    "occurrence": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The occurrence shown, by its key; null for an event that doesn't repeat."
+                    },
+                    "title": { "type": "string", "description": "The event's title." },
+                    "description": {
+                      "type": "string",
+                      "description": "The event's description; empty for none."
+                    },
+                    "place": {
+                      "type": "string",
+                      "description": "Where the event is; empty for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "event",
+                        "birthday",
+                        "anniversary",
+                        "appointment",
+                        "sport",
+                        "meeting",
+                        "bill",
+                        "holiday",
+                        "other"
+                      ],
+                      "description": "The event's category, from a fixed list; `event` when not chosen."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees the event; nobody else takes part in a private one."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the event."
+                    },
+                    "participants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "description": "Whether the member was removed from the family."
+                          }
+                        },
+                        "required": ["memberId", "displayName", "removed"],
+                        "additionalProperties": false,
+                        "description": "A member taking part in the event."
+                      },
+                      "description": "The members taking part, by display name."
+                    },
+                    "allDay": {
+                      "type": "boolean",
+                      "description": "Whether the event takes whole days, from `start` to `end`."
+                    },
+                    "start": {
+                      "type": "string",
+                      "description": "When it starts, on the event's wall clock."
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "When it ends, on the event's wall clock; for an all-day event its last day."
+                    },
+                    "timeZone": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The IANA zone the event's times are in; null for an all-day event."
+                    },
+                    "startsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it starts; null for an all-day event, which is dates everywhere."
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it ends; null for an all-day event."
+                    },
+                    "repeat": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "day",
+                                  "description": "Repeats every `interval` days."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "week",
+                                  "description": "Repeats every `interval` weeks on `weekdays`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7,
+                                    "description": "A weekday, 1 Monday to 7 Sunday."
+                                  },
+                                  "description": "The weekdays an occurrence falls on, at least one."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "weekdays", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "month",
+                                  "description": "Repeats every `interval` months on `dayOfMonth`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "dayOfMonth": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31,
+                                  "description": "The day of the month; past the month's end, its last day."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "dayOfMonth", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "year",
+                                  "description": "Repeats every `interval` years on the first occurrence's day."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "How it repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first occurrence's day."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "How the event's series repeats, or null for an event that doesn't repeat."
+                    },
+                    "changed": {
+                      "type": "boolean",
+                      "description": "Whether this occurrence was changed apart from its series."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was last changed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "occurrence",
+                    "title",
+                    "description",
+                    "place",
+                    "category",
+                    "private",
+                    "ownerId",
+                    "participants",
+                    "allDay",
+                    "start",
+                    "end",
+                    "timeZone",
+                    "startsAt",
+                    "endsAt",
+                    "repeat",
+                    "changed",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The event as it is now, at the occurrence to open."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCalendarEvent",
+        "description": "Deletes an event, one occurrence, the ones from an occurrence on, or the series; only its owner, a Parent or an admin may.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "For a repeating event: `this` occurrence alone, `following`, this one and the ones after it, or the whole `series`; a non-repeating event ignores it.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["this", "following", "series"],
+              "description": "For a repeating event: `this` occurrence alone, `following`, this one and the ones after it, or the whole `series`; a non-repeating event ignores it."
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "The occurrence deleted, by its key; needed for `this` and `following`.",
+            "required": false,
+            "schema": {
+              "description": "The occurrence deleted, by its key; needed for `this` and `following`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The event, occurrence or occurrences are deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events/{eventId}/share": {
+      "post": {
+        "operationId": "shareCalendarEvent",
+        "description": "Shares the caller's private event with everyone who sees the calendar; it is never made private again. A shared event is `event-already-shared`.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The event's id."
+                    },
+                    "occurrence": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The occurrence shown, by its key; null for an event that doesn't repeat."
+                    },
+                    "title": { "type": "string", "description": "The event's title." },
+                    "description": {
+                      "type": "string",
+                      "description": "The event's description; empty for none."
+                    },
+                    "place": {
+                      "type": "string",
+                      "description": "Where the event is; empty for none."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "event",
+                        "birthday",
+                        "anniversary",
+                        "appointment",
+                        "sport",
+                        "meeting",
+                        "bill",
+                        "holiday",
+                        "other"
+                      ],
+                      "description": "The event's category, from a fixed list; `event` when not chosen."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees the event; nobody else takes part in a private one."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the event."
+                    },
+                    "participants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "description": "Whether the member was removed from the family."
+                          }
+                        },
+                        "required": ["memberId", "displayName", "removed"],
+                        "additionalProperties": false,
+                        "description": "A member taking part in the event."
+                      },
+                      "description": "The members taking part, by display name."
+                    },
+                    "allDay": {
+                      "type": "boolean",
+                      "description": "Whether the event takes whole days, from `start` to `end`."
+                    },
+                    "start": {
+                      "type": "string",
+                      "description": "When it starts, on the event's wall clock."
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "When it ends, on the event's wall clock; for an all-day event its last day."
+                    },
+                    "timeZone": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The IANA zone the event's times are in; null for an all-day event."
+                    },
+                    "startsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it starts; null for an all-day event, which is dates everywhere."
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The moment it ends; null for an all-day event."
+                    },
+                    "repeat": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "day",
+                                  "description": "Repeats every `interval` days."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "week",
+                                  "description": "Repeats every `interval` weeks on `weekdays`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7,
+                                    "description": "A weekday, 1 Monday to 7 Sunday."
+                                  },
+                                  "description": "The weekdays an occurrence falls on, at least one."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "weekdays", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "month",
+                                  "description": "Repeats every `interval` months on `dayOfMonth`."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "dayOfMonth": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31,
+                                  "description": "The day of the month; past the month's end, its last day."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "dayOfMonth", "ends"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string",
+                                  "const": "year",
+                                  "description": "Repeats every `interval` years on the first occurrence's day."
+                                },
+                                "interval": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99,
+                                  "description": "Every how many days, weeks, months or years, 1–99."
+                                },
+                                "ends": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "never",
+                                          "description": "The series never ends."
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "on",
+                                          "description": "No occurrence starts after `date`."
+                                        },
+                                        "date": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "description": "The last day an occurrence may start, `YYYY-MM-DD`; not before the first start."
+                                        }
+                                      },
+                                      "required": ["kind", "date"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "after",
+                                          "description": "The series ends after `times` occurrences."
+                                        },
+                                        "times": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999,
+                                          "description": "How many occurrences, the first included, 1–999."
+                                        }
+                                      },
+                                      "required": ["kind", "times"],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "description": "How the series ends."
+                                }
+                              },
+                              "required": ["unit", "interval", "ends"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "How it repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first occurrence's day."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "How the event's series repeats, or null for an event that doesn't repeat."
+                    },
+                    "changed": {
+                      "type": "boolean",
+                      "description": "Whether this occurrence was changed apart from its series."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the event was last changed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "occurrence",
+                    "title",
+                    "description",
+                    "place",
+                    "category",
+                    "private",
+                    "ownerId",
+                    "participants",
+                    "allDay",
+                    "start",
+                    "end",
+                    "timeZone",
+                    "startsAt",
+                    "endsAt",
+                    "repeat",
+                    "changed",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The event as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tasks": {
       "get": {
         "operationId": "listTasks",

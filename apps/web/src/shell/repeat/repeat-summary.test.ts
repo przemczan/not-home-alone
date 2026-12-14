@@ -1,16 +1,16 @@
-import type { RepeatEnd, TaskRepeat } from "@nothomealone/contracts";
+import type { Repeat, RepeatEnd } from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
-import { i18n } from "../../shell/i18n.ts";
+import { i18n } from "../i18n.ts";
 import { isoWeekdayOf, repeatSummary, weekdayNames } from "./repeat-summary.ts";
 
 const never: RepeatEnd = { kind: "never" };
 
-function summaryIn(language: "en" | "pl", repeat: TaskRepeat): string {
-  return repeatSummary(repeat, i18n.getFixedT(language, "tasks"), language);
+function summaryIn(language: "en" | "pl", repeat: Repeat): string {
+  return repeatSummary(repeat, i18n.getFixedT(language, "common"), language);
 }
 
 describe("repeatSummary", () => {
-  it.each<[TaskRepeat, string]>([
+  it.each<[Repeat, string]>([
     [{ unit: "day", interval: 1, ends: never }, "Every day"],
     [{ unit: "day", interval: 3, ends: never }, "Every 3 days"],
     [{ unit: "week", interval: 1, weekdays: [3], ends: never }, "Every week on Wed"],
@@ -28,7 +28,7 @@ describe("repeatSummary", () => {
     expect(summaryIn("en", repeat)).toBe(expected);
   });
 
-  it.each<[TaskRepeat, string]>([
+  it.each<[Repeat, string]>([
     [{ unit: "day", interval: 1, ends: { kind: "after", times: 1 } }, "Codziennie, 1 raz"],
     [{ unit: "day", interval: 2, ends: never }, "Co 2 dni"],
     [{ unit: "month", interval: 5, dayOfMonth: 1, ends: never }, "Co 5 miesięcy, 1. dnia"],

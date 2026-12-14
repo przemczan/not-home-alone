@@ -556,5 +556,69 @@
     "body": "Jako administrator potrzebujesz kodów odzyskiwania na wypadek, gdyby klucz dostępu był poza zasięgiem. Dopóki ich nie zapiszesz, działasz jak Rodzic.",
     "action": "Zapisz kody odzyskiwania",
     "done": "Gotowe"
+  },
+  "repeat": {
+    "label": "Powtarzanie",
+    "doesntRepeat": "Nie powtarza się",
+    "units": {
+      "day": "Dni",
+      "week": "Tygodnie",
+      "month": "Miesiące",
+      "year": "Lata"
+    },
+    "interval": "Co",
+    "intervalUnits": {
+      "day_one": "dzień",
+      "day_few": "dni",
+      "day_many": "dni",
+      "day_other": "dnia",
+      "week_one": "tydzień",
+      "week_few": "tygodnie",
+      "week_many": "tygodni",
+      "week_other": "tygodnia",
+      "month_one": "miesiąc",
+      "month_few": "miesiące",
+      "month_many": "miesięcy",
+      "month_other": "miesiąca",
+      "year_one": "rok",
+      "year_few": "lata",
+      "year_many": "lat",
+      "year_other": "roku"
+    },
+    "weekdays": "W dni",
+    "dayOfMonth": "Dzień miesiąca",
+    "dayOfMonthHint": "W krótszym miesiącu jego ostatni dzień.",
+    "dayOfMonthOnStart": "Dzień miesiąca, w którym zaczyna się wydarzenie.",
+    "ends": "Koniec",
+    "endKinds": {
+      "never": "Nigdy",
+      "on": "W dniu",
+      "after": "Po kilku razach"
+    },
+    "endDate": "Ostatni dzień",
+    "endTimes": "Ile razy",
+    "every": {
+      "day_one": "Codziennie",
+      "day_few": "Co {{count}} dni",
+      "day_many": "Co {{count}} dni",
+      "day_other": "Co {{count}} dnia",
+      "week_one": "Co tydzień: {{weekdays}}",
+      "week_few": "Co {{count}} tygodnie: {{weekdays}}",
+      "week_many": "Co {{count}} tygodni: {{weekdays}}",
+      "week_other": "Co {{count}} tygodnia: {{weekdays}}",
+      "month_one": "Co miesiąc, {{day}}. dnia",
+      "month_few": "Co {{count}} miesiące, {{day}}. dnia",
+      "month_many": "Co {{count}} miesięcy, {{day}}. dnia",
+      "month_other": "Co {{count}} miesiąca, {{day}}. dnia",
+      "year_one": "Co roku",
+      "year_few": "Co {{count}} lata",
+      "year_many": "Co {{count}} lat",
+      "year_other": "Co {{count}} roku"
+    },
+    "until": "{{rule}} do {{date}}",
+    "times_one": "{{rule}}, {{count}} raz",
+    "times_few": "{{rule}}, {{count}} razy",
+    "times_many": "{{rule}}, {{count}} razy",
+    "times_other": "{{rule}}, {{count}} razu"
   }
 }

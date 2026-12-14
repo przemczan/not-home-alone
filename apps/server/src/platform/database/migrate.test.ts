@@ -83,6 +83,7 @@ describe("migrate", () => {
         "0033_task_comments",
         "0034_task_reminder_settings",
         "0035_notes",
+        "0036_calendar_events",
       ],
       snapshot: undefined,
     });
@@ -130,6 +131,9 @@ describe("migrate", () => {
         "note_filings",
         "note_checklist_items",
         "note_versions",
+        "calendar_events",
+        "calendar_event_exclusions",
+        "calendar_event_participants",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -170,6 +174,7 @@ describe("migrate", () => {
       "0033_task_comments",
       "0034_task_reminder_settings",
       "0035_notes",
+      "0036_calendar_events",
     ]);
     database.sqlite.close();
   });

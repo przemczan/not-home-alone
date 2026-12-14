@@ -1,0 +1,185 @@
+import {
+  CALENDAR_MODULE_KEY,
+  calendarRoutes,
+  type CalendarEvent,
+  type ChangeCalendarEvent,
+  type CreateCalendarEvent,
+  type EventScope,
+} from "@nothomealone/contracts";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { callRoute } from "./client.ts";
+
+/**
+ * Every query of the calendar starts with the module's key, so the live-updates provider refetches
+ * them all when the module is switched or the member's permission on it changes.
+ */
+export const calendarQueryKey = [CALENDAR_MODULE_KEY] as const;
+
+/** Every list of occurrences, whatever its range, zone and filter. */
+export const occurrencesQueryKey = [...calendarQueryKey, "occurrences"] as const;
+
+/** What a list of occurrences covers: the days `from` to `to`, cut in `timeZone`. */
+export interface OccurrenceRange {
+  /** `YYYY-MM-DD`. */
+  readonly from: string;
+  /** `YYYY-MM-DD`, not before `from`. */
+  readonly to: string;
+  readonly timeZone: string;
+  /** Only the events the member takes part in. */
+  readonly takingPart: boolean;
+}
+
+export function occurrenceListQueryKey(range: OccurrenceRange) {
+  return [
+    ...occurrencesQueryKey,
+    range.from,
+    range.to,
+    range.timeZone,
+    range.takingPart ? "taking-part" : "every",
+  ] as const;
+}
+
+/** Every query of one event, at any of its occurrences. */
+export function calendarEventQueryKey(eventId: string) {
+  return [...calendarQueryKey, "events", eventId] as const;
+}
+
+/** One event at one occurrence; its first, or the event itself, without one. */
+export function calendarOccurrenceQueryKey(eventId: string, occurrence: string | undefined) {
+  return [...calendarEventQueryKey(eventId), occurrence ?? "first"] as const;
+}
+
+/** The members who may take part in an event. */
+export const calendarParticipantsQueryKey = [...calendarQueryKey, "participants"] as const;
+
+/**
+ * The occurrences of the events the member sees in a range, by start. A longer range or another
+ * filter keeps the occurrences shown until its own load.
+ */
+export function useOccurrences(range: OccurrenceRange) {
+  return useQuery({
+    queryKey: occurrenceListQueryKey(range),
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      callRoute(calendarRoutes.listCalendarOccurrences, {
+        query: {
+          from: range.from,
+          to: range.to,
+          timeZone: range.timeZone,
+          ...(range.takingPart ? { takingPart: "true" as const } : {}),
+        },
+      }),
+  });
+}
+
+/** An event at one occurrence; another member's private event, or a deleted one, is `not-found`. */
+export function calendarEventQuery(eventId: string, occurrence: string | undefined) {
+  return queryOptions({
+    queryKey: calendarOccurrenceQueryKey(eventId, occurrence),
+    queryFn: () =>
+      callRoute(calendarRoutes.getCalendarEvent, {
+        params: { eventId },
+        query: occurrence === undefined ? {} : { occurrence },
+      }),
+  });
+}
+
+export function useCalendarEvent(eventId: string, occurrence: string | undefined) {
+  return useQuery(calendarEventQuery(eventId, occurrence));
+}
+
+/** The members who may take part, by display name. */
+export function useCalendarParticipants() {
+  return useQuery({
+    queryKey: calendarParticipantsQueryKey,
+    queryFn: () => callRoute(calendarRoutes.listCalendarParticipants),
+  });
+}
+
+/** Makes an event; the lists are refetched rather than patched, so the server's order holds. */
+export function useCreateCalendarEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (event: CreateCalendarEvent) =>
+      callRoute(calendarRoutes.createCalendarEvent, { body: event }),
+    onSuccess: (event) => rememberEvent(queryClient, event),
+  });
+}
+
+/**
+ * Changes an event, one occurrence, the ones from it on, or the series. Every occurrence of the
+ * event may change, so its queries go stale; for `following` the answer is a new event.
+ */
+export function useChangeCalendarEvent(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: ChangeCalendarEvent) =>
+      callRoute(calendarRoutes.changeCalendarEvent, { params: { eventId }, body: change }),
+    onSuccess: (event) => {
+      // Stale, not refetched now: the occurrence open may be gone, as a split or a moved series
+      // leaves it, and the screen opens the answered one instead.
+      void queryClient.invalidateQueries({
+        queryKey: calendarEventQueryKey(eventId),
+        refetchType: "none",
+      });
+      return rememberEvent(queryClient, event);
+    },
+  });
+}
+
+/** What to delete of an event: the whole of it, or of a repeating one a scope from an occurrence. */
+export interface EventDeletion {
+  readonly scope?: EventScope;
+  readonly occurrence?: string;
+}
+
+/** Deletes an event, one occurrence, the ones from it on, or the series. */
+export function useDeleteCalendarEvent(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (deletion: EventDeletion) =>
+      callRoute(calendarRoutes.deleteCalendarEvent, {
+        params: { eventId },
+        query: {
+          ...(deletion.scope === undefined ? {} : { scope: deletion.scope }),
+          ...(deletion.occurrence === undefined ? {} : { occurrence: deletion.occurrence }),
+        },
+      }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: calendarEventQueryKey(eventId) });
+      return invalidateOccurrences(queryClient);
+    },
+  });
+}
+
+/** Shares the member's private event with everyone who sees the calendar. */
+export function useShareCalendarEvent(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(calendarRoutes.shareCalendarEvent, { params: { eventId } }),
+    onSuccess: async (event) => {
+      await queryClient.invalidateQueries({ queryKey: calendarEventQueryKey(eventId) });
+      return rememberEvent(queryClient, event);
+    },
+  });
+}
+
+/** Keeps the event as the server answered it, at its occurrence, and refetches the lists. */
+function rememberEvent(queryClient: QueryClient, event: CalendarEvent) {
+  queryClient.setQueryData(
+    calendarOccurrenceQueryKey(event.id, event.occurrence ?? undefined),
+    event,
+  );
+  return invalidateOccurrences(queryClient);
+}
+
+function invalidateOccurrences(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: occurrencesQueryKey });
+}

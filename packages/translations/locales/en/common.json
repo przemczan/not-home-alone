@@ -552,5 +552,51 @@
     "body": "As an admin, you need recovery codes for when your passkey is out of reach. Until you save them, you act as a Parent.",
     "action": "Save your recovery codes",
     "done": "Done"
+  },
+  "repeat": {
+    "label": "Repeat",
+    "doesntRepeat": "Doesn't repeat",
+    "units": {
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months",
+      "year": "Years"
+    },
+    "interval": "Every",
+    "intervalUnits": {
+      "day_one": "day",
+      "day_other": "days",
+      "week_one": "week",
+      "week_other": "weeks",
+      "month_one": "month",
+      "month_other": "months",
+      "year_one": "year",
+      "year_other": "years"
+    },
+    "weekdays": "On",
+    "dayOfMonth": "Day of the month",
+    "dayOfMonthHint": "In a shorter month, its last day.",
+    "dayOfMonthOnStart": "The day of the month the event starts on.",
+    "ends": "Ends",
+    "endKinds": {
+      "never": "Never",
+      "on": "On a date",
+      "after": "After a number of times"
+    },
+    "endDate": "Last day",
+    "endTimes": "How many times",
+    "every": {
+      "day_one": "Every day",
+      "day_other": "Every {{count}} days",
+      "week_one": "Every week on {{weekdays}}",
+      "week_other": "Every {{count}} weeks on {{weekdays}}",
+      "month_one": "Every month on day {{day}}",
+      "month_other": "Every {{count}} months on day {{day}}",
+      "year_one": "Every year",
+      "year_other": "Every {{count}} years"
+    },
+    "until": "{{rule}} until {{date}}",
+    "times_one": "{{rule}}, once",
+    "times_other": "{{rule}}, {{count}} times"
   }
 }
