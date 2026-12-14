@@ -48,3 +48,28 @@ export class FolderNotFound extends NotesError {
 export class InvalidFolder extends NotesError {
   override readonly name = "InvalidFolder";
 }
+
+/**
+ * The note's title and text were saved since the version a save started from, so the save would
+ * overwrite a change its member never saw; nothing is saved
+ * (docs/notes/decisions/0003-version-check-on-save.md).
+ */
+export class NoteSavedSince extends NotesError {
+  override readonly name = "NoteSavedSince";
+  constructor() {
+    super("The note was saved since you opened it.");
+  }
+}
+
+/** No checklist item with the id on a note the caller sees, as for {@link NoteNotFound}. */
+export class ChecklistItemNotFound extends NotesError {
+  override readonly name = "ChecklistItemNotFound";
+  constructor() {
+    super("There is no such checklist item.");
+  }
+}
+
+/** A checklist item, or where it goes, breaks the checklist rules (docs/notes/spec.md). */
+export class InvalidChecklistItem extends NotesError {
+  override readonly name = "InvalidChecklistItem";
+}

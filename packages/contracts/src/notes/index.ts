@@ -1,4 +1,10 @@
 export {
+  checklistItemAddedEvent,
+  checklistItemChangedEvent,
+  checklistItemDeletedEvent,
+  checklistItemMovedEvent,
+  checklistItemTickedEvent,
+  checklistItemUntickedEvent,
   folderDeletedEvent,
   folderSavedEvent,
   noteCreatedEvent,
@@ -12,6 +18,13 @@ export {
   type NotesLiveEvent,
 } from "./events.ts";
 export {
+  CHECKLIST_ITEM_TEXT_MAX_LENGTH,
+  CHECKLIST_MAX_INDENT,
+  CHECKLIST_MAX_ITEMS,
+  checklistIndentSchema,
+  checklistItemIdSchema,
+  checklistItemSchema,
+  checklistItemTextSchema,
   FOLDER_NAME_MAX_LENGTH,
   folderColourSchema,
   folderIdSchema,
@@ -30,6 +43,8 @@ export {
   noteTitleSchema,
   NOTES_MODULE_KEY,
   notesRoutes,
+  noteVersionSchema,
+  type ChecklistItem,
   type FolderColour,
   type Note,
   type NoteColour,

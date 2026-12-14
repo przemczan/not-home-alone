@@ -29,13 +29,13 @@ export class MakeNotePrivate {
   /** Throws `NoteNotFound` for a note the member doesn't see, `NotNoteOwner` for another's note. */
   execute(actor: Actor, noteId: string): FiledNote {
     const { note, filing, changed } = this.#transactions.run(() => {
-      const filing = this.#filings.find(actor.familyId, actor.memberId, noteId);
+      const ownFiling = this.#filings.find(actor.familyId, actor.memberId, noteId);
       const found = seenBy(this.#notes.find(actor.familyId, noteId), actor);
       if (!canShare(found, actor)) throw new NotNoteOwner();
-      if (!found.shared) return { note: found, filing, changed: false };
+      if (!found.shared) return { note: found, filing: ownFiling, changed: false };
       const hidden = withSharing(found, false);
       this.#notes.update(hidden);
-      return { note: hidden, filing, changed: true };
+      return { note: hidden, filing: ownFiling, changed: true };
     });
     if (changed) this.#changes.noteHidden(note);
     return { note, filing };

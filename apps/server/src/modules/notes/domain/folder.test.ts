@@ -6,7 +6,13 @@ const at = new Date("2026-03-01T09:00:00.000Z");
 const later = new Date(at.getTime() + 1000);
 
 function folder(name = "Home", colour = "blue"): Folder {
-  return newFolder({ id: "folder", familyId: "family", memberId: "owner", details: { name, colour }, at });
+  return newFolder({
+    id: "folder",
+    familyId: "family",
+    memberId: "owner",
+    details: { name, colour },
+    at,
+  });
 }
 
 describe("a folder", () => {

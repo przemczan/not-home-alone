@@ -4,11 +4,13 @@ import type { Database } from "../../../../platform/database/open.ts";
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { newChecklistItem, tick, type ChecklistItem } from "../../domain/checklist-item.ts";
 import { archived, filedIn, pinned, unfiled } from "../../domain/filing.ts";
 import { newFolder, type Folder } from "../../domain/folder.ts";
-import { newNote, recoloured, withSharing, type Note } from "../../domain/note.ts";
+import { newNote, recoloured, saved, withSharing, type Note } from "../../domain/note.ts";
 import { notesModule } from "../../index.ts";
 import type { NotesFilter } from "../../ports/note-repository.ts";
+import { SqliteChecklistRepository } from "./sqlite-checklist-repository.ts";
 import { SqliteFilingRepository } from "./sqlite-filing-repository.ts";
 import { SqliteFolderRepository } from "./sqlite-folder-repository.ts";
 import { SqliteNoteRepository } from "./sqlite-note-repository.ts";
@@ -82,13 +84,28 @@ function folderOf(rows: FamilyRows, memberId: string, name: string): Folder {
   });
 }
 
-/** The repositories of notes, folders and filing on one database. */
+/** The repositories of notes, folders, filing and checklists on one database. */
 function repositoriesOn(opened: Database) {
   return {
     notes: new SqliteNoteRepository(opened.db),
     folders: new SqliteFolderRepository(opened.db),
     filings: new SqliteFilingRepository(opened.db),
+    checklist: new SqliteChecklistRepository(opened.db),
   };
+}
+
+/** An item on the note's checklist at `position`, added by the note's owner. */
+function itemOn(note: Note, text: string, position = 0): ChecklistItem {
+  const item = newChecklistItem({
+    id: randomUUID(),
+    familyId: note.familyId,
+    noteId: note.id,
+    text,
+    indent: 0,
+    by: note.ownerId,
+    at: new Date(1000),
+  });
+  return { ...item, position };
 }
 
 async function definitionOn(opened: Database): Promise<ModuleDefinition> {
@@ -109,6 +126,7 @@ describe("the notes' migration", () => {
     ["notes", ["notes_family_owner_idx", "notes_family_updated_idx"]],
     ["note_folders", ["note_folders_family_member_idx"]],
     ["note_filings", ["note_filings_family_member_note_idx", "note_filings_family_note_idx"]],
+    ["note_checklist_items", ["note_checklist_items_family_note_idx"]],
   ])("makes %s on an empty database, each index led by family_id", (table, expected) => {
     const { sqlite } = openDatabase();
     const indexes = sqlite
@@ -132,6 +150,31 @@ describe("the notes' migration", () => {
     expect(() =>
       opened.sqlite.prepare("UPDATE notes SET colour = 'black' WHERE id = ?").run(note.id),
     ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("refuses a checklist item ticked by someone with no time, or the other way round, or indented too far", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const { notes, checklist } = repositoriesOn(opened);
+    const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
+    notes.add(note);
+    const item = itemOn(note, "Milk");
+    checklist.add(item);
+    for (const refused of [
+      "UPDATE note_checklist_items SET ticked_by = added_by WHERE id = ?",
+      "UPDATE note_checklist_items SET ticked_at = 5 WHERE id = ?",
+      "UPDATE note_checklist_items SET indent = 2 WHERE id = ?",
+      "UPDATE note_checklist_items SET indent = -1 WHERE id = ?",
+    ]) {
+      expect(() => opened.sqlite.prepare(refused).run(item.id), refused).toThrow(
+        /CHECK constraint failed/,
+      );
+    }
+    checklist.update(tick(item, rows.otherId, new Date(2000)).item);
+    expect(checklist.find(rows.familyId, item.id)?.ticked).toEqual({
+      by: rows.otherId,
+      at: new Date(2000),
+    });
   });
 });
 
@@ -161,11 +204,17 @@ describe("the note repository", () => {
       updatedAt: new Date(2000),
       updatedBy: rows.otherId,
       colour: null,
+      version: 1,
       preview: "short",
       filing: unfiled,
+      checklistCount: 0,
+      checklistTickedCount: 0,
     });
     expect(listed[1]?.preview).toBe("x".repeat(280));
-    expect(titlesOf(notes.listSeenBy(rows.familyId, rows.otherId, everyNote))).toEqual(["Theirs", "Shared"]);
+    expect(titlesOf(notes.listSeenBy(rows.familyId, rows.otherId, everyNote))).toEqual([
+      "Theirs",
+      "Shared",
+    ]);
   });
 
   it("never reads or changes another family's notes", () => {
@@ -181,7 +230,10 @@ describe("the note repository", () => {
 
     expect(notes.listSeenBy(ours.familyId, ours.ownerId, everyNote)).toEqual([]);
     expect(notes.find(ours.familyId, theirNote.id)).toBeUndefined();
-    notes.update({ ...theirNote, familyId: ours.familyId, title: "Changed" });
+    notes.update({ ...theirNote, familyId: ours.familyId, shared: false });
+    expect(notes.saveContent({ ...theirNote, familyId: ours.familyId, title: "Changed" }, 1)).toBe(
+      false,
+    );
     notes.delete(ours.familyId, theirNote.id);
     expect(notes.find(theirs.familyId, theirNote.id)).toEqual(theirNote);
   });
@@ -194,20 +246,139 @@ describe("the note repository", () => {
     notes.add(note);
     expect(notes.find(rows.familyId, note.id)).toEqual(note);
 
-    const changed: Note = {
-      ...note,
-      title: "Changed",
-      text: "more",
-      shared: true,
-      updatedAt: new Date(2000),
-      updatedBy: rows.otherId,
-      colour: "teal",
-    };
+    const changed: Note = { ...note, shared: true, colour: "teal" };
     notes.update(changed);
     expect(notes.find(rows.familyId, note.id)).toEqual(changed);
 
     notes.delete(rows.familyId, note.id);
     expect(notes.find(rows.familyId, note.id)).toBeUndefined();
+  });
+});
+
+describe("saving a note's content", () => {
+  it("saves only while the stored note is at the version the save started from", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const notes = new SqliteNoteRepository(opened.db);
+    const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 }, "text");
+    notes.add(note);
+    const first = saved(note, { title: "First", text: "" }, 1, rows.otherId, new Date(2000));
+
+    expect(notes.saveContent(first, 1)).toBe(true);
+    expect(notes.find(rows.familyId, note.id)).toEqual(first);
+
+    // A second save from version 1 changes no row: the note is at version 2 now.
+    const stale = saved(note, { title: "Stale", text: "" }, 1, rows.ownerId, new Date(3000));
+    expect(notes.saveContent(stale, 1)).toBe(false);
+    expect(notes.find(rows.familyId, note.id)).toEqual(first);
+  });
+
+  it("never touches the version or last saved when sharing or recolouring", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const notes = new SqliteNoteRepository(opened.db);
+    const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
+    notes.add(note);
+
+    notes.update({ ...note, shared: true, title: "Ignored", version: 9, updatedAt: new Date(5) });
+
+    expect(notes.find(rows.familyId, note.id)).toEqual({ ...note, shared: true });
+  });
+});
+
+describe("the checklist repository", () => {
+  it("lists a note's items in their order, renumbers them and saves each change", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const { notes, checklist } = repositoriesOn(opened);
+    const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
+    const other = noteOf(rows, { ownerId: rows.ownerId, title: "Other", at: 1000 });
+    notes.add(note);
+    notes.add(other);
+    const milk = itemOn(note, "Milk", 0);
+    const eggs = itemOn(note, "Eggs", 1);
+    const bread = itemOn(note, "Bread", 2);
+    for (const item of [bread, milk, eggs, itemOn(other, "Elsewhere")]) checklist.add(item);
+    expect(checklist.listOf(rows.familyId, note.id)).toEqual([milk, eggs, bread]);
+
+    checklist.renumber([
+      { ...bread, position: 0 },
+      { ...milk, position: 1 },
+      { ...eggs, position: 2 },
+    ]);
+    const changed = {
+      ...eggs,
+      text: "Free-range eggs",
+      indent: 1,
+      position: 2,
+      updatedAt: new Date(5000),
+    };
+    checklist.update(changed);
+    expect(checklist.listOf(rows.familyId, note.id).map((item) => item.text)).toEqual([
+      "Bread",
+      "Milk",
+      "Free-range eggs",
+    ]);
+    expect(checklist.find(rows.familyId, eggs.id)).toEqual(changed);
+
+    checklist.delete(rows.familyId, milk.id);
+    expect(checklist.find(rows.familyId, milk.id)).toBeUndefined();
+    checklist.deleteForNote(rows.familyId, note.id);
+    expect(checklist.listOf(rows.familyId, note.id)).toEqual([]);
+    expect(checklist.listOf(rows.familyId, other.id)).toHaveLength(1);
+  });
+
+  it("replaces a note's items whole", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const { notes, checklist } = repositoriesOn(opened);
+    const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
+    notes.add(note);
+    checklist.add(itemOn(note, "Old", 0));
+    checklist.add(itemOn(note, "Older", 1));
+    const restored = [itemOn(note, "Restored", 0), itemOn(note, "Again", 1)].map(
+      (item) => tick(item, rows.otherId, new Date(3000)).item,
+    );
+
+    checklist.replaceChecklistItems(rows.familyId, note.id, restored);
+    expect(checklist.listOf(rows.familyId, note.id)).toEqual(restored);
+    checklist.replaceChecklistItems(rows.familyId, note.id, []);
+    expect(checklist.listOf(rows.familyId, note.id)).toEqual([]);
+  });
+
+  it("never reads or changes another family's items", () => {
+    const opened = openDatabase();
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    const { notes, checklist } = repositoriesOn(opened);
+    const theirNote = noteOf(theirs, { ownerId: theirs.ownerId, title: "Theirs", at: 1000 });
+    notes.add(theirNote);
+    const item = itemOn(theirNote, "Theirs");
+    checklist.add(item);
+
+    expect(checklist.find(ours.familyId, item.id)).toBeUndefined();
+    expect(checklist.listOf(ours.familyId, theirNote.id)).toEqual([]);
+    checklist.update({ ...item, familyId: ours.familyId, text: "Changed" });
+    checklist.renumber([{ ...item, familyId: ours.familyId, position: 7 }]);
+    checklist.delete(ours.familyId, item.id);
+    checklist.deleteForNote(ours.familyId, theirNote.id);
+    expect(checklist.find(theirs.familyId, item.id)).toEqual(item);
+  });
+
+  it("counts each listed note's items and ticked items", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const { notes, checklist } = repositoriesOn(opened);
+    const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
+    notes.add(note);
+    checklist.add(tick(itemOn(note, "One", 0), rows.ownerId, new Date(2000)).item);
+    checklist.add(itemOn(note, "Two", 1));
+    checklist.add(itemOn(note, "Three", 2));
+
+    expect(notes.listSeenBy(rows.familyId, rows.ownerId, everyNote)[0]).toMatchObject({
+      checklistCount: 3,
+      checklistTickedCount: 1,
+    });
   });
 });
 
@@ -218,9 +389,17 @@ describe("filing in the repositories", () => {
     const { notes, folders, filings } = repositoriesOn(opened);
     const folder = folderOf(rows, rows.ownerId, "Home");
     folders.add(folder);
-    const [older, newer, pinnedFirst, pinnedLater, gone] = [1000, 2000, 3000, 4000, 5000].map(
-      (at, index) => noteOf(rows, { ownerId: rows.ownerId, title: `Note ${String(index)}`, at }),
-    ) as [Note, Note, Note, Note, Note];
+    const noteAt = (index: number): Note =>
+      noteOf(rows, {
+        ownerId: rows.ownerId,
+        title: `Note ${String(index)}`,
+        at: (index + 1) * 1000,
+      });
+    const older = noteAt(0);
+    const newer = noteAt(1);
+    const pinnedFirst = noteAt(2);
+    const pinnedLater = noteAt(3);
+    const gone = noteAt(4);
     for (const note of [older, newer, pinnedFirst, pinnedLater, gone]) notes.add(note);
     const file = (note: Note, change: (filing: typeof unfiled) => typeof unfiled) => {
       filings.save(rows.familyId, rows.ownerId, note.id, change(unfiled), new Date(9000));
@@ -251,7 +430,10 @@ describe("filing in the repositories", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
     const { notes, folders, filings } = repositoriesOn(opened);
-    const shared = withSharing(noteOf(rows, { ownerId: rows.ownerId, title: "Shared", at: 1 }), true);
+    const shared = withSharing(
+      noteOf(rows, { ownerId: rows.ownerId, title: "Shared", at: 1 }),
+      true,
+    );
     notes.add(shared);
     const othersFolder = folderOf(rows, rows.otherId, "Theirs");
     folders.add(othersFolder);
@@ -273,7 +455,10 @@ describe("filing in the repositories", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
     const { notes, folders, filings } = repositoriesOn(opened);
-    const shared = withSharing(noteOf(rows, { ownerId: rows.ownerId, title: "Shared", at: 1 }), true);
+    const shared = withSharing(
+      noteOf(rows, { ownerId: rows.ownerId, title: "Shared", at: 1 }),
+      true,
+    );
     notes.add(shared);
     const folder = folderOf(rows, rows.otherId, "Mine");
     folders.add(folder);
@@ -303,7 +488,10 @@ describe("filing in the repositories", () => {
 
     filings.moveOutOfFolder(rows.familyId, rows.ownerId, folder.id, new Date(4));
     folders.delete(rows.familyId, folder.id);
-    expect(filings.find(rows.familyId, rows.ownerId, note.id)).toEqual({ ...filing, folderId: null });
+    expect(filings.find(rows.familyId, rows.ownerId, note.id)).toEqual({
+      ...filing,
+      folderId: null,
+    });
     expect(folders.find(rows.familyId, folder.id)).toBeUndefined();
 
     filings.deleteForNote(rows.familyId, note.id);
@@ -365,7 +553,10 @@ describe("the module's data handlers", () => {
       noteOf(rows, { ownerId: rows.ownerId, title: "Was shared", at: 1 }),
       true,
     );
-    const others = withSharing(noteOf(rows, { ownerId: rows.otherId, title: "Other's", at: 1 }), true);
+    const others = withSharing(
+      noteOf(rows, { ownerId: rows.otherId, title: "Other's", at: 1 }),
+      true,
+    );
     for (const note of [recoloured(theirShared, "red"), theirPrivate, others]) notes.add(note);
     const theirFolder = folderOf(rows, rows.ownerId, "Theirs");
     const keptFolder = folderOf(rows, rows.otherId, "Kept");
@@ -392,12 +583,42 @@ describe("the module's data handlers", () => {
     expect(countOf(opened, rows.familyId, "note_filings")).toBe(1);
   });
 
+  it("delete the checklists of a removed member's private notes first, keeping every item on shared notes", async () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const { notes, checklist } = repositoriesOn(opened);
+    const theirPrivate = noteOf(rows, { ownerId: rows.ownerId, title: "Private", at: 1 });
+    const othersShared = withSharing(
+      noteOf(rows, { ownerId: rows.otherId, title: "Other's", at: 1 }),
+      true,
+    );
+    notes.add(theirPrivate);
+    notes.add(othersShared);
+    checklist.add(itemOn(theirPrivate, "Secret"));
+    // Items the removed member added and ticked on another member's shared note.
+    const addedByThem = { ...othersShared, ownerId: rows.ownerId };
+    const kept = [
+      itemOn(addedByThem, "Theirs", 0),
+      tick(itemOn(addedByThem, "Ticked", 1), rows.ownerId, new Date(2)).item,
+    ];
+    for (const item of kept) checklist.add(item);
+    const definition = await definitionOn(opened);
+
+    opened.db.transaction((tx) =>
+      definition.memberRemoved({ tx, familyId: rows.familyId, memberId: rows.ownerId }),
+    );
+
+    expect(notes.find(rows.familyId, theirPrivate.id)).toBeUndefined();
+    expect(checklist.listOf(rows.familyId, theirPrivate.id)).toEqual([]);
+    expect(checklist.listOf(rows.familyId, othersShared.id)).toEqual(kept);
+  });
+
   it("delete every note of the family only, with no files to remove", async () => {
     const opened = openDatabase();
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     const notes = new SqliteNoteRepository(opened.db);
-    const { folders, filings } = repositoriesOn(opened);
+    const { folders, filings, checklist } = repositoriesOn(opened);
     for (const rows of [ours, theirs]) {
       const note = noteOf(rows, { ownerId: rows.ownerId, title: "Private", at: 1000 });
       notes.add(note);
@@ -407,6 +628,7 @@ describe("the module's data handlers", () => {
       const folder = folderOf(rows, rows.ownerId, "Home");
       folders.add(folder);
       filings.save(rows.familyId, rows.ownerId, note.id, filedIn(unfiled, folder.id), new Date(1));
+      checklist.add(itemOn(note, "Milk"));
     }
     const definition = await definitionOn(opened);
 
@@ -415,11 +637,12 @@ describe("the module's data handlers", () => {
     );
 
     expect(removed).toEqual({ filesToRemove: [] });
-    for (const table of ["notes", "note_folders", "note_filings"]) {
+    for (const table of ["notes", "note_folders", "note_filings", "note_checklist_items"]) {
       expect(countOf(opened, ours.familyId, table), table).toBe(0);
     }
     expect(countOf(opened, theirs.familyId)).toBe(2);
     expect(countOf(opened, theirs.familyId, "note_folders")).toBe(1);
     expect(countOf(opened, theirs.familyId, "note_filings")).toBe(1);
+    expect(countOf(opened, theirs.familyId, "note_checklist_items")).toBe(1);
   });
 });

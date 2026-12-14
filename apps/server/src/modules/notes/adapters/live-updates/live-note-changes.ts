@@ -1,4 +1,10 @@
 import {
+  checklistItemAddedEvent,
+  checklistItemChangedEvent,
+  checklistItemDeletedEvent,
+  checklistItemMovedEvent,
+  checklistItemTickedEvent,
+  checklistItemUntickedEvent,
   folderDeletedEvent,
   folderSavedEvent,
   noteCreatedEvent,
@@ -45,7 +51,12 @@ export class LiveNoteChanges implements NoteChanges {
 
   noteSaved(note: Note): void {
     this.#events.publish(
-      { type: noteSavedEvent.type, noteId: note.id, savedBy: note.updatedBy },
+      {
+        type: noteSavedEvent.type,
+        noteId: note.id,
+        savedBy: note.updatedBy,
+        version: note.version,
+      },
       audienceOf(note),
     );
   }
@@ -67,6 +78,48 @@ export class LiveNoteChanges implements NoteChanges {
 
   noteRecoloured(note: Note): void {
     this.#events.publish({ type: noteRecolouredEvent.type, noteId: note.id }, audienceOf(note));
+  }
+
+  checklistItemAdded(note: Note, itemId: string): void {
+    this.#events.publish(
+      { type: checklistItemAddedEvent.type, noteId: note.id, itemId },
+      audienceOf(note),
+    );
+  }
+
+  checklistItemChanged(note: Note, itemId: string): void {
+    this.#events.publish(
+      { type: checklistItemChangedEvent.type, noteId: note.id, itemId },
+      audienceOf(note),
+    );
+  }
+
+  checklistItemTicked(note: Note, itemId: string): void {
+    this.#events.publish(
+      { type: checklistItemTickedEvent.type, noteId: note.id, itemId },
+      audienceOf(note),
+    );
+  }
+
+  checklistItemUnticked(note: Note, itemId: string): void {
+    this.#events.publish(
+      { type: checklistItemUntickedEvent.type, noteId: note.id, itemId },
+      audienceOf(note),
+    );
+  }
+
+  checklistItemMoved(note: Note, itemId: string): void {
+    this.#events.publish(
+      { type: checklistItemMovedEvent.type, noteId: note.id, itemId },
+      audienceOf(note),
+    );
+  }
+
+  checklistItemDeleted(note: Note, itemId: string): void {
+    this.#events.publish(
+      { type: checklistItemDeletedEvent.type, noteId: note.id, itemId },
+      audienceOf(note),
+    );
   }
 
   noteFiled(noteId: string, memberId: string): void {

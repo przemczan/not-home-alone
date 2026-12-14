@@ -15,14 +15,22 @@ export interface NotesFilter {
 export interface NoteRepository {
   /**
    * The member's own notes and the family's shared ones, with the member's filing, filtered by it:
-   * pinned first (latest pinned first), then last updated first.
+   * pinned first (latest pinned first), then last updated first, with their checklist counts.
    */
   listSeenBy(familyId: string, memberId: string, filter: NotesFilter): NoteSummary[];
   /** Any note of the family, private or shared; whether the caller sees it is the domain's rule. */
   find(familyId: string, noteId: string): Note | undefined;
   add(note: Note): void;
-  /** Saves the note's title, text, sharing, colour, `updatedAt` and `updatedBy`. */
+  /** Saves the note's sharing and colour; neither is a save of its content. */
   update(note: Note): void;
-  /** Deletes the note for good; there is no bin. Its filings go first, by `FilingRepository`. */
+  /**
+   * Saves the note's title, text, version, `updatedAt` and `updatedBy`, only while the stored note
+   * is still at `baseVersion`; false when it isn't, and nothing was saved.
+   */
+  saveContent(note: Note, baseVersion: number): boolean;
+  /**
+   * Deletes the note for good; there is no bin. Its filings and checklist items go first, by
+   * `FilingRepository` and `ChecklistRepository`.
+   */
   delete(familyId: string, noteId: string): void;
 }

@@ -17,17 +17,21 @@ import {
   PageHeader,
   Switch,
 } from "@nothomealone/design-system";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import {
+  checklistQueryKey,
+  useCreateNote,
   useDeleteNote,
   useNote,
   useRecolourNote,
   useSaveNote,
   useShareNote,
   type NoteContent,
+  type NoteSave,
 } from "../../api/notes.ts";
 import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
@@ -36,39 +40,64 @@ import { useMarkdownEditorLabels } from "../../shell/markdown-editor-labels.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import { BackLink } from "./back-link.tsx";
+import { Checklist } from "./checklist.tsx";
 import { NoteColourField } from "./colour-field.tsx";
 import { NoteActionsMenu } from "./note-actions-menu.tsx";
-import { notesPath } from "./paths.ts";
+import { notePath, notesPath, type NoteSearch } from "./paths.ts";
+import { SaveConflictPanel } from "./save-conflict-panel.tsx";
+import { SavedByBanner } from "./saved-by-banner.tsx";
 import { useCanEdit } from "./use-can-edit.ts";
+
+/** Reads a note screen's search: `checklist=1` for a new checklist; anything else is left out. */
+export function validateNoteSearch(search: Record<string, unknown>): NoteSearch {
+  const checklist = search["checklist"];
+  return checklist === 1 || checklist === "1" ? { checklist: true } : {};
+}
 
 /** Why an open note left the member's screen while they had it open. */
 type Gone = "noLongerShared" | "deleted";
 
 /**
  * One note: its title and text, which a member who may edit changes and saves, who saved it last,
- * the member's own pin, archive and folder for it, and, for whoever may, its colour, sharing and
- * deleting it. It gives way to a message when the note is made
- * private or deleted while open.
+ * its checklist, the member's own pin, archive and folder for it, and, for whoever may, its colour,
+ * sharing and deleting it. It gives way to a message when the note is made private or deleted
+ * while open, and drops its checklist then. `newChecklist` starts its checklist at once.
  */
-export function NotePage({ noteId }: { readonly noteId: string }) {
+export function NotePage({
+  noteId,
+  newChecklist = false,
+}: {
+  readonly noteId: string;
+  readonly newChecklist?: boolean;
+}) {
   const { t } = useTranslation("notes");
   const details = useNote(noteId);
   const session = useSession();
+  const queryClient = useQueryClient();
   const viewer = session.data?.signedIn === true ? session.data.member : undefined;
   const [gone, setGone] = useState<Gone | undefined>(undefined);
+  const notFound = problemTypeOf(details.error) === problemTypes.notFound;
+
+  function leave(why: Gone) {
+    setGone(why);
+    queryClient.removeQueries({ queryKey: checklistQueryKey(noteId) });
+  }
 
   // Its owner still sees a note they made private, on another device say.
   useLiveEvent(noteHiddenEvent.type, (event) => {
     const parsed = noteHiddenEvent.schema.safeParse(event);
     const ownerId = details.data?.ownerId;
     if (parsed.success && parsed.data.noteId === noteId && ownerId !== viewer?.id) {
-      setGone("noLongerShared");
+      leave("noLongerShared");
     }
   });
   useLiveEvent(noteDeletedEvent.type, (event) => {
     const parsed = noteDeletedEvent.schema.safeParse(event);
-    if (parsed.success && parsed.data.noteId === noteId) setGone("deleted");
+    if (parsed.success && parsed.data.noteId === noteId) leave("deleted");
   });
+  useEffect(() => {
+    if (notFound) queryClient.removeQueries({ queryKey: checklistQueryKey(noteId) });
+  }, [notFound, queryClient, noteId]);
 
   if (gone !== undefined) {
     return (
@@ -86,7 +115,6 @@ export function NotePage({ noteId }: { readonly noteId: string }) {
     );
   }
   if (details.isError) {
-    const notFound = problemTypeOf(details.error) === problemTypes.notFound;
     return (
       <div className="flex min-w-0 flex-col gap-4">
         <BackLink />
@@ -95,15 +123,25 @@ export function NotePage({ noteId }: { readonly noteId: string }) {
     );
   }
   if (!details.isSuccess || viewer === undefined) return <BackLink />;
-  return <NoteDetails note={details.data} viewer={viewer} />;
+  return <NoteDetails note={details.data} viewer={viewer} newChecklist={newChecklist} />;
 }
 
-function NoteDetails({ note, viewer }: { readonly note: Note; readonly viewer: SignedInMember }) {
+function NoteDetails({
+  note,
+  viewer,
+  newChecklist,
+}: {
+  readonly note: Note;
+  readonly viewer: SignedInMember;
+  readonly newChecklist: boolean;
+}) {
   const { t } = useTranslation("notes");
   const canEdit = useCanEdit();
   const owner = note.ownerId === viewer.id;
   // An admin is always a Parent, so the role alone says whether they may delete a shared note.
   const canDelete = canEdit && (owner || (note.shared && viewer.role === "parent"));
+  // Undefined while nothing is changed: the form then shows the note as the server has it.
+  const [draft, setDraft] = useState<NoteSave | undefined>(undefined);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -121,9 +159,21 @@ function NoteDetails({ note, viewer }: { readonly note: Note; readonly viewer: S
           </>
         }
       />
+      <SavedByBanner
+        noteId={note.id}
+        viewerId={viewer.id}
+        version={note.version}
+        baseVersion={draft?.baseVersion ?? note.version}
+        dirty={draft !== undefined}
+      />
       {owner && canEdit ? <ShareSwitch note={note} /> : null}
       {canEdit ? <ColourPicker note={note} /> : null}
-      {canEdit ? <NoteForm note={note} /> : <MarkdownView value={note.text} />}
+      {canEdit ? (
+        <NoteForm note={note} draft={draft} onDraftChange={setDraft} />
+      ) : (
+        <MarkdownView value={note.text} />
+      )}
+      <Checklist noteId={note.id} canEdit={canEdit} startNew={newChecklist} />
     </div>
   );
 }
@@ -145,38 +195,86 @@ function SavedBy({ note }: { readonly note: Note }) {
 }
 
 /**
- * The title and text, saved when the member says so. While they have changes not saved, a refetch,
- * such as one another member's save sets off, leaves them as they are.
+ * The title and text, saved when the member says so, from the version their edit started. While
+ * they have changes not saved, a refetch, such as a change to the note's sharing sets off, leaves
+ * them as they are. A save refused because the note was saved since shows the newer version beside
+ * the member's own, to save theirs over it, keep theirs as a new note or take the newer one.
  */
-function NoteForm({ note }: { readonly note: Note }) {
+function NoteForm({
+  note,
+  draft,
+  onDraftChange,
+}: {
+  readonly note: Note;
+  readonly draft: NoteSave | undefined;
+  readonly onDraftChange: Dispatch<SetStateAction<NoteSave | undefined>>;
+}) {
   const { t } = useTranslation("notes");
   const save = useSaveNote(note.id);
+  const createNote = useCreateNote();
+  const navigate = useNavigate();
   const editorLabels = useMarkdownEditorLabels();
-  // Undefined while nothing is changed: the form then shows the note as the server has it.
-  const [draft, setDraft] = useState<NoteContent | undefined>(undefined);
   const [needsContent, setNeedsContent] = useState(false);
-  const shown = draft ?? { title: note.title, text: note.text };
+  const [conflict, setConflict] = useState(false);
+  const shown = draft ?? { title: note.title, text: note.text, baseVersion: note.version };
 
   function change(content: NoteContent) {
-    setDraft(content);
+    onDraftChange({ ...content, baseVersion: shown.baseVersion });
     setNeedsContent(false);
     save.reset();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (draft === undefined) return;
-    const content = { title: draft.title.trim(), text: draft.text };
+  function send(edited: NoteSave) {
+    const content = { ...edited, title: edited.title.trim() };
     if (content.title === "" && content.text.trim() === "") {
       setNeedsContent(true);
       return;
     }
     save.mutate(content, {
-      // What was typed while saving stays a change not saved yet.
-      onSuccess: () => {
-        setDraft((current) => (current === draft ? undefined : current));
+      // What was typed while saving stays a change not saved yet, now from the version saved.
+      onSuccess: (saved) => {
+        setConflict(false);
+        onDraftChange((current) =>
+          current === edited || current === undefined
+            ? undefined
+            : { ...current, baseVersion: saved.version },
+        );
+      },
+      onError: (error) => {
+        setConflict(problemTypeOf(error) === problemTypes.noteSavedSince);
       },
     });
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (draft !== undefined) send(draft);
+  }
+
+  function saveMine() {
+    if (draft === undefined) return;
+    const rebased = { ...draft, baseVersion: note.version };
+    onDraftChange(rebased);
+    send(rebased);
+  }
+
+  function keepMine() {
+    if (draft === undefined) return;
+    createNote.mutate(
+      { title: draft.title.trim(), text: draft.text },
+      {
+        onSuccess: (made) => {
+          onDraftChange(undefined);
+          void navigate({ to: notePath(made.id) });
+        },
+      },
+    );
+  }
+
+  function discardMine() {
+    onDraftChange(undefined);
+    setConflict(false);
+    save.reset();
   }
 
   return (
@@ -199,9 +297,25 @@ function NoteForm({ note }: { readonly note: Note }) {
         labels={editorLabels}
       />
       {needsContent ? <Alert tone="danger">{t("note.needsContent")}</Alert> : null}
-      {save.isError ? <Alert tone="danger">{t("note.saveFailed")}</Alert> : null}
+      {conflict && draft !== undefined ? (
+        <SaveConflictPanel
+          note={note}
+          busy={save.isPending ? "save" : createNote.isPending ? "keep" : undefined}
+          onSaveMine={saveMine}
+          onKeepMine={keepMine}
+          onDiscardMine={discardMine}
+        />
+      ) : null}
+      {save.isError && !conflict ? <Alert tone="danger">{t("note.saveFailed")}</Alert> : null}
+      {createNote.isError ? (
+        <Alert tone="danger">{t(commonErrorKey(createNote.error), { ns: "common" })}</Alert>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={save.isPending} disabled={draft === undefined}>
+        <Button
+          type="submit"
+          loading={save.isPending && !conflict}
+          disabled={draft === undefined || conflict}
+        >
           {t("note.save")}
         </Button>
         <p role="status" className="m-0 type-body-sm text-fg-3">

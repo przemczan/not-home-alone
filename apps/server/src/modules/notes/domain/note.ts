@@ -1,4 +1,4 @@
-import { InvalidNote, NoteNotFound } from "./errors.ts";
+import { InvalidNote, NoteNotFound, NoteSavedSince } from "./errors.ts";
 import type { Filing } from "./filing.ts";
 
 /**
@@ -50,12 +50,19 @@ export interface Note {
   readonly updatedBy: string;
   /** The same for every member; null for no colour. */
   readonly colour: NoteColour | null;
+  /** 1 when made, one higher with each save; a save names the version it started from. */
+  readonly version: number;
 }
 
-/** A note as the list shows it: its text cut to its first characters, with the member's filing. */
+/**
+ * A note as the list shows it: its text cut to its first characters, with the member's filing and
+ * how many of its checklist items are ticked.
+ */
 export interface NoteSummary extends Omit<Note, "text"> {
   readonly preview: string;
   readonly filing: Filing;
+  readonly checklistCount: number;
+  readonly checklistTickedCount: number;
 }
 
 /** The member who reads or changes a note, as the note rules need them. */
@@ -89,12 +96,30 @@ export function newNote(details: {
     updatedAt: details.at,
     updatedBy: details.ownerId,
     colour: null,
+    version: 1,
   };
 }
 
-/** The note with new content, saved by `by`; saving the same content still counts as a change. */
-export function saved(note: Note, content: NoteContent, by: string, at: Date): Note {
-  return { ...note, ...checkedContent(content), updatedAt: at, updatedBy: by };
+/**
+ * The note with new content, saved by `by`, one version higher; saving the same content still
+ * counts as a change. Throws `NoteSavedSince` when the save started from an older version than the
+ * note's (docs/notes/decisions/0003-version-check-on-save.md).
+ */
+export function saved(
+  note: Note,
+  content: NoteContent,
+  baseVersion: number,
+  by: string,
+  at: Date,
+): Note {
+  if (baseVersion !== note.version) throw new NoteSavedSince();
+  return {
+    ...note,
+    ...checkedContent(content),
+    updatedAt: at,
+    updatedBy: by,
+    version: note.version + 1,
+  };
 }
 
 /**

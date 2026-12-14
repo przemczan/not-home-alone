@@ -9,7 +9,8 @@
     "by": "napisana przez {{name}}",
     "private": "Prywatna",
     "shared": "Udostępniona rodzinie",
-    "loadFailed": "Nie udało się wczytać notatek. Spróbuj ponownie."
+    "loadFailed": "Nie udało się wczytać notatek. Spróbuj ponownie.",
+    "newChecklist": "Nowa lista kontrolna"
   },
   "newNote": {
     "title": "Nowa notatka",
@@ -92,5 +93,37 @@
     "title": "Kolor notatki",
     "hint": "Każdy, kto widzi notatkę, widzi jej kolor.",
     "save": "Zapisz"
+  },
+  "checklist": {
+    "label": "Lista kontrolna",
+    "defaultTitle": "Lista kontrolna",
+    "add": "Dodaj listę kontrolną",
+    "newItem": "Dodaj punkt",
+    "itemText": "Treść punktu",
+    "more": "Więcej: {{text}}",
+    "indent": "Zwiększ wcięcie",
+    "outdent": "Zmniejsz wcięcie",
+    "moveUp": "Przenieś wyżej",
+    "moveDown": "Przenieś niżej",
+    "delete": "Usuń",
+    "done_one": "Zrobiono {{ticked}} z {{count}} punktu",
+    "done_few": "Zrobiono {{ticked}} z {{count}} punktów",
+    "done_many": "Zrobiono {{ticked}} z {{count}} punktów",
+    "done_other": "Zrobiono {{ticked}} z {{count}} punktu",
+    "tickedBy": "Odhaczył(a) {{name}}",
+    "loadFailed": "Nie udało się wczytać listy kontrolnej. Spróbuj ponownie."
+  },
+  "banner": {
+    "savedBy": "Zapisał(a) {{name}}",
+    "savedByUnsaved": "{{name}} zapisał(a) tę notatkę. Twoje zmiany nie są jeszcze zapisane: przy zapisie zapytamy, którą wersję zachować.",
+    "dismiss": "Zamknij"
+  },
+  "conflict": {
+    "title": "Notatkę zapisano w trakcie Twojej edycji",
+    "savedBy": "Zapisał(a) {{name}} w trakcie Twojej edycji",
+    "hint": "Twoje zmiany są nadal w edytorze. Wybierz, co zachować.",
+    "saveMine": "Zapisz moją wersję",
+    "keepMine": "Zachowaj moją jako nową notatkę",
+    "discardMine": "Odrzuć moją wersję"
   }
 }

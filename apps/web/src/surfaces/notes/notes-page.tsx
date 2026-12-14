@@ -1,13 +1,22 @@
 import { problemTypes, type NoteSummary } from "@nothomealone/contracts";
-import { Alert, Card, EmptyState, Icon, PageHeader } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  PageHeader,
+  useToast,
+} from "@nothomealone/design-system";
+import { useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { useNotes } from "../../api/notes.ts";
-import { problemTypeOf } from "../../shell/errors.ts";
+import { useCreateNote, useNotes } from "../../api/notes.ts";
+import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import { FolderBar } from "./folder-bar.tsx";
 import { NoteCard } from "./note-card.tsx";
-import { newNotePath, notesPath, type NotesSearch } from "./paths.ts";
+import { newChecklistHref, newNotePath, notesPath, type NotesSearch } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
 
 /**
@@ -42,9 +51,12 @@ export function NotesPage({ search }: { readonly search: NotesSearch }) {
         title={t("list.title")}
         actions={
           canEdit ? (
-            <RouterButtonLink to={newNotePath} iconLeft={<Icon name="plus" size={14} />}>
-              {t("list.newNote")}
-            </RouterButtonLink>
+            <>
+              <NewChecklistButton />
+              <RouterButtonLink to={newNotePath} iconLeft={<Icon name="plus" size={14} />}>
+                {t("list.newNote")}
+              </RouterButtonLink>
+            </>
           ) : null
         }
       />
@@ -67,6 +79,39 @@ export function NotesPage({ search }: { readonly search: NotesSearch }) {
         <NoteSections notes={notes.data.notes} canEdit={canEdit} />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Makes a private note to hold a checklist and opens it, ready for its first item. A note needs a
+ * title or some text, and a checklist's note starts with no text, so it is titled "Checklist".
+ */
+function NewChecklistButton() {
+  const { t } = useTranslation("notes");
+  const createNote = useCreateNote();
+  const navigate = useNavigate();
+  const toast = useToast();
+  return (
+    <Button
+      variant="secondary"
+      iconLeft={<Icon name="list-checks" size={14} />}
+      loading={createNote.isPending}
+      onClick={() => {
+        createNote.mutate(
+          { title: t("checklist.defaultTitle"), text: "" },
+          {
+            onSuccess: (note) => {
+              void navigate({ href: newChecklistHref(note.id) });
+            },
+            onError: (error) => {
+              toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
+            },
+          },
+        );
+      }}
+    >
+      {t("list.newChecklist")}
+    </Button>
   );
 }
 

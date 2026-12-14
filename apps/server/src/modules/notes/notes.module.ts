@@ -4,6 +4,7 @@ import {
   type ModuleDefinition,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { UnrecordedContentChanges } from "./adapters/history/unrecorded-content-changes.ts";
 import { notesRouteHandlers } from "./adapters/http/notes-handlers.ts";
 import { LiveNoteChanges } from "./adapters/live-updates/live-note-changes.ts";
 import {
@@ -11,24 +12,32 @@ import {
   deleteRemovedMembersNotes,
   SqliteNoteRepository,
 } from "./adapters/sqlite/sqlite-note-repository.ts";
+import { SqliteChecklistRepository } from "./adapters/sqlite/sqlite-checklist-repository.ts";
 import { SqliteFilingRepository } from "./adapters/sqlite/sqlite-filing-repository.ts";
 import { SqliteFolderRepository } from "./adapters/sqlite/sqlite-folder-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AddChecklistItem } from "./application/add-checklist-item.ts";
 import { ArchiveNote } from "./application/archive-note.ts";
+import { ChangeChecklistItem } from "./application/change-checklist-item.ts";
 import { ChangeFolder } from "./application/change-folder.ts";
 import { CreateNote } from "./application/create-note.ts";
+import { DeleteChecklistItem } from "./application/delete-checklist-item.ts";
 import { DeleteFolder } from "./application/delete-folder.ts";
 import { DeleteNote } from "./application/delete-note.ts";
 import { FileNote } from "./application/file-note.ts";
 import { GetNote } from "./application/get-note.ts";
+import { ListChecklistItems } from "./application/list-checklist-items.ts";
 import { ListFolders } from "./application/list-folders.ts";
 import { ListNotes } from "./application/list-notes.ts";
 import { MakeFolder } from "./application/make-folder.ts";
 import { MakeNotePrivate } from "./application/make-note-private.ts";
+import { MoveChecklistItem } from "./application/move-checklist-item.ts";
 import { PinNote } from "./application/pin-note.ts";
 import { RecolourNote } from "./application/recolour-note.ts";
 import { SaveNote } from "./application/save-note.ts";
 import { ShareNote } from "./application/share-note.ts";
+import { TickChecklistItem } from "./application/tick-checklist-item.ts";
+import { UntickChecklistItem } from "./application/untick-checklist-item.ts";
 
 /**
  * The composition root of notes: private and shared Markdown notes, with each member's own folders,
@@ -38,9 +47,11 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
   const notes = new SqliteNoteRepository(platform.database.db);
   const folders = new SqliteFolderRepository(platform.database.db);
   const filings = new SqliteFilingRepository(platform.database.db);
+  const checklist = new SqliteChecklistRepository(platform.database.db);
   const transactions = new SqliteTransactionRunner(platform.database.sqlite);
   const changes = new LiveNoteChanges(platform.liveEvents);
-  const changing = { notes, folders, filings, transactions, changes };
+  const contentChanges = new UnrecordedContentChanges();
+  const changing = { notes, folders, filings, checklist, transactions, changes, contentChanges };
   const writing = { ...changing, clock: platform.clock };
 
   return {
@@ -64,10 +75,18 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
       makeFolder: new MakeFolder(writing),
       changeFolder: new ChangeFolder(writing),
       deleteFolder: new DeleteFolder(writing),
+      listChecklistItems: new ListChecklistItems({ notes, checklist }),
+      addChecklistItem: new AddChecklistItem(writing),
+      changeChecklistItem: new ChangeChecklistItem(writing),
+      tickChecklistItem: new TickChecklistItem(writing),
+      untickChecklistItem: new UntickChecklistItem(changing),
+      moveChecklistItem: new MoveChecklistItem(writing),
+      deleteChecklistItem: new DeleteChecklistItem(writing),
     }),
     eventTypes: notesEvents,
-    // A removed member's private notes, folders and filing go, with other members' filing of their
-    // private notes; their shared notes stay under their name marked removed
+    // A removed member's private notes, with their checklists, folders and filing go, with other
+    // members' filing of their private notes; their shared notes, every checklist item on them
+    // included, stay under their name marked removed
     // (docs/modules/decisions/0012-removed-member-handler.md). Those rows keep pointing at the
     // member, so removal must keep the member's row (marked removed) rather than delete it.
     memberRemoved: ({ tx, familyId, memberId }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidNote, NoteNotFound } from "./errors.ts";
+import { InvalidNote, NoteNotFound, NoteSavedSince } from "./errors.ts";
 import {
   canDelete,
   canSee,
@@ -44,6 +44,7 @@ describe("a note", () => {
       updatedAt: at,
       updatedBy: "owner",
       colour: null,
+      version: 1,
     });
   });
 
@@ -61,16 +62,28 @@ describe("a note", () => {
     expect(() => note("", "x".repeat(100_001))).toThrow(InvalidNote);
   });
 
-  it("is saved under the same rules, naming who saved it", () => {
+  it("is saved under the same rules, naming who saved it, one version higher", () => {
     const made = note();
-    expect(saved(made, { title: " Shop ", text: "eggs" }, "child", later)).toEqual({
+    expect(saved(made, { title: " Shop ", text: "eggs" }, 1, "child", later)).toEqual({
       ...made,
       title: "Shop",
       text: "eggs",
       updatedAt: later,
       updatedBy: "child",
+      version: 2,
     });
-    expect(() => saved(made, { title: "", text: "" }, "child", later)).toThrow(InvalidNote);
+    expect(() => saved(made, { title: "", text: "" }, 1, "child", later)).toThrow(InvalidNote);
+  });
+
+  it("refuses a save started from any version but the note's own", () => {
+    const savedOnce = saved(note(), { title: "Shop", text: "" }, 1, "child", later);
+    expect(() => saved(savedOnce, { title: "Mine", text: "" }, 1, "owner", later)).toThrow(
+      NoteSavedSince,
+    );
+    expect(() => saved(savedOnce, { title: "Mine", text: "" }, 3, "owner", later)).toThrow(
+      NoteSavedSince,
+    );
+    expect(saved(savedOnce, { title: "Mine", text: "" }, 2, "owner", later).version).toBe(3);
   });
 
   it("is shared and made private again, keeping who saved it last and when", () => {
@@ -131,7 +144,10 @@ describe("a note's colour", () => {
     const made = note();
     expect(made.colour).toBeNull();
 
-    const coloured = recoloured(saved(made, { title: "A", text: "" }, child.memberId, later), "teal");
+    const coloured = recoloured(
+      saved(made, { title: "A", text: "" }, 1, child.memberId, later),
+      "teal",
+    );
 
     expect(coloured.colour).toBe("teal");
     expect(coloured.updatedAt).toEqual(later);

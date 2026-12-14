@@ -29,13 +29,13 @@ export class ShareNote {
   /** Throws `NoteNotFound` for a note the member doesn't see, `NotNoteOwner` for another's note. */
   execute(actor: Actor, noteId: string): FiledNote {
     const { note, filing, changed } = this.#transactions.run(() => {
-      const filing = this.#filings.find(actor.familyId, actor.memberId, noteId);
+      const ownFiling = this.#filings.find(actor.familyId, actor.memberId, noteId);
       const found = seenBy(this.#notes.find(actor.familyId, noteId), actor);
       if (!canShare(found, actor)) throw new NotNoteOwner();
-      if (found.shared) return { note: found, filing, changed: false };
+      if (found.shared) return { note: found, filing: ownFiling, changed: false };
       const shared = withSharing(found, true);
       this.#notes.update(shared);
-      return { note: shared, filing, changed: true };
+      return { note: shared, filing: ownFiling, changed: true };
     });
     if (changed) this.#changes.noteShown(note);
     return { note, filing };

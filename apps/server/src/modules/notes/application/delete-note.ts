@@ -1,5 +1,6 @@
 import { NoteDeletionRefused } from "../domain/errors.ts";
 import { canDelete, seenBy } from "../domain/note.ts";
+import type { ChecklistRepository } from "../ports/checklist-repository.ts";
 import type { FilingRepository } from "../ports/filing-repository.ts";
 import type { NoteChanges } from "../ports/note-changes.ts";
 import type { NoteRepository } from "../ports/note-repository.ts";
@@ -10,17 +11,20 @@ import type { Actor } from "./actor.ts";
 export class DeleteNote {
   readonly #notes: NoteRepository;
   readonly #filings: FilingRepository;
+  readonly #checklist: ChecklistRepository;
   readonly #transactions: TransactionRunner;
   readonly #changes: NoteChanges;
 
   constructor(dependencies: {
     readonly notes: NoteRepository;
     readonly filings: FilingRepository;
+    readonly checklist: ChecklistRepository;
     readonly transactions: TransactionRunner;
     readonly changes: NoteChanges;
   }) {
     this.#notes = dependencies.notes;
     this.#filings = dependencies.filings;
+    this.#checklist = dependencies.checklist;
     this.#transactions = dependencies.transactions;
     this.#changes = dependencies.changes;
   }
@@ -34,6 +38,7 @@ export class DeleteNote {
       const found = seenBy(this.#notes.find(actor.familyId, noteId), actor);
       if (!canDelete(found, actor)) throw new NoteDeletionRefused();
       this.#filings.deleteForNote(actor.familyId, noteId);
+      this.#checklist.deleteForNote(actor.familyId, noteId);
       this.#notes.delete(actor.familyId, noteId);
       return found;
     });

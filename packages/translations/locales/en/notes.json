@@ -9,7 +9,8 @@
     "by": "by {{name}}",
     "private": "Private",
     "shared": "Shared with the family",
-    "loadFailed": "The notes couldn't be loaded. Try again."
+    "loadFailed": "The notes couldn't be loaded. Try again.",
+    "newChecklist": "New checklist"
   },
   "newNote": {
     "title": "New note",
@@ -92,5 +93,35 @@
     "title": "The note's colour",
     "hint": "Everyone who sees the note sees its colour.",
     "save": "Save"
+  },
+  "checklist": {
+    "label": "Checklist",
+    "defaultTitle": "Checklist",
+    "add": "Add checklist",
+    "newItem": "Add an item",
+    "itemText": "Item text",
+    "more": "More for {{text}}",
+    "indent": "Indent",
+    "outdent": "Outdent",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "done_one": "{{ticked}} of {{count}} done",
+    "done_other": "{{ticked}} of {{count}} done",
+    "tickedBy": "Ticked by {{name}}",
+    "loadFailed": "The checklist couldn't be loaded. Try again."
+  },
+  "banner": {
+    "savedBy": "Saved by {{name}}",
+    "savedByUnsaved": "{{name}} saved this note. Your changes aren't saved yet: saving them will ask which to keep.",
+    "dismiss": "Dismiss"
+  },
+  "conflict": {
+    "title": "This note was saved while you were editing",
+    "savedBy": "Saved by {{name}} while you were editing",
+    "hint": "Your changes are still in the editor. Choose what to keep.",
+    "saveMine": "Save mine over it",
+    "keepMine": "Keep mine as a new note",
+    "discardMine": "Discard mine"
   }
 }

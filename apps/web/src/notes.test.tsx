@@ -1,11 +1,19 @@
 import {
+  checklistItemAddedEvent,
+  checklistItemChangedEvent,
+  checklistItemDeletedEvent,
+  checklistItemMovedEvent,
+  checklistItemTickedEvent,
+  checklistItemUntickedEvent,
   memberColours,
   folderDeletedEvent,
   folderSavedEvent,
   notesEvents,
   noteDeletedEvent,
   noteHiddenEvent,
+  noteRecolouredEvent,
   noteSavedEvent,
+  type ChecklistItem,
   type LiveEvent,
   type Member,
   type Note,
@@ -16,7 +24,12 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
-import { noteFoldersQueryKey, noteQueryKey, notesQueryKey } from "./api/notes.ts";
+import {
+  checklistQueryKey,
+  noteFoldersQueryKey,
+  noteQueryKey,
+  notesQueryKey,
+} from "./api/notes.ts";
 import { surfaces } from "./surfaces.ts";
 import { notesSurface } from "./surfaces/notes/notes-surface.tsx";
 import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
@@ -33,6 +46,11 @@ const BEN_NOTE_ID = "4fad8152-6071-4f90-a132-4d5e6f708192";
 const CLEO_NOTE_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
 const FOLDER_ID = "61cfa374-8293-4b12-8354-6f708192a3b4";
 const OTHER_FOLDER_ID = "72d0b485-93a4-4c23-9465-708192a3b4c5";
+const ITEM_IDS = [
+  "83e1c596-a4b5-4d34-a576-8192a3b4c5d6",
+  "94f2d6a7-b5c6-4e45-b687-92a3b4c5d6e7",
+  "a503e7b8-c6d7-4f56-8798-a3b4c5d6e7f8",
+] as const;
 const AT = "2026-12-12T10:00:00.000Z";
 const NOTES = "/api/v1/notes/notes";
 const FOLDERS = "/api/v1/notes/folders";
@@ -87,6 +105,7 @@ const note = (overrides: Partial<Note> = {}): Note => ({
   folderId: null,
   pinned: false,
   archived: false,
+  version: 1,
   ...overrides,
 });
 
@@ -102,10 +121,19 @@ const bensNote = (overrides: Partial<Note> = {}): Note =>
   });
 
 /** A save's body, as the server reads it. */
-const noteContent = z.strictObject({ title: z.string(), text: z.string() });
+const noteContent = z.strictObject({
+  title: z.string(),
+  text: z.string(),
+  baseVersion: z.int(),
+});
 
-function summary({ text, ...rest }: Note): NoteSummary {
-  return { ...rest, preview: text };
+function summary({ text, ...rest }: Note, checklist = { count: 0, ticked: 0 }): NoteSummary {
+  return {
+    ...rest,
+    preview: text,
+    checklistCount: checklist.count,
+    checklistTickedCount: checklist.ticked,
+  };
 }
 
 const ben = {
@@ -123,6 +151,8 @@ function platform(permission: Permission = "edit", session = signedInAs()): ApiR
     "GET /api/v1/modules": () => ({ modules: [{ key: "notes", on: true, permission }] }),
     "GET /api/v1/members": () => ({ members }),
     [`GET ${FOLDERS}`]: () => ({ folders: [] }),
+    [`GET ${NOTES}/${NOTE_ID}/checklist-items`]: () => ({ items: [] }),
+    [`GET ${NOTES}/${BEN_NOTE_ID}/checklist-items`]: () => ({ items: [] }),
   };
 }
 
@@ -160,7 +190,9 @@ describe("the notes screen", () => {
     stubApi({
       ...platform(),
       [`GET ${NOTES}`]: () => ({
-        notes: [note({ title: "" }), bensNote({ text: "Chess, then cards" }), cleos].map(summary),
+        notes: [note({ title: "" }), bensNote({ text: "Chess, then cards" }), cleos].map((shown) =>
+          summary(shown),
+        ),
       }),
     });
     renderApp("/notes", surfaces);
@@ -232,15 +264,23 @@ describe("a new note", () => {
   });
 });
 
+/** An event naming Ben's note. */
+const bensNoteEvent = (type: string): LiveEvent => ({
+  type,
+  occurredAt: AT,
+  sequence: 5,
+  noteId: BEN_NOTE_ID,
+});
+
 describe("the note screen", () => {
-  it("keeps a draft through a refetch, and saves it", async () => {
+  it("keeps a draft through a refetch, and saves it from the version it started", async () => {
     let current = bensNote();
     const calls = stubApi({
       ...platform(),
       [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => current,
       [`PUT ${NOTES}/${BEN_NOTE_ID}/content`]: (call) => {
         const { title, text } = noteContent.parse(call.body);
-        current = bensNote({ title, text, updatedBy: ANNA });
+        current = bensNote({ ...current, title, text, updatedBy: ANNA, version: 2 });
         return current;
       },
     });
@@ -256,17 +296,11 @@ describe("the note screen", () => {
     await user.clear(title);
     await user.type(title, "Board games");
 
-    // Ben saves meanwhile: the note refetches, and the draft stays.
-    current = bensNote({ title: "Games night", text: "Monopoly" });
-    live.send({
-      type: noteSavedEvent.type,
-      occurredAt: AT,
-      sequence: 3,
-      noteId: BEN_NOTE_ID,
-      savedBy: BEN,
-    });
+    // Ben recolours it meanwhile: the note refetches, and the draft stays.
+    current = bensNote({ colour: "red" });
+    live.send(bensNoteEvent(noteRecolouredEvent.type));
     await waitFor(() => {
-      expect(queryClient.getQueryData<Note>(noteQueryKey(BEN_NOTE_ID))?.title).toBe("Games night");
+      expect(queryClient.getQueryData<Note>(noteQueryKey(BEN_NOTE_ID))?.colour).toBe("red");
     });
     expect(title).toHaveValue("Board games");
     expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent("Book the train");
@@ -279,6 +313,7 @@ describe("the note screen", () => {
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       title: "Board games",
       text: "Book the train",
+      baseVersion: 1,
     });
     expect(save).toBeDisabled();
   });
@@ -391,14 +426,6 @@ describe("the note screen", () => {
   });
 });
 
-/** An event naming Ben's note. */
-const bensNoteEvent = (type: string): LiveEvent => ({
-  type,
-  occurredAt: AT,
-  sequence: 5,
-  noteId: BEN_NOTE_ID,
-});
-
 describe("a note that leaves while open", () => {
   it("is no longer shared once its owner makes it private", async () => {
     stubApi({ ...platform(), [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => bensNote() });
@@ -469,15 +496,27 @@ describe("a member who may only view", () => {
 });
 
 describe("the surface's live queries", () => {
+  const checklistEventTypes: readonly string[] = [
+    checklistItemAddedEvent,
+    checklistItemChangedEvent,
+    checklistItemTickedEvent,
+    checklistItemUntickedEvent,
+    checklistItemMovedEvent,
+    checklistItemDeletedEvent,
+  ].map((definition) => definition.type);
   const noteEventTypes = notesEvents
     .map((definition) => definition.type)
-    .filter((type) => type !== folderSavedEvent.type && type !== folderDeletedEvent.type);
+    .filter(
+      (type) =>
+        type !== folderSavedEvent.type &&
+        type !== folderDeletedEvent.type &&
+        type !== noteSavedEvent.type &&
+        !checklistEventTypes.includes(type),
+    );
 
   it.each(noteEventTypes)("%s makes the notes, the folders and that note out of date", (type) => {
     const queriesOf = notesSurface.liveQueries?.[type];
-    const fields =
-      type === noteSavedEvent.type ? { noteId: NOTE_ID, savedBy: BEN } : { noteId: NOTE_ID };
-    expect(queriesOf?.({ type, occurredAt: AT, sequence: 4, ...fields })).toEqual([
+    expect(queriesOf?.({ type, occurredAt: AT, sequence: 4, noteId: NOTE_ID })).toEqual([
       notesQueryKey,
       noteFoldersQueryKey,
       noteQueryKey(NOTE_ID),
@@ -485,6 +524,28 @@ describe("the surface's live queries", () => {
     expect(notesQueryKey).toEqual(["notes", "list"]);
     expect(noteFoldersQueryKey).toEqual(["notes", "folders"]);
     expect(noteQueryKey(NOTE_ID)).toEqual(["notes", "note", NOTE_ID]);
+  });
+
+  it("a save makes the notes and the folders out of date, the open note refetching itself", () => {
+    const queriesOf = notesSurface.liveQueries?.[noteSavedEvent.type];
+    expect(
+      queriesOf?.({
+        type: noteSavedEvent.type,
+        occurredAt: AT,
+        sequence: 4,
+        noteId: NOTE_ID,
+        savedBy: BEN,
+        version: 2,
+      }),
+    ).toEqual([notesQueryKey, noteFoldersQueryKey]);
+  });
+
+  it.each(checklistEventTypes)("%s makes the notes and that checklist out of date", (type) => {
+    const queriesOf = notesSurface.liveQueries?.[type];
+    expect(
+      queriesOf?.({ type, occurredAt: AT, sequence: 4, noteId: NOTE_ID, itemId: ITEM_IDS[0] }),
+    ).toEqual([notesQueryKey, checklistQueryKey(NOTE_ID)]);
+    expect(checklistQueryKey(NOTE_ID)).toEqual(["notes", "checklist", NOTE_ID]);
   });
 
   it.each([folderSavedEvent.type, folderDeletedEvent.type])(
@@ -723,5 +784,513 @@ describe("a note's colour", () => {
     await user.click(screen.getByRole("button", { name: "Note actions" }));
     expect(screen.getByRole("menuitem", { name: "Pin" })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Colour" })).toBeNull();
+  });
+});
+
+/** Ben saving his note, as version 2. */
+const savedByBen = (savedBy = BEN): LiveEvent => ({
+  ...bensNoteEvent(noteSavedEvent.type),
+  savedBy,
+  version: 2,
+});
+
+describe("another member's save", () => {
+  it("reloads a note with no changes quietly, and says who saved it", async () => {
+    let current = bensNote();
+    stubApi({ ...platform(), [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => current });
+    const live = liveServer();
+    renderApp(`/notes/${BEN_NOTE_ID}`, surfaces, live.createClient);
+    await screen.findByRole("heading", { level: 1, name: "Games" });
+    await screen.findByText(/^Saved by Ben, /);
+
+    current = bensNote({ title: "Games night", version: 2 });
+    live.send(savedByBen());
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Games night" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Games night");
+    expect(screen.getByText("Saved by Ben")).toBeVisible();
+  });
+
+  it("shows no banner for the member's own save", async () => {
+    let current = bensNote();
+    stubApi({ ...platform(), [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => current });
+    const live = liveServer();
+    renderApp(`/notes/${BEN_NOTE_ID}`, surfaces, live.createClient);
+    await screen.findByRole("heading", { level: 1, name: "Games" });
+    await screen.findByText(/^Saved by Ben, /);
+
+    // Anna saved it on another device.
+    current = bensNote({ title: "Games night", updatedBy: ANNA, version: 2 });
+    live.send(savedByBen(ANNA));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Games night" })).toBeVisible();
+    expect(screen.queryByText("Saved by Anna")).toBeNull();
+    expect(screen.queryByText(/^Anna saved this note/)).toBeNull();
+  });
+
+  it("never overwrites a draft, and warns that saving will ask what to keep", async () => {
+    let current = bensNote();
+    const calls = stubApi({ ...platform(), [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => current });
+    const live = liveServer();
+    const { user, queryClient } = renderApp(`/notes/${BEN_NOTE_ID}`, surfaces, live.createClient);
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await screen.findByText(/^Saved by Ben, /);
+    await user.clear(title);
+    await user.type(title, "Board games");
+    const loads = calls.filter((call) => call.path === `${NOTES}/${BEN_NOTE_ID}`).length;
+
+    current = bensNote({ title: "Games night", version: 2 });
+    live.send(savedByBen());
+
+    expect(
+      await screen.findByText(
+        "Ben saved this note. Your changes aren't saved yet: saving them will ask which to keep.",
+      ),
+    ).toBeVisible();
+    expect(title).toHaveValue("Board games");
+    expect(queryClient.getQueryData<Note>(noteQueryKey(BEN_NOTE_ID))?.title).toBe("Games");
+    expect(calls.filter((call) => call.path === `${NOTES}/${BEN_NOTE_ID}`)).toHaveLength(loads);
+  });
+});
+
+/**
+ * Anna edits Ben's note while Ben saves it as version 2, then saves: the server refuses hers,
+ * as the version it started from is 1.
+ */
+async function conflict(extra: ApiRoutes = {}) {
+  let current = bensNote();
+  const calls = stubApi({
+    ...platform(),
+    [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => current,
+    [`PUT ${NOTES}/${BEN_NOTE_ID}/content`]: (call) => {
+      const { title, text, baseVersion } = noteContent.parse(call.body);
+      if (baseVersion !== current.version) return problem("/problems/note-saved-since", 409);
+      current = bensNote({ title, text, updatedBy: ANNA, version: current.version + 1 });
+      return current;
+    },
+    ...extra,
+  });
+  const rendered = renderApp(`/notes/${BEN_NOTE_ID}`, surfaces);
+  const { user } = rendered;
+  const title = await screen.findByRole("textbox", { name: "Title" });
+  await screen.findByText(/^Saved by Ben, /);
+  await user.clear(title);
+  await user.type(title, "Board games");
+
+  current = bensNote({ title: "Games night", text: "Monopoly", version: 2 });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  const panel = await screen.findByRole("region", {
+    name: "This note was saved while you were editing",
+  });
+  return { ...rendered, calls, title, panel };
+}
+
+describe("a save refused as saved since", () => {
+  it("shows the newer title and text, read-only, beside the member's draft", async () => {
+    const { panel, title } = await conflict();
+
+    expect(within(panel).getByText("Saved by Ben while you were editing")).toBeVisible();
+    expect(within(panel).getByText("Games night")).toBeVisible();
+    expect(within(panel).getByText("Monopoly")).toBeVisible();
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+    expect(title).toHaveValue("Board games");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("saves the member's own over it, from the newer version", async () => {
+    const { user, calls, panel } = await conflict();
+
+    await user.click(within(panel).getByRole("button", { name: "Save mine over it" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Board games" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: /^This note was saved/ })).toBeNull();
+    expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
+      { title: "Board games", text: "Book the train", baseVersion: 1 },
+      { title: "Board games", text: "Book the train", baseVersion: 2 },
+    ]);
+  });
+
+  it("keeps the member's own as a new private note, and opens it", async () => {
+    const made = note({ title: "Board games" });
+    const { user, calls, panel, router, queryClient } = await conflict({
+      [`POST ${NOTES}`]: () => Response.json(made, { status: 201 }),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => made,
+    });
+
+    await user.click(within(panel).getByRole("button", { name: "Keep mine as a new note" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Board games" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      title: "Board games",
+      text: "Book the train",
+    });
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    expect(queryClient.getQueryData<Note>(noteQueryKey(BEN_NOTE_ID))?.title).toBe("Games night");
+  });
+
+  it("discards the member's own for the newer version", async () => {
+    const { user, calls, panel, title } = await conflict();
+
+    await user.click(within(panel).getByRole("button", { name: "Discard mine" }));
+
+    expect(title).toHaveValue("Games night");
+    expect(screen.getByRole("heading", { level: 1, name: "Games night" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: /^This note was saved/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+  });
+});
+
+const CHECKLIST = `${NOTES}/${NOTE_ID}/checklist-items`;
+const ITEMS = "/api/v1/notes/checklist-items";
+
+/** An item of Anna's note's checklist, not ticked. */
+const checklistItem = (
+  id: string,
+  text: string,
+  overrides: Partial<ChecklistItem> = {},
+): ChecklistItem => ({
+  id,
+  noteId: NOTE_ID,
+  text,
+  indent: 0,
+  position: 0,
+  tickedBy: null,
+  tickedAt: null,
+  addedBy: ANNA,
+  addedAt: AT,
+  updatedBy: ANNA,
+  updatedAt: AT,
+  ...overrides,
+});
+
+const newItem = z.object({
+  text: z.string(),
+  indent: z.int().default(0),
+  afterItemId: z.uuid().nullable().optional(),
+});
+const itemChange = z.object({ text: z.string().optional(), indent: z.int().optional() });
+const itemPosition = z.object({ afterItemId: z.uuid().nullable() });
+
+/** The ids the fake server gives the items it adds, in turn. */
+const ADDED_IDS = [
+  "b614f8c9-d7e8-4067-98a9-b4c5d6e7f809",
+  "c72509da-e8f9-4178-89ba-c5d6e7f8091a",
+] as const;
+
+/** Plays the server for Anna's note's checklist, starting with the given items. */
+function checklistServer(initial: readonly ChecklistItem[]) {
+  let items = [...initial];
+  let added = 0;
+  const update = (id: string, change: (item: ChecklistItem) => ChecklistItem) => {
+    items = items.map((item) => (item.id === id ? change(item) : item));
+    return items.find((item) => item.id === id);
+  };
+  const perItem = [...ITEM_IDS, ...ADDED_IDS].flatMap((id): [string, ApiRoutes[string]][] => [
+    [
+      `PATCH ${ITEMS}/${id}`,
+      (call) => {
+        const { text, indent } = itemChange.parse(call.body);
+        return update(id, (item) => ({
+          ...item,
+          text: text ?? item.text,
+          indent: indent ?? item.indent,
+        }));
+      },
+    ],
+    [`PUT ${ITEMS}/${id}/ticked`, () => update(id, (item) => ({ ...item, tickedBy: ANNA }))],
+    [`DELETE ${ITEMS}/${id}/ticked`, () => update(id, (item) => ({ ...item, tickedBy: null }))],
+    [
+      `PUT ${ITEMS}/${id}/position`,
+      (call) => {
+        const { afterItemId } = itemPosition.parse(call.body);
+        const moved = items.find((item) => item.id === id);
+        if (moved === undefined) return problem("/problems/not-found", 404);
+        const rest = items.filter((item) => item.id !== id);
+        const at = afterItemId === null ? 0 : rest.findIndex((item) => item.id === afterItemId) + 1;
+        items = rest.toSpliced(at, 0, moved);
+        return moved;
+      },
+    ],
+    [
+      `DELETE ${ITEMS}/${id}`,
+      () => {
+        items = items.filter((item) => item.id !== id);
+        return new Response(null, { status: 204 });
+      },
+    ],
+  ]);
+  const routes: ApiRoutes = {
+    [`GET ${CHECKLIST}`]: () => ({ items }),
+    [`POST ${CHECKLIST}`]: (call) => {
+      const body = newItem.parse(call.body);
+      const id = ADDED_IDS[added];
+      if (id === undefined) throw new Error("No id left for a new item.");
+      added += 1;
+      const item = checklistItem(id, body.text, { indent: body.indent });
+      const at =
+        body.afterItemId === undefined
+          ? items.length
+          : body.afterItemId === null
+            ? 0
+            : items.findIndex((other) => other.id === body.afterItemId) + 1;
+      items = items.toSpliced(at, 0, item);
+      return Response.json(item, { status: 201 });
+    },
+    ...Object.fromEntries(perItem),
+  };
+  return { routes, texts: () => items.map((item) => item.text) };
+}
+
+const [MILK_ID, EGGS_ID] = ITEM_IDS;
+
+/** The checkboxes of the checklist, by the text that names them, in their order. */
+function shownItems(): (string | null)[] {
+  return within(screen.getByRole("list", { name: "Checklist" }))
+    .getAllByRole("checkbox")
+    .map((checkbox) => checkbox.getAttribute("aria-label"));
+}
+
+describe("a note's checklist", () => {
+  it("shows its items under the text, ticks one at once and names who ticked", async () => {
+    const server = checklistServer([
+      checklistItem(MILK_ID, "Milk", { tickedBy: GONE, tickedAt: AT }),
+      checklistItem(EGGS_ID, "Eggs", { indent: 1 }),
+    ]);
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+      ...server.routes,
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    const milk = await screen.findByRole("checkbox", { name: "Milk" });
+    expect(milk).toBeChecked();
+    expect(milk).toHaveAccessibleDescription("Ticked by Cleo (removed)");
+    const eggs = screen.getByRole("checkbox", { name: "Eggs" });
+    expect(eggs).not.toBeChecked();
+    expect(eggs.closest("li")).toHaveClass("pl-8");
+    expect(screen.queryByRole("button", { name: "Add checklist" })).toBeNull();
+
+    await user.click(eggs);
+    await waitFor(() => {
+      expect(eggs).toBeChecked();
+    });
+    expect(eggs).toHaveAccessibleDescription("Ticked by Anna");
+    await user.click(milk);
+    await waitFor(() => {
+      expect(milk).not.toBeChecked();
+    });
+    expect(
+      calls.filter((call) => call.path.endsWith("/ticked")).map((call) => [call.method, call.path]),
+    ).toEqual([
+      ["PUT", `${ITEMS}/${EGGS_ID}/ticked`],
+      ["DELETE", `${ITEMS}/${MILK_ID}/ticked`],
+    ]);
+  });
+
+  it("is driven by the keyboard: Enter, Tab, Shift+Tab, Alt+arrows and Backspace", async () => {
+    const server = checklistServer([
+      checklistItem(MILK_ID, "Milk"),
+      checklistItem(EGGS_ID, "Eggs"),
+    ]);
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+      ...server.routes,
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+    await screen.findByRole("checkbox", { name: "Milk" });
+    const [milkText] = screen.getAllByRole("textbox", { name: "Item text" });
+
+    // Enter opens an item under it at its indent; the text changed saves as it loses the focus.
+    await user.click(milkText!);
+    await user.type(milkText!, " and oats{Enter}");
+    const [inserted] = screen.getAllByRole("textbox", { name: "Add an item" });
+    expect(inserted).toHaveFocus();
+    await user.type(inserted!, "Bread{Enter}");
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk and oats", "Bread", "Eggs"]);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole("textbox", { name: "Add an item" })[0]).toHaveFocus();
+    });
+    await user.keyboard("{Escape}");
+    expect(screen.getAllByRole("textbox", { name: "Add an item" })).toHaveLength(1);
+
+    await user.click(screen.getAllByRole("textbox", { name: "Item text" })[2]!);
+    await user.keyboard("{Tab}");
+    await waitFor(() => {
+      expect(screen.getByRole("checkbox", { name: "Eggs" }).closest("li")).toHaveClass("pl-8");
+    });
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    await waitFor(() => {
+      expect(screen.getByRole("checkbox", { name: "Eggs" }).closest("li")).not.toHaveClass("pl-8");
+    });
+
+    await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk and oats", "Eggs", "Bread"]);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole("textbox", { name: "Item text" })[1]).toHaveFocus();
+    });
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk and oats", "Bread", "Eggs"]);
+    });
+
+    const breadText = screen.getAllByRole("textbox", { name: "Item text" })[1]!;
+    await user.clear(breadText);
+    await user.keyboard("{Backspace}");
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk and oats", "Eggs"]);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole("textbox", { name: "Item text" })[0]).toHaveFocus();
+    });
+
+    expect(
+      calls
+        .filter((call) => call.path.startsWith(ITEMS) || call.method === "POST")
+        .map((call) => [call.method, call.path.replace(`${ITEMS}/`, ""), call.body]),
+    ).toEqual([
+      ["PATCH", MILK_ID, { text: "Milk and oats" }],
+      ["POST", CHECKLIST, { text: "Bread", indent: 0, afterItemId: MILK_ID }],
+      ["PATCH", EGGS_ID, { indent: 1 }],
+      ["PATCH", EGGS_ID, { indent: 0 }],
+      ["PUT", `${EGGS_ID}/position`, { afterItemId: MILK_ID }],
+      ["PUT", `${EGGS_ID}/position`, { afterItemId: ADDED_IDS[0] }],
+      ["DELETE", ADDED_IDS[0], undefined],
+    ]);
+  });
+
+  it("indents, moves and deletes an item from its menu", async () => {
+    const server = checklistServer([
+      checklistItem(MILK_ID, "Milk"),
+      checklistItem(EGGS_ID, "Eggs"),
+    ]);
+    stubApi({ ...platform(), [`GET ${NOTES}/${NOTE_ID}`]: () => note(), ...server.routes });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+    await screen.findByRole("checkbox", { name: "Milk" });
+
+    await user.click(screen.getByRole("button", { name: "More for Milk" }));
+    expect(screen.getByRole("menuitem", { name: "Move up" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Outdent" })).toBeDisabled();
+    await user.click(screen.getByRole("menuitem", { name: "Indent" }));
+    await waitFor(() => {
+      expect(screen.getByRole("checkbox", { name: "Milk" }).closest("li")).toHaveClass("pl-8");
+    });
+
+    await user.click(screen.getByRole("button", { name: "More for Milk" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move down" }));
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Eggs", "Milk"]);
+    });
+
+    await user.click(screen.getByRole("button", { name: "More for Milk" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move up" }));
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk", "Eggs"]);
+    });
+
+    await user.click(screen.getByRole("button", { name: "More for Eggs" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk"]);
+    });
+    expect(server.texts()).toEqual(["Milk"]);
+  });
+
+  it("starts on a note without one, its new item's input focused", async () => {
+    const server = checklistServer([]);
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+      ...server.routes,
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Add checklist" }));
+    const input = screen.getByRole("textbox", { name: "Add an item" });
+    expect(input).toHaveFocus();
+    await user.type(input, "Milk{Enter}");
+
+    expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
+    expect(input).toHaveValue("");
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      text: "Milk",
+      indent: 0,
+    });
+  });
+
+  it("is read-only for a member who may only view", async () => {
+    const server = checklistServer([
+      checklistItem(MILK_ID, "Milk", { tickedBy: BEN, tickedAt: AT }),
+    ]);
+    stubApi({
+      ...platform("view"),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note({ shared: true, ownerId: BEN }),
+      ...server.routes,
+    });
+    renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    const milk = await screen.findByRole("checkbox", { name: "Milk" });
+    expect(milk).toBeDisabled();
+    expect(await screen.findByText("Ticked by Ben")).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "More for Milk" })).toBeNull();
+  });
+
+  it("offers no checklist to start to a member who may only view", async () => {
+    stubApi({
+      ...platform("view"),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note({ shared: true, ownerId: BEN }),
+    });
+    renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Holidays" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add checklist" })).toBeNull();
+  });
+
+  it("is made from the notes screen as a new note, ready for its first item", async () => {
+    let made: Note | undefined;
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${NOTES}`]: () => ({ notes: [] }),
+      [`POST ${NOTES}`]: () => {
+        made = note({ title: "Checklist", text: "" });
+        return Response.json(made, { status: 201 });
+      },
+      [`GET ${NOTES}/${NOTE_ID}`]: () => made ?? problem("/problems/not-found", 404),
+    });
+    const { user, router } = renderApp("/notes", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "New checklist" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Checklist" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "Add an item" })).toHaveFocus();
+    });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      title: "Checklist",
+      text: "",
+    });
+  });
+
+  it("is counted on the note's card", async () => {
+    stubApi({
+      ...platform(),
+      [`GET ${NOTES}`]: () => ({
+        notes: [summary(note(), { count: 3, ticked: 1 }), summary(bensNote())],
+      }),
+    });
+    renderApp("/notes", surfaces);
+
+    expect(await screen.findByText("1 of 3 done")).toBeVisible();
+    expect(screen.getAllByText(/ done$/)).toHaveLength(1);
   });
 });

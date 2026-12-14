@@ -1,23 +1,46 @@
 import {
+  checklistItemAddedEvent,
+  checklistItemChangedEvent,
+  checklistItemDeletedEvent,
+  checklistItemMovedEvent,
+  checklistItemTickedEvent,
+  checklistItemUntickedEvent,
   folderDeletedEvent,
   folderSavedEvent,
   NOTES_MODULE_KEY,
+  noteSavedEvent,
   notesEvents,
   type LiveEvent,
 } from "@nothomealone/contracts";
 import type { QueryKey } from "@tanstack/react-query";
 import { createRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { noteFoldersQueryKey, noteQueryKey, notesQueryKey } from "../../api/notes.ts";
+import {
+  checklistQueryKey,
+  noteFoldersQueryKey,
+  noteQueryKey,
+  notesQueryKey,
+} from "../../api/notes.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { NewNotePage } from "./new-note-page.tsx";
-import { NotePage } from "./note-page.tsx";
+import { NotePage, validateNoteSearch } from "./note-page.tsx";
 import { NotesPage, validateNotesSearch } from "./notes-page.tsx";
 
 type NoteEventDefinition = Exclude<
   (typeof notesEvents)[number],
   typeof folderSavedEvent | typeof folderDeletedEvent
 >;
+
+type ChecklistEventDefinition = (typeof checklistEvents)[number];
+
+const checklistEvents = [
+  checklistItemAddedEvent,
+  checklistItemChangedEvent,
+  checklistItemTickedEvent,
+  checklistItemUntickedEvent,
+  checklistItemMovedEvent,
+  checklistItemDeletedEvent,
+] as const;
 
 /**
  * The queries an event about a note makes out of date: the notes and the folders, whose titles,
@@ -31,6 +54,41 @@ function noteQueries(definition: NoteEventDefinition) {
       ? [notesQueryKey, noteFoldersQueryKey, noteQueryKey(parsed.data.noteId)]
       : [notesQueryKey, noteFoldersQueryKey];
   };
+}
+
+/**
+ * A save of a note's title and text: the notes and the folders. The open note refetches itself, and
+ * only while the member has no changes not saved (note-page.tsx).
+ */
+function noteSavedQueries(): readonly QueryKey[] {
+  return [notesQueryKey, noteFoldersQueryKey];
+}
+
+/**
+ * A change to a checklist item: that checklist, and the notes, whose cards count its items; never
+ * the note, so a change to an item doesn't refetch the text being edited.
+ */
+function checklistQueries(definition: ChecklistEventDefinition) {
+  return (event: LiveEvent): readonly QueryKey[] => {
+    const parsed = definition.schema.safeParse(event);
+    return parsed.success
+      ? [notesQueryKey, checklistQueryKey(parsed.data.noteId)]
+      : [notesQueryKey];
+  };
+}
+
+function isChecklistEvent(
+  definition: (typeof notesEvents)[number],
+): definition is ChecklistEventDefinition {
+  return (checklistEvents as readonly (typeof notesEvents)[number][]).includes(definition);
+}
+
+/** The queries each event of notes makes out of date. */
+function queriesOf(definition: (typeof notesEvents)[number]) {
+  if (isFolderEvent(definition)) return folderQueries;
+  if (definition === noteSavedEvent) return noteSavedQueries;
+  if (isChecklistEvent(definition)) return checklistQueries(definition);
+  return noteQueries(definition);
 }
 
 /** A folder made, changed or deleted: the folders, and the notes, which a deleted one's leave. */
@@ -64,6 +122,7 @@ export const notesSurface: WebSurface = {
     const noteRoute = createRoute({
       getParentRoute: () => parent,
       path: "$noteId",
+      validateSearch: validateNoteSearch,
       component: NoteRoute,
     });
     // Their return types are given, so the routes' types don't depend on the components reading them.
@@ -73,14 +132,12 @@ export const notesSurface: WebSurface = {
     function NoteRoute(): ReactNode {
       const { noteId } = noteRoute.useParams();
       // Keyed by the note, so a draft never carries over to another note.
-      return <NotePage key={noteId} noteId={noteId} />;
+      const { checklist } = noteRoute.useSearch();
+      return <NotePage key={noteId} noteId={noteId} newChecklist={checklist === true} />;
     }
     return [notesRoute, newNoteRoute, noteRoute];
   },
   liveQueries: Object.fromEntries(
-    notesEvents.map((definition) => [
-      definition.type,
-      isFolderEvent(definition) ? folderQueries : noteQueries(definition),
-    ]),
+    notesEvents.map((definition) => [definition.type, queriesOf(definition)]),
   ),
 };

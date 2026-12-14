@@ -1,16 +1,22 @@
 import { z } from "zod";
 import { defineLiveEvent, type LiveEventPayload } from "../live-updates/events.ts";
-import { folderIdSchema, noteIdSchema } from "./routes.ts";
+import {
+  checklistItemIdSchema,
+  folderIdSchema,
+  noteIdSchema,
+  noteVersionSchema,
+} from "./routes.ts";
 
 /** A note was made; only its owner hears it, as a new note is private. */
 export const noteCreatedEvent = defineLiveEvent("notes.note-created", {
   noteId: noteIdSchema,
 });
 
-/** A note's title or text was saved, naming who saved it; never its text. */
+/** A note's title or text was saved, naming who saved it and the version it now is; never its text. */
 export const noteSavedEvent = defineLiveEvent("notes.note-saved", {
   noteId: noteIdSchema,
   savedBy: z.uuid().describe("The member who saved the note."),
+  version: noteVersionSchema.describe("The note's version after the save."),
 });
 
 /** A note was shared with the family (item-shown); sharing a shared note sends none. */
@@ -51,6 +57,47 @@ export const folderDeletedEvent = defineLiveEvent("notes.folder-deleted", {
   folderId: folderIdSchema,
 });
 
+const checklistItemFields = {
+  noteId: noteIdSchema,
+  itemId: checklistItemIdSchema,
+};
+
+/** An item was added to a note's checklist. */
+export const checklistItemAddedEvent = defineLiveEvent(
+  "notes.checklist-item-added",
+  checklistItemFields,
+);
+
+/** A checklist item's text or indent changed. */
+export const checklistItemChangedEvent = defineLiveEvent(
+  "notes.checklist-item-changed",
+  checklistItemFields,
+);
+
+/** A checklist item was ticked; ticking a ticked item sends none. */
+export const checklistItemTickedEvent = defineLiveEvent(
+  "notes.checklist-item-ticked",
+  checklistItemFields,
+);
+
+/** A checklist item was unticked; unticking an item not ticked sends none. */
+export const checklistItemUntickedEvent = defineLiveEvent(
+  "notes.checklist-item-unticked",
+  checklistItemFields,
+);
+
+/** A checklist item moved within its checklist. */
+export const checklistItemMovedEvent = defineLiveEvent(
+  "notes.checklist-item-moved",
+  checklistItemFields,
+);
+
+/** A checklist item was deleted. */
+export const checklistItemDeletedEvent = defineLiveEvent(
+  "notes.checklist-item-deleted",
+  checklistItemFields,
+);
+
 /** Every live event of notes; they carry ids only. */
 export const notesEvents = [
   noteCreatedEvent,
@@ -62,6 +109,12 @@ export const notesEvents = [
   noteFiledEvent,
   folderSavedEvent,
   folderDeletedEvent,
+  checklistItemAddedEvent,
+  checklistItemChangedEvent,
+  checklistItemTickedEvent,
+  checklistItemUntickedEvent,
+  checklistItemMovedEvent,
+  checklistItemDeletedEvent,
 ] as const;
 
 export type NotesLiveEvent = LiveEventPayload<(typeof notesEvents)[number]>;

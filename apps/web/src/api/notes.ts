@@ -1,6 +1,7 @@
 import {
   notesRoutes,
   problemTypes,
+  type ChecklistItem,
   type FolderColour,
   type Note,
   type NoteColour,
@@ -20,6 +21,11 @@ export const noteFoldersQueryKey = ["notes", "folders"] as const;
 /** One note with its text. */
 export function noteQueryKey(noteId: string) {
   return ["notes", "note", noteId] as const;
+}
+
+/** A note's checklist items: a key of their own, so a change to an item leaves the note alone. */
+export function checklistQueryKey(noteId: string) {
+  return ["notes", "checklist", noteId] as const;
 }
 
 /**
@@ -89,16 +95,27 @@ export function useCreateNote() {
   });
 }
 
+/** A note's title and text, with the version of the note the member's edit started from. */
+export interface NoteSave extends NoteContent {
+  readonly baseVersion: number;
+}
+
 /**
  * Saves a note's title and text. The note the server answers goes into the cache at once, so the
- * screen shows what was saved rather than the text before it while the note refetches.
+ * screen shows what was saved rather than the text before it while the note refetches. A save
+ * refused as `note-saved-since` refetches the note before it fails, so the screen can show the
+ * newer title and text beside the member's own.
  */
 export function useSaveNote(noteId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (content: NoteContent) =>
-      callRoute(notesRoutes.saveNote, { params: { noteId }, body: content }),
+    mutationFn: (save: NoteSave) =>
+      callRoute(notesRoutes.saveNote, { params: { noteId }, body: save }),
     onSuccess: (note) => rememberNote(queryClient, note),
+    onError: (error) =>
+      error instanceof ApiProblem && error.problem.type === problemTypes.noteSavedSince
+        ? queryClient.refetchQueries({ queryKey: noteQueryKey(noteId) })
+        : undefined,
   });
 }
 
@@ -200,6 +217,105 @@ export function useDeleteFolder(folderId: string) {
   });
 }
 
+/** A note's checklist, as the server answers it. */
+interface Checklist {
+  readonly items: ChecklistItem[];
+}
+
+/** A note's checklist items, in their order. */
+export function useChecklist(noteId: string) {
+  return useQuery({
+    queryKey: checklistQueryKey(noteId),
+    queryFn: (): Promise<Checklist> =>
+      callRoute(notesRoutes.listChecklistItems, { params: { noteId } }),
+  });
+}
+
+/** A new checklist item: its text, its indent and the item it goes after, null for the first. */
+export interface NewChecklistItem {
+  readonly text: string;
+  readonly indent: number;
+  /** Left out, the item goes last. */
+  readonly afterItemId?: string | null;
+}
+
+/**
+ * Adds an item to a note's checklist. It goes into the cached list at once, so the input that
+ * follows it stands under it before the list refetches.
+ */
+export function useAddChecklistItem(noteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (item: NewChecklistItem) =>
+      callRoute(notesRoutes.addChecklistItem, { params: { noteId }, body: item }),
+    onSuccess: (added, { afterItemId }) => {
+      queryClient.setQueryData<Checklist>(checklistQueryKey(noteId), (list) => {
+        if (list === undefined) return list;
+        const at =
+          afterItemId === undefined
+            ? list.items.length
+            : list.items.findIndex((item) => item.id === afterItemId) + 1;
+        return { items: list.items.toSpliced(at, 0, added) };
+      });
+      return refreshChecklist(queryClient, noteId);
+    },
+  });
+}
+
+/** An item's new text, indent or both. */
+export interface ChecklistItemChange {
+  readonly itemId: string;
+  readonly text?: string;
+  readonly indent?: number;
+}
+
+/** Changes an item's text or indent. */
+export function useChangeChecklistItem(noteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, ...change }: ChecklistItemChange) =>
+      callRoute(notesRoutes.changeChecklistItem, { params: { itemId }, body: change }),
+    onSuccess: (item) => rememberItem(queryClient, noteId, item),
+  });
+}
+
+/** Ticks an item (true) or unticks it (false); the checkbox shows what the server answers. */
+export function useTickChecklistItem(noteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, ticked }: { readonly itemId: string; readonly ticked: boolean }) =>
+      callRoute(ticked ? notesRoutes.tickChecklistItem : notesRoutes.untickChecklistItem, {
+        params: { itemId },
+      }),
+    onSuccess: (item) => rememberItem(queryClient, noteId, item),
+  });
+}
+
+/** Moves an item after another one, or first (null); it settles once the list is refetched. */
+export function useMoveChecklistItem(noteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      itemId,
+      afterItemId,
+    }: {
+      readonly itemId: string;
+      readonly afterItemId: string | null;
+    }) => callRoute(notesRoutes.moveChecklistItem, { params: { itemId }, body: { afterItemId } }),
+    onSuccess: () => refreshChecklist(queryClient, noteId),
+  });
+}
+
+/** Deletes an item from its checklist. */
+export function useDeleteChecklistItem(noteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId: string) =>
+      callRoute(notesRoutes.deleteChecklistItem, { params: { itemId } }),
+    onSuccess: () => refreshChecklist(queryClient, noteId),
+  });
+}
+
 /**
  * The lists and the folders, whose notes and counts a change to a note or a folder can make out of
  * date. A deleted note's own query is left alone: refetched, it would show the note as not found
@@ -216,4 +332,26 @@ function refreshNotes(queryClient: ReturnType<typeof useQueryClient>) {
 function rememberNote(queryClient: ReturnType<typeof useQueryClient>, note: Note) {
   queryClient.setQueryData(noteQueryKey(note.id), note);
   return refreshNotes(queryClient);
+}
+
+/** The checklist, and the lists, whose cards count its items. */
+function refreshChecklist(queryClient: ReturnType<typeof useQueryClient>, noteId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: checklistQueryKey(noteId) }),
+    queryClient.invalidateQueries({ queryKey: notesQueryKey }),
+  ]);
+}
+
+/** The item the server answered goes into the cached checklist at once; the lists refetch. */
+function rememberItem(
+  queryClient: ReturnType<typeof useQueryClient>,
+  noteId: string,
+  changed: ChecklistItem,
+) {
+  queryClient.setQueryData<Checklist>(checklistQueryKey(noteId), (list) =>
+    list === undefined
+      ? list
+      : { items: list.items.map((item) => (item.id === changed.id ? changed : item)) },
+  );
+  return refreshChecklist(queryClient, noteId);
 }

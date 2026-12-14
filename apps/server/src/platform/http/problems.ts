@@ -58,6 +58,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.updatesUnavailable]: "Updates can't be installed from Settings",
   [problemTypes.releaseCheckOff]: "The release check is off",
   [problemTypes.updateNotLatest]: "Only the latest release can be installed",
+  [problemTypes.noteSavedSince]: "The note was saved since you opened it",
 };
 
 export interface ProblemDetails {

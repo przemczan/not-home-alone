@@ -14,7 +14,7 @@ import {
 import type { Db } from "../../../../platform/database/open.ts";
 import { NOTE_PREVIEW_LENGTH, type Note, type NoteSummary } from "../../domain/note.ts";
 import type { NoteRepository, NotesFilter } from "../../ports/note-repository.ts";
-import { noteFilings, noteFolders, notes } from "./schema.ts";
+import { noteChecklistItems, noteFilings, noteFolders, notes } from "./schema.ts";
 
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteNoteRepository implements NoteRepository {
@@ -34,6 +34,8 @@ export class SqliteNoteRepository implements NoteRepository {
         folderId: noteFilings.folderId,
         pinnedAt: noteFilings.pinnedAt,
         archivedAt: noteFilings.archivedAt,
+        checklistCount: sql<number>`(${checklistCount()})`,
+        checklistTickedCount: sql<number>`(${checklistCount(isNotNull(noteChecklistItems.tickedAt))})`,
       })
       .from(notes)
       .leftJoin(
@@ -74,12 +76,28 @@ export class SqliteNoteRepository implements NoteRepository {
   }
 
   update(note: Note): void {
-    const { title, text, shared, colour, updatedAt, updatedBy } = note;
+    const { shared, colour } = note;
     this.#db
       .update(notes)
-      .set({ title, text, shared, colour, updatedAt, updatedBy })
+      .set({ shared, colour })
       .where(and(eq(notes.familyId, note.familyId), eq(notes.id, note.id)))
       .run();
+  }
+
+  saveContent(note: Note, baseVersion: number): boolean {
+    const { title, text, version, updatedAt, updatedBy } = note;
+    const { changes } = this.#db
+      .update(notes)
+      .set({ title, text, version, updatedAt, updatedBy })
+      .where(
+        and(
+          eq(notes.familyId, note.familyId),
+          eq(notes.id, note.id),
+          eq(notes.version, baseVersion),
+        ),
+      )
+      .run();
+    return changes > 0;
   }
 
   delete(familyId: string, noteId: string): void {
@@ -95,7 +113,18 @@ export class SqliteNoteRepository implements NoteRepository {
  * through it, so the filing of a note made private stays hidden until it is shared again.
  */
 export function seenByMember(memberId: string | typeof noteFilings.memberId): SQL {
-  return or(eq(notes.ownerId, memberId), eq(notes.shared, true)) as SQL;
+  const seen = or(eq(notes.ownerId, memberId), eq(notes.shared, true));
+  if (seen === undefined) throw new Error("The seen-by-member condition came out empty");
+  return seen;
+}
+
+/** How many items the listed note's checklist has, of those matching `condition` when given. */
+function checklistCount(condition?: SQL) {
+  return sql`SELECT count(*) FROM ${noteChecklistItems} WHERE ${and(
+    eq(noteChecklistItems.familyId, notes.familyId),
+    eq(noteChecklistItems.noteId, notes.id),
+    condition,
+  )}`;
 }
 
 function folderCondition(folder: NotesFilter["folder"]): SQL | undefined {
@@ -106,9 +135,9 @@ function folderCondition(folder: NotesFilter["folder"]): SQL | undefined {
 
 /**
  * Deletes a removed member's folders, their filing, other members' filing of their private notes,
- * and then those private notes, through `db`, the platform's open transaction. Their shared notes
- * stay under their name, with their colour
- * (docs/modules/decisions/0012-removed-member-handler.md).
+ * those notes' checklist items, and then those private notes, through `db`, the platform's open
+ * transaction. Their shared notes stay under their name, with their colour and every checklist
+ * item, those they added or ticked too (docs/modules/decisions/0012-removed-member-handler.md).
  */
 export function deleteRemovedMembersNotes(db: Db, familyId: string, memberId: string): void {
   const privateNotes = and(
@@ -127,15 +156,30 @@ export function deleteRemovedMembersNotes(db: Db, familyId: string, memberId: st
       ),
     )
     .run();
+  db.delete(noteChecklistItems)
+    .where(
+      and(
+        eq(noteChecklistItems.familyId, familyId),
+        inArray(
+          noteChecklistItems.noteId,
+          db.select({ id: notes.id }).from(notes).where(privateNotes),
+        ),
+      ),
+    )
+    .run();
   db.delete(noteFolders)
     .where(and(eq(noteFolders.familyId, familyId), eq(noteFolders.memberId, memberId)))
     .run();
   db.delete(notes).where(privateNotes).run();
 }
 
-/** Deletes every note of the family, with its folders and filing, through `db`, the open transaction. */
+/**
+ * Deletes every note of the family, with its folders, filing and checklist items, through `db`,
+ * the open transaction.
+ */
 export function deleteNotesData(db: Db, familyId: string): void {
   db.delete(noteFilings).where(eq(noteFilings.familyId, familyId)).run();
+  db.delete(noteChecklistItems).where(eq(noteChecklistItems.familyId, familyId)).run();
   db.delete(noteFolders).where(eq(noteFolders.familyId, familyId)).run();
   db.delete(notes).where(eq(notes.familyId, familyId)).run();
 }

@@ -12,7 +12,8 @@ import { plainPreview } from "./plain-preview.ts";
 
 /**
  * A note as a card, tinted with its colour: a link to the note with its title, whether it is
- * pinned and shared, its preview and owner; and beside it the member's actions on it.
+ * pinned and shared, its preview, how much of its checklist is done and its owner; and beside it
+ * the member's actions on it.
  */
 export function NoteCard({
   note,
@@ -53,6 +54,15 @@ export function NoteCard({
         {note.preview === "" ? null : (
           <span className="line-clamp-3 type-body-sm text-fg-2 wrap-anywhere">
             {plainPreview(note.preview)}
+          </span>
+        )}
+        {note.checklistCount === 0 ? null : (
+          <span className="flex items-center gap-1.5 type-body-sm text-fg-2">
+            <Icon name="list-checks" size={14} />
+            {t("checklist.done", {
+              ticked: note.checklistTickedCount,
+              count: note.checklistCount,
+            })}
           </span>
         )}
         {/* Named once the members load: a name not found before then isn't one who left. */}

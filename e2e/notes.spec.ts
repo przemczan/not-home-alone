@@ -81,7 +81,8 @@ test("a note is private until shared, then another member edits it live, until i
       await expect(benNote.getByRole("status").getByText("Zapisano")).toBeVisible();
 
       await expect(anna.getByRole("textbox", { name: "Treść" })).toContainText(addition);
-      await expect(anna.getByText(`Zapisał(a) ${benName}`)).toBeVisible();
+      // The header's "Saved by B, <when>", not the banner's "Saved by B" (e2e/notes-editing.spec.ts).
+      await expect(anna.getByText(`Zapisał(a) ${benName}, `)).toBeVisible();
     });
 
     await test.step("A makes it private: B's open note says so, and it leaves B's list", async () => {

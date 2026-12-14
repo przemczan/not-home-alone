@@ -78,6 +78,7 @@ describe("migrate", () => {
         "0028_shopping_applied_changes",
         "0029_notes",
         "0030_note_folders",
+        "0031_note_checklists",
       ],
       snapshot: undefined,
     });
@@ -115,6 +116,7 @@ describe("migrate", () => {
         "notes",
         "note_folders",
         "note_filings",
+        "note_checklist_items",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -150,6 +152,7 @@ describe("migrate", () => {
       "0028_shopping_applied_changes",
       "0029_notes",
       "0030_note_folders",
+      "0031_note_checklists",
     ]);
     database.sqlite.close();
   });

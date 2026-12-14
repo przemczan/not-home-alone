@@ -80,12 +80,31 @@ the same time, version history, and who may do what.
   ([0003](decisions/0003-version-check-on-save.md)).
 - A save of the title and text names the note's version it started from. If
   the note was saved since, the server refuses it, and the editor shows the
-  newer title and text: the member saves their own over it, or keeps theirs
-  as a new private note.
-- An open note shows a banner when another member saves it.
+  newer title and text and who saved them: the member saves their own over
+  it, keeps theirs as a new private note in No folder, or discards theirs
+  and takes the newer version, so closing the choice never leaves a draft
+  that can only clash again.
+- An open note shows "Saved by {name}" when another member saves it. With
+  no unsaved changes the note reloads quietly; with unsaved changes it stays
+  as the member left it, and the banner warns that saving will ask which to
+  keep.
+- Every note has a title, Markdown text and a checklist of 0 or more items;
+  there are no separate checklist notes. A note with items shows its
+  checklist under the text; one without offers "Add checklist". "New
+  checklist" on the notes page makes a note titled "Checklist", with empty
+  text, and opens it ready for its first item.
 - A checklist's items are rows of their own, not Markdown. Each item saves on
   its own (text, tick, order, indent), outside the version check, so ticks
-  never clash.
+  never clash. Item changes and ticks don't change the note's version or its
+  last updated, so ticking doesn't reorder anyone's list.
+- An item's text is 1 to 200 characters, and a note holds at most 200
+  items. An item is indented one level at most.
+- Items are reordered with Move up and Move down in the item's menu, or
+  Alt+↑ and Alt+↓. Enter adds an item below at the same indent, Tab and
+  Shift+Tab indent and outdent, and Backspace in an empty item deletes it.
+- Ticking needs edit, like any other change to a note; a member with view
+  sees the items read-only. Cards show how many items are done ("3 of 5
+  done").
 - The editor is Tiptap 3: members see formatted text, and the text is stored
   as Markdown ([design-system 0012](../design-system/decisions/0012-tiptap-markdown-editor.md)).
 

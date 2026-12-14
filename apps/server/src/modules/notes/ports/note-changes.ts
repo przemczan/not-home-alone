@@ -8,7 +8,7 @@ import type { Note } from "../domain/note.ts";
  */
 export interface NoteChanges {
   noteCreated(note: Note): void;
-  /** Names the note's `updatedBy` as who saved it. */
+  /** Names the note's `updatedBy` as who saved it, and its version now. */
   noteSaved(note: Note): void;
   noteShown(note: Note): void;
   noteHidden(note: Note): void;
@@ -16,6 +16,14 @@ export interface NoteChanges {
   noteRecoloured(note: Note): void;
   /** The member filed, pinned, unpinned, archived or unarchived the note: only they hear it. */
   noteFiled(noteId: string, memberId: string): void;
+  /** An item was added to the note's checklist. */
+  checklistItemAdded(note: Note, itemId: string): void;
+  /** A checklist item's text or indent changed. */
+  checklistItemChanged(note: Note, itemId: string): void;
+  checklistItemTicked(note: Note, itemId: string): void;
+  checklistItemUnticked(note: Note, itemId: string): void;
+  checklistItemMoved(note: Note, itemId: string): void;
+  checklistItemDeleted(note: Note, itemId: string): void;
   /** The folder was made, renamed or recoloured: only its member hears it. */
   folderSaved(folder: Folder): void;
   /** The folder was deleted: only its member hears it. */

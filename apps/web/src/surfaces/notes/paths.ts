@@ -36,3 +36,13 @@ export const newNotePath: string = `${notesPath}/new`;
 export function notePath(noteId: string): string {
   return `${notesPath}/${encodeURIComponent(noteId)}`;
 }
+
+/** What a note's screen reads of its address (`?checklist=1`): whether a new checklist starts. */
+export interface NoteSearch {
+  readonly checklist?: true;
+}
+
+/** A new checklist's note, its screen ready for the first item, as `navigate` takes its `href`. */
+export function newChecklistHref(noteId: string): string {
+  return `${notePath(noteId)}?checklist=1`;
+}

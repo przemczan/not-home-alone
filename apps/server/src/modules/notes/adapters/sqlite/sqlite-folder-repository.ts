@@ -87,4 +87,3 @@ export class SqliteFolderRepository implements FolderRepository {
       .$dynamic();
   }
 }
-

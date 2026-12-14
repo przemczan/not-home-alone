@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
 import {
+  checklistItemAddedEvent,
+  checklistItemChangedEvent,
+  checklistItemDeletedEvent,
+  checklistItemMovedEvent,
+  checklistItemTickedEvent,
+  checklistItemUntickedEvent,
   folderDeletedEvent,
   folderSavedEvent,
   noteCreatedEvent,
@@ -12,6 +18,7 @@ import {
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
+  type ChecklistItem,
   type Note,
   type NoteFolder,
   type NoteSummary,
@@ -78,7 +85,7 @@ function expectProblem(response: InjectResponse, status: number, type: ProblemTy
 }
 
 interface Call {
-  readonly method: "GET" | "POST" | "PUT" | "DELETE";
+  readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly url: string;
   readonly payload?: object;
 }
@@ -91,10 +98,10 @@ const calls = {
     payload: { title, text },
   }),
   getNote: (noteId: string): Call => ({ method: "GET", url: `/api/v1/notes/notes/${noteId}` }),
-  saveNote: (noteId: string, title: string, text = ""): Call => ({
+  saveNote: (noteId: string, title: string, text = "", baseVersion = 1): Call => ({
     method: "PUT",
     url: `/api/v1/notes/notes/${noteId}/content`,
-    payload: { title, text },
+    payload: { title, text, baseVersion },
   }),
   shareNote: (noteId: string): Call => ({
     method: "PUT",
@@ -146,6 +153,44 @@ const calls = {
     method: "DELETE",
     url: `/api/v1/notes/folders/${folderId}`,
   }),
+  listChecklistItems: (noteId: string): Call => ({
+    method: "GET",
+    url: `/api/v1/notes/notes/${noteId}/checklist-items`,
+  }),
+  addChecklistItem: (
+    noteId: string,
+    text: string,
+    options: { readonly indent?: number; readonly afterItemId?: string | null } = {},
+  ): Call => ({
+    method: "POST",
+    url: `/api/v1/notes/notes/${noteId}/checklist-items`,
+    payload: { text, ...options },
+  }),
+  changeChecklistItem: (
+    itemId: string,
+    change: { readonly text?: string; readonly indent?: number },
+  ): Call => ({
+    method: "PATCH",
+    url: `/api/v1/notes/checklist-items/${itemId}`,
+    payload: change,
+  }),
+  tickChecklistItem: (itemId: string): Call => ({
+    method: "PUT",
+    url: `/api/v1/notes/checklist-items/${itemId}/ticked`,
+  }),
+  untickChecklistItem: (itemId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/notes/checklist-items/${itemId}/ticked`,
+  }),
+  moveChecklistItem: (itemId: string, afterItemId: string | null): Call => ({
+    method: "PUT",
+    url: `/api/v1/notes/checklist-items/${itemId}/position`,
+    payload: { afterItemId },
+  }),
+  deleteChecklistItem: (itemId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/notes/checklist-items/${itemId}`,
+  }),
 };
 
 /** The routes on notes, each on the given note; `writes` marks those that need edit. */
@@ -167,6 +212,19 @@ function everyRoute(
     { name: "unpinNote", call: calls.unpinNote(noteId), writes: false },
     { name: "archiveNote", call: calls.archiveNote(noteId), writes: false },
     { name: "unarchiveNote", call: calls.unarchiveNote(noteId), writes: false },
+    { name: "listChecklistItems", call: calls.listChecklistItems(noteId), writes: false },
+    { name: "addChecklistItem", call: calls.addChecklistItem(noteId, "Milk"), writes: true },
+  ];
+}
+
+/** The routes on a checklist item, each on the given item; every one needs edit. */
+function itemRoutes(itemId: string): { readonly name: string; readonly call: Call }[] {
+  return [
+    { name: "changeChecklistItem", call: calls.changeChecklistItem(itemId, { text: "Eggs" }) },
+    { name: "tickChecklistItem", call: calls.tickChecklistItem(itemId) },
+    { name: "untickChecklistItem", call: calls.untickChecklistItem(itemId) },
+    { name: "moveChecklistItem", call: calls.moveChecklistItem(itemId, null) },
+    { name: "deleteChecklistItem", call: calls.deleteChecklistItem(itemId) },
   ];
 }
 
@@ -263,13 +321,14 @@ describe("the notes routes", () => {
       folderId: null,
       pinned: false,
       archived: false,
+      version: 1,
     });
     expect(await answered(call(family, owner, calls.getNote(note.id)))).toEqual(note);
 
     family.clock.advance({ minutes: 1 });
     const savedAt = family.clock.now().toISOString();
     const saved = await answered<Note>(call(family, owner, calls.saveNote(note.id, "", "- eggs")));
-    expect(saved).toEqual({ ...note, title: "", text: "- eggs", updatedAt: savedAt });
+    expect(saved).toEqual({ ...note, title: "", text: "- eggs", updatedAt: savedAt, version: 2 });
 
     // Sharing isn't a save: who saved last, and when, stay.
     family.clock.advance({ minutes: 1 });
@@ -280,13 +339,14 @@ describe("the notes routes", () => {
     expect(await answered(call(family, parent, calls.getNote(note.id)))).toEqual(shared);
     family.clock.advance({ minutes: 1 });
     const savedByParent = await answered<Note>(
-      call(family, parent, calls.saveNote(note.id, "Shop", "- eggs")),
+      call(family, parent, calls.saveNote(note.id, "Shop", "- eggs", 2)),
     );
     expect(savedByParent).toEqual({
       ...shared,
       title: "Shop",
       updatedAt: family.clock.now().toISOString(),
       updatedBy: parent.member.id,
+      version: 3,
     });
 
     family.clock.advance({ minutes: 1 });
@@ -349,7 +409,12 @@ describe("the notes routes", () => {
       call(family, parent, calls.listNotes()),
     );
     const { text, ...fields } = await answered<Note>(call(family, parent, calls.getNote(old.id)));
-    expect(listed.notes[0]).toEqual({ ...fields, preview: text.slice(0, 280) });
+    expect(listed.notes[0]).toEqual({
+      ...fields,
+      preview: text.slice(0, 280),
+      checklistCount: 0,
+      checklistTickedCount: 0,
+    });
   });
 
   it("refuses a note with neither a title nor text, or too long", async () => {
@@ -566,7 +631,7 @@ describe("live events", () => {
     await answered(call(family, owner, calls.makeNotePrivate(note.id)));
     await answered(call(family, owner, calls.shareNote(note.id)));
     await answered(call(family, owner, calls.shareNote(note.id)));
-    await answered(call(family, parent, calls.saveNote(note.id, "Ours", "text")));
+    await answered(call(family, parent, calls.saveNote(note.id, "Ours", "text", 2)));
     await answered(call(family, owner, calls.makeNotePrivate(note.id)));
     await answered(call(family, owner, calls.makeNotePrivate(note.id)));
     await expectStatus(call(family, owner, calls.deleteNote(note.id)), 204);
@@ -578,12 +643,22 @@ describe("live events", () => {
     expect(family.published).toEqual([
       { event: { type: noteCreatedEvent.type, noteId: note.id }, options: toOwner },
       {
-        event: { type: noteSavedEvent.type, noteId: note.id, savedBy: owner.member.id },
+        event: {
+          type: noteSavedEvent.type,
+          noteId: note.id,
+          savedBy: owner.member.id,
+          version: 2,
+        },
         options: toOwner,
       },
       { event: { type: noteShownEvent.type, noteId: note.id }, options: toModule },
       {
-        event: { type: noteSavedEvent.type, noteId: note.id, savedBy: parent.member.id },
+        event: {
+          type: noteSavedEvent.type,
+          noteId: note.id,
+          savedBy: parent.member.id,
+          version: 3,
+        },
         options: toModule,
       },
       { event: { type: noteHiddenEvent.type, noteId: note.id }, options: toModule },
@@ -630,7 +705,7 @@ async function makeFolder(
   return answered<NoteFolder>(call(family, member, calls.makeNoteFolder(name, colour)), 201);
 }
 
-async function listed(
+async function notesListed(
   family: Family,
   member: SignedInTestMember,
   query = "",
@@ -666,7 +741,12 @@ describe("folders", () => {
     const note = await makeNote(family, member, "Mine");
 
     const folder = await makeFolder(family, member, "  Recipes ", "green");
-    expect(folder).toEqual({ id: expect.any(String), name: "Recipes", colour: "green", noteCount: 0 });
+    expect(folder).toEqual({
+      id: expect.any(String),
+      name: "Recipes",
+      colour: "green",
+      noteCount: 0,
+    });
     await answered(call(family, member, calls.fileNote(note.id, folder.id)));
 
     const renamed = await answered<NoteFolder>(
@@ -685,7 +765,7 @@ describe("folders", () => {
       id: note.id,
       folderId: null,
     });
-    expect((await listed(family, member, "?folder=none")).map((each) => each.id)).toEqual([
+    expect((await notesListed(family, member, "?folder=none")).map((each) => each.id)).toEqual([
       note.id,
     ]);
   });
@@ -733,26 +813,29 @@ describe("filing, pins and archive", () => {
     family.clock.advance({ minutes: 1 });
     const second = await makeNote(family, member, "Second");
     family.clock.advance({ minutes: 1 });
-    const third = await makeNote(family, member, "Third");
+    await makeNote(family, member, "Third");
 
     const pinned = await answered<Note>(call(family, member, calls.pinNote(first.id)));
     expect(pinned).toEqual({ ...first, pinned: true });
     await answered(call(family, member, calls.fileNote(second.id, folder.id)));
-    expect((await listed(family, member)).map((note) => note.title)).toEqual([
+    expect((await notesListed(family, member)).map((note) => note.title)).toEqual([
       "First",
       "Third",
       "Second",
     ]);
-    expect((await listed(family, member, `?folder=${folder.id}`)).map((note) => note.title)).toEqual(
-      ["Second"],
-    );
+    expect(
+      (await notesListed(family, member, `?folder=${folder.id}`)).map((note) => note.title),
+    ).toEqual(["Second"]);
 
     const archivedNote = await answered<Note>(call(family, member, calls.archiveNote(first.id)));
     expect(archivedNote).toMatchObject({ pinned: false, archived: true });
-    expect((await listed(family, member)).map((note) => note.title)).toEqual(["Third", "Second"]);
-    expect((await listed(family, member, "?archived=true")).map((note) => note.title)).toEqual([
-      "First",
+    expect((await notesListed(family, member)).map((note) => note.title)).toEqual([
+      "Third",
+      "Second",
     ]);
+    expect((await notesListed(family, member, "?archived=true")).map((note) => note.title)).toEqual(
+      ["First"],
+    );
 
     await answered(call(family, member, calls.unarchiveNote(first.id)));
     await answered(call(family, member, calls.unpinNote(first.id)));
@@ -766,16 +849,16 @@ describe("filing, pins and archive", () => {
     const older = await makeNote(family, owner, "Older", { shared: true });
     family.clock.advance({ minutes: 1 });
     const newer = await makeNote(family, owner, "Newer", { shared: true });
-    const before = await listed(family, owner);
+    const before = await notesListed(family, owner);
     const folder = await makeFolder(family, other, "Theirs");
 
     await answered(call(family, other, calls.pinNote(older.id)));
     await answered(call(family, other, calls.fileNote(older.id, folder.id)));
     await answered(call(family, other, calls.archiveNote(newer.id)));
 
-    expect(await listed(family, owner)).toEqual(before);
+    expect(await notesListed(family, owner)).toEqual(before);
     expect(await answered(call(family, owner, calls.getNote(older.id)))).toEqual(older);
-    expect((await listed(family, other)).map((note) => note.title)).toEqual(["Older"]);
+    expect((await notesListed(family, other)).map((note) => note.title)).toEqual(["Older"]);
   });
 
   it("hides another member's filing of a note made private, and brings it back unchanged when shared again", async () => {
@@ -788,7 +871,7 @@ describe("filing, pins and archive", () => {
     const filed = await answered<Note>(call(family, other, calls.pinNote(note.id)));
 
     await answered(call(family, owner, calls.makeNotePrivate(note.id)));
-    expect(await listed(family, other)).toEqual([]);
+    expect(await notesListed(family, other)).toEqual([]);
     expect(await foldersOf(family, other)).toEqual([{ ...folder, noteCount: 0 }]);
     for (const refused of [calls.pinNote(note.id), calls.fileNote(note.id, null)]) {
       expectProblem(await call(family, other, refused), 404, problemTypes.notFound);
@@ -836,7 +919,10 @@ describe("a note's colour", () => {
     const coloured = await answered<Note>(call(family, other, calls.recolourNote(note.id, "teal")));
     expect(coloured).toEqual({ ...note, colour: "teal" });
     expect(await answered<Note>(call(family, owner, calls.getNote(note.id)))).toEqual(coloured);
-    expect((await listed(family, owner))[0]).toMatchObject({ colour: "teal", updatedAt: note.updatedAt });
+    expect((await notesListed(family, owner))[0]).toMatchObject({
+      colour: "teal",
+      updatedAt: note.updatedAt,
+    });
 
     const cleared = await answered<Note>(call(family, owner, calls.recolourNote(note.id, null)));
     expect(cleared.colour).toBeNull();
@@ -906,5 +992,334 @@ describe("filing and folder events", () => {
       filed,
       { event: { type: folderDeletedEvent.type, folderId: folder.id }, options: toOther },
     ]);
+  });
+});
+
+describe("saving at the same time", () => {
+  it("refuses a save from an older version, saving nothing, and saves one from the note's version", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const other = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, owner, "Shared", { text: "first", shared: true });
+    const savedByOther = await answered<Note>(
+      call(family, other, calls.saveNote(note.id, "Shared", "theirs", 1)),
+    );
+    family.published.splice(0);
+
+    expectProblem(
+      await call(family, owner, calls.saveNote(note.id, "Shared", "mine", 1)),
+      409,
+      problemTypes.noteSavedSince,
+    );
+    expect(await answered(call(family, owner, calls.getNote(note.id)))).toEqual(savedByOther);
+    expect(family.published).toEqual([]);
+
+    family.clock.advance({ minutes: 1 });
+    const saved = await answered<Note>(
+      call(family, owner, calls.saveNote(note.id, "Shared", "mine", 2)),
+    );
+    expect(saved).toMatchObject({ text: "mine", version: 3, updatedBy: owner.member.id });
+    expect(family.published).toEqual([
+      {
+        event: { type: noteSavedEvent.type, noteId: note.id, savedBy: owner.member.id, version: 3 },
+        options: { audience: { kind: "module" } },
+      },
+    ]);
+  });
+});
+
+/** The fields of a checklist event on the item of the note. */
+function onItem(noteId: string, itemId: string): { noteId: string; itemId: string } {
+  return { noteId, itemId };
+}
+
+async function addItem(
+  family: Family,
+  member: SignedInTestMember,
+  noteId: string,
+  text: string,
+  options: { readonly indent?: number; readonly afterItemId?: string | null } = {},
+): Promise<ChecklistItem> {
+  return answered<ChecklistItem>(
+    call(family, member, calls.addChecklistItem(noteId, text, options)),
+    201,
+  );
+}
+
+async function itemsOf(
+  family: Family,
+  member: SignedInTestMember,
+  noteId: string,
+): Promise<ChecklistItem[]> {
+  return (
+    await answered<{ items: ChecklistItem[] }>(
+      call(family, member, calls.listChecklistItems(noteId)),
+    )
+  ).items;
+}
+
+describe("a note's checklist", () => {
+  it("adds, changes, ticks, moves and deletes items in their order, leaving the note's version", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const other = await family.makeSignedInMember({ role: "parent" });
+    const note = await makeNote(family, owner, "Packing", { shared: true });
+    const addedAt = family.clock.now().toISOString();
+
+    const socks = await addItem(family, owner, note.id, "  Socks ");
+    expect(socks).toEqual({
+      id: expect.any(String),
+      noteId: note.id,
+      text: "Socks",
+      indent: 0,
+      position: 0,
+      tickedBy: null,
+      tickedAt: null,
+      addedBy: owner.member.id,
+      addedAt,
+      updatedBy: owner.member.id,
+      updatedAt: addedAt,
+    });
+    const shoes = await addItem(family, owner, note.id, "Shoes");
+    const bag = await addItem(family, other, note.id, "Bag", { afterItemId: null });
+    const laces = await addItem(family, other, note.id, "Laces", {
+      afterItemId: shoes.id,
+      indent: 1,
+    });
+    const placed = await itemsOf(family, other, note.id);
+    expect(placed.map((item) => [item.text, item.position, item.indent])).toEqual([
+      ["Bag", 0, 0],
+      ["Socks", 1, 0],
+      ["Shoes", 2, 0],
+      ["Laces", 3, 1],
+    ]);
+
+    family.clock.advance({ minutes: 1 });
+    const now = family.clock.now().toISOString();
+    expect(
+      await answered(
+        call(family, other, calls.changeChecklistItem(socks.id, { text: "Wool socks", indent: 1 })),
+      ),
+    ).toEqual({
+      ...socks,
+      text: "Wool socks",
+      indent: 1,
+      position: 1,
+      updatedBy: other.member.id,
+      updatedAt: now,
+    });
+    const ticked = await answered<ChecklistItem>(
+      call(family, other, calls.tickChecklistItem(laces.id)),
+    );
+    expect(ticked).toEqual({ ...laces, tickedBy: other.member.id, tickedAt: now });
+    // A second tick keeps the first.
+    family.clock.advance({ minutes: 1 });
+    expect(await answered(call(family, owner, calls.tickChecklistItem(laces.id)))).toEqual(ticked);
+
+    const moved = await answered<ChecklistItem>(
+      call(family, owner, calls.moveChecklistItem(bag.id, laces.id)),
+    );
+    expect(moved).toMatchObject({ position: 3, updatedBy: owner.member.id });
+    await expectStatus(call(family, owner, calls.deleteChecklistItem(shoes.id)), 204);
+    expect(
+      (await itemsOf(family, owner, note.id)).map((item) => [item.text, item.position]),
+    ).toEqual([
+      ["Wool socks", 0],
+      ["Laces", 1],
+      ["Bag", 2],
+    ]);
+    expect(
+      (await notesListed(family, owner)).map(({ checklistCount, checklistTickedCount }) => ({
+        checklistCount,
+        checklistTickedCount,
+      })),
+    ).toEqual([{ checklistCount: 3, checklistTickedCount: 1 }]);
+
+    const unticked = await answered<ChecklistItem>(
+      call(family, owner, calls.untickChecklistItem(laces.id)),
+    );
+    expect(unticked).toMatchObject({ tickedBy: null, tickedAt: null });
+    expect(await answered(call(family, owner, calls.untickChecklistItem(laces.id)))).toEqual(
+      unticked,
+    );
+    // No item change is a save of the note.
+    expect(await answered(call(family, owner, calls.getNote(note.id)))).toEqual(note);
+  });
+
+  it("refuses an item's text empty or over 200 characters, an indent over 1, and a place not on the checklist", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const note = await makeNote(family, owner, "List");
+    const other = await makeNote(family, owner, "Other");
+    const item = await addItem(family, owner, note.id, "Milk");
+    const elsewhere = await addItem(family, owner, other.id, "Bread");
+
+    for (const refused of [
+      calls.addChecklistItem(note.id, "   "),
+      calls.addChecklistItem(note.id, "x".repeat(201)),
+      calls.addChecklistItem(note.id, "Eggs", { indent: 2 }),
+      calls.addChecklistItem(note.id, "Eggs", { afterItemId: elsewhere.id }),
+      calls.changeChecklistItem(item.id, {}),
+      calls.changeChecklistItem(item.id, { text: "" }),
+      calls.moveChecklistItem(item.id, item.id),
+      calls.moveChecklistItem(item.id, elsewhere.id),
+    ]) {
+      expectProblem(await call(family, owner, refused), 400, problemTypes.validationFailed);
+    }
+    expect(await itemsOf(family, owner, note.id)).toEqual([item]);
+  });
+
+  it("answers an unknown item not-found", async () => {
+    const family = await notesFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    for (const route of itemRoutes(randomUUID())) {
+      expectProblem(await call(family, parent, route.call), 404, problemTypes.notFound);
+    }
+  });
+
+  it("answers a private note's items not-found to anyone but its owner", async () => {
+    const family = await notesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, owner, "Diary");
+    const item = await addItem(family, owner, note.id, "Secret");
+
+    for (const refused of [
+      calls.listChecklistItems(note.id),
+      calls.addChecklistItem(note.id, "Mine"),
+      ...itemRoutes(item.id).map((route) => route.call),
+    ]) {
+      expectProblem(await call(family, admin, refused), 404, problemTypes.notFound);
+    }
+    expect(await itemsOf(family, owner, note.id)).toEqual([item]);
+  });
+
+  it("lets view list a shared note's items, and refuses it every change, a tick too", async () => {
+    const family = await notesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const viewer = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, admin, "Shared", { shared: true });
+    const item = await addItem(family, admin, note.id, "Milk");
+    await giveView(family, admin, viewer);
+
+    expect(await itemsOf(family, viewer, note.id)).toEqual([item]);
+    for (const route of itemRoutes(item.id)) {
+      expectProblem(
+        await call(family, viewer, route.call),
+        403,
+        problemTypes.modulePermissionTooLow,
+      );
+    }
+    expect(await itemsOf(family, admin, note.id)).toEqual([item]);
+  });
+
+  it("is deleted with its note", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const note = await makeNote(family, owner, "List");
+    await addItem(family, owner, note.id, "Milk");
+
+    await expectStatus(call(family, owner, calls.deleteNote(note.id)), 204);
+
+    expect(
+      family.database.sqlite.prepare("SELECT count(*) AS n FROM note_checklist_items").get(),
+    ).toEqual({ n: 0 });
+  });
+});
+
+describe("checklist events", () => {
+  it("go to a private note's owner alone and a shared note's module, with none for a change that changed nothing", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const other = await family.makeSignedInMember({ role: "parent" });
+    const toModule = { audience: { kind: "module" } };
+    const toOwner = { audience: { kind: "members", memberIds: [owner.member.id] } };
+    const own = await makeNote(family, owner, "Private");
+    const shared = await makeNote(family, owner, "Shared", { shared: true });
+    family.published.splice(0);
+
+    const first = await addItem(family, owner, own.id, "First");
+    const second = await addItem(family, owner, own.id, "Second");
+    await answered(call(family, owner, calls.changeChecklistItem(first.id, { indent: 1 })));
+    await answered(call(family, owner, calls.changeChecklistItem(first.id, { indent: 1 })));
+    await answered(call(family, owner, calls.tickChecklistItem(first.id)));
+    await answered(call(family, owner, calls.tickChecklistItem(first.id)));
+    await answered(call(family, owner, calls.untickChecklistItem(first.id)));
+    await answered(call(family, owner, calls.untickChecklistItem(first.id)));
+    await answered(call(family, owner, calls.moveChecklistItem(first.id, second.id)));
+    await answered(call(family, owner, calls.moveChecklistItem(first.id, second.id)));
+    await expectStatus(call(family, owner, calls.deleteChecklistItem(first.id)), 204);
+    const sharedItem = await addItem(family, other, shared.id, "Ours");
+    await answered(call(family, other, calls.tickChecklistItem(sharedItem.id)));
+    await answered(call(family, owner, calls.listChecklistItems(shared.id)));
+
+    expect(family.published).toEqual([
+      {
+        event: { type: checklistItemAddedEvent.type, ...onItem(own.id, first.id) },
+        options: toOwner,
+      },
+      {
+        event: { type: checklistItemAddedEvent.type, ...onItem(own.id, second.id) },
+        options: toOwner,
+      },
+      {
+        event: { type: checklistItemChangedEvent.type, ...onItem(own.id, first.id) },
+        options: toOwner,
+      },
+      {
+        event: { type: checklistItemTickedEvent.type, ...onItem(own.id, first.id) },
+        options: toOwner,
+      },
+      {
+        event: { type: checklistItemUntickedEvent.type, ...onItem(own.id, first.id) },
+        options: toOwner,
+      },
+      {
+        event: { type: checklistItemMovedEvent.type, ...onItem(own.id, first.id) },
+        options: toOwner,
+      },
+      {
+        event: { type: checklistItemDeletedEvent.type, ...onItem(own.id, first.id) },
+        options: toOwner,
+      },
+      {
+        event: { type: checklistItemAddedEvent.type, ...onItem(shared.id, sharedItem.id) },
+        options: toModule,
+      },
+      {
+        event: { type: checklistItemTickedEvent.type, ...onItem(shared.id, sharedItem.id) },
+        options: toModule,
+      },
+    ]);
+  });
+});
+
+describe("a removed member's checklists", () => {
+  it("go with their private notes, and every item on a shared note stays, theirs too", async () => {
+    const family = await notesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const own = await makeNote(family, child, "Private");
+    await addItem(family, child, own.id, "Secret");
+    const shared = await makeNote(family, admin, "Shared", { shared: true });
+    await addItem(family, child, shared.id, "Added by the child");
+    const tickedByChild = await addItem(family, admin, shared.id, "Ticked by the child");
+    const ticked = await answered<ChecklistItem>(
+      call(family, child, calls.tickChecklistItem(tickedByChild.id)),
+    );
+
+    await expectStatus(
+      call(family, admin, { method: "DELETE", url: `/api/v1/members/${child.member.id}` }),
+      204,
+    );
+
+    const kept = await itemsOf(family, admin, shared.id);
+    expect(kept.map((item) => item.text)).toEqual(["Added by the child", "Ticked by the child"]);
+    expect(kept[1]).toEqual(ticked);
+    expect(
+      family.database.sqlite
+        .prepare("SELECT count(*) AS n FROM note_checklist_items WHERE note_id = ?")
+        .get(own.id),
+    ).toEqual({ n: 0 });
   });
 });

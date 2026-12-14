@@ -9,6 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { families } from "../../../../platform/database/schema.ts";
+import { CHECKLIST_MAX_INDENT } from "../../domain/checklist-item.ts";
 import { NOTE_COLOURS } from "../../domain/note.ts";
 
 /**
@@ -47,6 +48,8 @@ export const notes = sqliteTable(
       .references(() => membersTable.id),
     /** The same for every member; null for no colour. Changing it isn't a save. */
     colour: text("colour", { enum: NOTE_COLOURS }),
+    /** 1 when made, one higher with each save of the title and text; checklist changes leave it. */
+    version: integer("version").notNull().default(1),
   },
   (table) => [
     index("notes_family_updated_idx").on(table.familyId, table.updatedAt),
@@ -113,6 +116,49 @@ export const noteFilings = sqliteTable(
     check(
       "note_filings_archived_unpinned_check",
       sql`${table.archivedAt} IS NULL OR ${table.pinnedAt} IS NULL`,
+    ),
+  ],
+);
+
+/** A note's checklist: its items, each saved on its own, outside the note's version check. */
+export const noteChecklistItems = sqliteTable(
+  "note_checklist_items",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    noteId: text("note_id")
+      .notNull()
+      .references(() => notes.id),
+    /** Trimmed, 1 to 200 characters. */
+    text: text("text").notNull(),
+    /** 0 for none, up to the deepest indent the domain allows. */
+    indent: integer("indent").notNull().default(0),
+    /** 0 for the first; the note's items are numbered 0 to n-1. */
+    position: integer("position").notNull(),
+    /** Who ticked it; null, with `ticked_at`, while it isn't ticked. */
+    tickedBy: text("ticked_by").references(() => membersTable.id),
+    tickedAt: integer("ticked_at", { mode: "timestamp_ms" }),
+    addedBy: text("added_by")
+      .notNull()
+      .references(() => membersTable.id),
+    addedAt: integer("added_at", { mode: "timestamp_ms" }).notNull(),
+    /** Who changed its text, indent or place last; a tick isn't a change. */
+    updatedBy: text("updated_by")
+      .notNull()
+      .references(() => membersTable.id),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("note_checklist_items_family_note_idx").on(table.familyId, table.noteId, table.position),
+    check(
+      "note_checklist_items_ticked_check",
+      sql`(${table.tickedBy} IS NULL) = (${table.tickedAt} IS NULL)`,
+    ),
+    check(
+      "note_checklist_items_indent_check",
+      sql`${table.indent} BETWEEN 0 AND ${sql.raw(String(CHECKLIST_MAX_INDENT))}`,
     ),
   ],
 );

@@ -2,6 +2,7 @@ import {
   NO_FOLDER,
   notesRoutes,
   problemTypes,
+  type ChecklistItem as ChecklistItemBody,
   type Note as NoteBody,
   type NoteFolder as NoteFolderBody,
   type NoteSummary as NoteSummaryBody,
@@ -10,21 +11,29 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import type { Actor } from "../../application/actor.ts";
+import type { AddChecklistItem } from "../../application/add-checklist-item.ts";
 import type { ArchiveNote } from "../../application/archive-note.ts";
+import type { ChangeChecklistItem } from "../../application/change-checklist-item.ts";
 import type { ChangeFolder } from "../../application/change-folder.ts";
 import type { CreateNote } from "../../application/create-note.ts";
+import type { DeleteChecklistItem } from "../../application/delete-checklist-item.ts";
 import type { DeleteFolder } from "../../application/delete-folder.ts";
 import type { DeleteNote } from "../../application/delete-note.ts";
 import type { FileNote } from "../../application/file-note.ts";
 import type { GetNote } from "../../application/get-note.ts";
+import type { ListChecklistItems } from "../../application/list-checklist-items.ts";
 import type { ListFolders } from "../../application/list-folders.ts";
 import type { ListNotes } from "../../application/list-notes.ts";
 import type { MakeFolder } from "../../application/make-folder.ts";
 import type { MakeNotePrivate } from "../../application/make-note-private.ts";
+import type { MoveChecklistItem } from "../../application/move-checklist-item.ts";
 import type { PinNote } from "../../application/pin-note.ts";
 import type { RecolourNote } from "../../application/recolour-note.ts";
 import type { SaveNote } from "../../application/save-note.ts";
 import type { ShareNote } from "../../application/share-note.ts";
+import type { TickChecklistItem } from "../../application/tick-checklist-item.ts";
+import type { UntickChecklistItem } from "../../application/untick-checklist-item.ts";
+import type { ChecklistItem } from "../../domain/checklist-item.ts";
 import type { Filing, FiledNote } from "../../domain/filing.ts";
 import type { FolderSummary } from "../../domain/folder.ts";
 import type { NoteSummary } from "../../domain/note.ts";
@@ -47,11 +56,23 @@ export interface NotesServices {
   readonly makeFolder: MakeFolder;
   readonly changeFolder: ChangeFolder;
   readonly deleteFolder: DeleteFolder;
+  readonly listChecklistItems: ListChecklistItems;
+  readonly addChecklistItem: AddChecklistItem;
+  readonly changeChecklistItem: ChangeChecklistItem;
+  readonly tickChecklistItem: TickChecklistItem;
+  readonly untickChecklistItem: UntickChecklistItem;
+  readonly moveChecklistItem: MoveChecklistItem;
+  readonly deleteChecklistItem: DeleteChecklistItem;
 }
 
 /** The module's routes, each answered by its application service. */
 export function notesRouteHandlers(services: NotesServices): ModuleRoute[] {
-  return [...noteRoutes(services), ...filingRoutes(services), ...folderRoutes(services)];
+  return [
+    ...noteRoutes(services),
+    ...filingRoutes(services),
+    ...folderRoutes(services),
+    ...checklistRoutes(services),
+  ];
 }
 
 function noteRoutes(services: NotesServices): ModuleRoute[] {
@@ -60,9 +81,7 @@ function noteRoutes(services: NotesServices): ModuleRoute[] {
       answeringProblems(() => ({
         status: 200,
         body: {
-          notes: services.listNotes
-            .execute(actorOf(context), filterOf(query))
-            .map(summaryBody),
+          notes: services.listNotes.execute(actorOf(context), filterOf(query)).map(summaryBody),
         },
       })),
     ),
@@ -81,7 +100,14 @@ function noteRoutes(services: NotesServices): ModuleRoute[] {
     moduleRoute(notesRoutes.saveNote, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.saveNote.execute(actorOf(context), params.noteId, body)),
+        body: noteBody(
+          services.saveNote.execute(
+            actorOf(context),
+            params.noteId,
+            { title: body.title, text: body.text },
+            body.baseVersion,
+          ),
+        ),
       })),
     ),
     moduleRoute(notesRoutes.shareNote, async ({ params }, context) =>
@@ -105,9 +131,7 @@ function noteRoutes(services: NotesServices): ModuleRoute[] {
     moduleRoute(notesRoutes.recolourNote, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(
-          services.recolourNote.execute(actorOf(context), params.noteId, body.colour),
-        ),
+        body: noteBody(services.recolourNote.execute(actorOf(context), params.noteId, body.colour)),
       })),
     ),
   ];
@@ -177,6 +201,67 @@ function folderRoutes(services: NotesServices): ModuleRoute[] {
   ];
 }
 
+function checklistRoutes(services: NotesServices): ModuleRoute[] {
+  return [
+    moduleRoute(notesRoutes.listChecklistItems, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          items: services.listChecklistItems
+            .execute(actorOf(context), params.noteId)
+            .map(checklistItemBody),
+        },
+      })),
+    ),
+    moduleRoute(notesRoutes.addChecklistItem, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 201,
+        body: checklistItemBody(
+          services.addChecklistItem.execute(actorOf(context), params.noteId, body),
+        ),
+      })),
+    ),
+    moduleRoute(notesRoutes.changeChecklistItem, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: checklistItemBody(
+          services.changeChecklistItem.execute(actorOf(context), params.itemId, body),
+        ),
+      })),
+    ),
+    moduleRoute(notesRoutes.tickChecklistItem, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: checklistItemBody(
+          services.tickChecklistItem.execute(actorOf(context), params.itemId),
+        ),
+      })),
+    ),
+    moduleRoute(notesRoutes.untickChecklistItem, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: checklistItemBody(
+          services.untickChecklistItem.execute(actorOf(context), params.itemId),
+        ),
+      })),
+    ),
+    moduleRoute(notesRoutes.moveChecklistItem, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: checklistItemBody(
+          services.moveChecklistItem.execute(actorOf(context), params.itemId, body.afterItemId),
+        ),
+      })),
+    ),
+    moduleRoute(notesRoutes.deleteChecklistItem, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.deleteChecklistItem.execute(actorOf(context), params.itemId);
+        return { status: 204 };
+      }),
+    ),
+  ];
+}
+
 /**
  * The signed-in member a module route answers. The module guard refuses a signed-out caller before
  * any handler runs; the check stays so a mistake there fails closed.
@@ -217,6 +302,7 @@ function noteBody({ note, filing }: FiledNote): NoteBody {
     updatedBy: note.updatedBy,
     colour: note.colour,
     ...filingBody(filing),
+    version: note.version,
   };
 }
 
@@ -231,7 +317,26 @@ function summaryBody(summary: NoteSummary): NoteSummaryBody {
     updatedBy: summary.updatedBy,
     colour: summary.colour,
     ...filingBody(summary.filing),
+    version: summary.version,
     preview: summary.preview,
+    checklistCount: summary.checklistCount,
+    checklistTickedCount: summary.checklistTickedCount,
+  };
+}
+
+function checklistItemBody(item: ChecklistItem): ChecklistItemBody {
+  return {
+    id: item.id,
+    noteId: item.noteId,
+    text: item.text,
+    indent: item.indent,
+    position: item.position,
+    tickedBy: item.ticked?.by ?? null,
+    tickedAt: item.ticked?.at.toISOString() ?? null,
+    addedBy: item.addedBy,
+    addedAt: item.addedAt.toISOString(),
+    updatedBy: item.updatedBy,
+    updatedAt: item.updatedAt.toISOString(),
   };
 }
 

@@ -14,8 +14,15 @@ export const NOTE_PREVIEW_LENGTH = 280;
 /** docs/notes/spec.md, Folders, pins and archive: a folder's name, trimmed. */
 export const FOLDER_NAME_MAX_LENGTH = 40;
 
+/** docs/notes/spec.md, Editing at the same time: a note's checklist and its items. */
+export const CHECKLIST_MAX_ITEMS = 200;
+export const CHECKLIST_ITEM_TEXT_MAX_LENGTH = 200;
+/** How deep an item may be indented, 0 for none; one level for now. */
+export const CHECKLIST_MAX_INDENT = 1;
+
 export const noteIdSchema = z.uuid().describe("The note's id.");
 export const folderIdSchema = z.uuid().describe("The folder's id.");
+export const checklistItemIdSchema = z.uuid().describe("The checklist item's id.");
 const memberIdSchema = z.uuid();
 
 /** A note's and a folder's colours are the eight member colours, shown as their subtle tint. */
@@ -52,6 +59,42 @@ const noteContentSchema = z
   .strictObject({ title: noteTitleSchema, text: noteTextSchema })
   .describe("The note's title and text; at least one of them is not empty.");
 
+export const noteVersionSchema = z
+  .int()
+  .min(1)
+  .describe(
+    "The version of the note's title and text, 1 when made and one higher with each save; checklist changes leave it.",
+  );
+
+const noteSaveSchema = z
+  .strictObject({
+    title: noteTitleSchema,
+    text: noteTextSchema,
+    baseVersion: noteVersionSchema.describe(
+      "The version the caller's edit started from; a save from an older version is `note-saved-since`.",
+    ),
+  })
+  .describe(
+    "The note's title and text, at least one of them not empty, and the version the edit started from.",
+  );
+
+export const checklistItemTextSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(CHECKLIST_ITEM_TEXT_MAX_LENGTH)
+  .describe("The item's text, 1 to 200 characters once trimmed.");
+
+export const checklistIndentSchema = z
+  .int()
+  .min(0)
+  .max(CHECKLIST_MAX_INDENT)
+  .describe("How far the item is indented: 0 for none, 1 for one level.");
+
+const afterItemIdSchema = checklistItemIdSchema
+  .nullable()
+  .describe("The item it goes after; null to make it the first.");
+
 const noteFields = {
   id: noteIdSchema,
   ownerId: memberIdSchema.describe("The member who made the note and owns it."),
@@ -68,6 +111,7 @@ const noteFields = {
     .describe("The caller's own folder the note is filed in; null for No folder."),
   pinned: z.boolean().describe("Whether the caller pinned the note, for themselves only."),
   archived: z.boolean().describe("Whether the caller archived the note, for themselves only."),
+  version: noteVersionSchema,
 };
 
 export const noteSchema = z
@@ -83,6 +127,8 @@ export const noteSummarySchema = z
   .strictObject({
     ...noteFields,
     preview: z.string().describe("The first 280 characters of the note's text."),
+    checklistCount: z.int().min(0).describe("How many items the note's checklist has."),
+    checklistTickedCount: z.int().min(0).describe("How many of its checklist items are ticked."),
   })
   .describe("A note as the list shows it, with a preview of its text.");
 
@@ -90,6 +136,29 @@ export type NoteSummary = z.infer<typeof noteSummarySchema>;
 
 const noteParams = z.strictObject({ noteId: noteIdSchema });
 const folderParams = z.strictObject({ folderId: folderIdSchema });
+const checklistItemParams = z.strictObject({ itemId: checklistItemIdSchema });
+
+export const checklistItemSchema = z
+  .strictObject({
+    id: checklistItemIdSchema,
+    noteId: noteIdSchema.describe("The note whose checklist holds the item."),
+    text: z.string().describe("The item's text."),
+    indent: checklistIndentSchema,
+    position: z.int().min(0).describe("Where the item is in the checklist, 0 for the first."),
+    tickedBy: memberIdSchema
+      .nullable()
+      .describe("The member who ticked the item, or null while it isn't ticked."),
+    tickedAt: z.iso.datetime().nullable().describe("When the item was ticked, or null."),
+    addedBy: memberIdSchema.describe("The member who added the item."),
+    addedAt: z.iso.datetime().describe("When the item was added."),
+    updatedBy: memberIdSchema.describe("The member who changed its text, indent or place last."),
+    updatedAt: z.iso.datetime().describe("When its text, indent or place last changed."),
+  })
+  .describe("An item of a note's checklist, saved on its own.");
+
+export type ChecklistItem = z.infer<typeof checklistItemSchema>;
+
+const checklistItemResponse = checklistItemSchema.describe("The item as it is now.");
 
 /** The "No folder" place of a member's notebook, as the notes list's `folder` filter names it. */
 export const NO_FOLDER = "none";
@@ -106,7 +175,9 @@ export const notesFilterSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((archived) => archived === "true")
-      .describe("`true` for the caller's Archive, `false` (the default) for the notes not archived."),
+      .describe(
+        "`true` for the caller's Archive, `false` (the default) for the notes not archived.",
+      ),
   })
   .describe("Which of the caller's notes to list.");
 
@@ -177,10 +248,11 @@ export const notesRoutes = {
     method: "put",
     path: "/api/v1/notes/notes/:noteId/content",
     operationId: "saveNote",
-    description: "Saves a note's title and text, as saved by the caller.",
+    description:
+      "Saves a note's title and text, as saved by the caller, with its version one higher. A save whose `baseVersion` isn't the note's version is `note-saved-since` and saves nothing.",
     module: NOTES_MODULE_KEY,
     access: "edit",
-    request: { params: noteParams, body: noteContentSchema },
+    request: { params: noteParams, body: noteSaveSchema },
     responses: { 200: noteSchema.describe("The note as it is now.") },
   }),
   shareNote: defineRoute({
@@ -242,7 +314,9 @@ export const notesRoutes = {
       params: noteParams,
       body: z
         .strictObject({
-          folderId: folderIdSchema.nullable().describe("The caller's own folder; null for No folder."),
+          folderId: folderIdSchema
+            .nullable()
+            .describe("The caller's own folder; null for No folder."),
         })
         .describe("Where the caller files the note."),
     },
@@ -336,5 +410,111 @@ export const notesRoutes = {
     access: "view",
     request: { params: folderParams },
     responses: { 204: noContent("The folder is deleted.") },
+  }),
+  listChecklistItems: defineRoute({
+    method: "get",
+    path: "/api/v1/notes/notes/:noteId/checklist-items",
+    operationId: "listChecklistItems",
+    description: "Lists the items of a note's checklist, in their order.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: noteParams },
+    responses: {
+      200: z
+        .strictObject({
+          items: z
+            .array(checklistItemSchema)
+            .describe("The note's checklist items, in their order."),
+        })
+        .describe("The note's checklist."),
+    },
+  }),
+  addChecklistItem: defineRoute({
+    method: "post",
+    path: "/api/v1/notes/notes/:noteId/checklist-items",
+    operationId: "addChecklistItem",
+    description:
+      "Adds an item to a note's checklist, which holds at most 200; the note's version stays.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: noteParams,
+      body: z
+        .strictObject({
+          text: checklistItemTextSchema,
+          indent: checklistIndentSchema.default(0),
+          afterItemId: afterItemIdSchema
+            .optional()
+            .describe(
+              "The item it goes after; null to make it the first, left out to make it the last.",
+            ),
+        })
+        .describe("The new item."),
+    },
+    responses: { 201: checklistItemSchema.describe("The item added.") },
+  }),
+  changeChecklistItem: defineRoute({
+    method: "patch",
+    path: "/api/v1/notes/checklist-items/:itemId",
+    operationId: "changeChecklistItem",
+    description: "Changes an item's text or indent; the note's version stays.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: checklistItemParams,
+      body: z
+        .strictObject({
+          text: checklistItemTextSchema.optional(),
+          indent: checklistIndentSchema.optional(),
+        })
+        .refine((change) => change.text !== undefined || change.indent !== undefined, {
+          message: "Give the text, the indent or both.",
+        })
+        .describe("The item's new text, indent or both."),
+    },
+    responses: { 200: checklistItemResponse },
+  }),
+  tickChecklistItem: defineRoute({
+    method: "put",
+    path: "/api/v1/notes/checklist-items/:itemId/ticked",
+    operationId: "tickChecklistItem",
+    description: "Ticks an item; a ticked item stays as it is. The note's version stays.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: { params: checklistItemParams },
+    responses: { 200: checklistItemResponse },
+  }),
+  untickChecklistItem: defineRoute({
+    method: "delete",
+    path: "/api/v1/notes/checklist-items/:itemId/ticked",
+    operationId: "untickChecklistItem",
+    description: "Unticks an item; an item not ticked stays as it is. The note's version stays.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: { params: checklistItemParams },
+    responses: { 200: checklistItemResponse },
+  }),
+  moveChecklistItem: defineRoute({
+    method: "put",
+    path: "/api/v1/notes/checklist-items/:itemId/position",
+    operationId: "moveChecklistItem",
+    description: "Moves an item within its checklist; the note's version stays.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: checklistItemParams,
+      body: z.strictObject({ afterItemId: afterItemIdSchema }).describe("Where the item goes."),
+    },
+    responses: { 200: checklistItemResponse },
+  }),
+  deleteChecklistItem: defineRoute({
+    method: "delete",
+    path: "/api/v1/notes/checklist-items/:itemId",
+    operationId: "deleteChecklistItem",
+    description: "Deletes an item from its checklist; the note's version stays.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: { params: checklistItemParams },
+    responses: { 204: noContent("The item is deleted.") },
   }),
 } as const;
