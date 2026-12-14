@@ -39,6 +39,7 @@ import {
   Icon,
   IconButton,
   IconButtonLink,
+  ImageViewer,
   Input,
   Logo,
   MarkdownEditor,
@@ -481,7 +482,23 @@ const cases: Readonly<Record<string, Case>> = {
           mediaType="application/pdf"
           kind="file"
         />
-        <MessageAttachment name="clip.mp4" url="/files/2" size={5_000_000} kind="video" />
+        <MessageAttachment
+          name="cat.jpg"
+          url="/files/4"
+          size={2_000_000}
+          kind="image"
+          thumbnailUrl="/files/4/thumbnail"
+          width={400}
+          height={300}
+          onOpen={() => undefined}
+        />
+        <MessageAttachment
+          name="clip.mp4"
+          url="/files/2"
+          size={5_000_000}
+          kind="video"
+          displayUrl="/files/2/display"
+        />
         <MessageAttachment name="song.mp3" url="/files/3" size={3_000_000} kind="audio" />
       </>
     ),
@@ -675,6 +692,17 @@ const cases: Readonly<Record<string, Case>> = {
       >
         Body
       </Dialog>
+    ),
+  },
+  ImageViewer: {
+    element: (
+      <ImageViewer
+        open
+        name="cat.jpg"
+        src="/files/4/display"
+        originalUrl="/files/4"
+        onClose={() => undefined}
+      />
     ),
   },
   Drawer: {

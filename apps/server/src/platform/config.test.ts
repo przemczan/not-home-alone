@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig } from "./config.ts";
+import { ConfigError, loadConfig, releaseFfmpegDir } from "./config.ts";
 
 function configErrorOf(environment: Record<string, string>): ConfigError {
   try {
@@ -25,6 +25,7 @@ describe("loadConfig", () => {
       updateCheck: true,
       updateCheckApiOrigin: "https://api.github.com",
       updateCheckRepository: undefined,
+      ffmpegDir: releaseFfmpegDir(process.execPath),
     });
   });
 
@@ -40,6 +41,7 @@ describe("loadConfig", () => {
         DEFAULT_LANGUAGE: "en",
         INSTALL_METHOD: "container",
         UPDATE_CHECK: "false",
+        FFMPEG_DIR: "/opt/ffmpeg/bin",
       }),
     ).toEqual({
       dataDir: "/srv/family",
@@ -53,6 +55,7 @@ describe("loadConfig", () => {
       updateCheck: false,
       updateCheckApiOrigin: "https://api.github.com",
       updateCheckRepository: undefined,
+      ffmpegDir: "/opt/ffmpeg/bin",
     });
   });
 
@@ -66,6 +69,16 @@ describe("loadConfig", () => {
     expect(config.listenPort).toBe(8470);
     expect(config.installMethod).toBe("script");
     expect(config.updateCheck).toBe(true);
+  });
+
+  it("finds the release's ffmpeg beside its Node unless FFMPEG_DIR names a folder", () => {
+    expect(releaseFfmpegDir("/opt/nothomealone/1.4.0/node/bin/node")).toBe(
+      "/opt/nothomealone/1.4.0/ffmpeg/bin",
+    );
+    expect(loadConfig({ FFMPEG_DIR: "" }).ffmpegDir).toBe(releaseFfmpegDir(process.execPath));
+    const error = configErrorOf({ FFMPEG_DIR: "ffmpeg/bin" });
+    expect(error.keys).toEqual(["FFMPEG_DIR"]);
+    expect(error.message).toContain("FFMPEG_DIR: must be an absolute path");
   });
 
   it("names every bad key in one error", () => {

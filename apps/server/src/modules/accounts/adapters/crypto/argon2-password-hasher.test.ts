@@ -1,6 +1,13 @@
 import { hash } from "@node-rs/argon2";
-import { describe, expect, it } from "vitest";
-import { Argon2PasswordHasher, passwordHashingOptions } from "./argon2-password-hasher.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConcurrencyLimit } from "../../../../platform/concurrency-limit.ts";
+import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
+import {
+  Argon2PasswordHasher,
+  HASHING_CONCURRENCY,
+  HASHING_QUEUE_TIMEOUT_MS,
+  passwordHashingOptions,
+} from "./argon2-password-hasher.ts";
 
 const PASSWORD = "correct horse battery staple";
 
@@ -43,5 +50,35 @@ describe("Argon2PasswordHasher", () => {
       expect(hasher.needsRehash(current.replace("$argon2id$", "$argon2i$"))).toBe(true);
       expect(hasher.needsRehash("not a hash")).toBe(true);
     });
+  });
+});
+
+describe("the hashing limit", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("hashes at most 2 passwords at once, each waiting at most 5 seconds", () => {
+    expect(HASHING_CONCURRENCY).toBe(2);
+    expect(HASHING_QUEUE_TIMEOUT_MS).toBe(5000);
+  });
+
+  it("refuses a hash that waited past the queue timeout with PasswordHashingBusy", async () => {
+    const limit = new ConcurrencyLimit(
+      1,
+      5000,
+      (retryAfterSeconds) => new PasswordHashingBusy(retryAfterSeconds),
+    );
+    const gate = Promise.withResolvers<void>();
+    const holding = limit.run(() => gate.promise);
+    const hasher = new Argon2PasswordHasher(limit);
+    const hashing = hasher.hash(PASSWORD).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await hashing).toBeInstanceOf(PasswordHashingBusy);
+    gate.resolve();
+    await holding;
   });
 });

@@ -15,7 +15,9 @@ import {
   sum,
   type SQL,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "../../../../platform/database/open.ts";
+import { files as storedFiles } from "../../../../platform/database/schema.ts";
 import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
 import type { Message, MessageFile } from "../../domain/message.ts";
 import type { GivenReaction } from "../../domain/reactions.ts";
@@ -268,10 +270,7 @@ export class SqliteChatRepository implements ChatRepository {
 
   addFiles(files: readonly MessageFile[]): void {
     if (files.length === 0) return;
-    this.#db
-      .insert(chatMessageFiles)
-      .values(files.map(({ id, ...file }) => ({ ...file, fileId: id })))
-      .run();
+    this.#db.insert(chatMessageFiles).values(files.map(fileRowOf)).run();
   }
 
   fileIdsOfMessages(familyId: string, messages: MessagesOf): string[] {
@@ -286,11 +285,17 @@ export class SqliteChatRepository implements ChatRepository {
       );
     }
     return this.#db
-      .select({ fileId: chatMessageFiles.fileId })
+      .select({
+        fileId: chatMessageFiles.fileId,
+        thumbnailFileId: chatMessageFiles.thumbnailFileId,
+        displayFileId: chatMessageFiles.displayFileId,
+      })
       .from(chatMessageFiles)
       .where(and(eq(chatMessageFiles.familyId, familyId), condition))
       .all()
-      .map((row) => row.fileId);
+      .flatMap((row) =>
+        [row.fileId, row.thumbnailFileId, row.displayFileId].filter((id) => id !== null),
+      );
   }
 
   findFile(familyId: string, fileId: string): MessageFile | undefined {
@@ -302,11 +307,35 @@ export class SqliteChatRepository implements ChatRepository {
     return row === undefined ? undefined : messageFileOf(row);
   }
 
+  holdsFile(familyId: string, fileId: string): boolean {
+    const row = this.#db
+      .select({ fileId: chatMessageFiles.fileId })
+      .from(chatMessageFiles)
+      .where(
+        and(
+          eq(chatMessageFiles.familyId, familyId),
+          or(
+            eq(chatMessageFiles.fileId, fileId),
+            eq(chatMessageFiles.thumbnailFileId, fileId),
+            eq(chatMessageFiles.displayFileId, fileId),
+          ),
+        ),
+      )
+      .get();
+    return row !== undefined;
+  }
+
   storageUse(familyId: string): AuthorStorageUse[] {
+    // The copies' sizes are the storage port's, as a row copies only its original's. They add to
+    // the bytes but not to the count, which is of the files members sent, as Settings › Files shows.
+    const thumbnails = alias(storedFiles, "thumbnails");
+    const displays = alias(storedFiles, "displays");
     return this.#db
       .select({
         memberId: chatMessages.authorId,
-        bytes: sum(chatMessageFiles.size).mapWith(Number),
+        bytes: sum(
+          sql`${chatMessageFiles.size} + coalesce(${thumbnails.size}, 0) + coalesce(${displays.size}, 0)`,
+        ).mapWith(Number),
         fileCount: count(),
       })
       .from(chatMessageFiles)
@@ -315,6 +344,20 @@ export class SqliteChatRepository implements ChatRepository {
         and(
           eq(chatMessages.familyId, chatMessageFiles.familyId),
           eq(chatMessages.id, chatMessageFiles.messageId),
+        ),
+      )
+      .leftJoin(
+        thumbnails,
+        and(
+          eq(thumbnails.familyId, chatMessageFiles.familyId),
+          eq(thumbnails.id, chatMessageFiles.thumbnailFileId),
+        ),
+      )
+      .leftJoin(
+        displays,
+        and(
+          eq(displays.familyId, chatMessageFiles.familyId),
+          eq(displays.id, chatMessageFiles.displayFileId),
         ),
       )
       .where(eq(chatMessageFiles.familyId, familyId))
@@ -786,9 +829,26 @@ function olderThan(before: MessageCursor): SQL | undefined {
   );
 }
 
-function messageFileOf(row: typeof chatMessageFiles.$inferSelect): MessageFile {
-  const { fileId, ...file } = row;
-  return { ...file, id: fileId };
+type MessageFileRow = typeof chatMessageFiles.$inferSelect;
+
+function messageFileOf(row: MessageFileRow): MessageFile {
+  const { fileId, thumbnailFileId, displayFileId, width, height, ...file } = row;
+  const copies =
+    thumbnailFileId === null || displayFileId === null || width === null || height === null
+      ? null
+      : { thumbnailId: thumbnailFileId, displayId: displayFileId, width, height };
+  return { ...file, id: fileId, copies };
+}
+
+function fileRowOf({ id, copies, ...file }: MessageFile): MessageFileRow {
+  return {
+    ...file,
+    fileId: id,
+    thumbnailFileId: copies?.thumbnailId ?? null,
+    displayFileId: copies?.displayId ?? null,
+    width: copies?.width ?? null,
+    height: copies?.height ?? null,
+  };
 }
 
 function rowOf(conversation: Conversation, directKey: string | null): ConversationRow {

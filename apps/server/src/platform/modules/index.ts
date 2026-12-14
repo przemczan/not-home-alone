@@ -35,6 +35,16 @@ export type {
   NewFileDetails,
   StoredFile,
 } from "../storage/file-storage.ts";
+export {
+  DISPLAY_SIZE,
+  MediaProcessingBusy,
+  THUMBNAIL_SIZE,
+  type MediaCopies,
+  type MediaFile,
+  type MediaSource,
+  type ModuleMedia,
+  type PreparedMedia,
+} from "../media/index.ts";
 export { MemberProfilesChange } from "./member-profiles-change.ts";
 export { MemberRemoval } from "./member-removal.ts";
 export { MemberTimeZonesChange } from "./member-time-zones-change.ts";

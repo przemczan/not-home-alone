@@ -137,10 +137,11 @@ Its first Task, the Prototype on HEIC and video, is done
 - **HEIC:** the shipped sharp can't decode it; ffmpeg does, and the original
   is stored as a JPEG ([chat 0009](chat/decisions/0009-heic-decoded-by-ffmpeg.md)).
 
-"Chat: images and video" builds them with the commands, the one-at-a-time
-limit and the timeouts those ADRs give. It checks ffmpeg under the unit's
-hardening and measures again with `tools/load`, as architecture 0019's 50 MB
-rule asks.
+"Chat: images and video" is built, with the commands, the one-at-a-time
+limit and the timeouts those ADRs give ([chat 0014](chat/decisions/0014-images-and-video-as-built.md)).
+Checking ffmpeg under the unit's hardening, real phone files and measuring
+again with `tools/load`, as architecture 0019's 50 MB rule asks, are left to
+part 12's ffmpeg release Task.
 
 **Cites:** [chat/spec.md](chat/spec.md) and its [ADRs](chat/README.md#decisions); [product 0008](product/decisions/0008-chat-scope.md); [live-updates 0006](live-updates/decisions/0006-chat-conversation-audiences.md); [architecture 0019](architecture/decisions/0019-memory-baseline.md).
 

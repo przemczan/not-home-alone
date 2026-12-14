@@ -3,7 +3,7 @@ import { cn } from "../../lib/cn.ts";
 import { formatBytes } from "../../lib/formatBytes.ts";
 import { Icon, type IconName } from "../Icon/index.ts";
 
-/** How a file shows: video and audio play in the page; an image and any other file is a chip. */
+/** How a file shows: an image with a thumbnail is a button, video and audio play in the page; any other file is a chip. */
 export type MessageAttachmentKind = "image" | "video" | "audio" | "file";
 
 /** MessageAttachment's words, for the screen's language. */
@@ -12,11 +12,14 @@ export interface MessageAttachmentLabels {
   download: string;
   /** Shown on the chip of a video or audio file the browser can't play. */
   cantPlay: string;
+  /** The name of the thumbnail button that opens an image, for its file's name. */
+  openImage: (name: string) => string;
 }
 
 export const englishMessageAttachmentLabels: MessageAttachmentLabels = {
   download: "Download",
   cantPlay: "This file can't play here. Download it instead.",
+  openImage: (name) => `Open ${name}`,
 };
 
 export interface MessageAttachmentProps {
@@ -28,8 +31,17 @@ export interface MessageAttachmentProps {
   size: number;
   /** The media type its sender declared, which picks the chip's icon. */
   mediaType?: string;
-  /** `video` and `audio` play in the page; `image` and `file` show as a chip that downloads. */
+  /** `video` and `audio` play in the page; `image` shows its thumbnail, or a chip without one; `file` is a chip that downloads. */
   kind: MessageAttachmentKind;
+  /** A small copy of an image to show inline; an image without one is a chip. */
+  thumbnailUrl?: string | null;
+  /** A video's poster frame, shown until it plays. */
+  displayUrl?: string | null;
+  /** The image's upright size in px, so its box keeps its shape before it loads. */
+  width?: number | null;
+  height?: number | null;
+  /** Called when the thumbnail is pressed, to open the image larger. */
+  onOpen?: () => void;
   /** @defaultValue englishMessageAttachmentLabels */
   labels?: MessageAttachmentLabels;
   className?: string;
@@ -127,8 +139,9 @@ function FileChip({
 /**
  * A file in a chat message, for a MessageBubble's `attachments`. A video plays in the page, no
  * wider than the bubble, and an audio file in a player, each with a Download link under it; one
- * the browser can't play falls back to the chip, saying so. Any other file, images too, is a chip:
- * its type's icon, its name truncated in the middle, its size, and a link that downloads it by
+ * the browser can't play falls back to the chip, saying so. An image with a `thumbnailUrl` shows
+ * it inline as a button that calls `onOpen`; a video's `displayUrl` is its poster. Any other file,
+ * an image without a thumbnail too, is a chip: its type's icon, its name truncated in the middle, its size, and a link that downloads it by
  * its name.
  *
  * @example
@@ -141,11 +154,39 @@ export function MessageAttachment({
   size,
   mediaType,
   kind,
+  thumbnailUrl,
+  displayUrl,
+  width,
+  height,
+  onOpen,
   labels = englishMessageAttachmentLabels,
   className,
 }: MessageAttachmentProps) {
   const [unplayable, setUnplayable] = useState(false);
   const playable = kind === "video" || kind === "audio";
+  if (kind === "image" && thumbnailUrl != null && onOpen !== undefined) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={labels.openImage(name)}
+        className={cn(
+          "m-0 block min-h-control-md min-w-control-md max-w-full cursor-pointer rounded-card border-0 bg-surface-sunken p-0 whitespace-normal focus-visible:shadow-focus",
+          className,
+        )}
+      >
+        <img
+          src={thumbnailUrl}
+          alt={name}
+          width={width ?? undefined}
+          height={height ?? undefined}
+          loading="lazy"
+          decoding="async"
+          className="block h-auto max-h-80 max-w-full rounded-card object-contain"
+        />
+      </button>
+    );
+  }
   if (!playable || unplayable) {
     return (
       <FileChip
@@ -172,6 +213,7 @@ export function MessageAttachment({
           preload="metadata"
           playsInline
           src={url}
+          poster={displayUrl ?? thumbnailUrl ?? undefined}
           title={name}
           aria-label={name}
           onError={onError}

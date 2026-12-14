@@ -1,4 +1,4 @@
-import { isAbsolute } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { installMethods, type InstallMethod } from "@nothomealone/contracts";
 import { languages, type Language } from "@nothomealone/translations";
 import { z } from "zod";
@@ -40,6 +40,11 @@ export interface Config {
    * (`UPDATE_CHECK_REPOSITORY`, outside production only), such as a server run from the repository.
    */
   readonly updateCheckRepository: string | undefined;
+  /**
+   * The folder holding `ffmpeg` and `ffprobe` (`FFMPEG_DIR`), which video and HEIC are prepared
+   * with (docs/chat/decisions/0008); the release's own by default.
+   */
+  readonly ffmpegDir: string;
 }
 
 /** GitHub's REST API, which the release check asks (docs/installation/decisions/0020-release-check.md). */
@@ -74,9 +79,11 @@ const originSchema = z.string().refine(isHttpOrigin, {
   message: "must be an http(s) origin such as https://home.example.org, with no path",
 });
 
+const absolutePathSchema = z.string().refine(isAbsolute, { message: "must be an absolute path" });
+
 const environmentSchema = z.object({
   NODE_ENV: optional(z.string()),
-  DATA_DIR: optional(z.string().refine(isAbsolute, { message: "must be an absolute path" })),
+  DATA_DIR: optional(absolutePathSchema),
   LISTEN_HOST: optional(z.string()),
   LISTEN_PORT: optional(
     z.coerce
@@ -98,6 +105,7 @@ const environmentSchema = z.object({
   UPDATE_CHECK_REPOSITORY: optional(
     z.string().regex(REPOSITORY_PATTERN, { message: "must be a GitHub owner/repository" }),
   ),
+  FFMPEG_DIR: optional(absolutePathSchema),
 });
 
 /** Reads the config from `process.env` or the like; throws a {@link ConfigError} naming every bad key. */
@@ -137,7 +145,16 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
         ? GITHUB_API_ORIGIN
         : new URL(values.UPDATE_CHECK_API_ORIGIN).origin,
     updateCheckRepository: values.UPDATE_CHECK_REPOSITORY,
+    ffmpegDir: values.FFMPEG_DIR ?? releaseFfmpegDir(process.execPath),
   };
+}
+
+/**
+ * The release's own ffmpeg (docs/installation/decisions/0023-bundled-ffmpeg.md), found from its
+ * Node as `restore` finds the release: `<release>/node/bin/node` beside `<release>/ffmpeg/bin/`.
+ */
+export function releaseFfmpegDir(nodePath: string): string {
+  return join(dirname(nodePath), "..", "..", "ffmpeg", "bin");
 }
 
 /**

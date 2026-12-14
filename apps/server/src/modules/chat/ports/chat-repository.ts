@@ -103,13 +103,18 @@ export interface ChatRepository {
   /** Attaches the files to their message, each in its place. */
   addFiles(files: readonly MessageFile[]): void;
   /**
-   * The ids of the files attached to the messages: the one query that collects a message's files,
-   * so what deletes them finds them all.
+   * The ids of the files attached to the messages and of their copies: the one query that collects
+   * a message's files, so what deletes them finds them all.
    */
   fileIdsOfMessages(familyId: string, messages: MessagesOf): string[];
-  /** A file attached to a message of the family. */
+  /** A file attached to a message of the family, by its original's id. */
   findFile(familyId: string, fileId: string): MessageFile | undefined;
-  /** The family's chat files and bytes by the author of their message, removed members included. */
+  /** Whether the stored file is chat's: a message's original or one of its copies. */
+  holdsFile(familyId: string, fileId: string): boolean;
+  /**
+   * The family's chat files and their bytes, copies' bytes included, by the author of their
+   * message, removed members included; a file's copies are no files of their own in the count.
+   */
   storageUse(familyId: string): AuthorStorageUse[];
   editMessage(familyId: string, messageId: string, text: string, at: Date): void;
   /**

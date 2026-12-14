@@ -1,6 +1,6 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
-import { ImageProcessingBusy } from "../../ports/avatar-processor.ts";
+import { MediaProcessingBusy } from "../../../../platform/media/index.ts";
 import {
   AccountsError,
   AvatarUnusable,
@@ -38,7 +38,7 @@ import { SsoDiscoveryFailedError } from "../../ports/sso-protocol.ts";
 
 /** The problem answered for an accounts error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
-  if (error instanceof PasswordHashingBusy || error instanceof ImageProcessingBusy) {
+  if (error instanceof PasswordHashingBusy || error instanceof MediaProcessingBusy) {
     return new HttpProblem(503, problemTypes.busy, {
       detail: error.message,
       headers: { "retry-after": String(error.retryAfterSeconds) },

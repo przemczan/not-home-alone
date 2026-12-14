@@ -92,6 +92,7 @@ describe("migrate", () => {
         "0042_chat_replies_reactions_pins",
         "0043_chat_read_positions",
         "0044_chat_files",
+        "0045_chat_image_copies",
       ],
       snapshot: undefined,
     });
@@ -201,6 +202,7 @@ describe("migrate", () => {
       "0042_chat_replies_reactions_pins",
       "0043_chat_read_positions",
       "0044_chat_files",
+      "0045_chat_image_copies",
     ]);
     database.sqlite.close();
   });

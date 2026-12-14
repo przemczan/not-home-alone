@@ -15,7 +15,6 @@ import {
   createAccountsHandlers,
   sessionCallerResolver,
 } from "./adapters/http/accounts-handlers.ts";
-import { SharpAvatarProcessor } from "./adapters/images/sharp-avatar-processor.ts";
 import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-repository.ts";
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteRecoveryCodeRepository } from "./adapters/sqlite/sqlite-recovery-code-repository.ts";
@@ -142,8 +141,11 @@ export interface AccountsModuleDependencies {
   readonly passwordHasher?: PasswordHasher;
   /** The platform's storage port, which avatars are read from and stored in. */
   readonly files: FileStorage;
-  /** sharp by default; tests may pass one that pretends a photo is larger. */
-  readonly avatarProcessor?: AvatarProcessor;
+  /**
+   * A `SharpAvatarProcessor` on the server's one media slot; tests may pass one that pretends a
+   * photo is larger.
+   */
+  readonly avatarProcessor: AvatarProcessor;
   /** The family's name and time zone, which the platform keeps. */
   readonly familyProfile: FamilyProfile;
   /** Members' permissions on modules, which the platform keeps; accounts decides who sets them. */
@@ -223,7 +225,6 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const notifier = dependencies.sessionEnded;
   // Its deletions run on the connection accounts' transactions run on, so they are part of them.
   const avatarFiles = new StorageAvatarFiles(dependencies.files, database.db);
-  const avatarProcessor = dependencies.avatarProcessor ?? new SharpAvatarProcessor();
   const factors = new SqliteSecondFactorRepository(database.db);
   const codes = new SqliteRecoveryCodeRepository(database.db);
   const challengeRepository = new SqliteSignInChallengeRepository(database.db);
@@ -469,7 +470,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     setAvatar: new SetAvatar({
       members,
       files: avatarFiles,
-      processor: avatarProcessor,
+      processor: dependencies.avatarProcessor,
       transactions,
       audit,
     }),

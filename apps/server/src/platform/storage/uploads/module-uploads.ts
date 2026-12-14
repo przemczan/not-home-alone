@@ -25,6 +25,11 @@ export type UploadClaimResult =
 export interface ModuleUploads {
   /** Claims all the files or none: refused ids leave every upload as it was. */
   claim(tx: Db, claim: UploadClaim): UploadClaimResult;
+  /**
+   * Answers what {@link claim} would, claiming nothing, such as before a module's slow work on the
+   * files outside its transaction; the claim still decides, as another may claim them in between.
+   */
+  check(tx: Db, claim: UploadClaim): UploadClaimResult;
 }
 
 /** {@link ModuleUploads} over the `uploads` and `files` tables, read in the caller's transaction. */
@@ -35,7 +40,23 @@ export class UploadClaims implements ModuleUploads {
     this.#clock = clock;
   }
 
-  claim(tx: Db, { familyId, memberId, fileIds }: UploadClaim): UploadClaimResult {
+  claim(tx: Db, claim: UploadClaim): UploadClaimResult {
+    const { result, uploadIds } = this.#usable(tx, claim);
+    if (result.claimed && uploadIds.length > 0) {
+      tx.delete(uploads).where(inArray(uploads.id, uploadIds)).run();
+    }
+    return result;
+  }
+
+  check(tx: Db, claim: UploadClaim): UploadClaimResult {
+    return this.#usable(tx, claim).result;
+  }
+
+  /** The claim's answer, and the upload rows a claim deletes. */
+  #usable(
+    tx: Db,
+    { familyId, memberId, fileIds }: UploadClaim,
+  ): { readonly result: UploadClaimResult; readonly uploadIds: readonly string[] } {
     const wanted = [...new Set(fileIds)];
     const rows =
       wanted.length === 0
@@ -56,24 +77,19 @@ export class UploadClaims implements ModuleUploads {
             .all();
     const byFileId = new Map(rows.map((row) => [row.file.id, row]));
     const refusedFileIds = wanted.filter((fileId) => !byFileId.has(fileId));
-    if (refusedFileIds.length > 0) return { claimed: false, refusedFileIds };
-    if (rows.length > 0) {
-      tx.delete(uploads)
-        .where(
-          inArray(
-            uploads.id,
-            rows.map((row) => row.uploadId),
-          ),
-        )
-        .run();
+    if (refusedFileIds.length > 0) {
+      return { result: { claimed: false, refusedFileIds }, uploadIds: [] };
     }
     return {
-      claimed: true,
-      files: fileIds.map((fileId) => {
-        const row = byFileId.get(fileId);
-        if (row === undefined) throw new Error(`File ${fileId} was claimed but not read`);
-        return row.file;
-      }),
+      result: {
+        claimed: true,
+        files: fileIds.map((fileId) => {
+          const row = byFileId.get(fileId);
+          if (row === undefined) throw new Error(`File ${fileId} was claimed but not read`);
+          return row.file;
+        }),
+      },
+      uploadIds: rows.map((row) => row.uploadId),
     };
   }
 }

@@ -61,8 +61,9 @@ export const messageTextOrEmptySchema = z
 export const chatFileIdSchema = z.uuid().describe("The file's id.");
 
 /**
- * How a file shows in a message (docs/chat/decisions/0002-any-file-type.md): video and audio play
- * in the page, everything else is a download. `image` is sent only once images have copies.
+ * How a file shows in a message (docs/chat/decisions/0002-any-file-type.md): an image the server
+ * made copies of shows its thumbnail, video and audio play in the page, everything else is a
+ * download (docs/chat/decisions/0004-image-copies-without-metadata.md).
  */
 export const chatFileKinds = ["image", "video", "audio", "file"] as const;
 export type ChatFileKind = (typeof chatFileKinds)[number];
@@ -71,16 +72,48 @@ export const chatMessageFileSchema = z
   .strictObject({
     id: chatFileIdSchema,
     name: z.string().describe("The file's name, as its uploader gave it."),
-    mediaType: z.string().describe("The media type its uploader declared."),
-    size: z.int().min(0).describe("Its size in bytes."),
+    mediaType: z
+      .string()
+      .describe(
+        "The stored original's media type: the server's for an image or video it stripped, otherwise the one its uploader declared.",
+      ),
+    size: z.int().min(0).describe("The stored original's size in bytes."),
     kind: z
       .enum(chatFileKinds)
       .describe(
-        "`video` and `audio` play in the page; `file` downloads; `image` comes with image copies.",
+        "`image` shows its thumbnail and opens its display copy; `video` and `audio` play in the page; `file` downloads.",
       ),
     url: z
       .string()
-      .describe("Where it downloads from: `/api/v1/chat/files/<id>`, always as an attachment."),
+      .describe(
+        "Where the original downloads from: `/api/v1/chat/files/<id>`, always as an attachment.",
+      ),
+    thumbnailUrl: z
+      .string()
+      .nullable()
+      .describe(
+        "The WebP thumbnail, at most 400 px on its long side: `/api/v1/chat/files/<id>/thumbnail`, shown inline; null when the server made no copies.",
+      ),
+    displayUrl: z
+      .string()
+      .nullable()
+      .describe(
+        "The WebP display copy, at most 1600 px on its long side: `/api/v1/chat/files/<id>/display`, shown inline; null when the server made no copies. A video's is its poster frame.",
+      ),
+    width: z
+      .int()
+      .min(1)
+      .nullable()
+      .describe(
+        "The upright original's width in pixels, or the poster's for a video; null without copies.",
+      ),
+    height: z
+      .int()
+      .min(1)
+      .nullable()
+      .describe(
+        "The upright original's height in pixels, or the poster's for a video; null without copies.",
+      ),
   })
   .describe("A file attached to a message.");
 
@@ -633,5 +666,31 @@ export const chatRoutes = {
     ...storedFileResponses(
       "Always `attachment`, with the file's name as `filename` and RFC 5987 `filename*`.",
     ),
+  }),
+  downloadFileThumbnail: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/files/:fileId/thumbnail",
+    operationId: "downloadChatFileThumbnail",
+    description: `Streams the WebP thumbnail the server made of an image or a video's poster frame, at most 400 px on its long side, inline (docs/chat/decisions/0004-image-copies-without-metadata.md). ${STORED_FILE_DOWNLOAD_DESCRIPTION} A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, unknown, or with no copies is \`not-found\`.`,
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      params: z.strictObject({ fileId: chatFileIdSchema }),
+      headers: storedFileRequestHeaders,
+    },
+    ...storedFileResponses("Always `inline`, as the copy is a WebP the server made."),
+  }),
+  downloadFileDisplay: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/files/:fileId/display",
+    operationId: "downloadChatFileDisplay",
+    description: `Streams the WebP display copy the server made of an image or a video's poster frame, at most 1600 px on its long side, inline (docs/chat/decisions/0004-image-copies-without-metadata.md). ${STORED_FILE_DOWNLOAD_DESCRIPTION} A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, unknown, or with no copies is \`not-found\`.`,
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      params: z.strictObject({ fileId: chatFileIdSchema }),
+      headers: storedFileRequestHeaders,
+    },
+    ...storedFileResponses("Always `inline`, as the copy is a WebP the server made."),
   }),
 } as const;

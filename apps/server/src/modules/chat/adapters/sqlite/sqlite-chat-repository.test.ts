@@ -9,6 +9,7 @@ import type {
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import type { Conversation } from "../../domain/conversation.ts";
 import type { Message, MessageFile } from "../../domain/message.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
@@ -156,6 +157,7 @@ function attach(
     name,
     mediaType: "application/pdf",
     size,
+    copies: null,
     createdAt: posted.createdAt,
   }));
   chats.addFiles(files);
@@ -217,6 +219,7 @@ async function definitionOn(
     liveEvents: { publish: (event, options) => published.push({ event, options }) },
     files: storage.files,
     uploads: new UploadClaims(new FakeClock()),
+    media: unusedMedia,
     notifications: {
       notify: async () => undefined,
       withdraw: () => undefined,

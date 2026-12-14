@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { MessageAttachment } from "./MessageAttachment.tsx";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { englishMessageAttachmentLabels, MessageAttachment } from "./MessageAttachment.tsx";
 
 const url = "/api/v1/chat/files/8d2f3e4a-5b6c-4d7e-9f8a-0b1c2d3e4f5a";
 
@@ -41,7 +42,8 @@ describe("MessageAttachment", () => {
     expect(screen.getByText(name.slice(0, -8)).classList).toContain("truncate");
   });
 
-  it("shows an image as a chip too, never inline", () => {
+  it("shows an image with a thumbnail inline, as a button that opens it", async () => {
+    const onOpen = vi.fn<() => void>();
     const { container } = render(
       <MessageAttachment
         name="cat.jpg"
@@ -49,10 +51,54 @@ describe("MessageAttachment", () => {
         size={2_000_000}
         mediaType="image/jpeg"
         kind="image"
+        thumbnailUrl="/thumb.webp"
+        width={4000}
+        height={3000}
+        onOpen={onOpen}
+        labels={{ ...englishMessageAttachmentLabels, openImage: (name) => `Otwórz ${name}` }}
+      />,
+    );
+    const image = container.querySelector("img");
+    if (image === null) throw new Error("Expected an image.");
+    expect(image.getAttribute("src")).toBe("/thumb.webp");
+    expect(image.getAttribute("alt")).toBe("cat.jpg");
+    expect(image.getAttribute("width")).toBe("4000");
+    expect(image.getAttribute("height")).toBe("3000");
+    expect(image.getAttribute("loading")).toBe("lazy");
+    expect(screen.queryByRole("link")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Otwórz cat.jpg" }));
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("shows an image without a thumbnail as a chip", () => {
+    const { container } = render(
+      <MessageAttachment
+        name="cat.jpg"
+        url={url}
+        size={2_000_000}
+        mediaType="image/jpeg"
+        kind="image"
+        thumbnailUrl={null}
+        onOpen={() => undefined}
       />,
     );
     expect(screen.getByRole("link", { name: "cat.jpg" }).getAttribute("download")).toBe("cat.jpg");
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("uses a video's display copy as its poster", () => {
+    const { container } = render(
+      <MessageAttachment
+        name="clip.mp4"
+        url={url}
+        size={5_000_000}
+        mediaType="video/mp4"
+        kind="video"
+        thumbnailUrl="/thumb.webp"
+        displayUrl="/display.webp"
+      />,
+    );
+    expect(container.querySelector("video")?.getAttribute("poster")).toBe("/display.webp");
   });
 
   it("plays a video in the page, no wider than the bubble, with a Download link", () => {
@@ -85,7 +131,11 @@ describe("MessageAttachment", () => {
         size={3_000_000}
         mediaType="audio/mpeg"
         kind="audio"
-        labels={{ download: "Pobierz", cantPlay: "Nie można odtworzyć." }}
+        labels={{
+          ...englishMessageAttachmentLabels,
+          download: "Pobierz",
+          cantPlay: "Nie można odtworzyć.",
+        }}
       />,
     );
     const audio = container.querySelector("audio");

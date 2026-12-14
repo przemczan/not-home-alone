@@ -135,6 +135,11 @@ export async function buildTestApp(
     readonly files?: FileStorage;
     /** A silent one when left out; a test reading the server's log lines passes its own. */
     readonly logger?: Logger;
+    /**
+     * The folder ffmpeg and ffprobe are run from, such as an empty one for a server without them;
+     * the run environment's `FFMPEG_DIR` when left out.
+     */
+    readonly ffmpegDir?: string;
   } = {},
 ): Promise<TestApp> {
   const database = options.database ?? migratedDatabase();
@@ -147,7 +152,12 @@ export async function buildTestApp(
   // As in the server, its storage, its backups and its commands share one data folder: the
   // storage's own, so a backup never reaches the default data folder of the machine running tests.
   const givenConfig = options.config ?? loadConfig({});
-  const config = "dataDir" in storage ? { ...givenConfig, dataDir: storage.dataDir } : givenConfig;
+  const ffmpegDir = options.ffmpegDir ?? process.env["FFMPEG_DIR"] ?? givenConfig.ffmpegDir;
+  const config = {
+    ...givenConfig,
+    ...("dataDir" in storage ? { dataDir: storage.dataDir } : {}),
+    ffmpegDir,
+  };
   // The server and its commands share the instance's secret key, as they do from its file.
   const secretKey = randomBytes(SECRET_KEY_BYTES);
   const pushSender = options.pushSender ?? new FakePushSender();

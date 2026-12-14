@@ -12,5 +12,13 @@
       "x64": "1a03a2916dd210925f8a074d460f0f7a2a28b1aeed2a1c3e2bf1a3b0322276cf",
       "arm64": "bfa8c1f220b9430cb99c1197d5772e255aad3c90847572a202b29872ce1bcb4e"
     }
+  },
+  "ffmpeg": {
+    "version": "9.1",
+    "sourceSha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+  },
+  "zlib": {
+    "version": "1.4",
+    "sourceSha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
   }
 }

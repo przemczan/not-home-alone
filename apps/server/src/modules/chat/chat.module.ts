@@ -16,6 +16,7 @@ import { deleteChatData, SqliteChatRepository } from "./adapters/sqlite/sqlite-c
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import {
   CollectedFileRemoval,
+  PlatformFileProcessing,
   PlatformFileRemoval,
   PlatformUploadClaims,
 } from "./adapters/storage/platform-chat-files.ts";
@@ -68,9 +69,12 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
   // The chats' rows and the storage port's share the connection, so a post's claim and a
   // deletion's file rows run in the change's own transaction.
   const fileRemoval = new PlatformFileRemoval(platform.files, platform.database.db);
-  const filePreparer = new PrepareFiles(
-    new PlatformUploadClaims(platform.uploads, platform.database.db),
-  );
+  const filePreparer = new PrepareFiles({
+    uploads: new PlatformUploadClaims(platform.uploads, platform.database.db),
+    processing: new PlatformFileProcessing(platform.media, platform.files),
+    removal: fileRemoval,
+    transactions,
+  });
   const conversationDeletion = new ConversationDeletion({
     chats,
     changes,
@@ -170,10 +174,10 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
       return { filesToRemove: removedFiles.fileIds, afterCommit };
     },
     deleteData: ({ tx, familyId }) => ({ filesToRemove: deleteChatData(tx, familyId) }),
-    // Chat's files download only through its own route, to the conversation's members.
+    // Chat's files and their copies download only through its own routes, to the conversation's
+    // members.
     files: {
-      owns: ({ tx, familyId }, fileId) =>
-        new SqliteChatRepository(tx).findFile(familyId, fileId) !== undefined,
+      owns: ({ tx, familyId }, fileId) => new SqliteChatRepository(tx).holdsFile(familyId, fileId),
       storageUse: ({ tx, familyId }) => new SqliteChatRepository(tx).storageUse(familyId),
     },
   };

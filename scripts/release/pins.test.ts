@@ -6,6 +6,8 @@ const HASH = "a".repeat(64);
 const pins: Pins = {
   node: { version: "24.24.0", sha256: { x64: HASH, arm64: HASH } },
   betterSqlite3: { version: "13.2.0", prebuildSha256: { x64: HASH, arm64: HASH } },
+  ffmpeg: { version: "9.1", sourceSha256: HASH },
+  zlib: { version: "1.4", sourceSha256: HASH },
 };
 
 describe("parsePins", () => {
@@ -13,6 +15,8 @@ describe("parsePins", () => {
     const committed = await loadPins();
 
     expect(committed.node.version).toMatch(/^24\./);
+    expect(committed.ffmpeg.version).toBe("9.1");
+    expect(committed.zlib.version).toBe("1.4");
   });
 
   it("reads well-formed pins", () => {
@@ -29,6 +33,20 @@ describe("parsePins", () => {
     expect(() => parsePins(missing)).toThrow("pins.node.sha256.arm64 is missing");
     expect(() => parsePins(malformed)).toThrow(
       /pins\.node\.sha256\.arm64 must be a lower-case SHA-256/,
+    );
+  });
+
+  it("refuses a missing or malformed source pin", () => {
+    const missing = { ...pins, zlib: { version: "1.4" } };
+    const badVersion = { ...pins, ffmpeg: { version: "9", sourceSha256: HASH } };
+    const badHash = { ...pins, ffmpeg: { version: "9.1", sourceSha256: "ABC" } };
+
+    expect(() => parsePins(missing)).toThrow("pins.zlib.sourceSha256 is missing");
+    expect(() => parsePins(badVersion)).toThrow(
+      "pins.ffmpeg.version must be a version such as 9.1",
+    );
+    expect(() => parsePins(badHash)).toThrow(
+      /pins\.ffmpeg\.sourceSha256 must be a lower-case SHA-256/,
     );
   });
 });

@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   CHAT_MODULE_KEY,
   MESSAGE_FILES_MAX,
@@ -13,6 +15,7 @@ import {
   type ProblemType,
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
+import sharp, { type Metadata } from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   makeFamily,
@@ -20,16 +23,20 @@ import {
   type SignedInTestMember,
 } from "../../../../../test/support/members.ts";
 import { modules as instanceModules } from "../../../../modules.ts";
+import { loadConfig } from "../../../../platform/config.ts";
 import type {
   LiveEventFields,
   PublishOptions,
 } from "../../../../platform/live-updates/live-events.ts";
 import {
+  MediaProcessingBusy,
   ModuleDataDeletion,
   ModuleRegistry,
   type ModuleDefinition,
   type ModuleFactory,
+  type ModuleMedia,
 } from "../../../../platform/modules/index.ts";
+import { mediaFixtures, probedTags } from "../../../../test-support/media.ts";
 import {
   apiHeaders,
   migratedDatabase,
@@ -66,9 +73,12 @@ afterEach(async () => {
 
 /**
  * A family on its own database and data folder, so a test sees the files on disk, whose chat
- * records what it publishes.
+ * records what it publishes. `media` wraps the platform's media, which runs sharp and ffmpeg for
+ * real, such as to make it busy.
  */
-async function filesFamily(): Promise<FilesFamily> {
+async function filesFamily(
+  wrapping: { readonly media?: (media: ModuleMedia) => ModuleMedia } = {},
+): Promise<FilesFamily> {
   const database = migratedDatabase();
   const storage = await temporaryFileStorage(database);
   cleanups.push(async () => {
@@ -80,6 +90,7 @@ async function filesFamily(): Promise<FilesFamily> {
   const recording: ModuleFactory = (platform) => {
     built = chatModule({
       ...platform,
+      media: wrapping.media?.(platform.media) ?? platform.media,
       liveEvents: {
         publish(event, options) {
           published.push({ event, options });
@@ -92,6 +103,8 @@ async function filesFamily(): Promise<FilesFamily> {
   const family = await makeFamily({
     database,
     files: storage.files,
+    // The media's work folder is in the storage's data folder, as in the server.
+    config: { ...loadConfig({}), dataDir: storage.dataDir },
     modules: instanceModules.map((module) => (module === chatModule ? recording : module)),
   });
   cleanups.push(async () => family.close());
@@ -261,6 +274,9 @@ function source(name: string, mediaType: string, length = 3000): UploadSource {
 
 const PDF = source("Rachunek za prąd.pdf", "application/pdf");
 
+/** A file's fields when the server kept it as sent, making no copies. */
+const NO_COPIES = { thumbnailUrl: null, displayUrl: null, width: null, height: null } as const;
+
 /** Uploads each file through tus as the member, and answers their ids in order. */
 async function uploaded(
   family: Family,
@@ -312,6 +328,7 @@ describe("posting files", () => {
         size: video.content.length,
         kind: "video",
         url: `${BASE}/files/${videoId}`,
+        ...NO_COPIES,
       },
       {
         id: pdfId,
@@ -320,6 +337,7 @@ describe("posting files", () => {
         size: PDF.content.length,
         kind: "file",
         url: `${BASE}/files/${pdfId}`,
+        ...NO_COPIES,
       },
     ]);
     expect(alone.text).toBe("");
@@ -746,5 +764,415 @@ describe("storage use", () => {
         members: [{ memberId: ann.member.id, bytes: 150, fileCount: 2 }],
       },
     ]);
+  });
+});
+
+/** A media fixture (test-fixtures/media/README.md) as a member picks it, named and typed as given. */
+async function fixtureSource(file: string, name: string, mediaType: string): Promise<UploadSource> {
+  return { name, mediaType, content: await readFile(join(mediaFixtures, file)) };
+}
+
+/** A phone's photo of `width` by `height`, with its make and model in its EXIF. */
+async function photo(name: string, width: number, height: number): Promise<UploadSource> {
+  const content = await sharp({
+    create: { width, height, channels: 3, background: { r: 200, g: 80, b: 40 } },
+  })
+    .jpeg()
+    .withExif({ IFD0: { Make: "Phone", Model: "One" } })
+    .toBuffer();
+  return { name, mediaType: "image/jpeg", content };
+}
+
+const OLD_PHOTO = "photo-orientation6-gps-icc.jpg";
+
+async function copy(
+  family: Family,
+  member: SignedInTestMember,
+  fileId: string,
+  which: "thumbnail" | "display",
+  method: "GET" | "HEAD" = "GET",
+): Promise<InjectResponse> {
+  return call(family, member, method, `${BASE}/files/${fileId}/${which}`);
+}
+
+/** The stored ids of the file's copies, as chat's row keeps them. */
+function copyIdsOf(family: Family, fileId: string): string[] {
+  const row = family.database.sqlite
+    .prepare<[string], { thumbnail_file_id: string | null; display_file_id: string | null }>(
+      "SELECT thumbnail_file_id, display_file_id FROM chat_message_files WHERE file_id = ?",
+    )
+    .get(fileId);
+  return [row?.thumbnail_file_id, row?.display_file_id].filter((id) => typeof id === "string");
+}
+
+/** Every file the storage port has a row of, sorted. */
+function storedFileIds(family: Family): string[] {
+  return family.database.sqlite
+    .prepare<[], { id: string }>("SELECT id FROM files ORDER BY id")
+    .all()
+    .map((row) => row.id);
+}
+
+/** Every file in the storage's `files/` folder, sorted, once pending unlinks ran. */
+async function filesOnDisk(family: FilesFamily): Promise<string[]> {
+  await family.files.unlinkPending();
+  return (await readdir(join(family.storage.dataDir, "files"))).toSorted();
+}
+
+async function metadataOf(response: InjectResponse): Promise<Metadata> {
+  return sharp(response.rawPayload).metadata();
+}
+
+describe("images and video", () => {
+  it("makes a photo's copies, shown inline, and keeps its original upright with only its colour profile", async () => {
+    const family = await filesFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const uploadIds = await uploaded(
+      family,
+      ann,
+      await fixtureSource(OLD_PHOTO, "IMG_0042.jpg", "image/jpeg"),
+      await photo("Wide.jpg", 2000, 1000),
+    );
+
+    const message = await posted(family, ann, id, { fileIds: uploadIds });
+
+    const [upright, wide] = message.files;
+    if (upright === undefined || wide === undefined) throw new Error("Two files were expected");
+    expect(message.files).toEqual([
+      {
+        id: upright.id,
+        name: "IMG_0042.jpg",
+        mediaType: "image/jpeg",
+        size: expect.any(Number),
+        kind: "image",
+        url: `${BASE}/files/${upright.id}`,
+        thumbnailUrl: `${BASE}/files/${upright.id}/thumbnail`,
+        displayUrl: `${BASE}/files/${upright.id}/display`,
+        width: 240,
+        height: 320,
+      },
+      expect.objectContaining({ name: "Wide.jpg", kind: "image", width: 2000, height: 1000 }),
+    ]);
+    // The prepared originals stand in the uploads' place; the files as sent are gone.
+    for (const [index, uploadId] of uploadIds.entries()) {
+      expect(message.files[index]?.id).not.toBe(uploadId);
+    }
+    expect(await filesOnDisk(family)).toEqual(
+      [
+        upright.id,
+        wide.id,
+        ...copyIdsOf(family, upright.id),
+        ...copyIdsOf(family, wide.id),
+      ].toSorted(),
+    );
+
+    for (const [file, sizes] of [
+      [upright, { thumbnail: [240, 320], display: [240, 320] }],
+      [wide, { thumbnail: [400, 200], display: [1600, 800] }],
+    ] as const) {
+      for (const which of ["thumbnail", "display"] as const) {
+        const response = await copy(family, ben, file.id, which);
+        expect(response.statusCode, response.body).toBe(200);
+        expect(response.headers).toMatchObject({
+          "content-type": "image/webp",
+          "x-content-type-options": "nosniff",
+        });
+        expect(response.headers["content-disposition"]).toMatch(/^inline;/);
+        const metadata = await metadataOf(response);
+        expect([metadata.format, metadata.width, metadata.height]).toEqual([
+          "webp",
+          ...sizes[which],
+        ]);
+        expect(metadata.exif).toBeUndefined();
+      }
+      const head = await copy(family, ben, file.id, "thumbnail", "HEAD");
+      expect(head.statusCode).toBe(200);
+      expect(head.rawPayload.length).toBe(0);
+
+      const original = await download(family, ben, file.id);
+      expect(original.statusCode).toBe(200);
+      expect(original.headers["content-type"]).toBe("image/jpeg");
+      expect(original.headers["content-disposition"]).toMatch(/^attachment;/);
+      expect(original.rawPayload.length).toBe(file.size);
+      const metadata = await metadataOf(original);
+      expect([metadata.format, metadata.width, metadata.height]).toEqual([
+        "jpeg",
+        file.width,
+        file.height,
+      ]);
+      expect(metadata.exif).toBeUndefined();
+      expect([undefined, 1]).toContain(metadata.orientation);
+    }
+    expect((await metadataOf(await download(family, ben, upright.id))).icc).toBeDefined();
+  });
+
+  it("sends a HEIC's original as a JPEG named .jpg, with its copies", async () => {
+    const family = await filesFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const fileIds = await uploaded(
+      family,
+      ann,
+      await fixtureSource("photo-gps-icc.heic", "IMG_0043.HEIC", "image/heic"),
+    );
+
+    const file = only((await posted(family, ann, id, { fileIds })).files);
+
+    expect(file).toMatchObject({
+      name: "IMG_0043.jpg",
+      mediaType: "image/jpeg",
+      kind: "image",
+      width: 240,
+      height: 320,
+    });
+    const original = await download(family, ann, file.id);
+    expect(original.headers["content-type"]).toBe("image/jpeg");
+    expect(original.headers["content-disposition"]).toBe(
+      `attachment; filename="IMG_0043.jpg"; filename*=UTF-8''IMG_0043.jpg`,
+    );
+    const metadata = await metadataOf(original);
+    expect([metadata.format, metadata.width, metadata.height]).toEqual(["jpeg", 240, 320]);
+    expect(metadata.exif).toBeUndefined();
+    expect((await copy(family, ann, file.id, "display")).headers["content-type"]).toBe(
+      "image/webp",
+    );
+  });
+
+  it("strips a video's location and makes its poster's copies", async () => {
+    const family = await filesFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const uploadId = only(
+      await uploaded(
+        family,
+        ann,
+        await fixtureSource("video-h264-loci.mp4", "clip.mp4", "video/mp4"),
+      ),
+    );
+
+    const file = only((await posted(family, ann, id, { fileIds: [uploadId] })).files);
+
+    expect(file).toMatchObject({
+      name: "clip.mp4",
+      mediaType: "video/mp4",
+      kind: "video",
+      thumbnailUrl: `${BASE}/files/${file.id}/thumbnail`,
+      displayUrl: `${BASE}/files/${file.id}/display`,
+      width: 320,
+      height: 180,
+    });
+    expect(file.id).not.toBe(uploadId);
+    const original = await download(family, ann, file.id);
+    expect(original.headers["content-type"]).toBe("video/mp4");
+    expect(original.headers["content-disposition"]).toMatch(/^attachment;/);
+    const probed = await probedTags(join(family.storage.dataDir, "files", file.id));
+    expect(JSON.stringify(probed)).not.toMatch(/location|make|model|52\.22|samsung/iu);
+    const poster = await copy(family, ann, file.id, "thumbnail");
+    expect(poster.headers["content-type"]).toBe("image/webp");
+    expect(poster.headers["content-disposition"]).toMatch(/^inline;/);
+  });
+
+  it("answers not-found for a copy unknown, not seen, of a deleted message, or never made", async () => {
+    const family = await filesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const room = await privateRoom(family, ann, [ben]);
+    const [inRoom, inGeneral, pdf] = await uploaded(
+      family,
+      ann,
+      await photo("a.jpg", 300, 200),
+      await photo("b.jpg", 300, 200),
+      PDF,
+    );
+    if (inRoom === undefined || inGeneral === undefined || pdf === undefined) {
+      throw new Error("Uploads were expected");
+    }
+    const roomFile = only((await posted(family, ann, room.id, { fileIds: [inRoom] })).files);
+    const deleted = await posted(family, ann, id, { fileIds: [inGeneral] });
+    const plain = only((await posted(family, ann, id, { fileIds: [pdf] })).files);
+    const deletedFile = only(deleted.files);
+    await expectStatus(call(family, ann, "DELETE", `${BASE}/messages/${deleted.id}`), 204);
+
+    for (const which of ["thumbnail", "display"] as const) {
+      expect((await copy(family, ben, roomFile.id, which)).statusCode).toBe(200);
+      expectProblem(await copy(family, ann, randomUUID(), which), 404, problemTypes.notFound);
+      for (const method of ["GET", "HEAD"] as const) {
+        expect((await copy(family, admin, roomFile.id, which, method)).statusCode).toBe(404);
+      }
+      expectProblem(await copy(family, ann, deletedFile.id, which), 404, problemTypes.notFound);
+      expectProblem(await copy(family, ann, plain.id, which), 404, problemTypes.notFound);
+    }
+    expect(plain).toMatchObject({ kind: "file", ...NO_COPIES });
+    // Nor does the generic route serve a copy, to anyone.
+    for (const copyId of copyIdsOf(family, roomFile.id)) {
+      for (const member of [ann, admin]) {
+        expectProblem(
+          await call(family, member, "GET", `/api/v1/files/${copyId}`),
+          404,
+          problemTypes.notFound,
+        );
+      }
+    }
+  });
+
+  it("removes the copies with a deleted message and a deleted conversation", async () => {
+    const family = await filesFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const room = await privateRoom(family, ann, [ben]);
+    const [inGeneral, inRoom] = await uploaded(
+      family,
+      ann,
+      await photo("a.jpg", 300, 200),
+      await photo("b.jpg", 300, 200),
+    );
+    if (inGeneral === undefined || inRoom === undefined) throw new Error("Uploads were expected");
+    const message = await posted(family, ann, id, { fileIds: [inGeneral] });
+    await posted(family, ann, room.id, { fileIds: [inRoom] });
+    expect(storedFileIds(family)).toHaveLength(6);
+
+    await expectStatus(call(family, ann, "DELETE", `${BASE}/messages/${message.id}`), 204);
+    await expectStatus(call(family, ann, "DELETE", `${BASE}/conversations/${room.id}`), 204);
+
+    expect(storedFileIds(family)).toEqual([]);
+    expect(await filesOnDisk(family)).toEqual([]);
+  });
+
+  it("counts the copies in their author's storage use", async () => {
+    const family = await filesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const file = only(
+      (
+        await posted(family, ann, id, {
+          fileIds: await uploaded(family, ann, await photo("a.jpg", 300, 200)),
+        })
+      ).files,
+    );
+    const bytes = [file.id, ...copyIdsOf(family, file.id)]
+      .map((fileId) => family.files.getFile(family.familyId, fileId)?.size ?? 0)
+      .reduce((total, size) => total + size, 0);
+
+    const use = await answered<{ modules: unknown[] }>(
+      call(family, admin, "GET", "/api/v1/settings/files/storage-use"),
+    );
+
+    expect(use.modules).toEqual([
+      {
+        key: CHAT_MODULE_KEY,
+        totalBytes: bytes,
+        // The copies add to the bytes, not to the files the member sent.
+        members: [{ memberId: ann.member.id, bytes, fileCount: 1 }],
+      },
+    ]);
+  });
+});
+
+/** A family whose media runs `between` once, after preparing the next file. */
+async function racingFamily(): Promise<{
+  readonly family: FilesFamily;
+  readonly between: (work: () => Promise<void>) => void;
+}> {
+  let pending: (() => Promise<void>) | undefined;
+  const family = await filesFamily({
+    media: (media) => ({
+      prepare: async (file, store) => {
+        const prepared = await media.prepare(file, store);
+        const work = pending;
+        pending = undefined;
+        await work?.();
+        return prepared;
+      },
+    }),
+  });
+  return {
+    family,
+    between: (work) => {
+      pending = work;
+    },
+  };
+}
+
+describe("a post whose files can't be attached", () => {
+  it("leaves no file made when another post claimed the upload in between", async () => {
+    const { family, between } = await racingFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const fileIds = await uploaded(family, ann, await photo("a.jpg", 300, 200));
+    let winner: ChatMessage | undefined;
+    between(async () => {
+      winner = await posted(family, ann, id, { fileIds });
+    });
+
+    expectRefused(await postWith(family, ann, id, { text: "Mine", fileIds }), "file-not-usable");
+
+    const won = only(winner?.files ?? []);
+    expect((await messagesOf(family, ann, id)).map((message) => message.id)).toEqual([winner?.id]);
+    const kept = [won.id, ...copyIdsOf(family, won.id)].toSorted();
+    expect(storedFileIds(family)).toEqual(kept);
+    expect(await filesOnDisk(family)).toEqual(kept);
+  });
+
+  it("leaves no file made, and the upload unclaimed, when the post's transaction fails", async () => {
+    const { family, between } = await racingFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const question = await posted(family, ann, id, { text: "Which one?" });
+    const fileIds = await uploaded(family, ann, await photo("a.jpg", 300, 200));
+    between(async () => {
+      await expectStatus(call(family, ann, "DELETE", `${BASE}/messages/${question.id}`), 204);
+    });
+
+    expectProblem(
+      await postWith(family, ann, id, { fileIds, replyToId: question.id }),
+      404,
+      problemTypes.notFound,
+    );
+
+    expect(storedFileIds(family)).toEqual(fileIds);
+    expect(await filesOnDisk(family)).toEqual(fileIds);
+    expect(only((await posted(family, ann, id, { fileIds })).files).kind).toBe("image");
+  });
+
+  it("answers busy with Retry-After, leaving no file made and the uploads unclaimed", async () => {
+    let busy = true;
+    let prepared = 0;
+    const family = await filesFamily({
+      media: (media) => ({
+        prepare: async (file, store) => {
+          prepared += 1;
+          // The second file waited too long for the media slot, after the first was made.
+          if (busy && prepared === 2) throw new MediaProcessingBusy(7);
+          return media.prepare(file, store);
+        },
+      }),
+    });
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const fileIds = await uploaded(
+      family,
+      ann,
+      await photo("a.jpg", 300, 200),
+      await photo("b.jpg", 300, 200),
+    );
+
+    const refused = await postWith(family, ann, id, { fileIds });
+
+    expectProblem(refused, 503, problemTypes.busy);
+    expect(refused.headers["retry-after"]).toBe("7");
+    expect(prepared).toBe(2);
+    expect(await messagesOf(family, ann, id)).toEqual([]);
+    expect(storedFileIds(family)).toEqual(fileIds.toSorted());
+    expect(await filesOnDisk(family)).toEqual(fileIds.toSorted());
+
+    busy = false;
+    const message = await posted(family, ann, id, { fileIds });
+    expect(message.files.map((file) => file.kind)).toEqual(["image", "image"]);
   });
 });

@@ -160,6 +160,17 @@ or off, and `storageUse(context)`, which answers `{ memberId, bytes, fileCount }
 per member, removed ones too, for Settings › Files. Both are read whether the
 module is on or off.
 
+**Update, 2026-12-14** ([chat 0014](../../chat/decisions/0014-images-and-video-as-built.md)):
+`ModulePlatform.media` is a `ModuleMedia` with one call, `prepare(source,
+store)`. It holds the server's one media slot, shared with avatars, makes an
+image's upright original and its WebP copies, or a video's stripped original and
+poster copies, and hands each file it made to `store`. It answers `plain`,
+`image` or `video`, and never throws for a file's content. It throws
+`MediaProcessingBusy` when the slot stayed taken for 30 seconds, which a module
+answers as 503 with `Retry-After`. `ModulePlatform.uploads` gained `check`,
+which answers like `claim` but claims nothing, so a module can prepare before
+its transaction.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only

@@ -1,5 +1,5 @@
 import { ChatError, ChatFileNotFound } from "../domain/errors.ts";
-import { isDeleted, type MessageFile } from "../domain/message.ts";
+import { copyIdOf, isDeleted, type FileCopy, type MessageFile } from "../domain/message.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
 import type { Members } from "../ports/members.ts";
 import type { Actor } from "./actor.ts";
@@ -32,5 +32,15 @@ export class ReadChatFile {
       throw error;
     }
     return file;
+  }
+
+  /**
+   * The stored id of the file's thumbnail or display copy, by the same rule as the file; throws
+   * `ChatFileNotFound` for a file the server made no copies of too.
+   */
+  copy(actor: Actor, fileId: string, copy: FileCopy): string {
+    const copyId = copyIdOf(this.execute(actor, fileId), copy);
+    if (copyId === undefined) throw new ChatFileNotFound();
+    return copyId;
   }
 }

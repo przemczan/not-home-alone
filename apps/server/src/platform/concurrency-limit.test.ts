@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PasswordHashingBusy } from "../ports/password-hasher.ts";
-import {
-  Argon2PasswordHasher,
-  HASHING_CONCURRENCY,
-  HASHING_QUEUE_TIMEOUT_MS,
-} from "./crypto/argon2-password-hasher.ts";
 import { ConcurrencyLimit } from "./concurrency-limit.ts";
+
+class Busy extends Error {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number) {
+    super("Busy");
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+const busy = (retryAfterSeconds: number): Busy => new Busy(retryAfterSeconds);
 
 /** A task that runs until the test finishes it. */
 function heldTask(): { run: () => Promise<string>; finish: () => void; started: boolean } {
@@ -40,13 +45,8 @@ describe("ConcurrencyLimit", () => {
     vi.useRealTimers();
   });
 
-  it("hashes at most 2 passwords at once, each waiting at most 5 seconds", () => {
-    expect(HASHING_CONCURRENCY).toBe(2);
-    expect(HASHING_QUEUE_TIMEOUT_MS).toBe(5000);
-  });
-
   it("runs 2 tasks at once; a third waits for a free slot", async () => {
-    const limit = new ConcurrencyLimit(2, 5000);
+    const limit = new ConcurrencyLimit(2, 5000, busy);
     const [first, second, third] = [heldTask(), heldTask(), heldTask()];
     const results = [limit.run(first.run), limit.run(second.run), limit.run(third.run)];
     await vi.advanceTimersByTimeAsync(0);
@@ -61,7 +61,7 @@ describe("ConcurrencyLimit", () => {
   });
 
   it("fails a task that waited 5 seconds with busy, and keeps the slots right after", async () => {
-    const limit = new ConcurrencyLimit(2, 5000);
+    const limit = new ConcurrencyLimit(2, 5000, busy);
     const [first, second, third] = [heldTask(), heldTask(), heldTask()];
     const running = [limit.run(first.run), limit.run(second.run)];
     const waiting = settled(limit.run(third.run));
@@ -70,7 +70,7 @@ describe("ConcurrencyLimit", () => {
     expect(third.started).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     const refusal = await waiting;
-    expect(refusal).toBeInstanceOf(PasswordHashingBusy);
+    expect(refusal).toBeInstanceOf(Busy);
     expect(refusal).toMatchObject({ retryAfterSeconds: 5 });
     expect(third.started).toBe(false);
 
@@ -88,20 +88,8 @@ describe("ConcurrencyLimit", () => {
   });
 
   it("frees the slot of a task that fails", async () => {
-    const limit = new ConcurrencyLimit(1, 5000);
+    const limit = new ConcurrencyLimit(1, 5000, busy);
     await expect(limit.run(() => Promise.reject(new Error("boom")))).rejects.toThrow("boom");
     await expect(limit.run(() => Promise.resolve("next"))).resolves.toBe("next");
-  });
-
-  it("is the limit the argon2id hasher hashes through", async () => {
-    const limit = new ConcurrencyLimit(1, 5000);
-    const held = heldTask();
-    const holding = limit.run(held.run);
-    const hasher = new Argon2PasswordHasher(limit);
-    const hashing = settled(hasher.hash("correct horse battery staple"));
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(await hashing).toBeInstanceOf(PasswordHashingBusy);
-    held.finish();
-    await holding;
   });
 });

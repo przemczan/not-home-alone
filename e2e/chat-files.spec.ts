@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "./support/test.ts";
 import type { Locator, Page } from "@playwright/test";
 import {
@@ -58,6 +59,15 @@ function wavFile(name: string): PickedFile {
 function htmlFile(name: string): PickedFile {
   const text = "<!doctype html><title>x</title><script>document.title = 'ran'</script>\n";
   return { name, mimeType: "text/html", buffer: Buffer.from(text) };
+}
+
+/** A phone's photo, turned by its EXIF and carrying its location (test-fixtures/media/README.md). */
+async function photoFile(name: string): Promise<PickedFile> {
+  const fixture = new URL(
+    "../apps/server/test-fixtures/media/photo-orientation6-gps-icc.jpg",
+    import.meta.url,
+  );
+  return { name, mimeType: "image/jpeg", buffer: await readFile(fixture) };
 }
 
 /** Picks files through the composer's paperclip, as a member would. */
@@ -182,6 +192,51 @@ test("files sent with no text show live, play or download by their name, count i
     }
     const response = await ben.request.get(pdfUrl);
     expect(response.status(), "the deleted message's file").toBe(404);
+  });
+});
+
+test("a photo shows its thumbnail, opens large, and downloads its original without its metadata", async ({
+  browser,
+}) => {
+  const [anna, ben] = await signedInFamily(browser, [{ role: "parent" }, { role: "child" }]);
+  const room = unique("Zdjęcia");
+  const photo = await photoFile(`${unique("wakacje")}.jpg`);
+  await makePrivateRoom(anna, room, [await memberIdOf(ben)]);
+  await openChat(anna);
+  await openConversation(anna, room);
+  await openChat(ben);
+  await openConversation(ben, room);
+
+  await test.step("A sends a photo with no text", async () => {
+    await attachFiles(anna, [photo]);
+    const send = anna.getByRole("button", { name: "Wyślij" });
+    await expect(send).toBeEnabled();
+    await send.click();
+  });
+
+  const open = ben.getByRole("button", { name: `Otwórz ${photo.name}`, exact: true });
+
+  await test.step("B sees its thumbnail live, in the message", async () => {
+    const thumbnail = open.locator(`img[alt="${photo.name}"]`);
+    await expect(thumbnail).toBeVisible();
+    await expect
+      .poll(async () =>
+        thumbnail.evaluate((image) => (image instanceof HTMLImageElement ? image.naturalWidth : 0)),
+      )
+      .toBeGreaterThan(0);
+  });
+
+  await test.step("B opens it large and downloads the original, a JPEG without its EXIF", async () => {
+    await open.click();
+    const viewer = ben.getByRole("dialog", { name: photo.name });
+    await expect(viewer.locator(`img[alt="${photo.name}"]`)).toBeVisible();
+    const waiting = ben.waitForEvent("download");
+    await viewer.getByRole("link", { name: "Pobierz oryginał" }).click();
+    const download = await waiting;
+    expect(download.suggestedFilename()).toBe(photo.name);
+    const original = await readFile(await download.path());
+    expect([...original.subarray(0, 3)], "a JPEG's start of image").toEqual([0xff, 0xd8, 0xff]);
+    expect(original.includes("Exif"), "the location and camera are gone").toBe(false);
   });
 });
 

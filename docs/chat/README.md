@@ -20,6 +20,7 @@ private rooms and direct messages, with file and image sharing.
 - [0011-replies-reactions-pins-and-typing-as-built.md](decisions/0011-replies-reactions-pins-and-typing-as-built.md): replies, @mentions, reactions, pins and the typing line as built: tables, routes, events, typing over REST, `liveHandlers` and the departures from the Plan.
 - [0012-seen-by-unread-and-notifications-as-built.md](decisions/0012-seen-by-unread-and-notifications-as-built.md): read positions, unread counts, "Seen by" and chat's notifications as built: the table, the start rule, the three types, one notification per conversation, withdrawals and `markRead`.
 - [0013-files-as-built.md](decisions/0013-files-as-built.md): files in messages as built: the table, the claim of uploads, the files route, deletions and the snapshot hold, storage use, and the seam for image copies.
+- [0014-images-and-video-as-built.md](decisions/0014-images-and-video-as-built.md): image copies, HEIC and video as built: the media seam and its one slot, the formats and copies, `FFMPEG_DIR`, the table, the two-step `FilePreparer`, the copy routes, the ffmpeg build and the departures from the Plan.
 
 ## Research
 
@@ -55,8 +56,11 @@ natively on x64, not on a Pi
   ffmpeg decodes it, and the original is stored as a JPEG
   ([0009](decisions/0009-heic-decoded-by-ffmpeg.md)).
 
-"Chat: images and video" builds them with the commands, limits and checks
-those ADRs hand to it.
+"Chat: images and video" built them with the commands, limits and checks
+those ADRs hand to it ([0014](decisions/0014-images-and-video-as-built.md)).
+The checks on real phone files and the memory run on the Pi are left to the
+release Task, which ships the ffmpeg
+([installation 0023](../installation/decisions/0023-bundled-ffmpeg.md)).
 
 How a private conversation's messages and read positions reach only its
 members is in [live-updates 0006](../live-updates/decisions/0006-chat-conversation-audiences.md).

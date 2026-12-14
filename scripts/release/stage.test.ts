@@ -33,6 +33,8 @@ function pinsFor(prebuild: string): Pins {
       version: "13.2.0",
       prebuildSha256: { x64: "b".repeat(64), arm64: sha256(Buffer.from(prebuild)) },
     },
+    ffmpeg: { version: "9.1", sourceSha256: "c".repeat(64) },
+    zlib: { version: "1.4", sourceSha256: "d".repeat(64) },
   };
 }
 

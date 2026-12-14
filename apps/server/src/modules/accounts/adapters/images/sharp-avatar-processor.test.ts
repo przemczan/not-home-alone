@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import { MediaProcessingBusy, mediaLimit, SharpImages } from "../../../../platform/media/index.ts";
 import { UnreadableImage } from "../../ports/avatar-processor.ts";
 import { SharpAvatarProcessor } from "./sharp-avatar-processor.ts";
 
@@ -47,7 +48,7 @@ async function colourAt(image: Buffer, x: number, y: number): Promise<"red" | "b
 }
 
 describe("SharpAvatarProcessor", () => {
-  const processor = new SharpAvatarProcessor();
+  const processor = new SharpAvatarProcessor(mediaLimit(), new SharpImages());
 
   it("measures a photo and names its format", async () => {
     const photo = await sidewaysPhoto();
@@ -88,5 +89,17 @@ describe("SharpAvatarProcessor", () => {
     expect(await colourAt(avatar, 501, 10)).toBe("red");
     expect(await colourAt(avatar, 10, 501)).toBe("blue");
     expect(await colourAt(avatar, 501, 501)).toBe("blue");
+  });
+
+  it("takes its turn in the server's one media slot, which images and videos share", async () => {
+    const limit = mediaLimit(100);
+    const gate = Promise.withResolvers<void>();
+    const holding = limit.run(() => gate.promise);
+    const waiting = new SharpAvatarProcessor(limit, new SharpImages()).inspect(
+      Readable.from([await sidewaysPhoto()]),
+    );
+    await expect(waiting).rejects.toBeInstanceOf(MediaProcessingBusy);
+    gate.resolve();
+    await holding;
   });
 });

@@ -147,6 +147,32 @@ describe("UploadClaims", () => {
     expect(fixture.claim({ memberId, fileIds: [usable] })).toMatchObject({ claimed: true });
   });
 
+  it("checks by the claim's rule, claiming nothing", async () => {
+    const fixture = await claimsFixture();
+    const { family } = fixture;
+    const memberId = fixture.parent.member.id;
+    const first = await fixture.upload(fixture.parent, "first.pdf");
+    const second = await fixture.upload(fixture.parent, "second.pdf");
+    const childs = await fixture.upload(fixture.child);
+    const check = (fileIds: readonly string[]): UploadClaimResult =>
+      fixture.claims.check(family.database.db, { familyId: family.familyId, memberId, fileIds });
+
+    expect(check([second, first])).toEqual({
+      claimed: true,
+      files: [
+        expect.objectContaining({ id: second, name: "second.pdf" }),
+        expect.objectContaining({ id: first, name: "first.pdf" }),
+      ],
+    });
+    expect(check([first, childs])).toEqual({ claimed: false, refusedFileIds: [childs] });
+    expect(uploadRowCount(family)).toBe(3);
+
+    expect(fixture.claim({ memberId, fileIds: [first] })).toMatchObject({ claimed: true });
+    expect(check([first])).toEqual({ claimed: false, refusedFileIds: [first] });
+    family.clock.advance({ minutes: 24 * 60 });
+    expect(check([second])).toEqual({ claimed: false, refusedFileIds: [second] });
+  });
+
   it("releases a claim whose transaction rolls back", async () => {
     const fixture = await claimsFixture();
     const memberId = fixture.parent.member.id;

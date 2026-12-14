@@ -9,8 +9,9 @@ import {
   type ChatPin,
   type ChatReadPosition,
 } from "@nothomealone/contracts";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
-import { sendStoredFile } from "../../../../platform/http/send-stored-file.ts";
+import { sendStoredFile, type Disposition } from "../../../../platform/http/send-stored-file.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
@@ -44,7 +45,7 @@ import type { SendTyping } from "../../application/typing.ts";
 import { conversationCan, messageCan } from "../../domain/conversation-rules.ts";
 import { UnknownReaction } from "../../domain/errors.ts";
 import { fileKindOf } from "../../domain/file-kind.ts";
-import type { MessageFile } from "../../domain/message.ts";
+import type { FileCopy, MessageFile } from "../../domain/message.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import type { Members } from "../../ports/members.ts";
 import type { FileStorage } from "../../../../platform/storage/file-storage.ts";
@@ -345,31 +346,69 @@ function fileRoutes(
   actor: ActorOf,
   fileBytes: ChatFileBytes,
 ): ModuleRoute[] {
+  // HEAD is answered by the same handlers, which send the headers without opening the bytes.
+  const sendCopy = async (
+    copy: FileCopy,
+    fileId: string,
+    context: RequestContext,
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<FastifyReply> => {
+    const caller = actor(context);
+    const copyId = await answeringProblems(() => services.readChatFile.copy(caller, fileId, copy));
+    // Inline: a copy is always a WebP the server made, never a member's own bytes.
+    return sendChatFile(fileBytes, caller, copyId, "by-type", request, reply);
+  };
   return [
-    // HEAD is answered by the same handler, which sends the headers without opening the bytes.
     moduleRoute(chatRoutes.downloadFile, async ({ params }, context, { request, reply }) => {
       const caller = actor(context);
       const file = await answeringProblems(() =>
         services.readChatFile.execute(caller, params.fileId),
       );
-      const stored = fileBytes.getFile(caller.familyId, file.id);
-      if (stored === undefined) throw new HttpProblem(404, problemTypes.notFound);
       // Always a download, so nothing a member sent, such as an SVG or a page, opens as one of the
       // instance's own pages (docs/chat/decisions/0002-any-file-type.md).
-      return sendStoredFile(
-        request,
-        reply,
-        stored,
-        async (range) => fileBytes.openRead(caller.familyId, stored.id, range),
-        { disposition: "attachment" },
-      );
+      return sendChatFile(fileBytes, caller, file.id, "attachment", request, reply);
     }),
+    moduleRoute(chatRoutes.downloadFileThumbnail, async ({ params }, context, { request, reply }) =>
+      sendCopy("thumbnail", params.fileId, context, request, reply),
+    ),
+    moduleRoute(chatRoutes.downloadFileDisplay, async ({ params }, context, { request, reply }) =>
+      sendCopy("display", params.fileId, context, request, reply),
+    ),
   ];
+}
+
+/** Sends one of chat's stored files, which the caller was found to see. */
+async function sendChatFile(
+  fileBytes: ChatFileBytes,
+  caller: Actor,
+  fileId: string,
+  disposition: Disposition,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<FastifyReply> {
+  const stored = fileBytes.getFile(caller.familyId, fileId);
+  if (stored === undefined) throw new HttpProblem(404, problemTypes.notFound);
+  return sendStoredFile(
+    request,
+    reply,
+    stored,
+    async (range) => fileBytes.openRead(caller.familyId, stored.id, range),
+    { disposition },
+  );
 }
 
 /** Where a chat file downloads from. */
 function chatFilePath(fileId: string): string {
   return chatRoutes.downloadFile.path.replace(":fileId", encodeURIComponent(fileId));
+}
+
+/** Where a chat file's copy shows from; null when the server made none. */
+function chatCopyPath(file: MessageFile, copy: FileCopy): string | null {
+  if (file.copies === null) return null;
+  const route =
+    copy === "thumbnail" ? chatRoutes.downloadFileThumbnail : chatRoutes.downloadFileDisplay;
+  return route.path.replace(":fileId", encodeURIComponent(file.id));
 }
 
 /** The emoji, if it is one of the contracts' fixed set; any other throws `UnknownReaction`. */
@@ -445,8 +484,12 @@ function fileBody(file: MessageFile): ChatMessageFile {
     name: file.name,
     mediaType: file.mediaType,
     size: file.size,
-    kind: fileKindOf(file.mediaType),
+    kind: fileKindOf(file),
     url: chatFilePath(file.id),
+    thumbnailUrl: chatCopyPath(file, "thumbnail"),
+    displayUrl: chatCopyPath(file, "display"),
+    width: file.copies?.width ?? null,
+    height: file.copies?.height ?? null,
   };
 }
 

@@ -7,6 +7,7 @@ import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
 import type { LiveEvents } from "../live-updates/live-events.ts";
+import type { ModuleMedia } from "../media/module-media.ts";
 import type {
   ModuleNotifications,
   NotificationRecipient,
@@ -304,6 +305,11 @@ export interface ModulePlatform {
   readonly files: FileStorage;
   /** Claims members' finished uploads, which then become the module's files. */
   readonly uploads: ModuleUploads;
+  /**
+   * Prepares images and videos members share: the original without its metadata, as the files the
+   * module stores, with a thumbnail and a display copy; one file at a time over the whole server.
+   */
+  readonly media: ModuleMedia;
   /** Sends the module's notifications, and withdraws them when their item goes. */
   readonly notifications: ModuleNotifications;
   /** Stores and removes the module's reminders, in the transaction of the change they follow. */

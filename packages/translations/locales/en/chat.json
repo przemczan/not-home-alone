@@ -117,6 +117,9 @@
     "notUsable": "The files couldn't be attached. Attach them again.",
     "tooLargeNoLimit": "{{name}} is larger than the server takes",
     "download": "Download",
+    "openImage": "Open {{name}}",
+    "downloadOriginal": "Download original",
+    "closeViewer": "Close",
     "cantPlay": "This file can't play here. Download it instead.",
     "count_one": "{{count}} file",
     "count_other": "{{count}} files"

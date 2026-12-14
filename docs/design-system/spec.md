@@ -241,17 +241,29 @@ colour is not-unreachable's, unchanged
   bottom bar.
 - **`MessageAttachment`:** a file in a bubble's `attachments` slot. Props:
   `name`, `url`, `size`, `mediaType`, `kind` (`image`, `video`, `audio` or
-  `file`) and `labels`.
-  - **File chip** (`file` and `image`): the type's icon, the name truncated in
-    the middle so the extension stays, the size, and a link that downloads it by
-    its name.
+  `file`), `thumbnailUrl`, `displayUrl`, `width`, `height`, `onOpen` and
+  `labels`.
+  - **Image:** with a `thumbnailUrl` and `onOpen`, the thumbnail inline as a
+    button named "Open <name>", lazy-loaded, its `width` and `height` keeping
+    its box's shape before it loads, at most `max-h-80`; a press calls
+    `onOpen`. Without a thumbnail it is a file chip.
+  - **File chip** (`file`, and an image without a thumbnail): the type's icon,
+    the name truncated in the middle so the extension stays, the size, and a
+    link that downloads it by its name.
   - **Video:** a `<video controls preload="metadata" playsInline>` no wider than
-    the bubble, with the name and a Download link under it.
+    the bubble, with the name and a Download link under it; its `displayUrl`,
+    the poster frame the server made, is the `poster`.
   - **Audio:** an `<audio controls preload="metadata">` with the same Download
     link.
   - **Fallback:** a video or audio file that fails to play becomes a file chip
     saying "This file can't play here. Download it instead."
   - A bubble with files and no text shows no empty text line.
+- **`ImageViewer`:** a chat image shown large in a modal `Dialog` titled by
+  the file's name: the display copy scaled to fit, with the name as its `alt`,
+  a secondary "Download original" `ButtonLink` that saves the original by its
+  name, and the Dialog's close button. Escape and the backdrop close it, and
+  focus returns to the thumbnail. Props: `open`, `name`, `src`,
+  `originalUrl`, `onClose` and `labels`.
 - **Attaching:** a `paperclip` `IconButton`, "Attach files", opens a file
   picker for several files; on desktop the page is also a `DropZone`. Chosen
   files upload at once, two at a time, in an `UploadQueue` above the textarea

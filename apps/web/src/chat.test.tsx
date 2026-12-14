@@ -1449,6 +1449,7 @@ const messageFile = (
   name: string,
   mediaType: string,
   kind: "image" | "video" | "audio" | "file",
+  copies = false,
 ) => ({
   id: fileIdOf(index),
   name,
@@ -1456,6 +1457,10 @@ const messageFile = (
   size: 84_000,
   kind,
   url: `${CHAT}/files/${fileIdOf(index)}`,
+  thumbnailUrl: copies ? `${CHAT}/files/${fileIdOf(index)}/thumbnail` : null,
+  displayUrl: copies ? `${CHAT}/files/${fileIdOf(index)}/display` : null,
+  width: copies ? 4000 : null,
+  height: copies ? 3000 : null,
 });
 
 /** A body of a post with files, as the server reads it. */
@@ -1716,7 +1721,7 @@ describe("files in messages", () => {
     expect(report).toHaveAttribute("href", `${CHAT}/files/${fileIdOf(0)}`);
     expect(report).toHaveAttribute("download", "report.pdf");
     expect(report).toHaveAccessibleDescription("84 KB");
-    // An image is a chip that downloads, until chat makes copies of images.
+    // An image without copies is a chip that downloads.
     expect(within(filesOnly).getByRole("link", { name: "photo.jpg" })).toHaveAttribute(
       "download",
       "photo.jpg",
@@ -1747,6 +1752,33 @@ describe("files in messages", () => {
     expect(
       within(fallback).getByText("This file can't play here. Download it instead."),
     ).toBeVisible();
+  });
+
+  it("shows an image's thumbnail, and a tap opens its display copy with a link to the original", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({ files: [messageFile(0, "photo.jpg", "image/jpeg", "image", true)] }),
+      ]),
+    });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [item] = await messageItems();
+    if (item === undefined) throw new Error("Expected a message.");
+    const thumbnail = within(item).getByRole("img", { name: "photo.jpg" });
+    expect(thumbnail).toHaveAttribute("src", `${CHAT}/files/${fileIdOf(0)}/thumbnail`);
+    fireEvent.click(within(item).getByRole("button", { name: "Open photo.jpg" }));
+
+    const viewer = await screen.findByRole("dialog", { name: "photo.jpg" });
+    expect(within(viewer).getByRole("img", { name: "photo.jpg" })).toHaveAttribute(
+      "src",
+      `${CHAT}/files/${fileIdOf(0)}/display`,
+    );
+    const original = within(viewer).getByRole("link", { name: "Download original" });
+    expect(original).toHaveAttribute("href", `${CHAT}/files/${fileIdOf(0)}`);
+    expect(original).toHaveAttribute("download", "photo.jpg");
+    fireEvent.click(within(viewer).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "photo.jpg" })).toBeNull();
   });
 
   it("quotes a message of files alone by its file's name, or how many files it has", async () => {

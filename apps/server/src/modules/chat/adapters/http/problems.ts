@@ -1,5 +1,6 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
+import { MediaProcessingBusy } from "../../../../platform/modules/index.ts";
 import {
   ChatActionRefused,
   ChatError,
@@ -21,8 +22,15 @@ export const UNKNOWN_REACTION_REASON = "unknown-reaction";
 /** The reason a `validation-failed` problem gives for a file that isn't the caller's own unclaimed upload. */
 export const FILE_NOT_USABLE_REASON = "file-not-usable";
 
-/** The problem answered for a chat error; any other error is left as it is. */
+/** The problem answered for a chat error or a busy media slot; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
+  // The member posts again later; nothing was posted, and the uploads wait for them.
+  if (error instanceof MediaProcessingBusy) {
+    return new HttpProblem(503, problemTypes.busy, {
+      detail: error.message,
+      headers: { "retry-after": String(error.retryAfterSeconds) },
+    });
+  }
   if (!(error instanceof ChatError)) return error;
   // A private room or direct message the caller isn't in is not found, as one that isn't there,
   // for a Parent or an admin too (docs/chat/spec.md#who-may-do-what).

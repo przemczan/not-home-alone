@@ -13,6 +13,7 @@ import type { Database } from "./platform/database/open.ts";
 import { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "./platform/family.ts";
 import { createLogger, type Logger } from "./platform/logger.ts";
+import { emptyMediaWork } from "./platform/media/index.ts";
 import { takeInstanceLock, type InstanceLock } from "./platform/instance-lock.ts";
 import { dataPaths, ensureDataFolders, type DataPaths } from "./platform/paths.ts";
 import { readRelease, type ReleaseFiles } from "./platform/release.ts";
@@ -57,8 +58,8 @@ export interface ServerHandle {
 
 /**
  * Starts the server: config, logger, the data volume's lock, data folders, the secret key, database (snapshot and migrations, before
- * listening), the instance's family, the file storage's start sweep, the app, then listens and
- * reports ready. Throws, after logging why, when any step fails; a {@link ConfigError} is thrown
+ * listening), the instance's family, the file storage's start sweep, the media work folder's, the
+ * app, then listens and reports ready. Throws, after logging why, when any step fails; a {@link ConfigError} is thrown
  * before there is a logger.
  */
 export async function startServer(
@@ -84,6 +85,7 @@ export async function startServer(
     const familyId = ensureInstanceFamily(database.db);
     files = new LocalDiskFileStorage({ database, paths, logger });
     await files.startSweep();
+    await emptyMediaWork(paths.mediaWork);
     const webRoot = servedWebRoot(options.webRoot, logger);
     app = await buildApp(config, {
       logger,

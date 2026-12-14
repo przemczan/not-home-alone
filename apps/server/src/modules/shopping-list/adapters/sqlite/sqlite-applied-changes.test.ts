@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { shoppingListModule } from "../../index.ts";
 import { SqliteAppliedChanges } from "./sqlite-applied-changes.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
@@ -100,6 +101,7 @@ describe("the applied changes", () => {
       liveEvents: { publish: () => undefined },
       files: storage.files,
       uploads: new UploadClaims(new FakeClock()),
+      media: unusedMedia,
       notifications: {
         notify: async () => undefined,
         withdraw: () => undefined,

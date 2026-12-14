@@ -19,11 +19,27 @@ export function isDeleted(message: Pick<Message, "deletedAt">): boolean {
 }
 
 /**
+ * The WebP copies the server made of an image, or of a video's poster frame
+ * (docs/chat/decisions/0004-image-copies-without-metadata.md, 0008), each a stored file of its own.
+ */
+export interface FileCopies {
+  readonly thumbnailId: string;
+  readonly displayId: string;
+  /** The upright original's size, or the poster frame's for a video, in pixels. */
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Which of a file's copies: the thumbnail shown in the message, or the display copy opened. */
+export type FileCopy = "thumbnail" | "display";
+
+/**
  * A file attached to a message, in its place among the message's files. Its name, type and size
- * are copied from the stored file when attached, and never change, as a stored file never does.
+ * are the stored original's, copied when attached, and never change, as a stored file never does:
+ * the server's prepared original in place of the upload when it made one.
  */
 export interface MessageFile {
-  /** The stored file's id, which the storage port keeps it under. */
+  /** The stored original's id, which the storage port keeps it under. */
   readonly id: string;
   readonly familyId: string;
   readonly messageId: string;
@@ -33,5 +49,13 @@ export interface MessageFile {
   readonly mediaType: string;
   /** Bytes. */
   readonly size: number;
+  /** The copies the server made; null for a file kept as sent, or a video with no poster. */
+  readonly copies: FileCopies | null;
   readonly createdAt: Date;
+}
+
+/** The stored id of the file's copy; undefined when the server made none. */
+export function copyIdOf(file: Pick<MessageFile, "copies">, copy: FileCopy): string | undefined {
+  if (file.copies === null) return undefined;
+  return copy === "thumbnail" ? file.copies.thumbnailId : file.copies.displayId;
 }

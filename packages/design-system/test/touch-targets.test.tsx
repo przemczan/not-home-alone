@@ -42,6 +42,7 @@ import {
   Icon,
   IconButton,
   IconButtonLink,
+  ImageViewer,
   Input,
   MarkdownEditor,
   MarkdownView,
@@ -509,6 +510,19 @@ const cases: Readonly<Record<string, Case>> = {
     ),
     targets: 3,
   },
+  ImageViewer: {
+    element: (
+      <ImageViewer
+        open
+        name="cat.jpg"
+        src="/files/4/display"
+        originalUrl="/files/4"
+        onClose={() => undefined}
+      />
+    ),
+    // The close button and the Download original link.
+    targets: 2,
+  },
   Disclosure: {
     element: <Disclosure title="How to set this up">Steps</Disclosure>,
     targets: 1,
@@ -698,12 +712,20 @@ const cases: Readonly<Record<string, Case>> = {
     element: (
       <>
         <MessageAttachment name="report.pdf" url="/files/1" size={84_000} kind="file" />
+        <MessageAttachment
+          name="cat.jpg"
+          url="/files/4"
+          size={2_000_000}
+          kind="image"
+          thumbnailUrl="/files/4/thumbnail"
+          onOpen={() => undefined}
+        />
         <MessageAttachment name="clip.mp4" url="/files/2" size={5_000_000} kind="video" />
         <MessageAttachment name="song.mp3" url="/files/3" size={3_000_000} kind="audio" />
       </>
     ),
-    // The chip, and each player's Download link.
-    targets: 3,
+    // The chip, the thumbnail button, and each player's Download link.
+    targets: 4,
   },
   MessageBubble: {
     element: (

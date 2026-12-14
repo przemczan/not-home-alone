@@ -9,6 +9,7 @@ import {
   type MemberTimeZonesChanged,
   type ModulePermissionsPort,
   type PasswordHasher,
+  SharpAvatarProcessor,
 } from "./modules/accounts/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { BackupService, type BackupTarget, type Snapshot } from "./platform/backups/index.ts";
@@ -23,6 +24,7 @@ import { FamilySettings } from "./platform/family-settings.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
+import { mediaLimit, SharpImages } from "./platform/media/index.ts";
 import { ModuleRegistry } from "./platform/modules/index.ts";
 import type { DataPaths } from "./platform/paths.ts";
 import {
@@ -199,6 +201,8 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     memberProfiles: noMemberProfiles,
     adminResetAlert: deliveredAdminResetAlert(notifications.delivery, logger),
     secretKey: dependencies.secretKey,
+    // The commands make no avatar; a slot of their own, as they run in a process of their own.
+    avatarProcessor: new SharpAvatarProcessor(mediaLimit(), new SharpImages()),
     ...(dependencies.passwordHasher === undefined
       ? {}
       : { passwordHasher: dependencies.passwordHasher }),

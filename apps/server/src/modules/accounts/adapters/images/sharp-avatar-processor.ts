@@ -1,50 +1,36 @@
 import type { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
-import sharp from "sharp";
+import type { ConcurrencyLimit } from "../../../../platform/concurrency-limit.ts";
+import type { SharpImages } from "../../../../platform/media/index.ts";
 import {
   AVATAR_MAX_PIXELS,
   AVATAR_SIZE,
   avatarSourceFormats,
-  ImageProcessingBusy,
   UnreadableImage,
   type AvatarProcessor,
   type AvatarSourceFormat,
   type AvatarSourceInfo,
 } from "../../ports/avatar-processor.ts";
-import { ConcurrencyLimit } from "../concurrency-limit.ts";
-
-/** How long an image waits for the one before it; a member's photo takes a second or two. */
-export const IMAGE_QUEUE_TIMEOUT_MS = 30_000;
 
 /**
- * Avatars with sharp (libvips), as docs/chat/decisions/0004-image-copies-without-metadata.md has
- * images made: one image at a time, on one libvips thread, with its cache off, so the 2 GB server
- * stays flat. The photo is read into memory whole, as sharp does with a stream anyway; the upload
- * size limit bounds it.
+ * Avatars with the platform's sharp, as docs/chat/decisions/0004-image-copies-without-metadata.md
+ * has images made: in the server's one media slot, which chat's images and videos take too, so the
+ * 2 GB server stays flat. The photo is read into memory whole, as sharp does with a stream anyway;
+ * the upload size limit bounds it.
  */
 export class SharpAvatarProcessor implements AvatarProcessor {
   readonly #limit: ConcurrencyLimit;
+  readonly #images: SharpImages;
 
-  constructor(
-    limit = new ConcurrencyLimit(
-      1,
-      IMAGE_QUEUE_TIMEOUT_MS,
-      (retryAfterSeconds) => new ImageProcessingBusy(retryAfterSeconds),
-    ),
-  ) {
+  /** `limit` is the server's media slot, which fails a long wait with `MediaProcessingBusy`. */
+  constructor(limit: ConcurrencyLimit, images: SharpImages) {
     this.#limit = limit;
-    // Both are process-wide; no other code of the server uses sharp.
-    sharp.cache(false);
-    sharp.concurrency(1);
+    this.#images = images;
   }
 
   inspect(source: Readable): Promise<AvatarSourceInfo | undefined> {
     return this.#limit.run(async () => {
-      const input = await buffer(source);
-      // Reads the header alone, so a photo too large to decode is still measured.
-      const metadata = await sharp(input, { limitInputPixels: false })
-        .metadata()
-        .catch(() => undefined);
+      const metadata = await this.#images.metadata(await buffer(source));
       if (metadata === undefined) return undefined;
       return { format: sourceFormat(metadata.format), pixels: metadata.width * metadata.height };
     });
@@ -54,13 +40,7 @@ export class SharpAvatarProcessor implements AvatarProcessor {
     return this.#limit.run(async () => {
       const input = await buffer(source);
       try {
-        // sharp keeps no metadata (EXIF, XMP, IPTC, the ICC profile) unless asked to: the colours
-        // are converted to sRGB, which a WebP without a profile is read as.
-        return await sharp(input, { limitInputPixels: AVATAR_MAX_PIXELS })
-          .autoOrient()
-          .resize(AVATAR_SIZE, AVATAR_SIZE, { fit: "cover", position: "centre" })
-          .webp()
-          .toBuffer();
+        return await this.#images.avatar(input, AVATAR_SIZE, AVATAR_MAX_PIXELS);
       } catch (error) {
         throw new UnreadableImage("The photo can't be decoded", { cause: error });
       }

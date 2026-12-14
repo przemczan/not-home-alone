@@ -16,6 +16,7 @@ import {
   type FamilyOptions,
   type SignedInTestMember,
 } from "../../../../../test/support/members.ts";
+import { mediaLimit, SharpImages } from "../../../../platform/media/index.ts";
 import { apiHeaders } from "../../../../test-support/test-app.ts";
 import type { AvatarProcessor } from "../../ports/avatar-processor.ts";
 import { SharpAvatarProcessor } from "../images/sharp-avatar-processor.ts";
@@ -625,7 +626,7 @@ describe("the avatar", () => {
 
   it("refuses another member's upload, a file that isn't a JPEG, PNG or WebP, and one too large", async () => {
     const pretendLarge: AvatarProcessor = (() => {
-      const real = new SharpAvatarProcessor();
+      const real = new SharpAvatarProcessor(mediaLimit(), new SharpImages());
       return {
         inspect: async (source) => {
           const info = await real.inspect(source);

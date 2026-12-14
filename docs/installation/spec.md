@@ -37,6 +37,12 @@ Two methods, with one data layout, one backup format and one command set
   glibc 2.34 or older; its source tarball, licence and configure line ship
   with each release. An ffmpeg security release means a new NotHomeAlone
   release, as Node's does.
+- **`FFMPEG_DIR`** is an optional absolute folder holding `ffmpeg` and
+  `ffprobe`; it defaults to `<release>/ffmpeg/bin`, found from the release's
+  Node. At start the server checks once that both can be run. If not, it logs
+  one warning naming the folder, and video and HEIC are shared in chat as plain
+  files; the server still starts
+  ([chat 0014](../chat/decisions/0014-images-and-video-as-built.md)).
 - **The image** is published to `ghcr.io/<owner>/nothomealone`, tagged
   `X.Y.Z`, `X.Y`, `X` and `latest`. The shipped Compose file follows the
   major tag, so a pull never brings a new major

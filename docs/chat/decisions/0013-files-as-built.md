@@ -34,7 +34,7 @@ the contract.
 - A `ChatMessage` has `files`, in order and empty on a deleted message, each
   `{ id, name, mediaType, size, kind, url }`. `kind` comes from `fileKindOf`:
   `video/*` is video, `audio/*` audio, anything else `file`. `image` is in the
-  contract but not sent until the next Task makes copies. `url` is
+  contract and is sent once a file has copies ([0014](0014-images-and-video-as-built.md)). `url` is
   `/api/v1/chat/files/<id>`. A page's files load in one `IN` query.
 
 **The claim.** `PostMessage` takes `{ text?, fileIds? }` and, in one
@@ -106,7 +106,8 @@ text is empty. A message with no text has no mentions.
 
 - A file picked but not sent leaves the disk within 24 hours.
 - Files can't be added to or removed from a posted message; delete it.
-- Until the next Task, an image downloads like any file.
+- Images, HEIC and video got their copies in [0014](0014-images-and-video-as-built.md);
+  until a file has copies, it downloads like any file.
 
 **Departures from the Plan:**
 

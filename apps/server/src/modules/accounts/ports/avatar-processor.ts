@@ -18,17 +18,6 @@ export interface AvatarSourceInfo {
   readonly pixels: number;
 }
 
-/** Thrown when an image had to wait too long for its turn; the caller tries again later. */
-export class ImageProcessingBusy extends Error {
-  override readonly name = "ImageProcessingBusy";
-  readonly retryAfterSeconds: number;
-
-  constructor(retryAfterSeconds: number) {
-    super("The server is busy with other images.");
-    this.retryAfterSeconds = retryAfterSeconds;
-  }
-}
-
 /** Thrown when the decoder can't read the photo's bytes, though they looked like an image. */
 export class UnreadableImage extends Error {
   override readonly name = "UnreadableImage";
@@ -37,7 +26,7 @@ export class UnreadableImage extends Error {
 /**
  * Makes avatars from photos (docs/accounts-and-access/decisions/0013-profile-and-avatar.md,
  * docs/chat/decisions/0004-image-copies-without-metadata.md): one image at a time, so the 2 GB
- * server stays flat. Each call may throw {@link ImageProcessingBusy}.
+ * server stays flat. Each call may throw the platform's `MediaProcessingBusy`.
  */
 export interface AvatarProcessor {
   /** The photo's format and size, or `undefined` when the bytes aren't an image it can read. */

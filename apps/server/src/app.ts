@@ -16,6 +16,7 @@ import {
   createAccountsModule,
   memberIdsOfFamily,
   memberOwnTimeZone,
+  SharpAvatarProcessor,
   type AvatarProcessor,
   type PasskeyVerifier,
   type PasswordHasher,
@@ -61,6 +62,7 @@ import {
 } from "./platform/live-updates/event-stream.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
+import { Ffmpeg, MediaPreparer, mediaLimit, SharpImages } from "./platform/media/index.ts";
 import {
   createNotificationChannels,
   createNotificationsPlatform,
@@ -156,7 +158,10 @@ export interface AppDependencies {
   readonly apiRateLimit?: RateLimitRule;
   /** argon2id by default; tests may pass a faster one. */
   readonly passwordHasher?: PasswordHasher;
-  /** sharp by default; tests may pass one that pretends a photo is larger. */
+  /**
+   * sharp, in the server's one media slot, by default; tests may pass one that pretends a photo is
+   * larger.
+   */
   readonly avatarProcessor?: AvatarProcessor;
   /**
    * OpenID Connect and GitHub's OAuth 2 for SSO sign-ins: openid-client's in the server, a fake in
@@ -217,6 +222,17 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     if (notifications === undefined) throw new Error("Notifications were used before start");
     return notifications;
   };
+  // One slot for every image and video, avatars included: no two media jobs ever run together.
+  const mediaSlot = mediaLimit();
+  const images = new SharpImages();
+  const media = new MediaPreparer({
+    limit: mediaSlot,
+    images,
+    // Checked once here; without it, video and HEIC are shared as plain files.
+    ffmpeg: await Ffmpeg.find({ folder: config.ffmpegDir, logger: deps.logger }),
+    workFolder: dataPaths(config.dataDir).mediaWork,
+    logger: deps.logger,
+  });
   const familyTimeZoneIn = (tx: Db): string =>
     new FamilySettings({ db: tx, familyId: deps.familyId }).current().timeZone;
   const platform: ModulePlatform = {
@@ -225,6 +241,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     files: deps.files,
     // Beside TusUploads below: the uploads it finishes are what modules claim.
     uploads: new UploadClaims(clock),
+    media,
     liveEvents: {
       publish: (event, options) => {
         if (eventStream === undefined) throw new Error("A live event was published before start");
@@ -349,7 +366,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     // A local test provider listens on loopback without TLS; never in production.
     allowLoopbackSsoIssuer: !config.production,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
-    ...(deps.avatarProcessor === undefined ? {} : { avatarProcessor: deps.avatarProcessor }),
+    avatarProcessor: deps.avatarProcessor ?? new SharpAvatarProcessor(mediaSlot, images),
     ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });

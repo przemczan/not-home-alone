@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { hash, parseOptions, verify, type Options } from "@node-rs/argon2";
-import type { PasswordHasher } from "../../ports/password-hasher.ts";
-import { ConcurrencyLimit } from "../concurrency-limit.ts";
+import { ConcurrencyLimit } from "../../../../platform/concurrency-limit.ts";
+import { PasswordHashingBusy, type PasswordHasher } from "../../ports/password-hasher.ts";
 
 /**
  * argon2id with OWASP's minimum, m = 19 MiB, t = 2, p = 1, chosen for the 2 GB Raspberry Pi the
@@ -27,7 +27,13 @@ export class Argon2PasswordHasher implements PasswordHasher {
   readonly #limit: ConcurrencyLimit;
   #dummy: Promise<string> | undefined;
 
-  constructor(limit = new ConcurrencyLimit(HASHING_CONCURRENCY, HASHING_QUEUE_TIMEOUT_MS)) {
+  constructor(
+    limit = new ConcurrencyLimit(
+      HASHING_CONCURRENCY,
+      HASHING_QUEUE_TIMEOUT_MS,
+      (retryAfterSeconds) => new PasswordHashingBusy(retryAfterSeconds),
+    ),
+  ) {
     this.#limit = limit;
   }
 

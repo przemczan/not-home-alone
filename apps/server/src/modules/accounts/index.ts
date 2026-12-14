@@ -4,6 +4,7 @@ export {
   type AccountsModule,
   type AccountsModuleDependencies,
 } from "./accounts.module.ts";
+export { SharpAvatarProcessor } from "./adapters/images/sharp-avatar-processor.ts";
 export { OpenidClientSsoProtocol } from "./adapters/sso/openid-client-protocol.ts";
 export type { IssuedSetupLink } from "./application/issue-first-admin-setup-link.ts";
 export type { ListMembers } from "./application/list-members.ts";

@@ -266,9 +266,11 @@ export const chatReadPositions = sqliteTable(
 
 /**
  * The files attached to messages, in the order attached. Each is a stored file the message's author
- * uploaded and the message claimed, so it belongs to one message; its name, type and size are
- * copied from the storage port's row, so a page reads them with its messages. A deleted message
- * keeps none: its rows go and the storage port unlinks the files.
+ * uploaded and the message claimed, or the original the server prepared from it, so it belongs to
+ * one message; its name, type and size are the stored original's, copied from the storage port's
+ * row, so a page reads them with its messages. An image's or a video's WebP copies are stored files
+ * of the row too. A deleted message keeps none: its rows go and the storage port unlinks the files,
+ * copies included.
  */
 export const chatMessageFiles = sqliteTable(
   "chat_message_files",
@@ -288,11 +290,21 @@ export const chatMessageFiles = sqliteTable(
     mediaType: text("media_type").notNull(),
     /** Bytes. */
     size: integer("size").notNull(),
+    /** The WebP thumbnail the server made; null with no copies, as for a file kept as sent. */
+    thumbnailFileId: text("thumbnail_file_id").references(() => files.id),
+    /** The WebP display copy, set with the thumbnail. */
+    displayFileId: text("display_file_id").references(() => files.id),
+    /** The upright original's size in pixels, or the poster frame's for a video; set with the copies. */
+    width: integer("width"),
+    height: integer("height"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
     uniqueIndex("chat_message_files_message_position_idx").on(table.messageId, table.position),
     index("chat_message_files_family_message_idx").on(table.familyId, table.messageId),
+    // Whether a stored file is one of chat's copies, for the generic files route's `owns`.
+    index("chat_message_files_family_thumbnail_idx").on(table.familyId, table.thumbnailFileId),
+    index("chat_message_files_family_display_idx").on(table.familyId, table.displayFileId),
     check("chat_message_files_position_check", sql`${table.position} BETWEEN 0 AND 9`),
   ],
 );

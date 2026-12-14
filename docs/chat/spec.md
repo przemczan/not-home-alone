@@ -164,11 +164,11 @@ in the [README](README.md#open-questions).
   delete the message. The text may be cleared only on a message that has
   files.
 - **Shown inline:** an image's thumbnail and display copy, which the server
-  made. Until "Chat: images and video" makes them, an image is a download like
-  any other file.
+  made ([Images](#images)), and a video's poster frame, shown in its player
+  until it plays.
 - **Played in the page:** video and audio, in the page's own player, with a
   Download link.
-- **Download only:** every other file, SVG, HTML and any type the server
+- **Download only:** every other file, SVG, PDF, HTML and any type the server
   didn't process included.
 - **The route:** files are served only by `/api/v1/chat/files/:fileId`, never by
   the generic `/api/v1/files/:fileId`, which answers 404 for them. Every file
@@ -179,6 +179,10 @@ in the [README](README.md#open-questions).
 - **Who can download:** the members who see the conversation. A Parent or an
   admin gets no bypass: a file in a conversation they can't see, or of a
   deleted message, answers 404, as an unknown file does.
+- **Copies:** an image's thumbnail and display copy are served inline, with
+  the same access rule, by `GET` and `HEAD /api/v1/chat/files/:fileId/thumbnail`
+  and `/display`; the original stays an attachment. Every other path to a copy
+  answers 404, the generic files route included.
 - **Size:** 100 MB per file by default, the instance's limit for every upload
   ([architecture 0008](../architecture/decisions/0008-file-storage.md)); an
   admin changes it in the family settings. A file over it is refused at upload
@@ -205,27 +209,48 @@ in the [README](README.md#open-questions).
 
 ## Images
 
+- **Formats:** JPEG, PNG, WebP, AVIF, GIF (an animated one stays animated) and
+  TIFF, found from the file's bytes, never from the type the client declared.
+  HEIC and video are below. SVG, PDF and every other type stay downloads.
 - On upload the server turns the image the right way up, strips all metadata
   (location, camera, times), keeps the colour profile, and stores that as the
-  original ([0004](decisions/0004-image-copies-without-metadata.md)).
-- It makes a thumbnail (about 400 px) and a display copy (about 1600 px); HEIC
-  gets JPEG or WebP copies.
-- Chat shows thumbnails in the message, opens the display copy on a tap, and
-  "Download original" gives the full-size original without metadata.
-- sharp (libvips), one image at a time, with its cache off, to fit 2 GB
+  original, in the image's own format: JPEG at quality 90, PNG and TIFF
+  lossless, WebP at 90, AVIF at 70, GIF as it is
+  ([0004](decisions/0004-image-copies-without-metadata.md)).
+- It makes a thumbnail (at most 400 px on the long side) and a display copy
+  (at most 1600 px), both WebP at quality 80, never enlarged. Each is a stored
+  file of its own, with the image's width and height.
+- Chat shows the thumbnail in the message, opens the display copy on a tap,
+  with the name, "Download original" and Close, and "Download original" gives
+  the full-size original without metadata.
+- sharp (libvips) does the work, one image at a time, with its cache off, to
+  fit 2 GB
   ([architecture 0001](../architecture/decisions/0001-minimum-target-server.md)).
-- **HEIC:** decoded by the bundled ffmpeg, as the shipped sharp can't. The
-  stored original is a full-resolution JPEG (quality about 90, colour profile
-  kept, no metadata); "Download original" names it `.jpg`
-  ([0009](decisions/0009-heic-decoded-by-ffmpeg.md)).
-- **Video:** the bundled ffmpeg strips its metadata, location included, by
-  stream copy without re-encoding, and stores that; a poster frame, at most
-  1600 px, gives the thumbnail. A failed poster means no thumbnail, never a
+  An image over 100 megapixels is not decoded.
+- **HEIC:** decoded to PNG by the bundled ffmpeg, as the shipped sharp can't.
+  The stored original is a full-resolution JPEG (quality 90, colour profile
+  kept, rotation applied, no metadata); "Download original" names it `.jpg`
+  in place of `.heic` or `.heif`. The copies are the same as above. AVIF stays
+  with sharp ([0009](decisions/0009-heic-decoded-by-ffmpeg.md)).
+- **Video:** MOV, MP4, Matroska and WebM, found by ffprobe. The bundled ffmpeg
+  strips its metadata, location included, by stream copy without
+  re-encoding, into the same kind of container, with its rotation kept and
+  the index at the front (`faststart`). A poster frame (at 1 s, or at half the
+  duration of a video under 2 s; at most 1600 px, never enlarged) gives the
+  thumbnail and display copy. A failed poster means no copies, never a
   refused upload ([0008](decisions/0008-video-stripped-and-posters-with-ffmpeg.md)).
-- ffmpeg runs one job at a time, behind the same limit as sharp.
+- **One job at a time:** images, HEIC, video and avatars share one slot. A
+  file that waits more than 30 seconds for it is refused with 503 and
+  `Retry-After`, and the member sends it again. ffmpeg is stopped after 60
+  seconds a run.
+- **`FFMPEG_DIR`:** the absolute folder holding `ffmpeg` and `ffprobe`. It
+  defaults to the release's `ffmpeg/bin`. At start the server checks once
+  that both can be run; if not, it logs one warning naming the folder and
+  video and HEIC are shared as plain files. The server still starts.
 - **Known gap:** a video or HEIC that ffmpeg can't read (a container other
-  than MOV, MP4, Matroska or WebM, or a failed decode) is shared as a plain
-  file with its metadata ([0002](decisions/0002-any-file-type.md)).
+  than MOV, MP4, Matroska or WebM, a failed decode, or ffmpeg missing), and an
+  image that sharp can't decode or that is over the pixel limit, is shared as
+  a plain file with its metadata ([0002](decisions/0002-any-file-type.md)).
 
 ## Who may do what
 

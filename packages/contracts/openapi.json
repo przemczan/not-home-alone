@@ -47675,25 +47675,66 @@
                                 },
                                 "mediaType": {
                                   "type": "string",
-                                  "description": "The media type its uploader declared."
+                                  "description": "The stored original's media type: the server's for an image or video it stripped, otherwise the one its uploader declared."
                                 },
                                 "size": {
                                   "type": "integer",
                                   "minimum": 0,
                                   "maximum": 9007199254740991,
-                                  "description": "Its size in bytes."
+                                  "description": "The stored original's size in bytes."
                                 },
                                 "kind": {
                                   "type": "string",
                                   "enum": ["image", "video", "audio", "file"],
-                                  "description": "`video` and `audio` play in the page; `file` downloads; `image` comes with image copies."
+                                  "description": "`image` shows its thumbnail and opens its display copy; `video` and `audio` play in the page; `file` downloads."
                                 },
                                 "url": {
                                   "type": "string",
-                                  "description": "Where it downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                                  "description": "Where the original downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                                },
+                                "thumbnailUrl": {
+                                  "description": "The WebP thumbnail, at most 400 px on its long side: `/api/v1/chat/files/<id>/thumbnail`, shown inline; null when the server made no copies.",
+                                  "type": ["string", "null"]
+                                },
+                                "displayUrl": {
+                                  "description": "The WebP display copy, at most 1600 px on its long side: `/api/v1/chat/files/<id>/display`, shown inline; null when the server made no copies. A video's is its poster frame.",
+                                  "type": ["string", "null"]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "The upright original's width in pixels, or the poster's for a video; null without copies."
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "The upright original's height in pixels, or the poster's for a video; null without copies."
                                 }
                               },
-                              "required": ["id", "name", "mediaType", "size", "kind", "url"],
+                              "required": [
+                                "id",
+                                "name",
+                                "mediaType",
+                                "size",
+                                "kind",
+                                "url",
+                                "thumbnailUrl",
+                                "displayUrl",
+                                "width",
+                                "height"
+                              ],
                               "additionalProperties": false,
                               "description": "A file attached to a message."
                             },
@@ -48044,25 +48085,58 @@
                           },
                           "mediaType": {
                             "type": "string",
-                            "description": "The media type its uploader declared."
+                            "description": "The stored original's media type: the server's for an image or video it stripped, otherwise the one its uploader declared."
                           },
                           "size": {
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991,
-                            "description": "Its size in bytes."
+                            "description": "The stored original's size in bytes."
                           },
                           "kind": {
                             "type": "string",
                             "enum": ["image", "video", "audio", "file"],
-                            "description": "`video` and `audio` play in the page; `file` downloads; `image` comes with image copies."
+                            "description": "`image` shows its thumbnail and opens its display copy; `video` and `audio` play in the page; `file` downloads."
                           },
                           "url": {
                             "type": "string",
-                            "description": "Where it downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                            "description": "Where the original downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                          },
+                          "thumbnailUrl": {
+                            "description": "The WebP thumbnail, at most 400 px on its long side: `/api/v1/chat/files/<id>/thumbnail`, shown inline; null when the server made no copies.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "The WebP display copy, at most 1600 px on its long side: `/api/v1/chat/files/<id>/display`, shown inline; null when the server made no copies. A video's is its poster frame.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "The upright original's width in pixels, or the poster's for a video; null without copies."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "The upright original's height in pixels, or the poster's for a video; null without copies."
                           }
                         },
-                        "required": ["id", "name", "mediaType", "size", "kind", "url"],
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "kind",
+                          "url",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
                         "additionalProperties": false,
                         "description": "A file attached to a message."
                       },
@@ -48389,25 +48463,58 @@
                           },
                           "mediaType": {
                             "type": "string",
-                            "description": "The media type its uploader declared."
+                            "description": "The stored original's media type: the server's for an image or video it stripped, otherwise the one its uploader declared."
                           },
                           "size": {
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991,
-                            "description": "Its size in bytes."
+                            "description": "The stored original's size in bytes."
                           },
                           "kind": {
                             "type": "string",
                             "enum": ["image", "video", "audio", "file"],
-                            "description": "`video` and `audio` play in the page; `file` downloads; `image` comes with image copies."
+                            "description": "`image` shows its thumbnail and opens its display copy; `video` and `audio` play in the page; `file` downloads."
                           },
                           "url": {
                             "type": "string",
-                            "description": "Where it downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                            "description": "Where the original downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                          },
+                          "thumbnailUrl": {
+                            "description": "The WebP thumbnail, at most 400 px on its long side: `/api/v1/chat/files/<id>/thumbnail`, shown inline; null when the server made no copies.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "The WebP display copy, at most 1600 px on its long side: `/api/v1/chat/files/<id>/display`, shown inline; null when the server made no copies. A video's is its poster frame.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "The upright original's width in pixels, or the poster's for a video; null without copies."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "The upright original's height in pixels, or the poster's for a video; null without copies."
                           }
                         },
-                        "required": ["id", "name", "mediaType", "size", "kind", "url"],
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "kind",
+                          "url",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
                         "additionalProperties": false,
                         "description": "A file attached to a message."
                       },
@@ -49054,25 +49161,66 @@
                                     },
                                     "mediaType": {
                                       "type": "string",
-                                      "description": "The media type its uploader declared."
+                                      "description": "The stored original's media type: the server's for an image or video it stripped, otherwise the one its uploader declared."
                                     },
                                     "size": {
                                       "type": "integer",
                                       "minimum": 0,
                                       "maximum": 9007199254740991,
-                                      "description": "Its size in bytes."
+                                      "description": "The stored original's size in bytes."
                                     },
                                     "kind": {
                                       "type": "string",
                                       "enum": ["image", "video", "audio", "file"],
-                                      "description": "`video` and `audio` play in the page; `file` downloads; `image` comes with image copies."
+                                      "description": "`image` shows its thumbnail and opens its display copy; `video` and `audio` play in the page; `file` downloads."
                                     },
                                     "url": {
                                       "type": "string",
-                                      "description": "Where it downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                                      "description": "Where the original downloads from: `/api/v1/chat/files/<id>`, always as an attachment."
+                                    },
+                                    "thumbnailUrl": {
+                                      "description": "The WebP thumbnail, at most 400 px on its long side: `/api/v1/chat/files/<id>/thumbnail`, shown inline; null when the server made no copies.",
+                                      "type": ["string", "null"]
+                                    },
+                                    "displayUrl": {
+                                      "description": "The WebP display copy, at most 1600 px on its long side: `/api/v1/chat/files/<id>/display`, shown inline; null when the server made no copies. A video's is its poster frame.",
+                                      "type": ["string", "null"]
+                                    },
+                                    "width": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ],
+                                      "description": "The upright original's width in pixels, or the poster's for a video; null without copies."
+                                    },
+                                    "height": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ],
+                                      "description": "The upright original's height in pixels, or the poster's for a video; null without copies."
                                     }
                                   },
-                                  "required": ["id", "name", "mediaType", "size", "kind", "url"],
+                                  "required": [
+                                    "id",
+                                    "name",
+                                    "mediaType",
+                                    "size",
+                                    "kind",
+                                    "url",
+                                    "thumbnailUrl",
+                                    "displayUrl",
+                                    "width",
+                                    "height"
+                                  ],
                                   "additionalProperties": false,
                                   "description": "A file attached to a message."
                                 },
@@ -49831,6 +49979,468 @@
                 "schema": {
                   "type": "string",
                   "description": "Always `attachment`, with the file's name as `filename` and RFC 5987 `filename*`."
+                }
+              },
+              "content-range": {
+                "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`."
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The caller's copy is the file.",
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/files/{fileId}/thumbnail": {
+      "get": {
+        "operationId": "downloadChatFileThumbnail",
+        "description": "Streams the WebP thumbnail the server made of an image or a video's poster frame, at most 400 px on its long side, inline (docs/chat/decisions/0004-image-copies-without-metadata.md). HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, unknown, or with no copies is `not-found`.",
+        "x-module": "chat",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "description": "The file's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The file's id."
+            }
+          },
+          {
+            "name": "range",
+            "in": "header",
+            "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+            "required": false,
+            "schema": {
+              "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+            "required": false,
+            "schema": {
+              "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-range",
+            "in": "header",
+            "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+            "required": false,
+            "schema": {
+              "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The requested range of the file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
+                }
+              },
+              "content-range": {
+                "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`."
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The caller's copy is the file.",
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/files/{fileId}/display": {
+      "get": {
+        "operationId": "downloadChatFileDisplay",
+        "description": "Streams the WebP display copy the server made of an image or a video's poster frame, at most 1600 px on its long side, inline (docs/chat/decisions/0004-image-copies-without-metadata.md). HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, unknown, or with no copies is `not-found`.",
+        "x-module": "chat",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "description": "The file's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The file's id."
+            }
+          },
+          {
+            "name": "range",
+            "in": "header",
+            "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+            "required": false,
+            "schema": {
+              "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+            "required": false,
+            "schema": {
+              "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-range",
+            "in": "header",
+            "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+            "required": false,
+            "schema": {
+              "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The requested range of the file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
                 }
               },
               "content-range": {
