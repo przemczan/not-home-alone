@@ -58,9 +58,10 @@ natively on x64, not on a Pi
 
 "Chat: images and video" built them with the commands, limits and checks
 those ADRs hand to it ([0014](decisions/0014-images-and-video-as-built.md)).
-The checks on real phone files and the memory run on the Pi are left to the
-release Task, which ships the ffmpeg
-([installation 0023](../installation/decisions/0023-bundled-ffmpeg.md)).
+Every release and the image now ship that ffmpeg
+([installation 0023](../installation/decisions/0023-bundled-ffmpeg.md)). The
+checks on real phone files, the media memory figures and a run on a real Pi
+are still open ([0023 › Caveats](../installation/decisions/0023-bundled-ffmpeg.md#caveats)).
 
 How a private conversation's messages and read positions reach only its
 members is in [live-updates 0006](../live-updates/decisions/0006-chat-conversation-audiences.md).

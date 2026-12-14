@@ -133,8 +133,9 @@ by sha256 from `scripts/release/pins.json` › `ffmpeg` and `zlib`. The run
 environment (`.devcontainer/Dockerfile`, build stage `ffmpeg`) builds it from a
 byte-for-byte copy in `.devcontainer/ffmpeg/`, with `pins.env`, checked by
 `scripts/release/ffmpeg/devcontainer-copy.test.ts`, and sets
-`FFMPEG_DIR=/opt/ffmpeg/bin`. Shipping it in the tarball and the image is the
-release Task's.
+`FFMPEG_DIR=/opt/ffmpeg/bin`. The tarball and the image ship it as
+[installation 0023](../../installation/decisions/0023-bundled-ffmpeg.md)
+describes.
 
 ## Consequences
 
@@ -148,9 +149,9 @@ release Task's.
   metadata.
 - **Not measured here:** real phone files (an iPhone MOV with `mebx` tracks, a
   Display P3 10-bit HEIC, an Android MP4, AV1) and the memory run on the Pi.
-  They belong to the release Task, "Release: ship a minimal ffmpeg in every
-  tarball and the image" ([installation 0023](../../installation/decisions/0023-bundled-ffmpeg.md)),
-  and its `tools/load` run.
+  The release didn't measure them either; they are still open in
+  [installation 0023 › Caveats](../../installation/decisions/0023-bundled-ffmpeg.md#caveats),
+  with `tools/load`'s media step.
 
 **Departures from the Plan:**
 
