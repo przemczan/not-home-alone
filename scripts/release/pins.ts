@@ -6,7 +6,9 @@ import { jsonField, readJson } from "./json.ts";
  * `node-v<version>-linux-<arch>.tar.gz` in nodejs.org's `SHASUMS256.txt`; better-sqlite3's are
  * those of `prebuilds/linux-<arch>.node` in its npm package, which ships its prebuilt binaries.
  * ffmpeg's and zlib's are those of their source tarballs, `ffmpeg-<version>.tar.xz` and
- * `zlib-<version>.tar.gz`, which scripts/release/ffmpeg/build-ffmpeg.sh builds from.
+ * `zlib-<version>.tar.gz`, which scripts/release/ffmpeg/build-ffmpeg.sh builds from, for both
+ * architectures, in the build container `ffmpegBuildContainer` pins by its index digest
+ * (docs/installation/decisions/0023-bundled-ffmpeg.md).
  */
 export interface Pins {
   readonly node: {
@@ -19,6 +21,7 @@ export interface Pins {
   };
   readonly ffmpeg: SourcePin;
   readonly zlib: SourcePin;
+  readonly ffmpegBuildContainer: ContainerImagePin;
 }
 
 /** A source tarball, pinned by its version and SHA-256. */
@@ -27,12 +30,20 @@ export interface SourcePin {
   readonly sourceSha256: string;
 }
 
+/** A container image, by its name and the digest of its index, which pins it for every platform. */
+export interface ContainerImagePin {
+  readonly image: string;
+  readonly digest: string;
+}
+
 export const pinsFile = new URL("./pins.json", import.meta.url);
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 // ffmpeg and zlib name their releases with two parts, such as 9.1, or three.
 const SOURCE_VERSION = /^\d+\.\d+(\.\d+)?$/;
 const SHA256 = /^[0-9a-f]{64}$/;
+const IMAGE = /^[a-z0-9]+([._/-][a-z0-9]+)*:[\w][\w.-]*$/;
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 export class PinsError extends Error {
   override readonly name = "PinsError";
@@ -61,6 +72,20 @@ function sourcePin(json: unknown, key: string): SourcePin {
   };
 }
 
+function containerImagePin(json: unknown, key: string): ContainerImagePin {
+  const pin = jsonField(json, key, "pins");
+  return {
+    image: text(
+      pin,
+      "image",
+      `pins.${key}`,
+      IMAGE,
+      "an image name with a tag, such as debian:bullseye",
+    ),
+    digest: text(pin, "digest", `pins.${key}`, DIGEST, "a digest such as sha256:<64 hex digits>"),
+  };
+}
+
 /** Reads and checks the pins; throws, naming the first bad field, when they are not well formed. */
 export function parsePins(json: unknown): Pins {
   const node = jsonField(json, "node", "pins");
@@ -82,6 +107,7 @@ export function parsePins(json: unknown): Pins {
     },
     ffmpeg: sourcePin(json, "ffmpeg"),
     zlib: sourcePin(json, "zlib"),
+    ffmpegBuildContainer: containerImagePin(json, "ffmpegBuildContainer"),
   };
 }
 

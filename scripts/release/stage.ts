@@ -14,7 +14,9 @@ export function releaseName(version: string, architecture: Architecture): string
 
 /**
  * What the top folder must hold. Unpacked into `/opt/nothomealone/<version>/`, it puts Node at
- * `/opt/nothomealone/<version>/node/` (docs/installation/decisions/0003-bundled-node.md).
+ * `/opt/nothomealone/<version>/node/` (docs/installation/decisions/0003-bundled-node.md) and
+ * ffmpeg beside it at `/opt/nothomealone/<version>/ffmpeg/`, where the server looks for it
+ * (docs/installation/decisions/0023-bundled-ffmpeg.md).
  */
 export const requiredEntries = [
   "ARCH",
@@ -26,6 +28,11 @@ export const requiredEntries = [
   "deploy/systemd/nothomealone-update-apply.service",
   "deploy/polkit/50-nothomealone-update.rules",
   "deploy/sysusers/nothomealone.conf",
+  "ffmpeg/CONFIGURATION.txt",
+  "ffmpeg/LICENSE",
+  "ffmpeg/LICENSE.zlib",
+  "ffmpeg/bin/ffmpeg",
+  "ffmpeg/bin/ffprobe",
   "helper/main.js",
   "node/LICENSE",
   "node/bin/node",
@@ -120,6 +127,25 @@ export async function installNode(
     { stdio: "inherit" },
   );
   await chmod(join(target, "bin", "node"), 0o755);
+}
+
+/** What a build of scripts/release/ffmpeg/build.ts holds, by path from it, each with its mode. */
+export const ffmpegFiles = [
+  { path: "bin/ffmpeg", mode: 0o755 },
+  { path: "bin/ffprobe", mode: 0o755 },
+  { path: "LICENSE", mode: 0o644 },
+  { path: "LICENSE.zlib", mode: 0o644 },
+  { path: "CONFIGURATION.txt", mode: 0o644 },
+] as const;
+
+/**
+ * Puts ffmpeg and ffprobe with ffmpeg's LGPL 2.1 licence, zlib's licence and the configure line,
+ * and nothing else of the build, in `<stage>/ffmpeg/`.
+ */
+export async function installFfmpeg(ffmpegBuild: string, stage: string): Promise<void> {
+  for (const { path, mode } of ffmpegFiles) {
+    await copyInto(join(ffmpegBuild, path), join(stage, "ffmpeg", path), mode);
+  }
 }
 
 /** better-sqlite3's files the server never loads: its C++ sources, SQLite's, and a local build. */

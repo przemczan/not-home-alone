@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { isPhaseName, phaseNames, type PhaseName } from "./figures.ts";
 
 export class ArgumentsError extends Error {
   override readonly name = "ArgumentsError";
@@ -125,6 +126,28 @@ export interface BaselineArguments {
   readonly timeScale: number;
   readonly familyActionIntervalSeconds: number;
   readonly stressActionIntervalSeconds: number;
+  /** The steps to run, in the baseline's order; every one by default. */
+  readonly steps: readonly PhaseName[];
+  /** Whether the media step downloads its pinned samples; off, the committed small files stand in. */
+  readonly mediaDownload: boolean;
+  /** The most one media file may take from its post until its copies are served. */
+  readonly mediaTimeoutSeconds: number;
+}
+
+/** The media step's default wait for one file's copies: a 4K video under emulation is slow. */
+const MEDIA_TIMEOUT_SECONDS = 300;
+
+/** Reads `--steps a,b`: known names, each once, put in the baseline's order. */
+function parseSteps(text: string | undefined): readonly PhaseName[] {
+  if (text === undefined) return phaseNames;
+  const names = text.split(",").map((name) => name.trim());
+  const unknown = names.filter((name) => !isPhaseName(name));
+  if (unknown.length > 0) {
+    throw new ArgumentsError(
+      `--steps takes names of ${phaseNames.join(", ")}, comma-separated, not ${unknown.join(", ") || text}.`,
+    );
+  }
+  return phaseNames.filter((name) => names.includes(name));
 }
 
 export const BASELINE_USAGE = `Usage: node --conditions=@nothomealone/source tools/load/src/baseline.ts --container NAME --base-url URL --out DIR [options]
@@ -136,7 +159,11 @@ export const BASELINE_USAGE = `Usage: node --conditions=@nothomealone/source too
   --out DIR                  the run's folder
   --time-scale X             multiplies every step's length (1); below 1 only for a trial
   --family-action-interval S each member's mean seconds between actions in the family load (10)
-  --stress-action-interval S the same in the stress load (2)`;
+  --stress-action-interval S the same in the stress load (2)
+  --steps A,B                only these steps, in the baseline's order, such as media (all):
+                             ${phaseNames.join(", ")}
+  --no-media-download        send the committed small media files, not the pinned downloads
+  --media-timeout S          the most one media file may take to get its copies (5m)`;
 
 /** Reads baseline.ts's arguments; throws an {@link ArgumentsError} saying what is wrong. */
 export function parseBaselineArguments(args: readonly string[]): BaselineArguments {
@@ -153,6 +180,9 @@ export function parseBaselineArguments(args: readonly string[]): BaselineArgumen
         "time-scale": { type: "string" },
         "family-action-interval": { type: "string" },
         "stress-action-interval": { type: "string" },
+        steps: { type: "string" },
+        "no-media-download": { type: "boolean" },
+        "media-timeout": { type: "string" },
       },
       strict: true,
       allowPositionals: false,
@@ -184,6 +214,10 @@ export function parseBaselineArguments(args: readonly string[]): BaselineArgumen
     stressActionIntervalSeconds:
       positiveSeconds("stress-action-interval", values["stress-action-interval"]) ??
       profiles.stress.actionIntervalSeconds,
+    steps: parseSteps(values.steps),
+    mediaDownload: values["no-media-download"] !== true,
+    mediaTimeoutSeconds:
+      positiveSeconds("media-timeout", values["media-timeout"]) ?? MEDIA_TIMEOUT_SECONDS,
   };
 }
 

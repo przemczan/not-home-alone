@@ -139,9 +139,10 @@ Its first Task, the Prototype on HEIC and video, is done
 
 "Chat: images and video" is built, with the commands, the one-at-a-time
 limit and the timeouts those ADRs give ([chat 0014](chat/decisions/0014-images-and-video-as-built.md)).
-Checking ffmpeg under the unit's hardening, real phone files and measuring
-again with `tools/load`, as architecture 0019's 50 MB rule asks, are left to
-part 12's ffmpeg release Task.
+The ffmpeg itself ships with every release (part 12). Checking it under the
+unit's hardening on a real Pi, real phone files, and filling in the figures
+from `tools/load`'s media step, as architecture 0019's 50 MB rule asks, are
+still open ([installation 0023 › Caveats](installation/decisions/0023-bundled-ffmpeg.md#caveats)).
 
 **Cites:** [chat/spec.md](chat/spec.md) and its [ADRs](chat/README.md#decisions); [product 0008](product/decisions/0008-chat-scope.md); [live-updates 0006](live-updates/decisions/0006-chat-conversation-audiences.md); [architecture 0019](architecture/decisions/0019-memory-baseline.md).
 
@@ -189,6 +190,11 @@ It holds:
   image, built per architecture from source pinned in `pins.json` against
   glibc 2.34 or older, and checked by `checkArchitecture`
   ([installation 0023](installation/decisions/0023-bundled-ffmpeg.md)).
+  Done: the build container, its cache in CI, the licence and configure
+  line in each tarball, the ffmpeg and zlib source tarballs as Release
+  assets, the smoke tests on the host and in the image, and a media step in
+  `tools/load`. Left: the measured sizes, a real-Pi run and real phone
+  files (0023's Caveats).
 - The OpenAPI file of each live API version attached to each GitHub Release
   and listed in the signed `SHA256SUMS`
   ([architecture 0015](architecture/decisions/0015-openapi-file-published.md)).

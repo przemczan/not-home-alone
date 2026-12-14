@@ -53,7 +53,39 @@ link, records the environment, and runs these steps (about 1 h, longer under emu
 3. **steady** and **peak**: the family load for 20 min; steady is the median of its last 15 min.
 4. **cost per socket**: 200 idle sockets for 2 min.
 5. **stress peak**: the stress load for 10 min.
-6. **idle after load**: 5 min of rest; far above idle after warm-up hints at a leak.
+6. **media peak**: a Parent sends each media sample in General, as the web app does: an upload
+   over tus, then a message with the file. Each must get its thumbnail and display copy within
+   `--media-timeout` (5 min); a file without them fails the step, naming it. The step lasts as long
+   as the files take; VmHWM at its end is its truest peak, as it may be shorter than a few samples.
+7. **idle after load**: 5 min of rest; far above idle after warm-up hints at a leak.
+
+`--steps` runs only some steps, in this order, by name: `idle-after-start`, `warm-up`,
+`rest-after-warm-up`, `steady`, `rest-before-sockets`, `idle-sockets`, `stress`, `media`,
+`idle-after-load`. Only the figures of the steps run are given. The media step alone:
+
+```sh
+tools/load/container/run-baseline.sh x64 --steps media
+```
+
+### The media samples
+
+No large media is committed. `src/media-samples.ts` gets each sample into `out/media/`, kept
+between runs:
+
+| Sample            | Sent as                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| 48 MP JPEG        | `generated-48mp.jpg`, 8000 × 6000, made with sharp on the first run (about 10 MB, 5 s) |
+| 4K-class HEVC MOV | a pinned download, else `video-hevc-rotated.mov` (320 × 180)                           |
+| 1080p H.264 MP4   | a pinned download, else `video-h264-loci.mp4` (320 × 180)                              |
+| 12 MP HEIC        | a pinned download, else `photo-gps-icc.heic` (320 × 240)                               |
+
+The fallbacks are the server's small test files in
+[apps/server/test-fixtures/media/](../../apps/server/test-fixtures/media/README.md); the minimal
+ffmpeg can't encode HEVC or HEIC, so large ones can't be made here. A pinned download is an entry
+of `pinnedSamples` with its URL and sha256: it is fetched once and refused if its hash differs.
+The list is empty until someone pins files they downloaded and hashed; `--no-media-download`
+uses the fallbacks even then. `load-media.json` and the end of `figures.txt` name the file each
+sample was sent as, its source, size and resolution, and how long its copies took.
 
 Every 5 s the sampler reads, through `podman exec`, `VmRSS`, `VmHWM`, `RssAnon` and `RssFile` of the
 service's main process and the unit's `MemoryCurrent` and `MemoryPeak`. Every 30 s it sends the
@@ -72,8 +104,8 @@ a trial run; its figures don't count.
 | ------------------ | --------------------------------------------------------------------------------------- |
 | `environment.json` | host CPU, kernel, Podman, qemu, image digest, release version and commit, Node versions |
 | `samples.jsonl`    | one line per sample: the step, `/proc` and cgroup figures, or the heap                  |
-| `load-<step>.json` | the load tool's report for each step with load                                          |
-| `figures.json`     | the six figures per step, worked out from the samples                                   |
+| `load-<step>.json` | the load tool's report for each step with load; `load-media.json` the samples sent      |
+| `figures.json`     | the figures of each step run, worked out from the samples, with the load reports        |
 | `figures.txt`      | the run's console output, figures last                                                  |
 | `family.json`      | the seeded family's members, passwords and lists, and the admin's setup key             |
 | `journal.log`      | the unit's journal                                                                      |

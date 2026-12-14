@@ -48,6 +48,8 @@ RUN set -eu; \
       --shell /usr/sbin/nologin nothomealone; \
     install -d -m 0700 -o 10001 -g 10001 /var/lib/nothomealone
 
+# The tarball's ffmpeg/ comes along: the server finds /opt/nothomealone/ffmpeg/bin beside its Node
+# with no FFMPEG_DIR (docs/installation/decisions/0023-bundled-ffmpeg.md).
 COPY --from=unpack --chown=0:0 /out/opt/nothomealone /opt/nothomealone
 COPY --chown=0:0 --chmod=0755 docker-entrypoint nothomealone /usr/local/bin/
 

@@ -1,6 +1,7 @@
 // Builds both release tarballs and checks them as a machine would get them: the listing, the
 // architecture of every binary, and the tarball of this machine's architecture running with its
-// own Node under an empty environment. Needs the network, so `pnpm test` leaves it out.
+// own Node under an empty environment, and its own ffmpeg and ffprobe. Needs the network, so
+// `pnpm test` leaves it out.
 //
 //   node scripts/release/smoke.ts
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
@@ -16,8 +17,9 @@ import {
   type Architecture,
 } from "./architecture.ts";
 import { manifestVersion } from "./json.ts";
+import { checkToolVersion, mediaTools, permissions } from "./media-check.ts";
 import { freePort } from "./ports.ts";
-import { releaseName, requiredEntries } from "./stage.ts";
+import { ffmpegFiles, releaseName, requiredEntries } from "./stage.ts";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
 const unitsFolder = join(repository, "deploy", "systemd");
@@ -41,7 +43,21 @@ function output(command: string, args: readonly string[]): string {
   });
 }
 
-/** One top folder holding every required entry, every entry owned by 0:0. */
+/** Each of ffmpeg's files is listed with the mode the stage gives it. */
+function checkFfmpegModes(tarball: string, top: string, lines: readonly string[]): void {
+  for (const { path, mode } of ffmpegFiles) {
+    const entry = `${top}/ffmpeg/${path}`;
+    const line = lines.find((listed) => listed.endsWith(` ${entry}`));
+    const listedMode = line?.split(/\s+/)[0]?.slice(1);
+    if (listedMode !== permissions(mode)) {
+      throw new Error(
+        `${tarball} lists ${entry} as ${listedMode ?? "absent"}, not ${permissions(mode)}`,
+      );
+    }
+  }
+}
+
+/** One top folder holding every required entry, ffmpeg's with their modes, all owned by 0:0. */
 function checkListing(tarball: string, top: string): void {
   const list = (...options: string[]): string[] =>
     output("tar", ["--list", ...options, "--gzip", "--file", tarball])
@@ -58,6 +74,15 @@ function checkListing(tarball: string, top: string): void {
   const listed = new Set(paths);
   const missing = requiredEntries.filter((entry) => !listed.has(`${top}/${entry}`));
   if (missing.length > 0) throw new Error(`${tarball} lacks ${missing.join(", ")}`);
+  checkFfmpegModes(tarball, top, lines);
+}
+
+/** The release's own ffmpeg and ffprobe run under an empty environment and print their banners. */
+function checkFfmpeg(release: string): void {
+  for (const tool of mediaTools) {
+    checkToolVersion(tool, output("env", ["-i", join(release, "ffmpeg", "bin", tool), "-version"]));
+  }
+  process.stdout.write("ffmpeg -version and ffprobe -version run\n");
 }
 
 /** Whether the server has ended, by an exit code or by a signal. */
@@ -239,6 +264,9 @@ async function main(): Promise<void> {
     if (release === undefined) throw new Error(`No release runs on ${here}`);
     step(`Running the ${here} release with its own Node`);
     await runRelease(release, work);
+
+    step(`Running the ${here} release's own ffmpeg`);
+    checkFfmpeg(release);
 
     step("Checking the systemd units");
     await checkUnits(release, work);

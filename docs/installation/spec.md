@@ -33,10 +33,13 @@ Two methods, with one data layout, one backup format and one command set
   prebuilt better-sqlite3 and a minimal LGPL ffmpeg and ffprobe, and one
   image for `linux/amd64` and `linux/arm64`, which carries the same Node and
   ffmpeg from the tarballs ([0023](decisions/0023-bundled-ffmpeg.md)).
-- **ffmpeg** is built per architecture from source pinned by sha256, against
-  glibc 2.34 or older; its source tarball, licence and configure line ship
-  with each release. An ffmpeg security release means a new NotHomeAlone
-  release, as Node's does.
+- **ffmpeg** is built per architecture from source pinned by sha256, in a
+  Debian bullseye build container (glibc 2.31), so it needs no glibc newer
+  than 2.34; `checkArchitecture` checks that. Each tarball holds
+  `ffmpeg/bin/ffmpeg`, `ffmpeg/bin/ffprobe`, the LGPL 2.1 licence, zlib's
+  licence and the configure line. The ffmpeg and zlib source tarballs are
+  assets of each GitHub Release, listed in `SHA256SUMS`. An ffmpeg security
+  release means a new NotHomeAlone release, as Node's does.
 - **`FFMPEG_DIR`** is an optional absolute folder holding `ffmpeg` and
   `ffprobe`; it defaults to `<release>/ffmpeg/bin`, found from the release's
   Node. At start the server checks once that both can be run. If not, it logs

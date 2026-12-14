@@ -6,12 +6,32 @@ import { maximum, median } from "./stats.ts";
 export type PhaseLoad =
   | { readonly kind: "rest" }
   | { readonly kind: "profile"; readonly profile: ProfileName }
-  | { readonly kind: "idle-sockets"; readonly sockets: number };
+  | { readonly kind: "idle-sockets"; readonly sockets: number }
+  /** Sends the media samples one by one; it lasts as long as they take, not `seconds`. */
+  | { readonly kind: "media" };
 
 export interface Phase {
-  readonly name: string;
+  readonly name: PhaseName;
   readonly seconds: number;
   readonly load: PhaseLoad;
+}
+
+export const phaseNames = [
+  "idle-after-start",
+  "warm-up",
+  "rest-after-warm-up",
+  "steady",
+  "rest-before-sockets",
+  "idle-sockets",
+  "stress",
+  "media",
+  "idle-after-load",
+] as const;
+
+export type PhaseName = (typeof phaseNames)[number];
+
+export function isPhaseName(name: string): name is PhaseName {
+  return (phaseNames as readonly string[]).includes(name);
 }
 
 export const IDLE_SOCKETS = 200;
@@ -22,7 +42,10 @@ export const IDLE_SOCKETS = 200;
  */
 const IDLE_AFTER_START_WINDOW_SECONDS = 45;
 
-/** The steps in order; the family is seeded between the first and the second. */
+/**
+ * The steps in order; the family is seeded before the first that needs it, the second in a full
+ * run. `--steps` runs some of them, in this order.
+ */
 export const phases: readonly Phase[] = [
   { name: "idle-after-start", seconds: 60, load: { kind: "rest" } },
   { name: "warm-up", seconds: 300, load: { kind: "profile", profile: "family" } },
@@ -31,6 +54,7 @@ export const phases: readonly Phase[] = [
   { name: "rest-before-sockets", seconds: 60, load: { kind: "rest" } },
   { name: "idle-sockets", seconds: 120, load: { kind: "idle-sockets", sockets: IDLE_SOCKETS } },
   { name: "stress", seconds: 600, load: { kind: "profile", profile: "stress" } },
+  { name: "media", seconds: 0, load: { kind: "media" } },
   { name: "idle-after-load", seconds: 300, load: { kind: "rest" } },
 ];
 
@@ -50,18 +74,29 @@ export type Metric = (typeof metrics)[number];
 /** Each metric in bytes; null where no sample in the window gave it. */
 export type Figure = Readonly<Record<Metric, number | null>>;
 
+/** The figures of the steps run; a figure whose steps weren't all run is left out. */
 export interface Figures {
-  readonly idleAfterStart: Figure;
-  readonly idleAfterWarmUp: Figure;
+  readonly idleAfterStart?: Figure;
+  readonly idleAfterWarmUp?: Figure;
   /** The median of the steady family load's last 15 of 20 minutes. */
-  readonly steady: Figure;
-  readonly peak: Figure;
+  readonly steady?: Figure;
+  readonly peak?: Figure;
   /** What one more open socket holds: the 200 idle sockets' figure less the rest before, / 200. */
-  readonly perSocket: Figure;
-  readonly stressPeak: Figure;
-  readonly idleAfterLoad: Figure;
-  /** VmHWM, the most the server held at any time, at the end of the family and stress loads. */
-  readonly highWaterMark: { readonly steady: number | null; readonly stress: number | null };
+  readonly perSocket?: Figure;
+  readonly stressPeak?: Figure;
+  /** The most while the media samples were sent and their copies made. */
+  readonly mediaPeak?: Figure;
+  readonly idleAfterLoad?: Figure;
+  /**
+   * VmHWM, the most the server held at any time, at the end of the family and stress loads and
+   * the media step; null for a step not run. The media step's is its truest peak: it may be
+   * shorter than a few samples.
+   */
+  readonly highWaterMark: {
+    readonly steady: number | null;
+    readonly stress: number | null;
+    readonly media: number | null;
+  };
 }
 
 interface Window {
@@ -131,30 +166,54 @@ function lastHighWaterMark(samples: readonly Sample[], window: Window): number |
   return maximum(marks.flatMap((sample) => (sample.vmHwm === null ? [] : [sample.vmHwm]))) ?? null;
 }
 
+type Rows = { -readonly [Name in keyof Omit<Figures, "highWaterMark">]?: Figure };
+
 /**
  * Reads the baseline's figures from its samples and phase marks. `scale` is the run's time scale,
- * which shortens the windows as it shortened the phases.
+ * which shortens the windows as it shortened the phases; `steps` are the steps run, every one by
+ * default, and each must have its marks.
  */
-export function computeFigures(samples: readonly Sample[], scale = 1): Figures {
-  const window = (name: string) => phaseWindow(samples, name);
-  const last = (name: string, seconds: number) => lastOf(window(name), seconds * scale);
-  const restBeforeSockets = figure(samples, last("rest-before-sockets", 30), median);
-  const withSockets = figure(samples, last("idle-sockets", 60), median);
-  return {
-    idleAfterStart: figure(
+export function computeFigures(
+  samples: readonly Sample[],
+  scale = 1,
+  steps: readonly PhaseName[] = phaseNames,
+): Figures {
+  const ran = (...names: readonly PhaseName[]) => names.every((name) => steps.includes(name));
+  const window = (name: PhaseName) => phaseWindow(samples, name);
+  const last = (name: PhaseName, seconds: number) => lastOf(window(name), seconds * scale);
+  const highWaterMark = (name: PhaseName) =>
+    ran(name) ? lastHighWaterMark(samples, window(name)) : null;
+  const rows: Rows = {};
+  if (ran("idle-after-start")) {
+    rows.idleAfterStart = figure(
       samples,
       last("idle-after-start", IDLE_AFTER_START_WINDOW_SECONDS),
       median,
-    ),
-    idleAfterWarmUp: figure(samples, last("rest-after-warm-up", 60), median),
-    steady: figure(samples, last("steady", 900), median),
-    peak: figure(samples, window("steady"), maximum),
-    perSocket: perSocket(withSockets, restBeforeSockets, IDLE_SOCKETS),
-    stressPeak: figure(samples, window("stress"), maximum),
-    idleAfterLoad: figure(samples, last("idle-after-load", 60), median),
+    );
+  }
+  if (ran("rest-after-warm-up")) {
+    rows.idleAfterWarmUp = figure(samples, last("rest-after-warm-up", 60), median);
+  }
+  if (ran("steady")) {
+    rows.steady = figure(samples, last("steady", 900), median);
+    rows.peak = figure(samples, window("steady"), maximum);
+  }
+  if (ran("rest-before-sockets", "idle-sockets")) {
+    const restBeforeSockets = figure(samples, last("rest-before-sockets", 30), median);
+    const withSockets = figure(samples, last("idle-sockets", 60), median);
+    rows.perSocket = perSocket(withSockets, restBeforeSockets, IDLE_SOCKETS);
+  }
+  if (ran("stress")) rows.stressPeak = figure(samples, window("stress"), maximum);
+  if (ran("media")) rows.mediaPeak = figure(samples, window("media"), maximum);
+  if (ran("idle-after-load")) {
+    rows.idleAfterLoad = figure(samples, last("idle-after-load", 60), median);
+  }
+  return {
+    ...rows,
     highWaterMark: {
-      steady: lastHighWaterMark(samples, window("steady")),
-      stress: lastHighWaterMark(samples, window("stress")),
+      steady: highWaterMark("steady"),
+      stress: highWaterMark("stress"),
+      media: highWaterMark("media"),
     },
   };
 }

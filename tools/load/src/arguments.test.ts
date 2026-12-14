@@ -6,6 +6,7 @@ import {
   parseLoadArguments,
   profiles,
 } from "./arguments.ts";
+import { phaseNames } from "./figures.ts";
 
 const defaults = { familyFile: "out/family.json" };
 
@@ -115,7 +116,24 @@ describe("parseBaselineArguments", () => {
       timeScale: 1,
       familyActionIntervalSeconds: 10,
       stressActionIntervalSeconds: 2,
+      steps: phaseNames,
+      mediaDownload: true,
+      mediaTimeoutSeconds: 300,
     });
+  });
+
+  it("takes some steps, in the baseline's order, and the media step's options", () => {
+    const args = parseBaselineArguments([
+      ...required,
+      "--steps",
+      "media, stress",
+      "--no-media-download",
+      "--media-timeout",
+      "10m",
+    ]);
+    expect(args.steps).toEqual(["stress", "media"]);
+    expect(args.mediaDownload).toBe(false);
+    expect(args.mediaTimeoutSeconds).toBe(600);
   });
 
   it("takes lowered rates and a shorter trial", () => {
@@ -136,6 +154,9 @@ describe("parseBaselineArguments", () => {
     [["--container", "c", "--base-url", "http://a"], "Give --out."],
     [[...required, "--time-scale", "2"], "--time-scale must be more than 0 and at most 1"],
     [[...required, "--time-scale", "0"], "--time-scale must be more than 0 and at most 1"],
+    [[...required, "--steps", "media,videos"], "--steps takes names of"],
+    [[...required, "--steps", ""], "--steps takes names of"],
+    [[...required, "--media-timeout", "0"], "--media-timeout must be more than 0"],
   ])("refuses %j", (args, message) => {
     expect(() => parseBaselineArguments(args)).toThrow(message);
   });

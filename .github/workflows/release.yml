@@ -99,7 +99,17 @@ jobs:
       - run: pnpm test
       - name: Check the pinned release signing keys
         run: node scripts/release/keys.ts
-      # REPOSITORY in each tarball names where updates from Settings look for releases.
+      # ffmpeg is built in its build container only when its pins, build script or Containerfile
+      # changed: the key is theirs (scripts/release/ffmpeg/build.ts, docs/installation/decisions/0023-bundled-ffmpeg.md).
+      - name: Work out the ffmpeg build's cache key
+        id: ffmpeg-cache
+        run: echo "key=$(node scripts/release/ffmpeg/build.ts --cache-key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/release/ffmpeg
+          key: release-ffmpeg-${{ steps.ffmpeg-cache.outputs.key }}
+      # REPOSITORY in each tarball names where updates from Settings look for releases. The output
+      # folder gets ffmpeg's and zlib's source tarballs too, which SHA256SUMS lists and the release ships.
       - name: Build the tarballs
         env:
           VERSION: ${{ needs.version.outputs.version }}

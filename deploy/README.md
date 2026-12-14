@@ -47,6 +47,18 @@ Settings live in `/etc/nothomealone/config.env` (`PUBLIC_ORIGIN`, `DEFAULT_LANGU
 `LISTEN_PORT`, `LOG_LEVEL` and `UPDATE_CHECK` commented out), written once; restart the service
 after changing it.
 
+## The bundled ffmpeg
+
+Each release carries a minimal ffmpeg and ffprobe, which chat uses to strip video metadata, make
+poster frames and decode HEIC. They are in `/opt/nothomealone/current/ffmpeg/bin/`, beside the
+release's own Node, and the server finds them there. `FFMPEG_DIR` in `/etc/nothomealone/config.env`
+can name another folder holding `ffmpeg` and `ffprobe`; the system's own ffmpeg is never used. They
+add 14.4 MB to the unpacked release on x64 and 11.1 MB on arm64, and about 5 MB to the download.
+They are licensed under the LGPL 2.1:
+the licence text is `ffmpeg/LICENSE` in the release, and the source tarballs of ffmpeg and zlib
+are assets of each GitHub release, listed in its signed `SHA256SUMS`
+([installation 0023](../docs/installation/decisions/0023-bundled-ffmpeg.md)).
+
 ## Upgrading
 
 On an installed server, run:

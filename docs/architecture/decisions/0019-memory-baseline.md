@@ -82,6 +82,26 @@ unit's cgroup `MemoryCurrent`.
   memory. The real-Pi run records the limit V8 picks on 2 GB. If a later
   part's figures come near 600 MB, propose a cap then.
 
+### Media, measured in the release
+
+The media step of `tools/load` sends a 4K HEVC video, a 1080p video, a 12 MP
+HEIC and a 48 MP JPEG through chat, with the release's own ffmpeg, under the
+same unit and cap. It runs after the stress load, or alone with
+`--steps media`. Its figure is VmHWM of the service's main process at the end
+of the step (the child processes' memory is in the service's cgroup peak). The
+rule above is against the idle and stress figures of the table.
+
+| Figure | x64 | arm64 |
+| --- | --- | --- |
+| Media peak, RSS (VmHWM) | not yet measured | not yet measured |
+| Media peak, service (`MemoryPeak`) | not yet measured | not yet measured |
+| Over the stress peak, RSS / service | not yet measured | not yet measured |
+
+The chat ADRs [0008](../../chat/decisions/0008-video-stripped-and-posters-with-ffmpeg.md#measured-in-the-release)
+and [0009](../../chat/decisions/0009-heic-decoded-by-ffmpeg.md#measured-in-the-release)
+list each job. Until the pinned downloads are added, the video and HEIC
+samples are small fixtures, so only the JPEG row is a full-size figure.
+
 ### The live updates
 
 The live updates held under load, natively on x64:
@@ -132,6 +152,8 @@ The release's unit runs unchanged. The container adds one drop-in,
   seccomp filters likely don't take effect under qemu-user. The arm64 run
   shows that the arm64 tarball and its bundled Node start under the unit,
   not that the unit's hardening holds on arm64.
+- **The media figures come from the same kind of run:** a capped container,
+  x64 native and arm64 under qemu, not a Pi.
 - **arm64 idle after load was not measured,** and its stress load fell short
   of its rate. Both are for the real-Pi run.
 

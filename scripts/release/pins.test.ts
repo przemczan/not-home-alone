@@ -8,6 +8,7 @@ const pins: Pins = {
   betterSqlite3: { version: "13.2.0", prebuildSha256: { x64: HASH, arm64: HASH } },
   ffmpeg: { version: "9.1", sourceSha256: HASH },
   zlib: { version: "1.4", sourceSha256: HASH },
+  ffmpegBuildContainer: { image: "debian:bullseye", digest: `sha256:${HASH}` },
 };
 
 describe("parsePins", () => {
@@ -17,6 +18,7 @@ describe("parsePins", () => {
     expect(committed.node.version).toMatch(/^24\./);
     expect(committed.ffmpeg.version).toBe("9.1");
     expect(committed.zlib.version).toBe("1.4");
+    expect(committed.ffmpegBuildContainer.image).toBe("debian:bullseye");
   });
 
   it("reads well-formed pins", () => {
@@ -47,6 +49,26 @@ describe("parsePins", () => {
     );
     expect(() => parsePins(badHash)).toThrow(
       /pins\.ffmpeg\.sourceSha256 must be a lower-case SHA-256/,
+    );
+  });
+
+  it("refuses a build container without a digest or with a malformed one", () => {
+    const missing = { ...pins, ffmpegBuildContainer: { image: "debian:bullseye" } };
+    const malformed = {
+      ...pins,
+      ffmpegBuildContainer: { image: "debian:bullseye", digest: HASH },
+    };
+    const untagged = {
+      ...pins,
+      ffmpegBuildContainer: { image: "debian", digest: `sha256:${HASH}` },
+    };
+
+    expect(() => parsePins(missing)).toThrow("pins.ffmpegBuildContainer.digest is missing");
+    expect(() => parsePins(malformed)).toThrow(
+      /pins\.ffmpegBuildContainer\.digest must be a digest/,
+    );
+    expect(() => parsePins(untagged)).toThrow(
+      /pins\.ffmpegBuildContainer\.image must be an image name with a tag/,
     );
   });
 });

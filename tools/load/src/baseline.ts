@@ -3,7 +3,7 @@
 // starts the container and calls this; see tools/load/README.md.
 //
 //   node --conditions=@nothomealone/source tools/load/src/baseline.ts --container NAME --base-url http://127.0.0.1:18080 \
-//     --setup-link '<link>' --out tools/load/out/<run>
+//     --setup-link '<link>' --out tools/load/out/<run> [--steps media]
 import { createWriteStream } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,8 +16,17 @@ import {
   type BaselineArguments,
   type LoadProfile,
 } from "./arguments.ts";
-import { computeFigures, metrics, phases, type Figure, type Phase } from "./figures.ts";
+import {
+  computeFigures,
+  metrics,
+  phases,
+  type Figure,
+  type Figures,
+  type Phase,
+} from "./figures.ts";
 import { runLoad } from "./load.ts";
+import { describeSamples, runMedia, type MediaReport } from "./media.ts";
+import { MEDIA_DIRECTORY } from "./media-samples.ts";
 import { startSampler } from "./sampler.ts";
 import type { Sample } from "./samples.ts";
 import { ensureFamily, type Family } from "./seed.ts";
@@ -56,6 +65,17 @@ async function runPhase(
     durationSeconds: seconds,
     log,
   };
+  if (phase.load.kind === "media") {
+    return runMedia({
+      baseUrl: args.baseUrl,
+      origin: args.origin,
+      family,
+      directory: MEDIA_DIRECTORY,
+      download: args.mediaDownload,
+      timeoutSeconds: args.mediaTimeoutSeconds,
+      log,
+    });
+  }
   if (phase.load.kind === "profile") {
     return runLoad({ ...common, profile: profileFor(args, phase.load.profile), idleSockets: 0 });
   }
@@ -70,10 +90,12 @@ function mebibytes(value: number | null): string {
   return value === null ? "–" : (value / MIB).toFixed(1);
 }
 
-function table(figures: Readonly<Record<string, Figure>>): string {
+function table(figures: Readonly<Record<string, Figure | undefined>>): string {
   const header = ["figure", ...metrics].join("\t");
-  const rows = Object.entries(figures).map(([name, figure]) =>
-    [name, ...metrics.map((metric) => mebibytes(figure[metric]))].join("\t"),
+  const rows = Object.entries(figures).flatMap(([name, figure]) =>
+    figure === undefined
+      ? []
+      : [[name, ...metrics.map((metric) => mebibytes(figure[metric]))].join("\t")],
   );
   return `${header}\n${rows.join("\n")}\n`;
 }
@@ -105,7 +127,7 @@ async function main(): Promise<void> {
   const loads: Record<string, unknown> = {};
   let family: Family | undefined;
   try {
-    for (const phase of phases) {
+    for (const phase of phases.filter((candidate) => args.steps.includes(candidate.name))) {
       if (phase.load.kind !== "rest" && family === undefined) {
         log("Seeding the family");
         family = await ensureFamily(
@@ -122,7 +144,11 @@ async function main(): Promise<void> {
         );
       }
       const seconds = phase.seconds * args.timeScale;
-      log(`Step ${phase.name}: ${String(Math.round(seconds))} s`);
+      log(
+        phase.load.kind === "media"
+          ? `Step ${phase.name}: until every sample has its copies`
+          : `Step ${phase.name}: ${String(Math.round(seconds))} s`,
+      );
       record({ kind: "phase", ...time(), name: phase.name, event: "start" });
       // A step whose load fails still ends and the steps after it still run: the memory samples
       // are the baseline, and an hour's run shouldn't be lost to one load report.
@@ -145,16 +171,28 @@ async function main(): Promise<void> {
     await new Promise((resolve) => samplesFile.end(resolve));
   }
 
-  const figures = computeFigures(samples, args.timeScale);
+  const figures = computeFigures(samples, args.timeScale, args.steps);
   await writeFile(
     join(args.out, "figures.json"),
-    `${JSON.stringify({ timeScale: args.timeScale, figures, loads }, null, 2)}\n`,
+    `${JSON.stringify({ timeScale: args.timeScale, steps: args.steps, figures, loads }, null, 2)}\n`,
   );
   const { highWaterMark, ...rows } = figures;
   process.stdout.write(table(rows));
-  process.stdout.write(
-    `VmHWM at the end of steady ${mebibytes(highWaterMark.steady)} MiB, of stress ${mebibytes(highWaterMark.stress)} MiB\n`,
-  );
+  const marks = highWaterMarks(highWaterMark);
+  if (marks !== undefined) process.stdout.write(`${marks}\n`);
+  const media = loads["media"];
+  if (isMediaReport(media)) process.stdout.write(`${describeSamples(media)}\n`);
+}
+
+/** VmHWM at the end of each step that has one and ran; undefined when none ran. */
+function highWaterMarks(marks: Figures["highWaterMark"]): string | undefined {
+  const ran = Object.entries(marks).filter(([, value]) => value !== null);
+  if (ran.length === 0) return undefined;
+  return `VmHWM at the end of ${ran.map(([step, value]) => `${step} ${mebibytes(value)} MiB`).join(", of ")}`;
+}
+
+function isMediaReport(load: unknown): load is MediaReport {
+  return typeof load === "object" && load !== null && "files" in load;
 }
 
 try {

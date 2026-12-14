@@ -50,6 +50,23 @@ You need Docker with the Compose plugin. In a folder of your own, such as
 
 After a change, run `docker compose up -d` again.
 
+## The bundled ffmpeg
+
+The image carries a minimal ffmpeg and ffprobe, which chat uses to strip video
+metadata, make poster frames and decode HEIC. They come from the release
+tarball and live in `/opt/nothomealone/ffmpeg/bin`, beside the bundled Node.
+The server finds them there on its own, so you set nothing. `FFMPEG_DIR` can
+point at another folder holding `ffmpeg` and `ffprobe`. If they can't be run,
+the server logs a warning and shares video and HEIC as plain files.
+
+Their files take 14.4 MB in the image on x64 and 11.1 MB on arm64, as in the
+release tarball, and add about 5 MB to a pull. They are licensed under the
+LGPL 2.1, and the licence text is in `/opt/nothomealone/ffmpeg/LICENSE`. The
+source tarballs of ffmpeg and zlib are assets of each
+[release](https://github.com/<owner>/<name>/releases/latest), listed in its
+signed `SHA256SUMS`. The design is in
+[ADR 0023](../../docs/installation/decisions/0023-bundled-ffmpeg.md).
+
 ## Networking
 
 The container uses the host's network (`network_mode: host`) and the app

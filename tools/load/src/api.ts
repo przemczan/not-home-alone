@@ -4,9 +4,12 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   accountsRoutes,
+  chatRoutes,
   problemTypes,
   shoppingListRoutes,
   type AddedMember,
+  type ChatConversation,
+  type ChatMessage,
   type CompletedSetup,
   type Role,
   type SetupLinkDetails,
@@ -38,6 +41,16 @@ interface Call<Answer extends z.ZodType> {
   readonly path: string;
   readonly answer: Answer;
   readonly body?: unknown;
+  /** Gives up on the call when it aborts, such as a post whose files take too long to prepare. */
+  readonly signal?: AbortSignal;
+}
+
+/** A request as {@link ApiSession.send} sends it, besides what every call carries. */
+export interface Request {
+  readonly method: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string | Uint8Array;
+  readonly signal?: AbortSignal;
 }
 
 function withParameter(path: string, name: string, value: string): string {
@@ -60,29 +73,45 @@ export class ApiSession {
     return [...this.#cookies].map(([name, value]) => `${name}=${value}`).join("; ");
   }
 
+  /** Sends a request as this browser: its cookies, the instance's Origin and x-nha-request. */
+  async send(path: string, request: Request): Promise<Response> {
+    const response = await fetch(new URL(path, this.baseUrl), {
+      method: request.method,
+      headers: {
+        origin: this.origin,
+        "x-nha-request": "1",
+        ...(this.#cookies.size > 0 ? { cookie: this.cookieHeader } : {}),
+        ...request.headers,
+      },
+      ...(request.body === undefined ? {} : { body: request.body }),
+      ...(request.signal === undefined ? {} : { signal: request.signal }),
+    });
+    this.#keepCookies(response.headers.getSetCookie());
+    return response;
+  }
+
   async call<Answer extends z.ZodType>(call: Call<Answer>): Promise<z.output<Answer>> {
     const method = call.method.toUpperCase();
     const deadline = Date.now() + RATE_LIMIT_PATIENCE_MS;
     for (;;) {
-      const response = await fetch(new URL(call.path, this.baseUrl), {
+      const response = await this.send(call.path, {
         method,
-        headers: {
-          origin: this.origin,
-          "x-nha-request": "1",
-          ...(this.#cookies.size > 0 ? { cookie: this.cookieHeader } : {}),
-          ...(call.body === undefined ? {} : { "content-type": "application/json" }),
-        },
-        ...(call.body === undefined ? {} : { body: JSON.stringify(call.body) }),
+        ...(call.body === undefined
+          ? {}
+          : { headers: { "content-type": "application/json" }, body: JSON.stringify(call.body) }),
+        ...(call.signal === undefined ? {} : { signal: call.signal }),
       });
-      this.#keepCookies(response.headers.getSetCookie());
       const text = await response.text();
       if (response.ok) {
         const json: unknown = JSON.parse(text);
         return call.answer.parse(json);
       }
 
-      const retryAfterSeconds = Number(response.headers.get("retry-after") ?? "1");
-      if (response.status === 429 && Date.now() + retryAfterSeconds * 1000 < deadline) {
+      // 429 is a rate limit; 503 with Retry-After is `busy`, such as the one media slot taken.
+      const retryAfter = response.headers.get("retry-after");
+      const retryAfterSeconds = Number(retryAfter ?? "1");
+      const retried = response.status === 429 || (response.status === 503 && retryAfter !== null);
+      if (retried && Date.now() + retryAfterSeconds * 1000 < deadline) {
         await sleep(retryAfterSeconds * 1000);
         continue;
       }
@@ -209,6 +238,38 @@ export class ApiSession {
       path: withParameter(route.path, "itemId", itemId),
       answer: route.responses[200],
     });
+  }
+
+  async listConversations(): Promise<readonly ChatConversation[]> {
+    const route = chatRoutes.listConversations;
+    return (await this.call({ ...route, answer: route.responses[200] })).conversations;
+  }
+
+  /** Posts a message with files, by the `Upload-File-Id`s of the member's finished uploads. */
+  postMessage(
+    conversationId: string,
+    message: { readonly text: string; readonly fileIds: readonly string[] },
+    signal?: AbortSignal,
+  ): Promise<ChatMessage> {
+    const route = chatRoutes.postMessage;
+    return this.call({
+      ...route,
+      path: withParameter(route.path, "conversationId", conversationId),
+      answer: route.responses[201],
+      body: message,
+      ...(signal === undefined ? {} : { signal }),
+    });
+  }
+
+  /** The conversation's newest page of messages, newest first. */
+  async listMessages(conversationId: string): Promise<readonly ChatMessage[]> {
+    const route = chatRoutes.listMessages;
+    const page = await this.call({
+      ...route,
+      path: withParameter(route.path, "conversationId", conversationId),
+      answer: route.responses[200],
+    });
+    return page.messages;
   }
 
   #keepCookies(setCookies: readonly string[]): void {

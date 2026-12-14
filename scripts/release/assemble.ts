@@ -1,7 +1,8 @@
 // Completes a release folder after `pnpm release:build`: adds the committed OpenAPI file of every
 // API version the release still serves, as `openapi-<version>.json`, and the one-line installer
-// `install.sh`, then writes SHA256SUMS over every file there
-// (docs/installation/decisions/0013-release-signing.md,
+// `install.sh`, then writes SHA256SUMS over every file there, the ffmpeg and zlib source tarballs
+// `pnpm release:build` left too (docs/installation/decisions/0013-release-signing.md,
+// docs/installation/decisions/0023-bundled-ffmpeg.md,
 // docs/architecture/decisions/0015-openapi-file-published.md, docs/installation/install-script.md).
 //
 //   node --conditions=@nothomealone/source scripts/release/assemble.ts
@@ -14,10 +15,12 @@ import { parseArgs } from "node:util";
 import { apiVersions, isSpoken, type ApiVersion } from "@nothomealone/contracts";
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
 import { architectures } from "./architecture.ts";
+import { ffmpegSourceTarballs } from "./ffmpeg/build.ts";
 import { BOOTSTRAP_ASSET, readBootstrapTemplate, renderBootstrap } from "./bootstrap.ts";
 import { writeSums } from "./checksums.ts";
 import { manifestVersion } from "./json.ts";
 import { loadPinnedKeys } from "./keys.ts";
+import { loadPins } from "./pins.ts";
 import { SIGNATURES_FILE } from "./signing.ts";
 import { releaseName } from "./stage.ts";
 
@@ -62,17 +65,20 @@ export function tarballNames(version: string): string[] {
 
 /**
  * Adds the OpenAPI files and the rendered one-line installer to `out`, which must hold the
- * version's tarballs, and writes SHA256SUMS, which lists them all.
+ * version's tarballs and the source tarballs its ffmpeg is built from, and writes SHA256SUMS, which
+ * lists them all.
  */
 export async function assembleRelease(options: {
   readonly version: string;
   readonly out: string;
+  /** The source tarballs the release's ffmpeg is built from, by name, which it ships as the LGPL asks. */
+  readonly sources: readonly string[];
   readonly openApi: readonly OpenApiAsset[];
   /** The one-line installer, `install.sh`, as `renderBootstrap` rendered it. */
   readonly bootstrap: string;
 }): Promise<string> {
   const missing: string[] = [];
-  for (const tarball of tarballNames(options.version)) {
+  for (const tarball of [...tarballNames(options.version), ...options.sources]) {
     try {
       await access(join(options.out, tarball));
     } catch {
@@ -124,6 +130,7 @@ async function main(): Promise<number> {
   const sums = await assembleRelease({
     version,
     out,
+    sources: ffmpegSourceTarballs(await loadPins()).map((source) => source.name),
     openApi: openApiAssets(apiVersions, openApiFiles),
     bootstrap: renderBootstrap(await readBootstrapTemplate(), await loadPinnedKeys(), repository),
   });

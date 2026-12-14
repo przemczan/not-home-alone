@@ -7,6 +7,8 @@ import { sha256 } from "./download.ts";
 import { loadPinnedKeys } from "./keys.ts";
 import type { Pins } from "./pins.ts";
 import {
+  ffmpegFiles,
+  installFfmpeg,
   missingEntries,
   pruneBetterSqlite3,
   releaseName,
@@ -35,6 +37,7 @@ function pinsFor(prebuild: string): Pins {
     },
     ffmpeg: { version: "9.1", sourceSha256: "c".repeat(64) },
     zlib: { version: "1.4", sourceSha256: "d".repeat(64) },
+    ffmpegBuildContainer: { image: "debian:bullseye", digest: `sha256:${"e".repeat(64)}` },
   };
 }
 
@@ -70,9 +73,10 @@ describe("the release folder", () => {
     expect(releaseName("1.2.3", "arm64")).toBe("nothomealone-1.2.3-linux-arm64");
   });
 
-  it("is complete with Node, the server and the release files", async () => {
+  it("is complete with Node, ffmpeg, the server and the release files", async () => {
     for (const entry of requiredEntries.filter(
-      (path) => path.startsWith("node/") || path.startsWith("server/"),
+      (path) =>
+        path.startsWith("node/") || path.startsWith("ffmpeg/") || path.startsWith("server/"),
     )) {
       await put(entry);
     }
@@ -181,12 +185,38 @@ describe("the release folder", () => {
     await expect(stat(join(stage, "REPOSITORY"))).rejects.toThrow(/ENOENT/);
   });
 
+  it("carries ffmpeg's build beside Node, with its licences and configure line", async () => {
+    const build = await mkdtemp(join(tmpdir(), "nothomealone-ffmpeg-"));
+    try {
+      for (const { path } of ffmpegFiles) {
+        await mkdir(dirname(join(build, path)), { recursive: true });
+        await writeFile(join(build, path), path, { mode: 0o600 });
+      }
+      await writeFile(join(build, "bin", "ffplay"), "not shipped");
+
+      await installFfmpeg(build, stage);
+
+      for (const { path, mode } of ffmpegFiles) {
+        expect(requiredEntries).toContain(`ffmpeg/${path}`);
+        expect(await readFile(join(stage, "ffmpeg", path), "utf8")).toBe(path);
+        expect((await stat(join(stage, "ffmpeg", path))).mode & 0o777).toBe(mode);
+      }
+      expect((await readdir(join(stage, "ffmpeg", "bin"))).toSorted()).toEqual([
+        "ffmpeg",
+        "ffprobe",
+      ]);
+    } finally {
+      await rm(build, { recursive: true, force: true });
+    }
+  });
+
   it("names what it lacks", async () => {
     await put("node/bin/node");
 
     const missing = await missingEntries(stage);
 
     expect(missing).toContain("node/LICENSE");
+    expect(missing).toContain("ffmpeg/bin/ffprobe");
     expect(missing).toContain("server/dist/web/index.html");
     expect(missing).not.toContain("node/bin/node");
   });

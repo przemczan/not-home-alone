@@ -1,20 +1,26 @@
-// Builds nothomealone-<version>-linux-<arch>.tar.gz for each architecture asked, on any x64 or
-// arm64 Linux machine, with no emulation: Node and better-sqlite3 come prebuilt and pinned, and pnpm
-// installs the other native packages for the target (docs/installation/decisions/0003-bundled-node.md).
+// Builds nothomealone-<version>-linux-<arch>.tar.gz for each architecture asked, on an x64 Linux
+// machine with docker (or the CONTAINER_RUNTIME it names): Node and better-sqlite3 come prebuilt and
+// pinned, and pnpm installs the other native packages for the target
+// (docs/installation/decisions/0003-bundled-node.md). ffmpeg is built from its pinned sources in
+// the build container of scripts/release/ffmpeg/, arm64 cross-built, and cached between builds
+// (docs/installation/decisions/0023-bundled-ffmpeg.md); its source tarballs go into the output
+// folder too, as Release assets.
 //
 //   node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release]
 //     [--repository owner/name]   (GITHUB_REPOSITORY's by default; none for a local build)
 import { execFileSync } from "node:child_process";
-import { mkdir, realpath, rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { chmod, copyFile, mkdir, realpath, rm } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkArchitecture, type Architecture } from "./architecture.ts";
 import { ArgumentsError, BUILD_USAGE, parseBuildArguments } from "./arguments.ts";
 import { downloadPinned } from "./download.ts";
+import { buildFfmpeg, downloadFfmpegSources } from "./ffmpeg/build.ts";
 import { manifestVersion, readJson } from "./json.ts";
 import { checkBetterSqlite3Version, loadPins, type Pins } from "./pins.ts";
 import {
   checkStageLayout,
+  installFfmpeg,
   installNode,
   pruneBetterSqlite3,
   releaseName,
@@ -96,6 +102,7 @@ async function buildTarball(
     pins,
   );
   await installNode(await downloadNode(pins, architecture), stage, pins, architecture);
+  await installFfmpeg(await buildFfmpeg(pins, architecture), stage);
   await writeReleaseFiles(stage, {
     version,
     architecture,
@@ -111,6 +118,16 @@ async function buildTarball(
   pack(work, name, tarball);
   await rm(stage, { recursive: true, force: true });
   return tarball;
+}
+
+/** Copies ffmpeg's and zlib's source tarballs into the output folder, where they become Release assets. */
+async function copyFfmpegSources(pins: Pins, out: string): Promise<void> {
+  await mkdir(out, { recursive: true });
+  for (const source of await downloadFfmpegSources(pins)) {
+    const target = join(out, basename(source));
+    await copyFile(source, target);
+    await chmod(target, 0o644);
+  }
 }
 
 async function main(): Promise<number> {
@@ -131,10 +148,12 @@ async function main(): Promise<number> {
 
   // Builds the server and the update helper's dist/ too.
   run("pnpm", ["build"]);
+  const out = resolve(repository, args.out);
   for (const architecture of args.architectures) {
-    const tarball = await buildTarball(pins, args, architecture, resolve(repository, args.out));
+    const tarball = await buildTarball(pins, args, architecture, out);
     process.stdout.write(`Built ${tarball}\n`);
   }
+  await copyFfmpegSources(pins, out);
   return 0;
 }
 

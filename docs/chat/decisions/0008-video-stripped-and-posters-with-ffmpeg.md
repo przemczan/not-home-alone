@@ -89,6 +89,9 @@ capped, not a Pi.** arm64 was not run.
 | `ffmpeg` + `ffprobe`, unpacked (tarball installed, image layer) | 19.4 MB | 14.1 MB | from the build (arm64 cross-built, not run) |
 | The same, gzip -9 (tarball download) | 7.0 MB | 6.5 MB | from the build |
 
+- **The release's own build is smaller:** 14.4 / 11.1 MB unpacked and
+  5.3 / 4.9 MB gzipped in the tarball
+  ([installation 0023](../../installation/decisions/0023-bundled-ffmpeg.md#measured-from-the-release)).
 - **Idle and steady figures don't change:** ffmpeg isn't resident; it costs
   disk only until a video is uploaded.
 - **Against 0019's rule:** a 4K poster adds about 172 MiB to the stress peak
@@ -122,6 +125,23 @@ capped, not a Pi.** arm64 was not run.
 - **Re-encoding videos:** slow on a Pi, loses quality, and isn't needed to
   strip metadata.
 - **Video stays unprocessed:** every tested route to strip it fits the Pi.
+
+## Measured in the release
+
+Figures come from `tools/load`'s media step run under the release's systemd
+unit, in a Podman container capped at 2 GB: x64 native and arm64 under qemu.
+**Not a Raspberry Pi**, and under qemu the unit's hardening may not be
+enforced ([architecture 0019](../../architecture/decisions/0019-memory-baseline.md)).
+The video and HEIC samples are small fixtures until pinned downloads are
+added, so the figures below mean nothing before then.
+
+| Job | Peak RSS, x64 | Peak RSS, arm64 (qemu) | With 0019's stress peak |
+| --- | --- | --- | --- |
+| Strip, 4K HEVC MOV | not yet measured | not yet measured | not yet measured |
+| Strip, 1080p H.264 MP4 | not yet measured | not yet measured | not yet measured |
+| Poster, 4K HEVC | not yet measured | not yet measured | not yet measured |
+| Poster, 1080p H.264 | not yet measured | not yet measured | not yet measured |
+| Time of each job | not yet measured | not yet measured | – |
 
 ## Caveats
 

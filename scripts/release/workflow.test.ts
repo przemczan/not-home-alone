@@ -132,6 +132,21 @@ describe("the release workflow", () => {
     );
   });
 
+  it("restores ffmpeg's builds from the cache, keyed as build.ts keys them, before building the tarballs", () => {
+    const build = job("build");
+    const key = build.indexOf(
+      'run: echo "key=$(node scripts/release/ffmpeg/build.ts --cache-key)" >> "$GITHUB_OUTPUT"\n',
+    );
+    const cache = build.search(
+      /uses: actions\/cache@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}path: \.cache\/release\/ffmpeg\n {10}key: release-ffmpeg-\$\{\{ steps\.ffmpeg-cache\.outputs\.key \}\}\n/,
+    );
+    const tarballs = build.indexOf("run: pnpm release:build");
+
+    expect(key).toBeGreaterThan(-1);
+    expect(cache).toBeGreaterThan(key);
+    expect(tarballs).toBeGreaterThan(cache);
+  });
+
   it("signs and verifies without pnpm install, with scripts that import Node's modules only", async () => {
     for (const name of ["sign", "publish"]) {
       const text = job(name);

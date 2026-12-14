@@ -74,7 +74,9 @@ arm64 was not run.
 
 The size added is ffmpeg's own, counted once in
 [0008](0008-video-stripped-and-posters-with-ffmpeg.md): 19.4 MB x64 /
-14.1 MB arm64 unpacked, 7.0 / 6.5 MB compressed, from the build. The HEIC
+14.1 MB arm64 unpacked, 7.0 / 6.5 MB compressed, from the research build;
+the release's own build is 14.4 / 11.1 MB unpacked and 5.3 / 4.9 MB in the
+tarball ([installation 0023](../../installation/decisions/0023-bundled-ffmpeg.md#measured-from-the-release)). The HEIC
 route adds nothing more. Against 0019's 50 MB rule, it adds well over 50 MB
 while a HEIC is processed, so the chat build measures again with
 `tools/load`, as 0019 asks of part 8.
@@ -108,6 +110,21 @@ files, including `irot` + `imir` and a grid.
   downloads it.
 - **Our own HEIF editor that blanks the Exif item in place:** keeps the HEVC
   data, but a hand-written ISOBMFF writer for untrusted files is fragile.
+
+## Measured in the release
+
+Figures come from `tools/load`'s media step run under the release's systemd
+unit, in a Podman container capped at 2 GB: x64 native and arm64 under qemu.
+**Not a Raspberry Pi**, and under qemu the unit's hardening may not be
+enforced ([architecture 0019](../../architecture/decisions/0019-memory-baseline.md)).
+The video and HEIC samples are small fixtures until pinned downloads are
+added, so the figures below mean nothing before then.
+
+| Job | Peak RSS, x64 | Peak RSS, arm64 (qemu) | With 0019's stress peak |
+| --- | --- | --- | --- |
+| ffmpeg decodes a 12 MP HEIC, then sharp's copies | not yet measured | not yet measured | not yet measured |
+| Time of the job | not yet measured | not yet measured | – |
+| Size of the stored JPEG original | not yet measured | not yet measured | – |
 
 ## Caveats
 

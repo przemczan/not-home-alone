@@ -6,10 +6,12 @@
 # See tools/load/README.md for the one-off setup it needs.
 #
 #   tools/load/container/run-baseline.sh x64|arm64 [baseline.ts options…]
+#   tools/load/container/run-baseline.sh x64 --steps media   # the media step alone
 set -euo pipefail
 
 usage() {
   echo "Usage: $0 x64|arm64 [--time-scale X] [--family-action-interval S] [--stress-action-interval S]" >&2
+  echo "       [--steps A,B] [--no-media-download] [--media-timeout S]" >&2
   exit 2
 }
 
@@ -113,7 +115,7 @@ node -e 'process.stdout.write(JSON.stringify(Object.fromEntries(process.argv.sli
   >"$out/environment.json"
 cat "$out/environment.json"
 
-echo "== Running the baseline (about 1 h, longer under emulation)"
+echo "== Running the baseline (about 1 h for every step, longer under emulation)"
 node --conditions=@nothomealone/source "$repository/tools/load/src/baseline.ts" --container "$container" --base-url "$base_url" \
   --setup-link "$setup_link" --out "$out" "$@" | tee "$out/figures.txt"
 
