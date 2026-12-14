@@ -331,6 +331,31 @@
       "title": "{{authorName}} mentioned you",
       "body": "In the task \"{{taskTitle}}\"",
       "settingsLabel": "Someone mentioned you in a comment"
+    },
+    "taskReminder": {
+      "title": "Task reminder",
+      "body_date": "Task \"{{taskTitle}}\" is due today",
+      "body_time": "Task \"{{taskTitle}}\" is due at {{time}}",
+      "settingsLabel": "A task given to you is due"
     }
+  },
+  "reminderSetting": {
+    "title": "Reminders",
+    "dayTime": "Tasks with only a date: remind me at",
+    "minutesBefore": "Tasks with a time: remind me",
+    "atDueTime": "At the due time",
+    "minutes_one": "{{count}} minute before",
+    "minutes_other": "{{count}} minutes before",
+    "hours_one": "{{count}} hour before",
+    "hours_other": "{{count}} hours before",
+    "days_one": "{{count}} day before",
+    "days_other": "{{count}} days before",
+    "save": "Save reminders",
+    "saved": "Reminders saved",
+    "invalidTime": "Enter a time, such as 08:00.",
+    "invalid": "Choose a time and how long before.",
+    "loadFailed": "Your reminder setting couldn't be loaded.",
+    "timeZone": "The time follows your own time zone.",
+    "changeTimeZone": "Change it on your profile"
   }
 }

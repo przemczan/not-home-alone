@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   type AnySQLiteColumn,
@@ -351,6 +352,35 @@ export const taskPointsEntries = sqliteTable(
     check(
       "task_points_entries_by_hand_check",
       sql`(${table.kind} = 'by-hand') = (${table.reason} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * A member's task reminder setting (docs/tasks/decisions/0012-reminders-as-built.md), only when it
+ * differs from the defaults, 08:00 and 60 minutes: saving the defaults deletes the row.
+ */
+export const taskReminderSettings = sqliteTable(
+  "task_reminder_settings",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** When a date-only task reminds on its due day: minutes since midnight in the member's zone. */
+    dayMinute: integer("day_minute").notNull(),
+    /** How many minutes before a timed task's due moment it reminds. */
+    minutesBefore: integer("minutes_before").notNull(),
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.memberId] }),
+    check("task_reminder_settings_day_minute_check", sql`${table.dayMinute} BETWEEN 0 AND 1439`),
+    check(
+      "task_reminder_settings_minutes_before_check",
+      sql`${table.minutesBefore} IN (0, 5, 10, 15, 30, 60, 120, 180, 1440)`,
     ),
   ],
 );

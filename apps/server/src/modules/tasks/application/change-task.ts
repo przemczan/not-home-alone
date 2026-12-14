@@ -47,7 +47,8 @@ export class ChangeTask {
    * `DueTimeNeedsDate`, `InvalidTaskText` and `InvalidRepeat` for fields the rules refuse.
    */
   async execute(actor: Actor, taskId: string, request: TaskChangeRequest): Promise<Task> {
-    const { tasks, transactions, changes, notifications, members, clock } = this.#writing;
+    const { tasks, transactions, changes, notifications, members, clock, reminders } =
+      this.#writing;
     const { assigneeId, repeat, ...fields } = request;
     const { before, task, changed } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
@@ -67,7 +68,10 @@ export class ChangeTask {
       const repeated = this.#repeated(given.task, repeat, at);
       const anyChange = edited.changed || given.changed || repeated.changed;
       const result = anyChange ? { ...repeated.task, updatedAt: at } : found;
-      if (anyChange) tasks.update(result);
+      if (anyChange) {
+        tasks.update(result);
+        reminders.syncTask(result);
+      }
       return { before: found, task: result, changed: anyChange };
     });
     if (!changed) return task;

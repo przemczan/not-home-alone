@@ -48,6 +48,11 @@ export interface MemberRemovedContext extends ModuleDataContext {
   readonly memberId: string;
 }
 
+export interface MemberTimeZonesChangedContext extends ModuleDataContext {
+  /** The members whose reminders' time zone may have changed: their own, or the family's. */
+  readonly memberIds: readonly string[];
+}
+
 /**
  * What a data handler leaves for the platform: files on disk can't roll back with the database, so
  * the platform removes them through the storage port once the transaction commits
@@ -151,6 +156,14 @@ export interface ModuleDefinition {
    * (docs/modules/decisions/0006-data-of-a-switched-off-module.md).
    */
   deleteData(context: ModuleDataContext): DataRemoved;
+  /**
+   * Re-times these members' future reminders, called for every module, on or off, in the
+   * transaction of the change: for the member when their own zone changes in their profile, and
+   * for every member when the family zone changes, as it may be an input to anyone's reminders
+   * (docs/modules/decisions/0013-module-contract-as-built.md). It promises nothing about which zone
+   * changed, so a module re-syncs from the zones it reads now.
+   */
+  memberTimeZonesChanged?(context: MemberTimeZonesChangedContext): void;
   readonly notificationTypes?: readonly ModuleNotificationType[];
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;
@@ -196,6 +209,8 @@ export interface ModuleMembers {
 export interface ModuleTimeZones {
   /** The family's IANA time zone: the one set in Settings, otherwise the server's. */
   family(tx: Db): string;
+  /** The member's own IANA time zone, set in their profile, otherwise the family's (accounts 0025). */
+  ofMember(tx: Db, memberId: string): string;
 }
 
 /** The platform's ports, which it gives each module's composition root. */

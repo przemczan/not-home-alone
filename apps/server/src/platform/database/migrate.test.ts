@@ -77,6 +77,7 @@ describe("migrate", () => {
         "0027_task_approval_and_points",
         "0028_task_rewards",
         "0029_task_comments",
+        "0030_task_reminder_settings",
       ],
       snapshot: undefined,
     });
@@ -113,6 +114,7 @@ describe("migrate", () => {
         "task_rewards",
         "task_reward_purchases",
         "task_comments",
+        "task_reminder_settings",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -147,6 +149,7 @@ describe("migrate", () => {
       "0027_task_approval_and_points",
       "0028_task_rewards",
       "0029_task_comments",
+      "0030_task_reminder_settings",
     ]);
     database.sqlite.close();
   });
@@ -657,6 +660,60 @@ describe("migrate", () => {
             VALUES ('orphan', 'family', 'gone', 'parent', 'Hello', 6);
         `),
       ).toThrow(/FOREIGN KEY constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("keeps the members there are once reminder settings come, and holds a setting to its choices", async () => {
+      const before = "0030_task_reminder_settings";
+      const previousRelease = join(root, "before-task-reminder-settings");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+      `);
+      const members = database.sqlite.prepare("SELECT * FROM members ORDER BY id").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(members);
+      // No row means the defaults; a row is one per member, and only the allowed choices fit.
+      expect(database.sqlite.prepare("SELECT * FROM task_reminder_settings").all()).toEqual([]);
+      database.sqlite.exec(`
+        INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+          VALUES ('family', 'kid', 450, 30, 1);
+      `);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+            VALUES ('family', 'kid', 480, 60, 2);
+        `),
+      ).toThrow(/UNIQUE constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+            VALUES ('family', 'parent', 1440, 60, 2);
+        `),
+      ).toThrow(/CHECK constraint failed: task_reminder_settings_day_minute_check/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+            VALUES ('family', 'parent', 480, 45, 2);
+        `),
+      ).toThrow(/CHECK constraint failed: task_reminder_settings_minutes_before_check/);
       database.sqlite.close();
     });
 

@@ -18,11 +18,11 @@ export interface NextCopyRemoval {
  * Makes the series' next copy after `current`, done or deleted, inside the caller's transaction
  * (docs/tasks/decisions/0010-recurring-as-built.md): only when the series has no other open copy
  * and isn't over, due on the next schedule date after the later of the current copy's due date and
- * today in the family's time zone. It sends no "a task was given to you": the caller publishes the
+ * today in the family's time zone, with its own reminder. It sends no "a task was given to you": the caller publishes the
  * created event once the transaction commits. Answers the copy, or null when none was made.
  */
 export function makeNextCopy(writing: TaskWriting, current: Task, at: Date): Task | null {
-  const { tasks, series: seriesRepository, calendar, members } = writing;
+  const { tasks, series: seriesRepository, calendar, members, reminders } = writing;
   if (current.seriesId === null || current.dueDate === null) return null;
   const series = seriesRepository.find(current.familyId, current.seriesId);
   if (series === undefined) return null;
@@ -43,6 +43,7 @@ export function makeNextCopy(writing: TaskWriting, current: Task, at: Date): Tas
     at,
   );
   tasks.add(copy);
+  reminders.syncTask(copy);
   seriesRepository.update(withCopyMade(series, at));
   return copy;
 }

@@ -14,6 +14,8 @@ import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
 import {
   createAccountsModule,
+  memberIdsOfFamily,
+  memberOwnTimeZone,
   type AvatarProcessor,
   type PasskeyVerifier,
   type PasswordHasher,
@@ -33,7 +35,7 @@ import { createSecuritySettingsHandlers } from "./platform/security/security-set
 import { systemClock, type Clock } from "./platform/clock.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { instanceOrigin, type Config } from "./platform/config.ts";
-import type { Database } from "./platform/database/open.ts";
+import type { Database, Db } from "./platform/database/open.ts";
 import type { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import {
   ApiVersionLifecycle,
@@ -96,6 +98,7 @@ import {
 import {
   createModulesPlatform,
   MemberRemoval,
+  MemberTimeZonesChange,
   type ModuleFactory,
   type ModulePlatform,
 } from "./platform/modules/index.ts";
@@ -212,6 +215,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     if (notifications === undefined) throw new Error("Notifications were used before start");
     return notifications;
   };
+  const familyTimeZoneIn = (tx: Db): string =>
+    new FamilySettings({ db: tx, familyId: deps.familyId }).current().timeZone;
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
@@ -238,7 +243,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       },
     },
     timeZones: {
-      family: (tx) => new FamilySettings({ db: tx, familyId: deps.familyId }).current().timeZone,
+      family: familyTimeZoneIn,
+      ofMember: (tx, memberId) =>
+        memberOwnTimeZone(tx, deps.familyId, memberId) ?? familyTimeZoneIn(tx),
     },
     // Accounts and the module permissions are built below; modules read members only once serving.
     members: accountMembers(
@@ -300,6 +307,10 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       webPush,
     }),
   });
+  const memberTimeZonesChange = new MemberTimeZonesChange({
+    registry: modules.registry,
+    db: deps.db.db,
+  });
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
@@ -310,6 +321,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     familyProfile: familySettings,
     files: deps.files,
     modulePermissions: modules.permissions,
+    memberTimeZones: memberTimeZonesChange,
     memberData: new MemberRemoval({
       registry: modules.registry,
       db: deps.db.db,
@@ -514,7 +526,17 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         clock,
       }),
       ...createSecuritySettingsHandlers({ securitySettings, auditLog }),
-      ...createFamilySettingsHandlers({ familySettings, auditLog }),
+      ...createFamilySettingsHandlers({
+        familySettings,
+        auditLog,
+        database: deps.db,
+        familyTimeZoneChanged: () => {
+          memberTimeZonesChange.changed(
+            deps.familyId,
+            memberIdsOfFamily(deps.db.db, deps.familyId),
+          );
+        },
+      }),
       ...createAuditLogHandlers(auditLog),
       ...notifications.handlers,
       ...webPush.handlers,

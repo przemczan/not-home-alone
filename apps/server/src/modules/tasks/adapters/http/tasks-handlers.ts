@@ -1,13 +1,16 @@
 import {
   mentionedMemberIds,
   problemTypes,
+  reminderMinutesBeforeChoices,
   tasksRoutes,
   type PointsEntry as PointsEntryBody,
+  type ReminderMinutesBefore,
   type Purchase as PurchaseBody,
   type Reward as RewardBody,
   type Task as TaskBody,
   type TaskAssignee,
   type TaskComment as TaskCommentBody,
+  type TaskReminderSetting as TaskReminderSettingBody,
   type TaskRepeat,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
@@ -35,6 +38,7 @@ import type { ListPurchases } from "../../application/list-purchases.ts";
 import type { ListRewards } from "../../application/list-rewards.ts";
 import type { ListTasks } from "../../application/list-tasks.ts";
 import type { MarkTaskDone } from "../../application/mark-task-done.ts";
+import type { GetReminderSetting, SetReminderSetting } from "../../application/reminder-setting.ts";
 import type { SendBackTask } from "../../application/send-back-task.ts";
 import type { ShareTask } from "../../application/share-task.ts";
 import type { TickChecklistStep } from "../../application/tick-checklist-step.ts";
@@ -47,6 +51,7 @@ import type { Purchase } from "../../domain/reward-purchase.ts";
 import type { Reward } from "../../domain/reward.ts";
 import type { Repeat } from "../../domain/series.ts";
 import type { Task } from "../../domain/task.ts";
+import { dayTimeOf, type TaskReminderSetting } from "../../domain/task-reminder-setting.ts";
 import type { Member, Members } from "../../ports/members.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -78,9 +83,11 @@ export interface TasksServices {
   readonly listComments: ListComments;
   readonly addComment: AddComment;
   readonly deleteComment: DeleteComment;
+  readonly getReminderSetting: GetReminderSetting;
+  readonly setReminderSetting: SetReminderSetting;
 }
 
-/** The module's twenty-seven routes, each answered by its application service. */
+/** The module's twenty-nine routes, each answered by its application service. */
 export function tasksRouteHandlers(
   services: TasksServices,
   members: Pick<Members, "permissionOf">,
@@ -100,6 +107,20 @@ export function tasksRouteHandlers(
       answeringProblems(async () => ({
         status: 201,
         body: taskBody(await services.createTask.execute(actor(context), body)),
+      })),
+    ),
+    moduleRoute(tasksRoutes.getTaskReminderSetting, async (_input, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: reminderSettingBody(services.getReminderSetting.execute(actor(context))),
+      })),
+    ),
+    moduleRoute(tasksRoutes.setTaskReminderSetting, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: reminderSettingBody(
+          services.setReminderSetting.execute(actor(context), body.dayTime, body.minutesBefore),
+        ),
       })),
     ),
     moduleRoute(tasksRoutes.listTaskAssignees, async () =>
@@ -403,6 +424,19 @@ function repeatBody(repeat: Repeat): TaskRepeat {
     dayOfMonth: repeat.dayOfMonth,
     ends: repeat.ends,
   };
+}
+
+function reminderSettingBody(setting: TaskReminderSetting): TaskReminderSettingBody {
+  return { dayTime: dayTimeOf(setting), minutesBefore: minutesBeforeChoiceOf(setting) };
+}
+
+/** The domain and the repository accept only the contract's choices, so a miss is a bug. */
+function minutesBeforeChoiceOf(setting: TaskReminderSetting): ReminderMinutesBefore {
+  const choice = reminderMinutesBeforeChoices.find((minutes) => minutes === setting.minutesBefore);
+  if (choice === undefined) {
+    throw new Error(`${setting.minutesBefore} isn't one of the minutes-before choices`);
+  }
+  return choice;
 }
 
 function assigneeBody(member: Member): TaskAssignee {

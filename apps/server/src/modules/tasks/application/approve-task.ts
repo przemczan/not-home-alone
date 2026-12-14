@@ -25,13 +25,14 @@ export class ApproveTask {
    * `TaskStateChanged` for a task not waiting, such as one another Parent approved first.
    */
   async execute(actor: Actor, taskId: string): Promise<Task> {
-    const { tasks, points, transactions, changes, notifications, clock } = this.#writing;
+    const { tasks, points, transactions, changes, notifications, clock, reminders } = this.#writing;
     const { task, entry } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayApprove(actor, found));
       const at = clock.now();
       const approved = approve(found, actor.memberId, at).task;
       tasks.update(approved);
+      reminders.syncTask(approved);
       // A Parent may have set a waiting task's points to 0, which adds nothing.
       const added: PointsEntry | null = pointsAdded(approved)
         ? taskApprovedEntry(approved, actor.memberId, randomUUID(), at)

@@ -160,7 +160,7 @@ function definitionOn(
         },
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
-      timeZones: { family: () => "UTC" },
+      timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       members: {
         find: () => undefined,
         list: () => parents,

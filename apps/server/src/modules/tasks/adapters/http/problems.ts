@@ -8,6 +8,7 @@ import {
   DueTimeNeedsDate,
   InvalidComment,
   InvalidPointsAdjustment,
+  InvalidReminderSetting,
   InvalidRepeat,
   InvalidReward,
   InvalidTaskCursor,
@@ -88,6 +89,10 @@ export function problemOf(error: unknown): unknown {
   // mention does (docs/tasks/spec.md, Comments).
   if (error instanceof InvalidComment) {
     return new HttpProblem(422, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  // The contract's schema checks the setting first, so this answers only a rule it lacks.
+  if (error instanceof InvalidReminderSetting) {
+    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
   if (error instanceof InvalidTaskCursor) {
     return new HttpProblem(400, problemTypes.badRequest, { detail: error.message });

@@ -29,6 +29,11 @@ export interface WebSurface {
   /** Its screen in Settings; the first module with settings fills it in. */
   readonly settingsScreen?: ComponentType;
   /**
+   * Its own notification settings: Account › Notifications renders it at the top of the module's
+   * card, above its types. The platform's card hosts the slot but owns none of its rules.
+   */
+  readonly notificationSettings?: ComponentType;
+  /**
    * The module's live event types, each with the queries an event of it makes out of date; the
    * live-updates provider subscribes to them and invalidates those queries, so they refetch. Every
    * key starts with the module's key. The event carries ids only, never what changed, so a screen

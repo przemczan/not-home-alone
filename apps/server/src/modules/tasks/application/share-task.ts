@@ -17,12 +17,15 @@ export class ShareTask {
 
   /** Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` unless it is theirs, with edit. */
   execute(actor: Actor, taskId: string): Task {
-    const { tasks, transactions, changes, clock } = this.#writing;
+    const { tasks, transactions, changes, clock, reminders } = this.#writing;
     const { task, changed } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayShare(actor, found));
       const change = share(found, clock.now());
-      if (change.changed) tasks.update(change.task);
+      if (change.changed) {
+        tasks.update(change.task);
+        reminders.syncTask(change.task);
+      }
       return change;
     });
     if (changed) changes.taskShown(task);

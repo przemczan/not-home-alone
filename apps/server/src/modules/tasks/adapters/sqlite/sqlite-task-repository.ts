@@ -1,4 +1,16 @@
-import { and, asc, desc, eq, inArray, lt, notExists, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  lt,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import {
   taskCategories,
@@ -87,6 +99,24 @@ export class SqliteTaskRepository implements TaskRepository {
         .from(tasks)
         .where(
           and(eq(tasks.familyId, familyId), eq(tasks.seriesId, seriesId), eq(tasks.status, "open")),
+        )
+        .all(),
+    );
+  }
+
+  openDatedGivenTo(familyId: string, memberId: string): Task[] {
+    return this.#withSteps(
+      familyId,
+      this.#db
+        .select()
+        .from(tasks)
+        .where(
+          and(
+            eq(tasks.familyId, familyId),
+            eq(tasks.assigneeId, memberId),
+            eq(tasks.status, "open"),
+            isNotNull(tasks.dueDate),
+          ),
         )
         .all(),
     );

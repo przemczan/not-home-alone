@@ -40,7 +40,7 @@ members port and the time zones port (`ModulePlatform`), and it answers the `Mod
 | `routes`: each route's contract with its handler, from `moduleRoute` | filled |
 | `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
 | `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
-| `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; none declared yet ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
+| `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; `nextReminders` declared by no module, Tasks deliberately having none ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)) ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
 | `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
@@ -89,6 +89,21 @@ zone and writes the result in one transaction. Recurring tasks read "today"
 with it ([tasks 0010](../../tasks/decisions/0010-recurring-as-built.md)). A
 member's own zone and a hook for its change come with task reminders, not
 before.
+
+**Update, 2026-12-13** ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)):
+task reminders added three things to the contract.
+`timeZones.ofMember(tx, memberId)` answers the member's own zone, else the
+family's ([accounts 0025](../../accounts-and-access/decisions/0025-member-time-zone.md)),
+through the caller's transaction. `ModuleDefinition.memberTimeZonesChanged?`
+takes the `ModuleDataContext` and `memberIds` and re-times these members'
+future reminders; it is called when the member's own zone or the family zone
+changes. Accounts calls it for the member whose zone changed, and the
+family-settings change of the family zone calls it for every member, since the
+family zone is an input to anyone's reminders. It promises nothing about which
+zone changed, and re-syncing is idempotent. `WebSurface.notificationSettings?` is a component Account ›
+Notifications renders at the top of that module's card; the platform owns none
+of its rules, and `settings` and `settingsScreen` stay for family-level
+settings.
 
 **The registries.** There are two lists, one per side:
 

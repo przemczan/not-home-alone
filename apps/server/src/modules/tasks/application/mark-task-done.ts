@@ -30,7 +30,8 @@ export class MarkTaskDone {
 
   /** Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` for one they may not mark done. */
   async execute(actor: Actor, taskId: string): Promise<MarkedDone> {
-    const { tasks, points, transactions, changes, notifications, members, clock } = this.#writing;
+    const { tasks, points, transactions, changes, notifications, members, clock, reminders } =
+      this.#writing;
     const { task, nextCopy, entry, changed } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayMarkDone(actor, found));
@@ -41,6 +42,7 @@ export class MarkTaskDone {
       const next = makeNextCopy(this.#writing, change.task, at);
       const done = next === null ? change.task : withNextCopy(change.task, next.id);
       tasks.update(done);
+      reminders.syncTask(done);
       const added: PointsEntry | null = pointsAdded(done)
         ? taskApprovedEntry(done, actor.memberId, randomUUID(), at)
         : null;

@@ -112,6 +112,7 @@ import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { MemberDataRemover } from "./ports/member-data-remover.ts";
+import type { MemberTimeZonesChanged } from "./ports/member-time-zones-changed.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasskeyVerifier } from "./ports/passkey-verifier.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
@@ -148,6 +149,8 @@ export interface AccountsModuleDependencies {
   readonly modulePermissions: ModulePermissionsPort;
   /** Removes a removed member's data the platform and the modules keep, in the removal's transaction. */
   readonly memberData: MemberDataRemover;
+  /** Tells the modules a member's own time zone changed, in the change's transaction. */
+  readonly memberTimeZones: MemberTimeZonesChanged;
   /** Alerts the other admins when an admin is reset, through the platform's notifications. */
   readonly adminResetAlert: AdminResetAlert;
   /**
@@ -439,6 +442,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
       family: familyProfile,
+      timeZonesChanged: dependencies.memberTimeZones,
     }),
     changeEmail: new ChangeEmail({ members, transactions, clock, audit }),
     setAvatar: new SetAvatar({

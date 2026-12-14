@@ -194,14 +194,33 @@ From [0006](decisions/0006-reminders.md):
 - "Anyone" tasks remind nobody; they show on the Today screen
   ([product 0011](../product/decisions/0011-across-modules.md)).
 - No reminders are set per task.
-- Delivery: worked out in the member's own time zone and stored in UTC, sent
+- Delivery: worked out in time zones as below and stored in UTC, sent
   by the [notifications](../notifications/spec.md#reminders) domain, checked
   again when sent, and held back from push in quiet hours
   ([notifications 0002](../notifications/decisions/0002-reminder-scheduling.md),
   [0003](../notifications/decisions/0003-quiet-hours-and-settings.md)).
 
+As built ([0012](decisions/0012-reminders-as-built.md)):
+
+- The setting is a time on the due day (default 08:00) for date-only tasks and
+  minutes before the due time (0, 5, 10, 15, 30, 60, 120, 180 or 1440; default
+  60) for timed tasks. There is no "off" in it: the member switches the
+  `task-reminder` notification off in Account › Notifications.
+- A date-only task is reminded at that time in the member's time zone (their
+  own, else the family's). A timed task is reminded that many real minutes
+  before its due moment, read in the family time zone.
+- Only the assignee of an open task with a due date is reminded, once. Done
+  tasks, tasks waiting for approval, moments already past and overdue tasks
+  get none.
+- A change of the member's or the family's time zone re-times the reminders
+  stored.
+
 ## Notifications
 
+- **`tasks.task-reminder`**, "A task given to you is due": sent to the assignee at their
+  reminder moment, with the task's title and, for a timed task, the due time.
+  Its `itemVisibleTo` is the same as for `task-given`, and it links to the
+  task.
 - **`tasks.task-given`**, "A task was given to you": sent to the member a
   task is given to, when it is made or given. Never when they gave it to
   themselves, and never for "anyone" ([0009](decisions/0009-tasks-core-as-built.md)).

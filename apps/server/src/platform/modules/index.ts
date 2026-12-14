@@ -5,6 +5,7 @@ export {
   noFilesToRemove,
   type DataRemoved,
   type MemberRemovedContext,
+  type MemberTimeZonesChangedContext,
   type ModuleDataContext,
   type ModuleDefinition,
   type ModuleFactory,
@@ -30,6 +31,7 @@ export type {
   StoredFile,
 } from "../storage/file-storage.ts";
 export { MemberRemoval } from "./member-removal.ts";
+export { MemberTimeZonesChange } from "./member-time-zones-change.ts";
 export { ModuleDataDeletion } from "./module-data-deletion.ts";
 export { MemberPermissionChanged } from "./member-permission-changed.ts";
 export {

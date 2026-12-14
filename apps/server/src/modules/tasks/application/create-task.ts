@@ -30,7 +30,8 @@ export class CreateTask {
    * given it, `DueTimeNeedsDate`, `InvalidTaskText` and `InvalidRepeat` for fields the rules refuse.
    */
   async execute(actor: Actor, request: NewTaskRequest): Promise<Task> {
-    const { tasks, series, transactions, changes, notifications, members, clock } = this.#writing;
+    const { tasks, series, transactions, changes, notifications, members, clock, reminders } =
+      this.#writing;
     const { repeat, ...details } = request;
     requireAllowed(mayMake(actor));
     // Only a Parent sets points; 0, the default, is no setting, so a Child may send it.
@@ -55,6 +56,7 @@ export class CreateTask {
       if (task.assigneeId !== null && !task.private) checkAssignee(members, task.assigneeId);
       if (newOne !== null) series.add(newOne);
       tasks.add(task);
+      reminders.syncTask(task);
     });
     changes.taskCreated(task);
     if (task.assigneeId !== null && task.assigneeId !== actor.memberId) {

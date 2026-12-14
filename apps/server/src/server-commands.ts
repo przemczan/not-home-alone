@@ -5,6 +5,7 @@ import {
   createAccountsModule,
   type IssuedSetupLink,
   type MemberDataRemover,
+  type MemberTimeZonesChanged,
   type ModulePermissionsPort,
   type PasswordHasher,
 } from "./modules/accounts/index.ts";
@@ -51,6 +52,12 @@ const noModulePermissions: ModulePermissionsPort = {
 const noMemberDataRemover: MemberDataRemover = {
   remove: () => {
     throw new Error("Server commands don't remove members");
+  },
+};
+
+const noMemberTimeZones: MemberTimeZonesChanged = {
+  changed: () => {
+    throw new Error("Server commands don't change time zones");
   },
 };
 
@@ -181,6 +188,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     files: dependencies.files,
     modulePermissions: noModulePermissions,
     memberData: noMemberDataRemover,
+    memberTimeZones: noMemberTimeZones,
     adminResetAlert: deliveredAdminResetAlert(notifications.delivery, logger),
     secretKey: dependencies.secretKey,
     ...(dependencies.passwordHasher === undefined

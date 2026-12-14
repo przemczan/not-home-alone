@@ -211,6 +211,13 @@
       "when": 1797203164240,
       "tag": "0029_task_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797205271860,
+      "tag": "0030_task_reminder_settings",
+      "breakpoints": true
     }
   ]
 }

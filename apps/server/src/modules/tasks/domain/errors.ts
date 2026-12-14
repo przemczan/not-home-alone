@@ -182,3 +182,8 @@ export class PurchaseAlreadyDecided extends TasksError {
     super("The purchase was already given or turned down.");
   }
 }
+
+/** A reminder setting the rules refuse: a time that isn't `HH:MM`, or minutes not among the choices. */
+export class InvalidReminderSetting extends TasksError {
+  override readonly name = "InvalidReminderSetting";
+}

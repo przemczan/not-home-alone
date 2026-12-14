@@ -639,6 +639,33 @@ export const pointsAdjustmentSchema = z
   .describe("A change to a member's points by hand.");
 export type PointsAdjustment = z.infer<typeof pointsAdjustmentSchema>;
 
+/** How long before a timed task's due moment its reminder fires, in minutes (docs/tasks/decisions/0012-reminders-as-built.md). */
+export const reminderMinutesBeforeChoices = [0, 5, 10, 15, 30, 60, 120, 180, 1440] as const;
+export type ReminderMinutesBefore = (typeof reminderMinutesBeforeChoices)[number];
+
+export const taskReminderSettingSchema = z
+  .strictObject({
+    dayTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .describe(
+        "When a task with only a due date reminds, `HH:MM` on the due day in the member's own time zone.",
+      ),
+    minutesBefore: z
+      .literal(reminderMinutesBeforeChoices)
+      .describe(
+        "How many minutes before a timed task's due moment it reminds: 0, 5, 10, 15, 30, 60, 120, 180 or 1440.",
+      ),
+  })
+  .describe("The caller's one reminder setting for the tasks given to them.");
+export type TaskReminderSetting = z.infer<typeof taskReminderSettingSchema>;
+
+/** The setting a member who never changed it has: 08:00 on the due day, and 1 hour before. */
+export const defaultTaskReminderSetting: TaskReminderSetting = {
+  dayTime: "08:00",
+  minutesBefore: 60,
+};
+
 const cursorSchema = z.string().max(200).describe("Where the page starts, from `nextCursor`.");
 const taskParams = z.strictObject({ taskId: taskIdSchema });
 const memberParams = z.strictObject({ memberId: memberIdSchema.describe("The member's id.") });
@@ -691,6 +718,27 @@ export const tasksRoutes = {
         })
         .describe("The members a task may be given to."),
     },
+  }),
+  getTaskReminderSetting: defineRoute({
+    method: "get",
+    path: "/api/v1/tasks/reminder-setting",
+    operationId: "getTaskReminderSetting",
+    description:
+      "Gives the caller's reminder setting for the tasks given to them; the defaults, 08:00 and 60 minutes, until they change it.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    responses: { 200: taskReminderSettingSchema },
+  }),
+  setTaskReminderSetting: defineRoute({
+    method: "put",
+    path: "/api/v1/tasks/reminder-setting",
+    operationId: "setTaskReminderSetting",
+    description:
+      "Saves the caller's reminder setting and re-times the reminders of every open task given to them. Not audited.",
+    module: TASKS_MODULE_KEY,
+    access: "view",
+    request: { body: taskReminderSettingSchema },
+    responses: { 200: taskReminderSettingSchema.describe("The setting as it is now.") },
   }),
   getTask: defineRoute({
     method: "get",

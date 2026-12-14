@@ -24,6 +24,7 @@ import {
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { NewTaskPage } from "./new-task-page.tsx";
 import { PointsPage } from "./points-page.tsx";
+import { ReminderSettingSection } from "./reminder-setting-section.tsx";
 import { RewardsPage } from "./rewards-page.tsx";
 import { TaskPage } from "./task-page.tsx";
 import { TasksPage } from "./tasks-page.tsx";
@@ -143,6 +144,7 @@ export const tasksSurface: WebSurface = {
     }
     return [tasksRoute, newTaskRoute, pointsRoute, rewardsRoute, taskRoute];
   },
+  notificationSettings: ReminderSettingSection,
   liveQueries: {
     ...Object.fromEntries(
       taskEvents.map((definition) => [definition.type, taskQueries(definition)]),

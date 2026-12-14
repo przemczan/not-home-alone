@@ -26,6 +26,8 @@ export interface TaskRepository {
   find(familyId: string, taskId: string): Task | undefined;
   /** The series' open copies, whoever sees them, in no particular order; never a waiting one. */
   openCopies(familyId: string, seriesId: string): Task[];
+  /** The open tasks with a due date given to the member, private ones too, in no particular order. */
+  openDatedGivenTo(familyId: string, memberId: string): Task[];
   add(task: Task): void;
   /** Saves every field of the task and its checklist as it is now; its series is saved apart. */
   update(task: Task): void;

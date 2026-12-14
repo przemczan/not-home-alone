@@ -8,16 +8,17 @@ export interface DeletedTask {
 }
 
 /**
- * Deletes the task with its checklist and comments, inside the caller's transaction, reading its
- * comments' ids first so their mentions can be taken back once it commits. Every path that deletes
- * a task starts here.
+ * Deletes the task with its checklist, comments and reminders, inside the caller's transaction,
+ * reading its comments' ids first so their mentions can be taken back once it commits. Every path
+ * that deletes a task starts here.
  */
 export function deleteTask(
-  writing: Pick<TaskWriting, "tasks" | "comments">,
+  writing: Pick<TaskWriting, "tasks" | "comments" | "reminders">,
   task: Task,
 ): DeletedTask {
   const commentIds = writing.comments.commentIdsOf(task.familyId, task.id);
   writing.tasks.delete(task.familyId, task.id);
+  writing.reminders.removeTask(task.id);
   return { task, commentIds };
 }
 

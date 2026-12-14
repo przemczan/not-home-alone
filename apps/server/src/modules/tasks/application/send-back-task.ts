@@ -24,7 +24,7 @@ export class SendBackTask {
    * `TaskStateChanged` for a task not waiting, such as one another Parent acted on first.
    */
   async execute(actor: Actor, taskId: string, reason: string): Promise<Task> {
-    const { tasks, transactions, changes, notifications, clock } = this.#writing;
+    const { tasks, transactions, changes, notifications, clock, reminders } = this.#writing;
     const { before, task, removal } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(maySendBack(actor, found));
@@ -32,6 +32,7 @@ export class SendBackTask {
       const sent = sendBack(found, actor.memberId, reason, at).task;
       const removed = removeUnchangedNextCopy(this.#writing, actor.familyId, found.nextCopyId, at);
       tasks.update(sent);
+      reminders.syncTask(sent);
       return { before: found, task: sent, removal: removed };
     });
     changes.taskStatusChanged(task);

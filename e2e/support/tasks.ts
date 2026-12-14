@@ -86,6 +86,41 @@ export function dayAfter(day: string): string {
   return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
 }
 
+/** The offset of a time zone from UTC at a moment, in milliseconds. */
+function zoneOffset(moment: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  }).formatToParts(new Date(moment));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((entry) => entry.type === type)?.value ?? 0);
+  const wallClock = Date.UTC(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second"),
+  );
+  return wallClock - Math.floor(moment / 1000) * 1000;
+}
+
+/** The moment a `YYYY-MM-DD` day's `HH:MM` is on a time zone's wall clock, in milliseconds. */
+export function wallClockMoment(day: string, time: string, timeZone: string): number {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
+  const asUtc = Date.UTC(year, month - 1, date, hour, minute);
+  // Once from the guess, then again from the first answer, in case daylight saving lies between.
+  const first = asUtc - zoneOffset(asUtc, timeZone);
+  return asUtc - zoneOffset(first, timeZone);
+}
+
 /** How a task card and page say a day is due, in English: "Due Dec 14, 2026". */
 export function dueOn(day: string): string {
   const [year = 0, month = 1, date = 1] = day.split("-").map(Number);

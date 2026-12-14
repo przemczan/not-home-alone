@@ -17,6 +17,7 @@ The tasks module: things to do, given to members of the family.
 - [0009-tasks-core-as-built.md](decisions/0009-tasks-core-as-built.md): the tasks core as built: fields and limits, views, live events, the given-task notification and the members port.
 - [0010-recurring-as-built.md](decisions/0010-recurring-as-built.md): recurring tasks as built: the rules, the next due date in the family time zone, undo and delete of copies, and the timeZones port.
 - [0011-approval-and-points-as-built.md](decisions/0011-approval-and-points-as-built.md): approval and points as built: when a task waits, undo, the points history, who sees points, notifications and the Parents call of the members port.
+- [0012-reminders-as-built.md](decisions/0012-reminders-as-built.md): task reminders as built: the setting, when a reminder is due, who is reminded, keeping them in step, and time zone changes.
 
 ## Research
 

@@ -371,6 +371,37 @@
       "title": "{{authorName}} wspomina o tobie",
       "body": "W zadaniu „{{taskTitle}}”",
       "settingsLabel": "Ktoś wspomina o tobie w komentarzu"
+    },
+    "taskReminder": {
+      "title": "Przypomnienie o zadaniu",
+      "body_date": "Zadanie „{{taskTitle}}” ma termin dzisiaj",
+      "body_time": "Zadanie „{{taskTitle}}” ma termin o {{time}}",
+      "settingsLabel": "Zbliża się termin twojego zadania"
     }
+  },
+  "reminderSetting": {
+    "title": "Przypomnienia",
+    "dayTime": "Zadania z samą datą: przypomnij mi o",
+    "minutesBefore": "Zadania z godziną: przypomnij mi",
+    "atDueTime": "W chwili terminu",
+    "minutes_one": "{{count}} minutę wcześniej",
+    "minutes_few": "{{count}} minuty wcześniej",
+    "minutes_many": "{{count}} minut wcześniej",
+    "minutes_other": "{{count}} minuty wcześniej",
+    "hours_one": "{{count}} godzinę wcześniej",
+    "hours_few": "{{count}} godziny wcześniej",
+    "hours_many": "{{count}} godzin wcześniej",
+    "hours_other": "{{count}} godziny wcześniej",
+    "days_one": "{{count}} dzień wcześniej",
+    "days_few": "{{count}} dni wcześniej",
+    "days_many": "{{count}} dni wcześniej",
+    "days_other": "{{count}} dnia wcześniej",
+    "save": "Zapisz przypomnienia",
+    "saved": "Zapisano przypomnienia",
+    "invalidTime": "Wpisz godzinę, np. 08:00.",
+    "invalid": "Wybierz godzinę i z jakim wyprzedzeniem.",
+    "loadFailed": "Nie udało się wczytać ustawień przypomnień.",
+    "timeZone": "Godzina jest liczona w twojej strefie czasowej.",
+    "changeTimeZone": "Zmień ją w profilu"
   }
 }

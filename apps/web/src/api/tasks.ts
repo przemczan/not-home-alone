@@ -11,6 +11,7 @@ import {
   type PointsAdjustment,
   type PurchaseStatus,
   type Task,
+  type TaskReminderSetting,
   type TaskView,
 } from "@nothomealone/contracts";
 import {
@@ -360,6 +361,29 @@ export function useDeleteTaskComment(taskId: string) {
       callRoute(tasksRoutes.deleteTaskComment, { params: { taskId, commentId } }),
     // A comment deleted meanwhile by someone else is gone either way: the list shows it so.
     onSettled: () => invalidateComments(queryClient, taskId),
+  });
+}
+
+/** The member's own reminder setting for the tasks given to them. */
+export const taskReminderSettingQueryKey = ["tasks", "reminder-setting"] as const;
+
+/** The member's reminder setting: the defaults, 08:00 and 1 hour, until they change it. */
+export function useTaskReminderSetting() {
+  return useQuery({
+    queryKey: taskReminderSettingQueryKey,
+    queryFn: () => callRoute(tasksRoutes.getTaskReminderSetting),
+  });
+}
+
+/** Saves the member's reminder setting; the server re-times the reminders of their open tasks. */
+export function useSetTaskReminderSetting() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (setting: TaskReminderSetting) =>
+      callRoute(tasksRoutes.setTaskReminderSetting, { body: setting }),
+    onSuccess: (setting) => {
+      queryClient.setQueryData(taskReminderSettingQueryKey, setting);
+    },
   });
 }
 

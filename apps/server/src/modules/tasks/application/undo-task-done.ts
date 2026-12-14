@@ -33,7 +33,7 @@ export class UndoTaskDone {
    * `TaskActionNotAllowed` for one they may not undo.
    */
   execute(actor: Actor, taskId: string): UndoneDone {
-    const { tasks, points, transactions, changes, clock } = this.#writing;
+    const { tasks, points, transactions, changes, clock, reminders } = this.#writing;
     const { task, removal, entry } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       const at = clock.now();
@@ -41,6 +41,7 @@ export class UndoTaskDone {
       requireAllowed(mayUndoDone(actor, found));
       const removed = removeUnchangedNextCopy(this.#writing, actor.familyId, found.nextCopyId, at);
       tasks.update(change.task);
+      reminders.syncTask(change.task);
       const taken: PointsEntry | null = pointsAdded(found)
         ? approvalUndoneEntry(found, actor.memberId, randomUUID(), at)
         : null;
