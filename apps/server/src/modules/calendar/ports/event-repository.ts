@@ -28,11 +28,15 @@ export interface EventRepository {
   /**
    * Saves the event as it is now, made or changed: its row, its changed occurrences (moved to it
    * from another series too), the keys deleted alone and who takes part, with the stored range
-   * columns worked out again. A changed occurrence or a key it no longer holds is deleted.
+   * columns worked out again. A changed occurrence or a key it no longer holds is deleted, the
+   * changed occurrence with its comments. Answers the ids of the comments that went.
    */
-  save(series: EventSeries): void;
-  /** Deletes the events with everything of theirs. */
-  delete(familyId: string, eventIds: readonly string[]): void;
+  save(series: EventSeries): string[];
+  /**
+   * Deletes the events with everything of theirs, their changed occurrences' and comments too.
+   * Answers the ids of the comments that went.
+   */
+  delete(familyId: string, eventIds: readonly string[]): string[];
   /**
    * Whether the member sees the event now: it is of their family, and shared or their own. Asked
    * by notification delivery and the feed, which name the member but not the family.

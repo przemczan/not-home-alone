@@ -2,7 +2,7 @@
 
 The Calendar module: the family's events, what happens when.
 
-- [spec.md](spec.md): what an event holds, who sees it, birthdays, time zones, reminders, the iCal feed, and who may do what.
+- [spec.md](spec.md): what an event holds, who sees it, birthdays, time zones, reminders, comments, the iCal feed, and who may do what.
 
 ## Decisions
 
@@ -17,6 +17,7 @@ The Calendar module: the family's events, what happens when.
 - [0009-calendar-views-as-built.md](decisions/0009-calendar-views-as-built.md): the day, week, month and list views as built: FullCalendar behind CalendarView, member colours and the filter, wall-clock times, the address, and no dragging.
 - [0010-birthdays-as-built.md](decisions/0010-birthdays-as-built.md): birthdays as built: virtual profile birthdays, the year of birth on Birthday events, "Turns N", the upcoming-birthdays route and panel.
 - [0011-reminders-as-built.md](decisions/0011-reminders-as-built.md): reminders as built: default settings, own reminders per series, birthday reminders, only each member's next moment stored, and what re-times them.
+- [0012-comments-as-built.md](decisions/0012-comments-as-built.md): comments as built: they attach to the opened row, the `?occurrence=` key, the comment code copied into the module, and the shared web section.
 
 ## Research
 

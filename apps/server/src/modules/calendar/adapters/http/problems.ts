@@ -6,22 +6,30 @@ import {
   CalendarActionNotAllowed,
   CalendarError,
   CalendarEventNotFound,
+  CommentDeleteNotAllowed,
+  CommentNotFound,
   EventAlreadyShared,
   EventEndsBeforeStart,
+  InvalidComment,
   InvalidEvent,
   InvalidReminderChoice,
   OccurrenceNotFound,
   ParticipantNotAllowed,
   RepeatNotOnStart,
+  UnknownMention,
 } from "../../domain/errors.ts";
 
 /** The problem answered for a calendar error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
   if (!(error instanceof CalendarError)) return error;
-  if (error instanceof CalendarEventNotFound || error instanceof OccurrenceNotFound) {
+  if (
+    error instanceof CalendarEventNotFound ||
+    error instanceof OccurrenceNotFound ||
+    error instanceof CommentNotFound
+  ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
-  if (error instanceof CalendarActionNotAllowed) {
+  if (error instanceof CalendarActionNotAllowed || error instanceof CommentDeleteNotAllowed) {
     return new HttpProblem(403, problemTypes.forbidden, { detail: error.message });
   }
   if (error instanceof EventEndsBeforeStart) {
@@ -38,6 +46,14 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof EventAlreadyShared) {
     return new HttpProblem(400, problemTypes.eventAlreadyShared, { detail: error.message });
+  }
+  if (error instanceof UnknownMention) {
+    return new HttpProblem(422, problemTypes.unknownMention, { detail: error.message });
+  }
+  // A comment's body is checked here alone, so an empty or too long one answers 422 as an unknown
+  // mention does (docs/calendar/spec.md, Comments).
+  if (error instanceof InvalidComment) {
+    return new HttpProblem(422, problemTypes.validationFailed, { reasons: [error.message] });
   }
   // The contract's schemas check each field alone; whether they fit together is the domain's.
   if (

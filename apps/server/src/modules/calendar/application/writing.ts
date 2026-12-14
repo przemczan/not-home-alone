@@ -1,4 +1,6 @@
 import type { Clock } from "../ports/clock.ts";
+import type { CommentNotifications } from "../ports/comment-notifications.ts";
+import type { CommentRepository } from "../ports/comment-repository.ts";
 import type { EventChanges } from "../ports/event-changes.ts";
 import type { EventRepository } from "../ports/event-repository.ts";
 import type { Members } from "../ports/members.ts";
@@ -16,4 +18,7 @@ export interface CalendarWriting {
   readonly clock: Clock;
   /** Re-times the members' reminders of an event in the change's transaction. */
   readonly reminders: CalendarReminders;
+  readonly comments: CommentRepository;
+  /** Sends mentions' notifications, and takes back those of comments that went with their row. */
+  readonly commentNotifications: CommentNotifications;
 }

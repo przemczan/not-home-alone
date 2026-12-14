@@ -1,8 +1,10 @@
 import {
   calendarRoutes,
   dayReminderDaysChoices,
+  mentionedMemberIds,
   problemTypes,
   timedReminderMinutesChoices,
+  type CalendarComment as CalendarCommentBody,
   type CalendarEvent as CalendarEventBody,
   type CalendarEventChanges,
   type CalendarOccurrenceItem,
@@ -19,12 +21,15 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
+import type { AddComment } from "../../application/add-comment.ts";
 import type { BirthdayItem, ListUpcomingBirthdays } from "../../application/birthdays.ts";
 import type { ChangeEvent } from "../../application/change-event.ts";
 import type { CreateEvent } from "../../application/create-event.ts";
+import type { DeleteComment } from "../../application/delete-comment.ts";
 import type { DeleteEvent } from "../../application/delete-event.ts";
 import type { FieldChanges } from "../../application/field-changes.ts";
 import type { GetEvent } from "../../application/get-event.ts";
+import type { ListComments } from "../../application/list-comments.ts";
 import type { CalendarItem, ListOccurrences } from "../../application/list-occurrences.ts";
 import type { OwnReminders, OwnRemindersView } from "../../application/own-reminders.ts";
 import type { ListParticipants } from "../../application/participants.ts";
@@ -34,6 +39,7 @@ import type {
 } from "../../application/reminder-settings.ts";
 import type { ShareEvent } from "../../application/share-event.ts";
 import type { ShownEvent } from "../../application/shown-event.ts";
+import type { EventComment } from "../../domain/comment.ts";
 import type { Repeat } from "../../domain/event.ts";
 import type { Occurrence } from "../../domain/recurrence.ts";
 import {
@@ -61,6 +67,9 @@ export interface CalendarServices {
   readonly getReminderSettings: GetReminderSettings;
   readonly setReminderSettings: SetReminderSettings;
   readonly ownReminders: OwnReminders;
+  readonly listComments: ListComments;
+  readonly addComment: AddComment;
+  readonly deleteComment: DeleteComment;
 }
 
 /**
@@ -199,6 +208,36 @@ export function calendarRouteHandlers(
         ),
       })),
     ),
+    moduleRoute(calendarRoutes.listCalendarEventComments, async ({ params, query }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          comments: services.listComments
+            .execute(actor(context), params.eventId, query.occurrence)
+            .map(commentBody),
+        },
+      })),
+    ),
+    moduleRoute(calendarRoutes.addCalendarEventComment, async ({ params, query, body }, context) =>
+      answeringProblems(async () => ({
+        status: 201,
+        body: commentBody(
+          await services.addComment.execute(
+            actor(context),
+            params.eventId,
+            query.occurrence,
+            body.body,
+            mentionedMemberIds(body.body),
+          ),
+        ),
+      })),
+    ),
+    moduleRoute(calendarRoutes.deleteCalendarEventComment, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.deleteComment.execute(actor(context), params.eventId, params.commentId);
+        return { status: 204 };
+      }),
+    ),
   ];
 }
 
@@ -316,6 +355,17 @@ function upcomingBirthdayBody(item: BirthdayItem): UpcomingBirthday {
     title: item.title,
     date: item.date,
     turns: item.turns,
+  };
+}
+
+function commentBody(comment: EventComment): CalendarCommentBody {
+  return {
+    id: comment.id,
+    eventId: comment.eventId,
+    occurrence: comment.occurrence,
+    authorId: comment.authorId,
+    body: comment.body,
+    createdAt: comment.createdAt.toISOString(),
   };
 }
 

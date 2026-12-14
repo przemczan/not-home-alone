@@ -19,6 +19,7 @@ import {
 } from "../../api/calendar.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { repeatSummary } from "../../shell/repeat/repeat-summary.ts";
+import { EventComments } from "./event-comments.tsx";
 import { BackLink, eventErrorText, PrivateMark, whenText } from "./event-parts.tsx";
 import { EventForm } from "./event-form.tsx";
 import { mayDelete, mayEdit, mayShare, type EventViewer } from "./event-rules.ts";
@@ -32,7 +33,8 @@ import { useEventViewer } from "./use-event-viewer.ts";
 /**
  * One event at one occurrence: when it is, in the zone shown, where, who takes part and how it
  * repeats, with the actions the member may take on it, each shown only when the server's rules
- * allow it (event-rules.ts), and the member's own reminders on it, which anyone who sees it sets.
+ * allow it (event-rules.ts), the member's own reminders on it, which anyone who sees it sets, and
+ * the occurrence's comments.
  */
 export function EventPage({
   eventId,
@@ -95,6 +97,7 @@ export function EventPage({
       <TimeZoneNote />
       <EventFacts event={event} />
       <MyReminders event={event} />
+      <EventComments event={event} viewer={viewer} />
     </div>
   );
 }

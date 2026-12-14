@@ -6,6 +6,7 @@ import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import type { CalendarEvent, ChangedOccurrence, EventSeries, Repeat } from "../../domain/event.ts";
 import { calendarModule } from "../../index.ts";
+import { SqliteCommentRepository } from "./sqlite-comment-repository.ts";
 import { deleteEvents, SqliteEventRepository } from "./sqlite-event-repository.ts";
 import { memberNamesOf } from "./sqlite-member-names.ts";
 
@@ -395,6 +396,93 @@ describe("SqliteEventRepository", () => {
     ]) {
       expect(countOf(opened, table, ours.familyId), table).toBe(0);
     }
+  });
+
+  it("keeps a comment on the row it is on, and answers the ids of the comments a delete takes", () => {
+    const opened = openDatabase();
+    const repository = new SqliteEventRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "ours");
+    const series = event(family, { repeat: daily });
+    const changed = changedAt(series, "2026-03-11T17:00");
+    const other = changedAt(series, "2026-03-12T17:00");
+    repository.save({ event: series, changedOccurrences: [changed, other], exclusions: [] });
+    const comment = (id: string, occurrence: string | null) => ({
+      id,
+      familyId: family.familyId,
+      eventId: series.id,
+      occurrence,
+      authorId: family.memberIds[1],
+      body: "Bring the towels",
+      createdAt: madeAt,
+    });
+    for (const made of [
+      comment("on-series", null),
+      comment("on-changed", changed.originalStart),
+      comment("on-other", other.originalStart),
+    ]) {
+      comments.addComment(made);
+    }
+
+    expect(comments.listComments(family.familyId, series.id, null)).toEqual([
+      comment("on-series", null),
+    ]);
+    expect(comments.findComment(family.familyId, "on-changed")).toEqual(
+      comment("on-changed", changed.originalStart),
+    );
+    expect(comments.eventOf("on-changed", family.memberIds[0])).toBe(series.id);
+    // Dropping a changed occurrence takes its comments, and says which.
+    expect(
+      repository.save({ event: series, changedOccurrences: [changed], exclusions: [] }),
+    ).toEqual(["on-other"]);
+    expect(comments.listComments(family.familyId, series.id, other.originalStart)).toEqual([]);
+    expect(deleteEvents(opened.db, family.familyId, [series.id]).toSorted()).toEqual([
+      "on-changed",
+      "on-series",
+    ]);
+    expect(countOf(opened, "calendar_event_comments", family.familyId)).toBe(0);
+  });
+
+  it("keeps a changed occurrence's comments when it moves to another series", () => {
+    const opened = openDatabase();
+    const repository = new SqliteEventRepository(opened.db);
+    const comments = new SqliteCommentRepository(opened.db);
+    const family = familyWithMembers(opened, "ours");
+    const old = event(family, { repeat: daily });
+    const moving = changedAt(old, "2026-03-13T17:00");
+    repository.save({ event: old, changedOccurrences: [moving], exclusions: [] });
+    comments.addComment({
+      id: "on-moving",
+      familyId: family.familyId,
+      eventId: old.id,
+      occurrence: moving.originalStart,
+      authorId: family.memberIds[0],
+      body: "Later today",
+      createdAt: madeAt,
+    });
+
+    const following = event(family, {
+      startLocal: "2026-03-13T17:00",
+      endLocal: "2026-03-13T18:00",
+      repeat: daily,
+    });
+    repository.save({
+      event: following,
+      changedOccurrences: [{ ...moving, seriesId: following.id }],
+      exclusions: [],
+    });
+    const dropped = repository.save({
+      event: { ...old, repeat: { ...daily, ends: { kind: "on", date: "2026-03-12" } } },
+      changedOccurrences: [],
+      exclusions: [],
+    });
+
+    expect(dropped).toEqual([]);
+    expect(
+      comments
+        .listComments(family.familyId, following.id, moving.originalStart)
+        .map((one) => one.id),
+    ).toEqual(["on-moving"]);
   });
 
   it("tells whether a member sees an event, only in their own family", () => {

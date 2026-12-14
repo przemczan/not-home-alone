@@ -37,7 +37,7 @@ From [0002](decisions/0002-live-changes-per-module.md):
 | Notes | The notes list, checklist items, a banner on an open note | — |
 | Chat | Messages, their edits, deletes, reactions and pins; read positions; typing (ephemeral) | — |
 | Tasks | Tasks, their status, checklists and comments, points, rewards and purchases (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `points-changed`, `reward-changed`, `purchase-changed`, `comment-added`, `comment-deleted`) | — |
-| Calendar | Events and their comments (`calendar.event-created`, `event-changed`, `event-deleted`, `event-shown`, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md)) | — |
+| Calendar | Events and their comments (`calendar.event-created`, `event-changed`, `event-deleted`, `event-shown`, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md); `calendar.comment-added`, `comment-deleted`, `{ eventId, commentId }`, [calendar 0012](../calendar/decisions/0012-comments-as-built.md)) | — |
 | Today | Its cards, from the same events | — |
 
 A member's own settings show on their other devices on the next load.

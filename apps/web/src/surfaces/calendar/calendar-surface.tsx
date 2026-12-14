@@ -1,10 +1,17 @@
-import { CALENDAR_MODULE_KEY, calendarEvents, type LiveEvent } from "@nothomealone/contracts";
+import {
+  CALENDAR_MODULE_KEY,
+  calendarCommentAddedEvent,
+  calendarCommentDeletedEvent,
+  calendarEvents,
+  type LiveEvent,
+} from "@nothomealone/contracts";
 import type { QueryKey } from "@tanstack/react-query";
 import { createRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
   birthdaysQueryKey,
   calendarEventQueryKey,
+  eventCommentsQueryKey,
   occurrencesQueryKey,
 } from "../../api/calendar.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
@@ -30,6 +37,22 @@ function eventQueries(definition: (typeof calendarEvents)[number]) {
       : [occurrencesQueryKey, birthdaysQueryKey];
   };
 }
+
+/**
+ * A comment was added to an event or deleted from it: that event's comments, at every occurrence,
+ * as a series' comment shows at each one not changed apart. A malformed event refetches nothing,
+ * as no list shows comments.
+ */
+function commentQueries(
+  definition: typeof calendarCommentAddedEvent | typeof calendarCommentDeletedEvent,
+) {
+  return (event: LiveEvent): readonly QueryKey[] => {
+    const parsed = definition.schema.safeParse(event);
+    return parsed.success ? [eventCommentsQueryKey(parsed.data.eventId)] : [];
+  };
+}
+
+const commentEvents = [calendarCommentAddedEvent, calendarCommentDeletedEvent] as const;
 
 /**
  * The calendar: its views at `/calendar?view=…&date=…`, a new event at `/calendar/new`, each event at
@@ -85,7 +108,12 @@ export const calendarSurface: WebSurface = {
     return [calendarRoute, newEventRoute, birthdaysRoute, eventRoute];
   },
   notificationSettings: ReminderSettingsSection,
-  liveQueries: Object.fromEntries(
-    calendarEvents.map((definition) => [definition.type, eventQueries(definition)]),
-  ),
+  liveQueries: {
+    ...Object.fromEntries(
+      calendarEvents.map((definition) => [definition.type, eventQueries(definition)]),
+    ),
+    ...Object.fromEntries(
+      commentEvents.map((definition) => [definition.type, commentQueries(definition)]),
+    ),
+  },
 };

@@ -12,11 +12,16 @@ import {
 import { calendarRouteHandlers } from "./adapters/http/calendar-handlers.ts";
 import { LiveCalendarChanges } from "./adapters/live-updates/live-calendar-changes.ts";
 import {
+  MENTIONED,
+  PlatformCommentNotifications,
+} from "./adapters/notifications/platform-comment-notifications.ts";
+import {
   BIRTHDAY_REMINDER,
   EVENT_REMINDER,
   PlatformReminderSchedule,
   reminderEntryOf,
 } from "./adapters/notifications/platform-reminder-schedule.ts";
+import { SqliteCommentRepository } from "./adapters/sqlite/sqlite-comment-repository.ts";
 import {
   deleteCalendarData,
   deleteMemberPrivateEvents,
@@ -32,12 +37,15 @@ import {
   SqliteReminderSettingsRepository,
 } from "./adapters/sqlite/sqlite-reminder-settings-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AddComment } from "./application/add-comment.ts";
 import { ListUpcomingBirthdays } from "./application/birthdays.ts";
 import { CalendarReminders } from "./application/calendar-reminders.ts";
 import { ChangeEvent } from "./application/change-event.ts";
 import { CreateEvent } from "./application/create-event.ts";
+import { DeleteComment } from "./application/delete-comment.ts";
 import { DeleteEvent } from "./application/delete-event.ts";
 import { GetEvent } from "./application/get-event.ts";
+import { ListComments } from "./application/list-comments.ts";
 import { ListOccurrences } from "./application/list-occurrences.ts";
 import { OwnReminders } from "./application/own-reminders.ts";
 import { ListParticipants } from "./application/participants.ts";
@@ -68,6 +76,11 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
   const transactions = new SqliteTransactionRunner(platform.database.sqlite);
   const reminderSettings = new SqliteReminderSettingsRepository(platform.database.db);
   const ownReminders = new SqliteOwnRemindersRepository(platform.database.db);
+  const comments = new SqliteCommentRepository(platform.database.db);
+  const commentNotifications = new PlatformCommentNotifications(
+    platform.notifications,
+    platform.members,
+  );
   // Read and written on the connection the repositories share, so inside a change's transaction.
   const reminders = new CalendarReminders({
     events,
@@ -86,6 +99,8 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     timeZones,
     clock: platform.clock,
     reminders,
+    comments,
+    commentNotifications,
   };
 
   /**
@@ -108,6 +123,22 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
         reminders.nextOf(familyId, itemId, memberId, after).map(reminderEntryOf),
     };
   }
+
+  /**
+   * The notification type of a mention, its item the comment's id. It shows only while the comment
+   * is there and the member sees its event (docs/calendar/spec.md, Comments).
+   */
+  const mentionedType: ModuleNotificationType = {
+    name: MENTIONED,
+    titleKey: "notifications.mentioned.title",
+    bodyKey: "notifications.mentioned.body",
+    settingsLabelKey: "notifications.mentioned.settingsLabel",
+    audience: "members",
+    itemVisibleTo: (commentId, member) => {
+      const eventId = comments.eventOf(commentId, member.memberId);
+      return eventId !== undefined && events.visibleTo(eventId, member.memberId);
+    },
+  };
 
   return {
     key: CALENDAR_MODULE_KEY,
@@ -142,6 +173,9 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
           transactions,
           clock: platform.clock,
         }),
+        listComments: new ListComments(events, comments),
+        addComment: new AddComment(writing),
+        deleteComment: new DeleteComment(writing),
       },
       members,
     ),
@@ -149,14 +183,16 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     notificationTypes: [
       reminderType(EVENT_REMINDER, "eventReminder"),
       reminderType(BIRTHDAY_REMINDER, "birthdayReminder"),
+      mentionedType,
     ],
     // A removed member's private events go; their shared events stay, still theirs, and so does
     // their taking part in any event, shown as removed
     // (docs/modules/decisions/0012-removed-member-handler.md). Their reminder settings and own
     // reminders go, and so do everyone's reminders of their profile birthday; the platform removes
-    // their own reminders.
+    // their own reminders. The comments on their private events go with them, and so do those
+    // comments' mentions.
     memberRemoved: ({ tx, familyId, memberId }) => {
-      deleteMemberPrivateEvents(tx, familyId, memberId);
+      commentNotifications.commentsDeleted(deleteMemberPrivateEvents(tx, familyId, memberId));
       deleteMemberReminderSettings(tx, familyId, memberId);
       deleteMemberOwnReminders(tx, familyId, memberId);
       reminders.removeBirthday(memberId);

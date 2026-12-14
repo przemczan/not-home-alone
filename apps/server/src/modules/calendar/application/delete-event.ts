@@ -29,29 +29,24 @@ export class DeleteEvent {
    * and `OccurrenceNotFound` for a key that isn't one.
    */
   execute(actor: Actor, eventId: string, scope: EventScope = "series", key?: string): void {
-    const { transactions, changes, reminders } = this.#writing;
-    const deleted = transactions.run((): CalendarEvent => {
+    const { transactions, changes, reminders, commentNotifications } = this.#writing;
+    const deleted = transactions.run((): Deletion => {
       const left = this.#delete(actor, eventId, scope, key);
       // Re-timed from what is left, or removed with the series, own reminders going by cascade.
       reminders.syncEvent(actor.familyId, eventId);
       return left;
     });
-    changes.eventDeleted(deleted);
+    changes.eventDeleted(deleted.event);
+    commentNotifications.commentsDeleted(deleted.commentIds);
   }
 
-  #delete(
-    actor: Actor,
-    eventId: string,
-    scope: EventScope,
-    key: string | undefined,
-  ): CalendarEvent {
+  #delete(actor: Actor, eventId: string, scope: EventScope, key: string | undefined): Deletion {
     const { events, clock } = this.#writing;
     const series = visibleEvent(events, actor, eventId);
     const { event } = series;
     requireAllowed(mayDelete(actor, event), "delete");
     if (event.repeat === null || scope === "series") {
-      events.delete(actor.familyId, [event.id]);
-      return event;
+      return { event, commentIds: events.delete(actor.familyId, [event.id]) };
     }
     const occurrence = requiredOccurrence(series, key);
     if (scope === "this") {
@@ -63,13 +58,13 @@ export class DeleteEvent {
         exclusions: [...series.exclusions, occurrence],
       };
       // A series whose every occurrence was deleted alone is gone, not kept empty.
-      if (hasOccurrencesLeft(left)) events.save(left);
-      else events.delete(actor.familyId, [event.id]);
-      return event;
+      const commentIds = hasOccurrencesLeft(left)
+        ? events.save(left)
+        : events.delete(actor.familyId, [event.id]);
+      return { event, commentIds };
     }
     if (occurrence === event.startLocal) {
-      events.delete(actor.familyId, [event.id]);
-      return event;
+      return { event, commentIds: events.delete(actor.familyId, [event.id]) };
     }
     // The series ends the day before, or after the occurrences before it.
     const ended = {
@@ -83,8 +78,17 @@ export class DeleteEvent {
       ),
       exclusions: series.exclusions.filter((excluded) => excluded < occurrence),
     };
-    if (hasOccurrencesLeft(ended)) events.save(ended);
-    else events.delete(actor.familyId, [event.id]);
-    return ended.event;
+    const commentIds = hasOccurrencesLeft(ended)
+      ? events.save(ended)
+      : events.delete(actor.familyId, [event.id]);
+    return { event: ended.event, commentIds };
   }
+}
+
+/** What a delete did, for the live events and the notifications once it commits. */
+interface Deletion {
+  /** The event as it is left, or as it was when it is gone. */
+  readonly event: CalendarEvent;
+  /** The comments that went with the rows deleted, whose mentions are taken back. */
+  readonly commentIds: readonly string[];
 }

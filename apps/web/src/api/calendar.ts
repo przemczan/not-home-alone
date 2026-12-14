@@ -70,6 +70,16 @@ export function myOccurrenceRemindersQueryKey(eventId: string, occurrence: strin
   return [...myEventRemindersQueryKey(eventId), occurrence ?? "first"] as const;
 }
 
+/** An event's comments, at any of its occurrences. */
+export function eventCommentsQueryKey(eventId: string) {
+  return [...calendarEventQueryKey(eventId), "comments"] as const;
+}
+
+/** The comments one occurrence of an event shows; its first's without one. */
+export function occurrenceCommentsQueryKey(eventId: string, occurrence: string | undefined) {
+  return [...eventCommentsQueryKey(eventId), occurrence ?? "first"] as const;
+}
+
 /** The member's default calendar reminders. */
 export const calendarReminderSettingsQueryKey = [...calendarQueryKey, "reminder-settings"] as const;
 
@@ -282,6 +292,54 @@ export function useResetMyEventReminders(eventId: string, occurrence: string | u
       }),
     onSuccess: (reminders) => rememberMyReminders(queryClient, eventId, occurrence, reminders),
   });
+}
+
+/**
+ * The comments an occurrence shows, oldest first, all at once: a changed occurrence's own,
+ * otherwise the event's or series'; its first's without one.
+ */
+export function useCalendarEventComments(eventId: string, occurrence: string | undefined) {
+  return useQuery({
+    queryKey: occurrenceCommentsQueryKey(eventId, occurrence),
+    queryFn: () =>
+      callRoute(calendarRoutes.listCalendarEventComments, {
+        params: { eventId },
+        query: occurrence === undefined ? {} : { occurrence },
+      }),
+  });
+}
+
+/**
+ * Comments on the occurrence shown, its mentions written as tokens in `body`
+ * (`serializeCommentBody`).
+ */
+export function useAddCalendarComment(eventId: string, occurrence: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) =>
+      callRoute(calendarRoutes.addCalendarEventComment, {
+        params: { eventId },
+        query: occurrence === undefined ? {} : { occurrence },
+        body: { body },
+      }),
+    onSuccess: () => invalidateComments(queryClient, eventId),
+  });
+}
+
+/** Deletes a comment on the event or one of its occurrences: its author's, a Parent's or an admin's. */
+export function useDeleteCalendarComment(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (commentId: string) =>
+      callRoute(calendarRoutes.deleteCalendarEventComment, { params: { eventId, commentId } }),
+    // A comment deleted meanwhile by someone else is gone either way: the list shows it so.
+    onSettled: () => invalidateComments(queryClient, eventId),
+  });
+}
+
+/** Every occurrence's comments of the event, as a series' comment shows at each of them. */
+function invalidateComments(queryClient: QueryClient, eventId: string) {
+  return queryClient.invalidateQueries({ queryKey: eventCommentsQueryKey(eventId) });
 }
 
 /**

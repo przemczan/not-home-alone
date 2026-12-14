@@ -335,7 +335,53 @@ export const changeCalendarEventSchema = z
   .describe("A change to an event, one of its occurrences, or the ones from it on.");
 export type ChangeCalendarEvent = z.infer<typeof changeCalendarEventSchema>;
 
+export const calendarCommentIdSchema = z.uuid().describe("The comment's id.");
+
+export const calendarCommentSchema = z
+  .strictObject({
+    id: calendarCommentIdSchema,
+    eventId: calendarEventIdSchema.describe("The event or series the comment is on."),
+    occurrence: occurrenceKeySchema
+      .nullable()
+      .describe(
+        "The changed occurrence the comment is on, by its key; null for one on the event or series, which every occurrence not changed apart shows.",
+      ),
+    authorId: memberIdSchema.describe("The member who wrote it, removed or not."),
+    body: z
+      .string()
+      .describe("The comment's plain text; a mention is the token `<@memberId>`, never the name."),
+    createdAt: z.iso.datetime().describe("When it was written."),
+  })
+  .describe("A comment on an event.");
+export type CalendarComment = z.infer<typeof calendarCommentSchema>;
+
+export const calendarCommentListSchema = z
+  .strictObject({
+    comments: z
+      .array(calendarCommentSchema)
+      .describe("The comments of the occurrence's event row, oldest first."),
+  })
+  .describe("An event's comments.");
+export type CalendarCommentList = z.infer<typeof calendarCommentListSchema>;
+
+// The body's rule (`commentBodySchema`) is checked by the server's domain, answering 422 rather
+// than the schemas' 400, as an unknown mention in it does.
+export const addCalendarCommentSchema = z
+  .strictObject({
+    body: z
+      .string()
+      .describe(
+        "The comment's plain text, 1–2000 characters once trimmed, else 422 `validation-failed`; a mention is the token `<@memberId>`.",
+      ),
+  })
+  .describe("The new comment.");
+export type AddCalendarComment = z.infer<typeof addCalendarCommentSchema>;
+
 const eventParams = z.strictObject({ eventId: calendarEventIdSchema });
+const commentParams = z.strictObject({
+  eventId: calendarEventIdSchema,
+  commentId: calendarCommentIdSchema,
+});
 const occurrenceQuery = z
   .strictObject({ occurrence: occurrenceKeySchema.optional() })
   .describe("Which occurrence of a repeating event; its first when left out.");
@@ -528,5 +574,38 @@ export const calendarRoutes = {
     access: "view",
     request: { params: eventParams, query: occurrenceQuery },
     responses: { 200: ownRemindersSchema.describe("The caller's reminders as they are now.") },
+  }),
+  listCalendarEventComments: defineRoute({
+    method: "get",
+    path: "/api/v1/calendar/events/:eventId/comments",
+    operationId: "listCalendarEventComments",
+    description:
+      "Lists the comments an occurrence shows, oldest first, all at once: a changed occurrence's own, otherwise the event's or series'. Another member's private event, or a key off its schedule, is `not-found`.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: { params: eventParams, query: occurrenceQuery },
+    responses: { 200: calendarCommentListSchema },
+  }),
+  addCalendarEventComment: defineRoute({
+    method: "post",
+    path: "/api/v1/calendar/events/:eventId/comments",
+    operationId: "addCalendarEventComment",
+    description:
+      "Comments on the occurrence opened: on a changed occurrence its own row, otherwise the event or series. Each member mentioned with `<@memberId>` who can see the event is notified, never the author; an id that isn't a member of the family is `unknown-mention`.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: { params: eventParams, query: occurrenceQuery, body: addCalendarCommentSchema },
+    responses: { 201: calendarCommentSchema.describe("The comment.") },
+  }),
+  deleteCalendarEventComment: defineRoute({
+    method: "delete",
+    path: "/api/v1/calendar/events/:eventId/comments/:commentId",
+    operationId: "deleteCalendarEventComment",
+    description:
+      "Deletes a comment on the event or one of its changed occurrences, and withdraws its mentions' notifications. Only its author, a Parent or an admin may; comments can't be changed.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: { params: commentParams },
+    responses: { 204: noContent("The comment is deleted.") },
   }),
 } as const;

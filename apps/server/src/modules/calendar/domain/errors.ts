@@ -79,3 +79,35 @@ export class InvalidEvent extends CalendarError {
 export class InvalidReminderChoice extends CalendarError {
   override readonly name = "InvalidReminderChoice";
 }
+
+/** A comment's body the rules refuse: empty once trimmed, or over 2000 characters. */
+export class InvalidComment extends CalendarError {
+  override readonly name = "InvalidComment";
+}
+
+/**
+ * No comment with the id on the event, or the event isn't one the caller sees, so no answer tells
+ * which comments exist.
+ */
+export class CommentNotFound extends CalendarError {
+  override readonly name = "CommentNotFound";
+  constructor() {
+    super("There is no such comment.");
+  }
+}
+
+/** Only a comment's author, a Parent or an admin deletes it. */
+export class CommentDeleteNotAllowed extends CalendarError {
+  override readonly name = "CommentDeleteNotAllowed";
+  constructor() {
+    super("You may not delete this comment.");
+  }
+}
+
+/** A comment mentions an id that isn't a member of the family; a removed member still is one. */
+export class UnknownMention extends CalendarError {
+  override readonly name = "UnknownMention";
+  constructor() {
+    super("The comment mentions someone who isn't a member of the family.");
+  }
+}

@@ -1,4 +1,6 @@
 export {
+  calendarCommentAddedEvent,
+  calendarCommentDeletedEvent,
   calendarEventChangedEvent,
   calendarEventCreatedEvent,
   calendarEventDeletedEvent,
@@ -7,9 +9,13 @@ export {
   type CalendarLiveEvent,
 } from "./events.ts";
 export {
+  addCalendarCommentSchema,
   birthYearSchema,
   CALENDAR_MODULE_KEY,
   calendarBirthdayItemSchema,
+  calendarCommentIdSchema,
+  calendarCommentListSchema,
+  calendarCommentSchema,
   calendarEventChangesSchema,
   calendarEventIdSchema,
   calendarEventSchema,
@@ -38,7 +44,10 @@ export {
   OCCURRENCE_RANGE_MAX_DAYS,
   occurrenceKeySchema,
   upcomingBirthdaySchema,
+  type AddCalendarComment,
   type CalendarBirthdayItem,
+  type CalendarComment,
+  type CalendarCommentList,
   type CalendarEvent,
   type CalendarEventChanges,
   type CalendarOccurrence,

@@ -1,4 +1,6 @@
 import {
+  calendarCommentAddedEvent,
+  calendarCommentDeletedEvent,
   calendarEventChangedEvent,
   calendarEventCreatedEvent,
   calendarEventDeletedEvent,
@@ -44,6 +46,20 @@ export class LiveCalendarChanges implements EventChanges {
     this.#events.publish(
       { type: calendarEventShownEvent.type, eventId: event.id },
       everyoneWithView,
+    );
+  }
+
+  commentAdded(event: ChangedEvent, commentId: string): void {
+    this.#events.publish(
+      { type: calendarCommentAddedEvent.type, eventId: event.id, commentId },
+      audienceOf(event),
+    );
+  }
+
+  commentDeleted(event: ChangedEvent, commentId: string): void {
+    this.#events.publish(
+      { type: calendarCommentDeletedEvent.type, eventId: event.id, commentId },
+      audienceOf(event),
     );
   }
 }

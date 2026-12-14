@@ -1,5 +1,5 @@
 import { defineLiveEvent, type LiveEventPayload } from "../live-updates/events.ts";
-import { calendarEventIdSchema } from "./routes.ts";
+import { calendarCommentIdSchema, calendarEventIdSchema } from "./routes.ts";
 
 /** An event was made. */
 export const calendarEventCreatedEvent = defineLiveEvent("calendar.event-created", {
@@ -21,12 +21,26 @@ export const calendarEventShownEvent = defineLiveEvent("calendar.event-shown", {
   eventId: calendarEventIdSchema,
 });
 
+/** A comment was added to an event or one of its changed occurrences. */
+export const calendarCommentAddedEvent = defineLiveEvent("calendar.comment-added", {
+  eventId: calendarEventIdSchema,
+  commentId: calendarCommentIdSchema,
+});
+
+/** A comment was deleted from an event or one of its changed occurrences. */
+export const calendarCommentDeletedEvent = defineLiveEvent("calendar.comment-deleted", {
+  eventId: calendarEventIdSchema,
+  commentId: calendarCommentIdSchema,
+});
+
 /** Every live event of the calendar; they carry ids only, and a private event's reach its owner alone. */
 export const calendarEvents = [
   calendarEventCreatedEvent,
   calendarEventChangedEvent,
   calendarEventDeletedEvent,
   calendarEventShownEvent,
+  calendarCommentAddedEvent,
+  calendarCommentDeletedEvent,
 ] as const;
 
 export type CalendarLiveEvent = LiveEventPayload<(typeof calendarEvents)[number]>;

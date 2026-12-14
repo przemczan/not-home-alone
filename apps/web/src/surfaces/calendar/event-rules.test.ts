@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mayDelete, mayEdit, mayShare, type EventViewer } from "./event-rules.ts";
+import { mayDelete, mayDeleteComment, mayEdit, mayShare, type EventViewer } from "./event-rules.ts";
 
 const ME = "me";
 const OTHER = "other";
@@ -41,5 +41,14 @@ describe("sharing", () => {
     expect(
       mayShare(viewer({ permission: "edit", role: "parent" }), { ...shared, private: true }),
     ).toBe(false);
+  });
+});
+
+describe("deleting a comment", () => {
+  it("is for its author, a Parent or an admin, whatever their permission", () => {
+    expect(mayDeleteComment(viewer(), { authorId: ME })).toBe(true);
+    expect(mayDeleteComment(viewer({ role: "parent" }), { authorId: OTHER })).toBe(true);
+    expect(mayDeleteComment(viewer({ isAdmin: true }), { authorId: OTHER })).toBe(true);
+    expect(mayDeleteComment(viewer({ permission: "edit" }), { authorId: OTHER })).toBe(false);
   });
 });

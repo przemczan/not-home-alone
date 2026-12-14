@@ -1647,7 +1647,8 @@ describe("offline", () => {
 
     await user.click(await screen.findByRole("checkbox", { name: "Milk" }));
     await user.click(screen.getByRole("button", { name: "Details of Milk" }));
-    await user.click(screen.getByRole("button", { name: "Delete the item" }));
+    // The Delete button waits for the session, which a slow run may not have answered yet.
+    await user.click(await screen.findByRole("button", { name: "Delete the item" }));
     await user.click(
       within(screen.getByRole("dialog", { name: "Delete Milk?" })).getByRole("button", {
         name: "Delete",

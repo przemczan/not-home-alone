@@ -30442,6 +30442,368 @@
         }
       }
     },
+    "/api/v1/calendar/events/{eventId}/comments": {
+      "get": {
+        "operationId": "listCalendarEventComments",
+        "description": "Lists the comments an occurrence shows, oldest first, all at once: a changed occurrence's own, otherwise the event's or series'. Another member's private event, or a key off its schedule, is `not-found`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "An occurrence of a repeating event, by its original start on the event's wall clock.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An event's comments.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The comment's id."
+                          },
+                          "eventId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The event or series the comment is on."
+                          },
+                          "occurrence": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The changed occurrence the comment is on, by its key; null for one on the event or series, which every occurrence not changed apart shows."
+                          },
+                          "authorId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who wrote it, removed or not."
+                          },
+                          "body": {
+                            "type": "string",
+                            "description": "The comment's plain text; a mention is the token `<@memberId>`, never the name."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was written."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "eventId",
+                          "occurrence",
+                          "authorId",
+                          "body",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A comment on an event."
+                      },
+                      "description": "The comments of the occurrence's event row, oldest first."
+                    }
+                  },
+                  "required": ["comments"],
+                  "additionalProperties": false,
+                  "description": "An event's comments."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addCalendarEventComment",
+        "description": "Comments on the occurrence opened: on a changed occurrence its own row, otherwise the event or series. Each member mentioned with `<@memberId>` who can see the event is notified, never the author; an id that isn't a member of the family is `unknown-mention`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "An occurrence of a repeating event, by its original start on the event's wall clock.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The new comment.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "description": "The comment's plain text, 1–2000 characters once trimmed, else 422 `validation-failed`; a mention is the token `<@memberId>`."
+                  }
+                },
+                "required": ["body"],
+                "additionalProperties": false,
+                "description": "The new comment."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The comment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The comment's id."
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The event or series the comment is on."
+                    },
+                    "occurrence": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The changed occurrence the comment is on, by its key; null for one on the event or series, which every occurrence not changed apart shows."
+                    },
+                    "authorId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who wrote it, removed or not."
+                    },
+                    "body": {
+                      "type": "string",
+                      "description": "The comment's plain text; a mention is the token `<@memberId>`, never the name."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was written."
+                    }
+                  },
+                  "required": ["id", "eventId", "occurrence", "authorId", "body", "createdAt"],
+                  "additionalProperties": false,
+                  "description": "The comment."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events/{eventId}/comments/{commentId}": {
+      "delete": {
+        "operationId": "deleteCalendarEventComment",
+        "description": "Deletes a comment on the event or one of its changed occurrences, and withdraws its mentions' notifications. Only its author, a Parent or an admin may; comments can't be changed.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "commentId",
+            "in": "path",
+            "description": "The comment's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The comment's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The comment is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tasks": {
       "get": {
         "operationId": "listTasks",

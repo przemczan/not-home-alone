@@ -200,6 +200,11 @@
       "body_birthday": "{{name}} obchodzi urodziny – {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
       "body_birthdayAge": "{{name}} obchodzi {{age}}. urodziny – {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
       "settingsLabel": "Zbliżają się czyjeś urodziny"
+    },
+    "mentioned": {
+      "title": "{{authorName}} wspomina o tobie",
+      "body": "W wydarzeniu „{{eventTitle}}”",
+      "settingsLabel": "Ktoś wspomina o tobie w komentarzu do wydarzenia"
     }
   }
 }

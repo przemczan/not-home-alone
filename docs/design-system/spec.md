@@ -193,7 +193,7 @@ colour is not-unreachable's, unchanged
   `MentionInput` (a textarea that offers members after `@`, by the
   Combobox's ARIA pattern, and sends with a button or Ctrl/Cmd+Enter). Both
   work on neutral `MentionSegment`s; the web app turns them into tokens and
-  back. Tasks use them now, Calendar later.
+  back. Tasks and Calendar use them.
 - Comments are never edited, only deleted, and are listed with no paging.
 
 ## Logo

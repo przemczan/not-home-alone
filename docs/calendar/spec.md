@@ -1,7 +1,8 @@
 # Calendar spec
 
 The Calendar module keeps the family's events: what an event holds, who sees
-it, birthdays, time zones, reminders, the iCal feed, and who may do what.
+it, birthdays, time zones, reminders, comments, the iCal feed, and who may do
+what.
 Open questions are in the [README](README.md#open-questions).
 
 ## The module
@@ -141,6 +142,61 @@ As built in [0011](decisions/0011-reminders-as-built.md):
   zone, a profile birthday and a member joining. A removed member's settings,
   own reminders and the reminders of their birthday go.
 
+## Comments
+
+From [0006](decisions/0006-edit-and-delete.md) and
+[0012](decisions/0012-comments-as-built.md):
+
+- **Who comments:** any member with view on the calendar who sees the event.
+  On another member's private event, listing, adding and deleting comments all
+  answer `not-found` (404), for Parents and admins too.
+- **A comment** is plain text, 1-2000 characters once trimmed. It can't be
+  changed, only deleted, and is listed oldest first with no paging.
+- **Mentions** are stored as the token `<@memberId>`, never the name
+  ([design-system 0014](../design-system/decisions/0014-comments-and-mentions.md)).
+  A mention of an id that isn't a family member is refused with
+  `unknown-mention` (422) and nothing is saved.
+- **Mention candidates** in the app are the calendar's participants without
+  the author. A private event has none.
+- **Deleting** a comment is for its author, a Parent or an admin; anyone else
+  gets 403.
+- **Where a comment lives:** on the event row that was opened: the series row
+  (or a single event), or a changed occurrence's own row.
+  - Every plain occurrence of a series shows the series' comments; a changed
+    occurrence starts with none.
+  - "This and following" makes a new series row; old comments stay on the
+    ended part. A changed occurrence moved into the new series keeps its own.
+  - A changed occurrence that is dropped or deleted loses its comments, as
+    does a deleted series.
+- **Profile birthdays** take no comments, as they aren't stored events. A
+  hand-made Birthday event is a normal event and does.
+- **Routes:** `GET` and `POST /api/v1/calendar/events/:eventId/comments` take
+  an optional `?occurrence=<key>`. The server uses the changed occurrence's
+  own row for that key, otherwise the event or series; with no key, the first
+  occurrence, as the event page does. `DELETE .../comments/:commentId` needs
+  no key: the comment must belong to the event or series or one of its changed
+  occurrences. An answer holds `eventId` (the series) and `occurrence` (the
+  changed occurrence's key, or null).
+- **Live:** adding and deleting a comment send `calendar.comment-added` and
+  `calendar.comment-deleted`, each `{ eventId, commentId }`; a private
+  event's go to its owner only, others to the family
+  ([live-updates](../live-updates/spec.md)).
+- **Notifications:** see [below](#notifications).
+
+## Notifications
+
+- **`calendar.mentioned`**, "You were @mentioned in a comment": sent to each
+  member a comment mentions who can see the event, never to its author. Its
+  item is the comment's id; its params are `authorName` and `eventTitle`,
+  never the comment's text. It links to
+  `/calendar/events/{eventId}?at=<key>`: the changed occurrence's key, or the
+  series' next occurrence (not one changed apart) when sent. Visible only
+  while the event is visible to the member. Withdrawn when the comment is
+  deleted, including when its event, series or changed occurrence is deleted
+  or a removed member's private events go. English and Polish texts; the
+  setting shows with the calendar's other notification types.
+- Reminders are in [Reminders](#reminders).
+
 ## The iCal feed
 
 From [0002](decisions/0002-ical-feed.md) and
@@ -174,7 +230,7 @@ The calendar departs from the default meaning of edit and delete
 | Action | Needs |
 |---|---|
 | Make, edit or move an event (one occurrence, this and the following ones, or the series); choose who takes part | edit |
-| Comment | view |
+| Comment (list, add) | view, and the event visible to the member |
 | Set one's own reminders | view |
 | Send an event to chat | view |
 | Delete a comment | its author, a Parent or an admin |

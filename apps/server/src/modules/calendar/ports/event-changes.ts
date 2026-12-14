@@ -15,4 +15,8 @@ export interface EventChanges {
   eventDeleted(event: ChangedEvent): void;
   /** A private event was shared, so everyone who sees the calendar sees it now. */
   eventShown(event: ChangedEvent): void;
+  /** A comment was added to the event or one of its changed occurrences. */
+  commentAdded(event: ChangedEvent, commentId: string): void;
+  /** A comment was deleted from the event or one of its changed occurrences. */
+  commentDeleted(event: ChangedEvent, commentId: string): void;
 }

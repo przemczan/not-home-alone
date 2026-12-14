@@ -10,7 +10,9 @@ import {
 } from "../../domain/event.ts";
 import { storedRangeOf } from "../../domain/recurrence.ts";
 import type { EventRepository, StoredRangeQuery } from "../../ports/event-repository.ts";
+import { commentIdsOf } from "./sqlite-comment-repository.ts";
 import {
+  calendarEventComments,
   calendarEventExclusions,
   calendarEventMemberReminders,
   calendarEventParticipants,
@@ -104,7 +106,7 @@ export class SqliteEventRepository implements EventRepository {
     return this.#withDetails(familyId, [...rows, ...more]);
   }
 
-  save(series: EventSeries): void {
+  save(series: EventSeries): string[] {
     const { event } = series;
     const { id: _id, familyId: _familyId, createdAt: _createdAt, ...fields } = rowOf(event);
     this.#db
@@ -117,8 +119,9 @@ export class SqliteEventRepository implements EventRepository {
       })
       .run();
     const keptIds = series.changedOccurrences.map((changed) => changed.id);
-    this.#db
-      .delete(calendarEvents)
+    const droppedIds = this.#db
+      .select({ id: calendarEvents.id })
+      .from(calendarEvents)
       .where(
         and(
           eq(calendarEvents.familyId, event.familyId),
@@ -126,7 +129,9 @@ export class SqliteEventRepository implements EventRepository {
           notInArray(calendarEvents.id, keptIds),
         ),
       )
-      .run();
+      .all()
+      .map((row) => row.id);
+    const droppedComments = deleteEvents(this.#db, event.familyId, droppedIds);
     for (const changed of series.changedOccurrences) {
       const row = changedRowOf(event, changed);
       const { id: _changedId, familyId: _changedFamily, createdAt: _made, ...changedFields } = row;
@@ -187,10 +192,11 @@ export class SqliteEventRepository implements EventRepository {
     if (participants.length > 0) {
       this.#db.insert(calendarEventParticipants).values(participants).run();
     }
+    return droppedComments;
   }
 
-  delete(familyId: string, eventIds: readonly string[]): void {
-    deleteEvents(this.#db, familyId, eventIds);
+  delete(familyId: string, eventIds: readonly string[]): string[] {
+    return deleteEvents(this.#db, familyId, eventIds);
   }
 
   // A range with no end, so a series whose changed occurrence was moved past its own end is kept.
@@ -267,16 +273,20 @@ export class SqliteEventRepository implements EventRepository {
 }
 
 /**
- * Deletes the family's events with these ids, through `db`, the caller's transaction: their
- * changed occurrences, the keys deleted alone and who takes part go with them, by the foreign
- * keys' cascade. Every path that deletes an event, removing a member's private events included,
- * goes through here, so what comes to hang on an event later (comments, reminders) goes here too.
+ * Deletes the family's events, series or changed occurrences with these ids, through `db`, the
+ * caller's transaction: their changed occurrences, the keys deleted alone, who takes part and
+ * their comments go with them, by the foreign keys' cascade. Every path that deletes an event or a
+ * changed occurrence, removing a member's private events included, goes through here, so what
+ * comes to hang on an event later goes here too. Answers the ids of the comments that went, whose
+ * notifications the caller withdraws once the transaction commits.
  */
-export function deleteEvents(db: Db, familyId: string, eventIds: readonly string[]): void {
-  if (eventIds.length === 0) return;
+export function deleteEvents(db: Db, familyId: string, eventIds: readonly string[]): string[] {
+  if (eventIds.length === 0) return [];
+  const commentIds = commentIdsOf(db, familyId, eventIds);
   db.delete(calendarEvents)
     .where(and(eq(calendarEvents.familyId, familyId), inArray(calendarEvents.id, [...eventIds])))
     .run();
+  return commentIds;
 }
 
 /**
@@ -284,7 +294,7 @@ export function deleteEvents(db: Db, familyId: string, eventIds: readonly string
  * events stay, still theirs, and so does their taking part in any event, shown as removed
  * (docs/modules/decisions/0012-removed-member-handler.md).
  */
-export function deleteMemberPrivateEvents(db: Db, familyId: string, memberId: string): void {
+export function deleteMemberPrivateEvents(db: Db, familyId: string, memberId: string): string[] {
   const ids = db
     .select({ id: calendarEvents.id })
     .from(calendarEvents)
@@ -298,14 +308,16 @@ export function deleteMemberPrivateEvents(db: Db, familyId: string, memberId: st
     )
     .all()
     .map((row) => row.id);
-  deleteEvents(db, familyId, ids);
+  return deleteEvents(db, familyId, ids);
 }
 
 /**
- * Deletes every event, changed occurrence, deleted key, participant and reminder setting of the family through
- * `db`, the platform's open transaction; the rows pointing at an event first.
+ * Deletes every event, changed occurrence, deleted key, participant, comment and reminder setting
+ * of the family through `db`, the platform's open transaction; the rows pointing at an event first.
+ * The platform deletes the module's notifications in the same transaction.
  */
 export function deleteCalendarData(db: Db, familyId: string): void {
+  db.delete(calendarEventComments).where(eq(calendarEventComments.familyId, familyId)).run();
   db.delete(calendarEventMemberReminders)
     .where(eq(calendarEventMemberReminders.familyId, familyId))
     .run();

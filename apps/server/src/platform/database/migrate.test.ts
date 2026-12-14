@@ -86,6 +86,7 @@ describe("migrate", () => {
         "0036_calendar_events",
         "0037_calendar_birth_year",
         "0038_calendar_reminders",
+        "0039_calendar_comments",
       ],
       snapshot: undefined,
     });
@@ -181,6 +182,7 @@ describe("migrate", () => {
       "0036_calendar_events",
       "0037_calendar_birth_year",
       "0038_calendar_reminders",
+      "0039_calendar_comments",
     ]);
     database.sqlite.close();
   });
@@ -912,6 +914,68 @@ describe("migrate", () => {
       expect(
         database.sqlite.prepare("SELECT * FROM calendar_event_member_reminders").all(),
       ).toEqual([]);
+      database.sqlite.close();
+    });
+
+    it("keeps the events there are once calendar comments come, and deletes a row's comments with it", async () => {
+      const before = "0039_calendar_comments";
+      const previousRelease = join(root, "before-calendar-comments");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO calendar_events (id, family_id, owner_id, title, description, place, category,
+            private, all_day, start_local, end_local, time_zone, repeat, starts_at_utc, ends_at_utc,
+            created_at, updated_at)
+          VALUES ('series', 'family', 'parent', 'Swimming', '', '', 'event', 0, 0,
+            '2026-12-14T17:00', '2026-12-14T18:00', 'Europe/Warsaw',
+            '{"unit":"week","interval":1,"weekdays":[1],"ends":{"kind":"never"}}', 1, 2, 0, 0);
+        INSERT INTO calendar_events (id, family_id, owner_id, series_id, original_start, title,
+            description, place, category, private, all_day, start_local, end_local, time_zone,
+            starts_at_utc, ends_at_utc, created_at, updated_at)
+          VALUES ('changed', 'family', 'parent', 'series', '2026-12-21T17:00', 'Swimming', '', '',
+            'event', 0, 0, '2026-12-21T18:00', '2026-12-21T19:00', 'Europe/Warsaw', 3, 4, 0, 0);
+      `);
+      const events = database.sqlite.prepare("SELECT * FROM calendar_events ORDER BY id").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM calendar_events ORDER BY id").all()).toEqual(
+        events,
+      );
+      expect(database.sqlite.prepare("SELECT * FROM calendar_event_comments").all()).toEqual([]);
+      database.sqlite.exec(`
+        INSERT INTO calendar_event_comments (id, family_id, event_id, author_id, body, created_at)
+          VALUES ('on-series', 'family', 'series', 'kid', 'See you <@parent>', 1),
+                 ('on-changed', 'family', 'changed', 'parent', 'Later today', 2);
+      `);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO calendar_event_comments (id, family_id, event_id, author_id, body, created_at)
+            VALUES ('nowhere', 'family', 'missing', 'kid', 'Hello', 3);
+        `),
+      ).toThrow(/FOREIGN KEY constraint failed/);
+      // A changed occurrence's comments go with its row, and the series' with the series.
+      database.sqlite.exec("DELETE FROM calendar_events WHERE id = 'changed'");
+      expect(database.sqlite.prepare("SELECT id FROM calendar_event_comments").all()).toEqual([
+        { id: "on-series" },
+      ]);
+      database.sqlite.exec("DELETE FROM calendar_events WHERE id = 'series'");
+      expect(database.sqlite.prepare("SELECT * FROM calendar_event_comments").all()).toEqual([]);
       database.sqlite.close();
     });
 

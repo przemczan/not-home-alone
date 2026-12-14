@@ -222,26 +222,6 @@
     "cancel": "Cancel",
     "close": "Close"
   },
-  "comments": {
-    "title": "Comments",
-    "inputLabel": "Comment",
-    "placeholder": "Write a comment. Type @ to mention someone.",
-    "send": "Send",
-    "empty": "No comments yet.",
-    "loadFailed": "The comments couldn't be loaded. Try again.",
-    "delete": "Delete comment",
-    "deleteTitle": "Delete this comment?",
-    "deleteBody": "It is deleted for everyone, and anyone it mentions is no longer told of it. This can't be undone.",
-    "deleteConfirm": "Delete the comment",
-    "unknownMember": "someone no longer in the family",
-    "errors": {
-      "invalid": "A comment needs 1 to {{max, number}} characters.",
-      "unknownMention": "Someone you mentioned is no longer in the family. Take the mention out and send it again.",
-      "sendFailed": "The comment couldn't be sent. Try again.",
-      "forbidden": "Only the comment's author, a Parent or an admin can delete it.",
-      "deleteFailed": "The comment couldn't be deleted. Try again."
-    }
-  },
   "notifications": {
     "taskGiven": {
       "title": "{{giverName}} gave you a task",

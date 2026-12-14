@@ -620,5 +620,27 @@
     "times_few": "{{rule}}, {{count}} razy",
     "times_many": "{{rule}}, {{count}} razy",
     "times_other": "{{rule}}, {{count}} razu"
+  },
+  "comments": {
+    "title": "Komentarze",
+    "inputLabel": "Komentarz",
+    "placeholder": "Napisz komentarz. Wpisz @, aby o kimś wspomnieć.",
+    "send": "Wyślij",
+    "empty": "Nie ma jeszcze komentarzy.",
+    "loadFailed": "Nie udało się wczytać komentarzy. Spróbuj ponownie.",
+    "delete": "Usuń komentarz",
+    "deleteTitle": "Usunąć ten komentarz?",
+    "deleteBody": "Zniknie dla wszystkich, a osoby, o których wspomina, przestaną o nim dostawać powiadomienie. Nie da się tego cofnąć.",
+    "deleteConfirm": "Usuń komentarz",
+    "unknownMember": "ktoś, kogo nie ma już w rodzinie",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "errors": {
+      "invalid": "Komentarz musi mieć od 1 do {{max, number}} znaków.",
+      "unknownMention": "Osoby, o której wspominasz, nie ma już w rodzinie. Usuń wzmiankę i wyślij ponownie.",
+      "sendFailed": "Nie udało się wysłać komentarza. Spróbuj ponownie.",
+      "forbidden": "Komentarz może usunąć tylko jego autor, rodzic lub administrator.",
+      "deleteFailed": "Nie udało się usunąć komentarza. Spróbuj ponownie."
+    }
   }
 }

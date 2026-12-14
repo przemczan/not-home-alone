@@ -188,6 +188,11 @@
       "body_birthday": "{{name}}'s birthday is on {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
       "body_birthdayAge": "{{name}} turns {{age}} on {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
       "settingsLabel": "A birthday is coming up"
+    },
+    "mentioned": {
+      "title": "{{authorName}} mentioned you",
+      "body": "In the event \"{{eventTitle}}\"",
+      "settingsLabel": "Someone mentioned you in a comment on an event"
     }
   }
 }

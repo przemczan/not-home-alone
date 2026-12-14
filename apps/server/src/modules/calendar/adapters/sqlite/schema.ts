@@ -202,3 +202,36 @@ export const calendarEventMemberReminders = sqliteTable(
     index("calendar_event_member_reminders_member_idx").on(table.familyId, table.memberId),
   ],
 );
+
+/**
+ * Comments on events (docs/calendar/spec.md, Comments): plain text, a mention stored as the token
+ * `<@memberId>`. A comment is on the row that was opened: an event, a series, or a changed
+ * occurrence's own row, and goes with that row, by the foreign key's cascade. It outlives its
+ * author's removal, as accounts keeps the member's row; `deleteData` deletes them.
+ */
+export const calendarEventComments = sqliteTable(
+  "calendar_event_comments",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => calendarEvents.id, { onDelete: "cascade" }),
+    /** The member who wrote it. */
+    authorId: text("author_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** Trimmed, 1–2000 characters. */
+    body: text("body").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("calendar_event_comments_family_event_idx").on(
+      table.familyId,
+      table.eventId,
+      table.createdAt,
+    ),
+  ],
+);

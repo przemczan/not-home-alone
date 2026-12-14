@@ -560,17 +560,18 @@ describe("the event's screen", () => {
 });
 
 describe("the surface's live queries", () => {
-  it.each(calendarEvents.map((definition) => definition.type))(
-    "%s makes the lists and that event out of date",
-    (type) => {
-      const queriesOf = calendarSurface.liveQueries?.[type];
-      expect(queriesOf?.({ occurredAt: AT, sequence: 4, type, eventId: EVENT_ID })).toEqual([
-        occurrencesQueryKey,
-        birthdaysQueryKey,
-        calendarEventQueryKey(EVENT_ID),
-      ]);
-    },
-  );
+  it.each(
+    calendarEvents
+      .map((definition) => definition.type)
+      .filter((type) => !type.startsWith("calendar.comment-")),
+  )("%s makes the lists and that event out of date", (type) => {
+    const queriesOf = calendarSurface.liveQueries?.[type];
+    expect(queriesOf?.({ occurredAt: AT, sequence: 4, type, eventId: EVENT_ID })).toEqual([
+      occurrencesQueryKey,
+      birthdaysQueryKey,
+      calendarEventQueryKey(EVENT_ID),
+    ]);
+  });
 
   it("refetches the lists alone for an event it can't read", () => {
     const queriesOf = calendarSurface.liveQueries?.[calendarEventChangedEvent.type];

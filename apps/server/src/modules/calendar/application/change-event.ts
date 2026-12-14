@@ -38,12 +38,14 @@ export interface EventChangeRequest {
   readonly changes: FieldChanges;
 }
 
-/** What a change did, for the live events once it commits, and the event to open. */
+/** What a change did, for the live events and the notifications once it commits, and the event to open. */
 interface ChangeOutcome {
   readonly shown: ShownEvent;
   readonly changed: CalendarEvent;
   /** The new series a split made, from the occurrence on. */
   readonly created: CalendarEvent | null;
+  /** The comments that went with the changed occurrences the change dropped. */
+  readonly deletedCommentIds: readonly string[];
 }
 
 /**
@@ -65,7 +67,7 @@ export class ChangeEvent {
    * errors for an event the rules refuse.
    */
   execute(actor: Actor, eventId: string, request: EventChangeRequest): ShownEvent {
-    const { transactions, changes, reminders } = this.#writing;
+    const { transactions, changes, reminders, commentNotifications } = this.#writing;
     const outcome = transactions.run((): ChangeOutcome => {
       const changed = this.#change(actor, eventId, request);
       if (changed.created === null) reminders.syncEvent(actor.familyId, changed.changed.id);
@@ -74,6 +76,7 @@ export class ChangeEvent {
     });
     changes.eventChanged(outcome.changed);
     if (outcome.created !== null) changes.eventCreated(outcome.created);
+    commentNotifications.commentsDeleted(outcome.deletedCommentIds);
     return outcome.shown;
   }
 
@@ -134,7 +137,7 @@ export class ChangeEvent {
     validated(changedEvent, changedOccurrences);
     checkParticipants(this.#writing.members, changedEvent.participantIds, event.participantIds);
     const saved = { event: changedEvent, changedOccurrences, exclusions };
-    this.#writing.events.save(saved);
+    const deletedCommentIds = this.#writing.events.save(saved);
     // The occurrence opened, where the change moved it.
     const shownKey =
       key === undefined || moved === undefined
@@ -148,6 +151,7 @@ export class ChangeEvent {
       shown: shownAt(this.#writing.members, saved, requested ?? firstOccurrence(saved)),
       changed: changedEvent,
       created: null,
+      deletedCommentIds,
     };
   }
 
@@ -187,9 +191,14 @@ export class ChangeEvent {
         changed,
       ],
     };
-    this.#writing.events.save(saved);
+    const deletedCommentIds = this.#writing.events.save(saved);
     const shown = occurrenceAt(saved, key) ?? firstOccurrence(saved);
-    return { shown: shownAt(this.#writing.members, saved, shown), changed: event, created: null };
+    return {
+      shown: shownAt(this.#writing.members, saved, shown),
+      changed: event,
+      created: null,
+      deletedCommentIds,
+    };
   }
 
   /**
@@ -243,9 +252,9 @@ export class ChangeEvent {
       exclusions: movedExclusions,
     };
     // The new series first, so the changed occurrences it takes over are its own before the old
-    // series lets go of the rest.
+    // series lets go of the rest, the changed occurrences the move drops with their comments.
     this.#writing.events.save(newSeries);
-    this.#writing.events.save({
+    const deletedCommentIds = this.#writing.events.save({
       event: ended,
       changedOccurrences: series.changedOccurrences.filter(
         (changed) => !from(changed.originalStart),
@@ -256,6 +265,7 @@ export class ChangeEvent {
       shown: shownAt(this.#writing.members, newSeries, firstOccurrence(newSeries)),
       changed: ended,
       created: following,
+      deletedCommentIds,
     };
   }
 }

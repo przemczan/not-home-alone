@@ -1,4 +1,4 @@
-import type { CalendarEvent, Permission, Role } from "@nothomealone/contracts";
+import type { CalendarComment, CalendarEvent, Permission, Role } from "@nothomealone/contracts";
 
 /**
  * Who looks at an event, as the server's rules read them (docs/calendar/spec.md › Who may do
@@ -30,4 +30,12 @@ export function mayDelete(viewer: EventViewer, event: EventFacts): boolean {
 /** Only the owner of a private event shares it, and that needs edit. */
 export function mayShare(viewer: EventViewer, event: EventFacts): boolean {
   return event.private && event.ownerId === viewer.memberId && viewer.permission === "edit";
+}
+
+/** Deleting a comment is for its author, a Parent or an admin; anyone who sees the event comments. */
+export function mayDeleteComment(
+  viewer: Pick<EventViewer, "memberId" | "role" | "isAdmin">,
+  comment: Pick<CalendarComment, "authorId">,
+): boolean {
+  return comment.authorId === viewer.memberId || viewer.role === "parent" || viewer.isAdmin;
 }
