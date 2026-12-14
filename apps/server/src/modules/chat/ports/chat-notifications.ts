@@ -7,6 +7,8 @@ export interface PostedMessageNotice {
   readonly messageId: string;
   /** The author's display name when the message was sent. */
   readonly authorName: string;
+  /** How many files it carries when it has no text, which its notification then tells of; else 0. */
+  readonly fileCount: number;
   readonly plan: MessageNotificationPlan;
 }
 

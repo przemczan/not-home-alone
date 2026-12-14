@@ -107,8 +107,10 @@ export {
   FREE_SPACE_RESERVE_MIN_BYTES,
   GIB,
   MIB,
+  storageUseSchema,
   type FileSettings,
   type FileSettingsChange,
+  type StorageUse,
 } from "./file-settings.ts";
 export {
   FAMILY_NAME_MAX_LENGTH,
@@ -246,6 +248,7 @@ export {
   type ModuleRouteDefinition,
   type NoContent,
   type PlatformRouteDefinition,
+  type ProblemStatus,
   type RouteDefinition,
   type StreamBody,
   type SuccessStatus,

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { UploadQueue, type UploadQueueItem } from "./UploadQueue.tsx";
+import { englishUploadQueueLabels, UploadQueue, type UploadQueueItem } from "./UploadQueue.tsx";
 
 const items: UploadQueueItem[] = [
   { id: "1", name: "report.pdf", bytesSent: 2_000_000, bytesTotal: 8_000_000, state: "uploading" },
@@ -94,5 +94,37 @@ describe("UploadQueue", () => {
   it("has no close button without onClose", () => {
     render(<UploadQueue items={items} />);
     expect(screen.queryByRole("button", { name: "Close uploads" })).toBeNull();
+  });
+
+  it("offers Retry on a failed upload and Remove on a finished one", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<(id: string) => void>();
+    const onRemove = vi.fn<(id: string) => void>();
+    render(<UploadQueue items={items} onRetry={onRetry} onRemove={onRemove} />);
+
+    await user.click(screen.getByRole("button", { name: "Retry upload of movie.mkv" }));
+    expect(onRetry).toHaveBeenCalledWith("4");
+    await user.click(screen.getByRole("button", { name: "Remove upload of notes.txt" }));
+    expect(onRemove).toHaveBeenCalledWith("3");
+    expect(within(rowOf("report.pdf")).queryByRole("button", { name: /Retry/ })).toBeNull();
+  });
+
+  it("sits in the page's flow inline, in the words it is given", () => {
+    render(
+      <UploadQueue
+        items={[items[0]!, items[4]!]}
+        placement="inline"
+        labels={{
+          ...englishUploadQueueLabels,
+          uploading: (count) => `Wysyłanie: ${count}`,
+          waiting: (size) => `Czeka · ${size}`,
+          progress: (name) => `Wysyłanie ${name}`,
+        }}
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Wysyłanie: 2" });
+    expect(card.classList).not.toContain("fixed");
+    expect(within(rowOf("song.mp3")).getByText("Czeka · 3 MB")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Wysyłanie report.pdf" })).toBeTruthy();
   });
 });

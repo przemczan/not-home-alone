@@ -49,6 +49,34 @@ export const fileSettingsSchema = fileSettingsValuesSchema
 
 export type FileSettings = z.infer<typeof fileSettingsSchema>;
 
+export const storageUseSchema = z
+  .strictObject({
+    modules: z
+      .array(
+        z
+          .strictObject({
+            key: z.string().describe("The module's key, such as `chat`."),
+            totalBytes: z.int().min(0).describe("The bytes of all its files."),
+            members: z
+              .array(
+                z
+                  .strictObject({
+                    memberId: z.uuid().describe("The member, removed ones included."),
+                    bytes: z.int().min(0).describe("The bytes of their files."),
+                    fileCount: z.int().min(0).describe("How many files they have."),
+                  })
+                  .describe("One member's files in the module."),
+              )
+              .describe("Its members with files, largest first."),
+          })
+          .describe("One module's storage use."),
+      )
+      .describe("Every module that stores files, on or off, largest first."),
+  })
+  .describe("How much of the data volume each module's files take, per member.");
+
+export type StorageUse = z.infer<typeof storageUseSchema>;
+
 /** Reading and changing the file size limit and free-space reserve (chat decision 0003). */
 export const fileSettingsRoutes = {
   getFileSettings: defineRoute({
@@ -72,5 +100,14 @@ export const fileSettingsRoutes = {
       body: fileSettingsValuesSchema.describe("The new limit and reserve, both at once."),
     },
     responses: { 200: fileSettingsSchema.describe("The settings as they are now.") },
+  }),
+  getStorageUse: defineRoute({
+    method: "get",
+    path: "/api/v1/settings/files/storage-use",
+    operationId: "getStorageUse",
+    description:
+      "Answers how many files and bytes each member has in each module that stores files, whether it is on or off, removed members included. Admins only.",
+    access: "admin",
+    responses: { 200: storageUseSchema },
   }),
 } as const;

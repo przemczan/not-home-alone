@@ -61,6 +61,7 @@ export class NotificationDelivery {
       type,
       itemId: request.itemId ?? null,
       params: request.params ?? {},
+      ...(request.bodyKey === undefined ? {} : { bodyKey: request.bodyKey }),
       link: request.link ?? null,
       createdAt,
     }));

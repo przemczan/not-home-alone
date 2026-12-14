@@ -88,6 +88,7 @@ const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   conversationId: GENERAL_ID,
   authorId: BEN,
   text: "Dinner at seven",
+  files: [],
   createdAt: AT,
   editedAt: null,
   deletedAt: null,

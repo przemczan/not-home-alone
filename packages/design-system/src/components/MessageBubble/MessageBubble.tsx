@@ -23,6 +23,11 @@ const bubbleVariants = cva(
   },
 );
 
+/** Whether the bubble has text to show: anything but nothing, `false` or an empty string. */
+function hasText(children: React.ReactNode): boolean {
+  return children !== undefined && children !== null && children !== false && children !== "";
+}
+
 export interface MessageBubbleProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "children" | "className"
@@ -54,6 +59,12 @@ export interface MessageBubbleProps extends Omit<
    * `tone="on-accent"` on the viewer's own). Left out of a deleted message.
    */
   quote?: React.ReactNode;
+  /**
+   * The message's files, inside the bubble under the quote and above the text, usually one
+   * `MessageAttachment` each. Left out of a deleted message. A message of files alone leaves out
+   * `children`, and the bubble then has no empty line of text.
+   */
+  attachments?: React.ReactNode;
   /** Under the bubble, on its side, usually `ReactionChips`. */
   reactions?: React.ReactNode;
   /**
@@ -75,8 +86,9 @@ export interface MessageBubbleProps extends Omit<
  * One chat message: the viewer's own on the right on the accent fill, another's on the left on a
  * neutral fill with the sender's avatar and name, never in their member colour (decision 0007);
  * the time in mono, "edited" and a pin mark beside it, and a deleted message as a muted outline in
- * its place. A reply shows the message it quotes inside the bubble (`quote`, a MessageQuote), and
- * the reactions go under it (`reactions`, ReactionChips).
+ * its place. A reply shows the message it quotes inside the bubble (`quote`, a MessageQuote), its
+ * files go under that (`attachments`, MessageAttachment), and the reactions go under the bubble
+ * (`reactions`, ReactionChips).
  *
  * @example
  * <MessageBubble side="other" sender={{ name: "Ben", avatar: <Avatar name="Ben" /> }}
@@ -96,6 +108,7 @@ export function MessageBubble({
   deleted,
   actions,
   quote,
+  attachments,
   reactions,
   pinned,
   highlighted = false,
@@ -133,6 +146,16 @@ export function MessageBubble({
           >
             {!isDeleted && quote !== undefined ? (
               <div className="mb-1.5 whitespace-normal">{quote}</div>
+            ) : null}
+            {!isDeleted && attachments !== undefined ? (
+              <div
+                className={cn(
+                  "flex min-w-0 flex-col gap-1.5 whitespace-normal",
+                  hasText(children) && "mb-1.5",
+                )}
+              >
+                {attachments}
+              </div>
             ) : null}
             {isDeleted ? deleted : children}
           </div>

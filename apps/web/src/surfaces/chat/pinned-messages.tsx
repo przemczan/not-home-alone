@@ -3,6 +3,7 @@ import { Alert, Button, Drawer, Icon } from "@nothomealone/design-system";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePins, useUnpin } from "../../api/chat.ts";
+import { MessageFilesSummary } from "./message-files.tsx";
 import { MessageText } from "./message-text.tsx";
 import type { ChatMembers } from "./use-chat-members.ts";
 
@@ -125,7 +126,14 @@ function PinItem({
       >
         <span className="type-label text-fg-2">{author}</span>
         <span className="line-clamp-3 type-body break-words whitespace-pre-wrap wrap-anywhere">
-          <MessageText text={message.text} members={members} />
+          {message.text === "" ? (
+            <MessageFilesSummary
+              fileCount={message.files.length}
+              firstFileName={message.files[0]?.name ?? null}
+            />
+          ) : (
+            <MessageText text={message.text} members={members} />
+          )}
         </span>
       </button>
       {message.can.pin ? (

@@ -141,6 +141,8 @@ export class TusUploads {
     if (uploadLength > sizeLimitBytes) {
       throw new HttpProblem(413, problemTypes.uploadTooLarge, {
         detail: `Files can be at most ${formatMegabytes(sizeLimitBytes)} MB.`,
+        // As tus names the limit; members can't read the file settings, so the web learns it here.
+        headers: { "tus-max-size": String(sizeLimitBytes) },
       });
     }
     const details = metadataOf(metadata);
@@ -206,14 +208,19 @@ export class TusUploads {
     if (record.fileId === null) await this.#files.discardIncoming(record.incomingId);
   }
 
-  /** Discards the incoming files of expired unfinished uploads, then forgets every expired upload. */
+  /**
+   * Discards the incoming files of expired unfinished uploads, then forgets every expired upload
+   * and deletes the files of finished ones no module claimed, such as files picked for a message
+   * never sent.
+   */
   async sweepExpired(): Promise<void> {
     const now = this.#clock.now();
     const running = new Set(this.#running.keys());
     for (const expired of this.#records.expiredUnfinished(now)) {
       if (!running.has(expired.id)) await this.#files.discardIncoming(expired.incomingId);
     }
-    this.#records.removeExpired(now, running);
+    if (this.#records.removeExpired(now, running, this.#files) > 0)
+      await this.#files.unlinkPending();
   }
 
   /**
@@ -329,7 +336,9 @@ export class TusUploads {
   /** Forgets an upload that expired or whose incoming file is gone, and answers why. */
   async #gone(record: UploadRecord): Promise<HttpProblem> {
     this.#records.remove(record.id);
+    // A finished upload still here expired before any module claimed its file.
     if (record.fileId === null) await this.#files.discardIncoming(record.incomingId);
+    else this.#files.deleteFile(this.#familyId, record.fileId);
     this.#logger.info({ uploadId: record.id }, "An expired or broken upload was forgotten");
     return new HttpProblem(410, problemTypes.uploadExpired, {
       detail: "The upload is gone. Start it again.",

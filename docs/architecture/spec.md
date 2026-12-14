@@ -83,6 +83,18 @@ The port lives in `apps/server/src/platform/storage/`, and modules get it as
   strong ETag, for `If-None-Match` and `If-Range`, with
   `Cache-Control: private, no-cache` so nothing stays readable after sign-out.
   Another family's file answers 404, as an unknown one does.
+  A file a module owns (`ModuleDefinition.files.owns`, on or off) answers 404
+  here too: only that module's own route serves it, so its rules decide who
+  reads it. Avatars keep this route.
+- **Forced attachment:** `sendStoredFile` takes `{ disposition: "attachment" }`,
+  which a module's route uses to send every file as a download, whatever its
+  type; Helmet's `nosniff` is on every answer.
+- **Unclaimed uploads:** a finished upload no module claimed is deleted, file
+  included, when it expires (24 hours) and when its member is removed; the
+  deletions are held like any other.
+- **Upload limit:** a `413 upload-too-large` from tus creation carries
+  `Tus-Max-Size`, so members, who can't read the admin-only settings, learn the
+  limit.
 
 ## API lifecycle
 

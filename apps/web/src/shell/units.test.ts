@@ -1,6 +1,12 @@
 import { GIB, MIB } from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatSize, parseSize, sizeInputValue } from "./units.ts";
+import {
+  formatBytesToRead,
+  formatDuration,
+  formatSize,
+  parseSize,
+  sizeInputValue,
+} from "./units.ts";
 
 describe("parseSize", () => {
   it.each([
@@ -50,6 +56,16 @@ describe("formatSize", () => {
   it("shows the unit given", () => {
     expect(formatSize(512 * MIB, "en", "GB")).toBe("0.5 GB");
     expect(formatSize(1024 * GIB, "en", "GB")).toBe("1,024 GB");
+  });
+});
+
+describe("formatBytesToRead", () => {
+  it("shows B under 1 KB, KB under 1 MB, and MB or GB from there", () => {
+    expect(formatBytesToRead(0, "en")).toBe("0 B");
+    expect(formatBytesToRead(900, "en")).toBe("900 B");
+    expect(formatBytesToRead(1536, "pl")).toBe("1,5 KB");
+    expect(formatBytesToRead(3 * MIB, "en")).toBe("3 MB");
+    expect(formatBytesToRead(2 * GIB, "en")).toBe("2 GB");
   });
 });
 

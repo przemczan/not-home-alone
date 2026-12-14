@@ -5,26 +5,48 @@ import {
   FREE_SPACE_RESERVE_MIN_BYTES,
   problemTypes,
   type FileSettings,
+  type Member,
+  type StorageUse,
 } from "@nothomealone/contracts";
-import { Alert, Button, Card, Input, PageHeader } from "@nothomealone/design-system";
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  DataTable,
+  Input,
+  PageHeader,
+} from "@nothomealone/design-system";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useChangeFileSettings, useFileSettings } from "../../api/file-settings.ts";
+import { useChangeFileSettings, useFileSettings, useStorageUse } from "../../api/file-settings.ts";
+import { useMembers } from "../../api/members.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
+import { memberName } from "../../shell/member-name.ts";
+import type { WebSurface } from "../../shell/surfaces.ts";
 import { SettingsSections } from "./settings-sections.tsx";
-import { formatSize, parseSize, sizeInputValue, type SizeUnit } from "../../shell/units.ts";
+import {
+  formatBytesToRead,
+  formatSize,
+  parseSize,
+  sizeInputValue,
+  type SizeUnit,
+} from "../../shell/units.ts";
 
-/** Settings › Files: an admin sets the largest file and the free space uploads must leave. */
-export function FilesSettingsPage() {
+/**
+ * Settings › Files: an admin sets the largest file and the free space uploads must leave, and sees
+ * how much each module's files take, per member.
+ */
+export function FilesSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   return (
     <AdminGate>
-      <FilesSettings />
+      <FilesSettings surfaces={surfaces} />
     </AdminGate>
   );
 }
 
-function FilesSettings() {
+function FilesSettings({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const settings = useFileSettings();
   return (
@@ -34,7 +56,119 @@ function FilesSettings() {
       </PageHeader>
       {settings.isError ? <Alert tone="danger">{t("settings.files.loadFailed")}</Alert> : null}
       {settings.isSuccess ? <FileSettingsForm settings={settings.data} /> : null}
+      <StorageUseCard surfaces={surfaces} />
     </div>
+  );
+}
+
+type ModuleStorageUse = StorageUse["modules"][number];
+type MemberStorageUse = ModuleStorageUse["members"][number];
+
+/** "Storage use": a table per module that keeps files, of the bytes and files each member added. */
+function StorageUseCard({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
+  const { t } = useTranslation();
+  const storageUse = useStorageUse();
+  const members = useMembers();
+
+  function nameOf(key: string): string {
+    const surface = surfaces.find((candidate) => candidate.key === key);
+    return surface === undefined ? key : t(surface.navLabelKey);
+  }
+
+  const memberList = members.data?.members ?? [];
+  return (
+    <Card
+      title={t("settings.files.storageUse.title")}
+      subtitle={t("settings.files.storageUse.intro")}
+    >
+      {storageUse.isError ? (
+        <Alert tone="danger">{t("settings.files.storageUse.loadFailed")}</Alert>
+      ) : null}
+      {storageUse.isSuccess ? (
+        <div className="flex min-w-0 flex-col gap-6">
+          {storageUse.data.modules.map((module) => (
+            <ModuleStorageTable
+              key={module.key}
+              name={nameOf(module.key)}
+              module={module}
+              members={memberList}
+            />
+          ))}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function ModuleStorageTable({
+  name,
+  module,
+  members,
+}: {
+  readonly name: string;
+  readonly module: ModuleStorageUse;
+  readonly members: readonly Member[];
+}) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
+  return (
+    <section aria-label={name} className="flex min-w-0 flex-col gap-2">
+      <h3 className="m-0 type-card-title text-fg-1">{name}</h3>
+      <DataTable<MemberStorageUse>
+        caption={name}
+        rowKey="memberId"
+        empty={
+          <p className="m-0 py-4 type-body-sm text-fg-2">{t("settings.files.storageUse.empty")}</p>
+        }
+        columns={[
+          {
+            key: "member",
+            header: t("settings.files.storageUse.member"),
+            wrap: true,
+            render: (row) => {
+              const member = members.find((candidate) => candidate.id === row.memberId);
+              const label =
+                member === undefined
+                  ? t("settings.files.storageUse.unknownMember")
+                  : memberName(member, t);
+              return (
+                <span className="flex min-w-0 items-center gap-2">
+                  <Avatar
+                    size="sm"
+                    name={member?.displayName ?? label}
+                    {...(member === undefined ? {} : { color: member.colour })}
+                    {...(member === undefined || member.avatarUrl === null
+                      ? {}
+                      : { src: member.avatarUrl })}
+                  />
+                  <span>{label}</span>
+                </span>
+              );
+            },
+          },
+          {
+            key: "fileCount",
+            header: t("settings.files.storageUse.files"),
+            align: "right",
+            render: (row) => new Intl.NumberFormat(language).format(row.fileCount),
+          },
+          {
+            key: "bytes",
+            header: t("settings.files.storageUse.size"),
+            align: "right",
+            render: (row) => formatBytesToRead(row.bytes, language),
+          },
+        ]}
+        rows={[...module.members]}
+      />
+      {module.members.length === 0 ? null : (
+        <p className="m-0 type-body-sm text-fg-2">
+          {t("settings.files.storageUse.total", {
+            size: formatBytesToRead(module.totalBytes, language),
+          })}
+        </p>
+      )}
+    </section>
   );
 }
 

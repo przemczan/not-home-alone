@@ -1,5 +1,5 @@
 import type { Conversation } from "../domain/conversation.ts";
-import type { Message } from "../domain/message.ts";
+import type { Message, MessageFile } from "../domain/message.ts";
 import type { GivenReaction } from "../domain/reactions.ts";
 import type {
   MessagePlace,
@@ -30,6 +30,21 @@ export interface MessageDetailRows {
   readonly pins: readonly PinRow[];
   /** The messages they reply to, deleted ones included. */
   readonly repliedTo: readonly Message[];
+  /** The files of the messages and of those they reply to, in each message's order. */
+  readonly files: readonly MessageFile[];
+}
+
+/** Which messages' files: the messages given, a conversation's, or the whole family's. */
+export type MessagesOf =
+  | { readonly messageIds: readonly string[] }
+  | { readonly conversationId: string }
+  | { readonly wholeFamily: true };
+
+/** One member's files in chat, as the authors of the messages they are attached to. */
+export interface AuthorStorageUse {
+  readonly memberId: string;
+  readonly bytes: number;
+  readonly fileCount: number;
 }
 
 /**
@@ -68,7 +83,7 @@ export interface ChatRepository {
   removeMember(familyId: string, conversationId: string, memberId: string, at: Date): void;
   /**
    * Deletes the conversation for good, with its messages, memberships and read positions, and the
-   * messages' mentions, reactions and pins.
+   * messages' mentions, reactions, pins and file rows; the files themselves are the caller's.
    */
   deleteConversation(familyId: string, conversationId: string): void;
   /**
@@ -85,10 +100,21 @@ export interface ChatRepository {
   findMessage(familyId: string, messageId: string): Message | undefined;
   /** Adds the message, which becomes its conversation's latest. */
   addMessage(message: Message): void;
+  /** Attaches the files to their message, each in its place. */
+  addFiles(files: readonly MessageFile[]): void;
+  /**
+   * The ids of the files attached to the messages: the one query that collects a message's files,
+   * so what deletes them finds them all.
+   */
+  fileIdsOfMessages(familyId: string, messages: MessagesOf): string[];
+  /** A file attached to a message of the family. */
+  findFile(familyId: string, fileId: string): MessageFile | undefined;
+  /** The family's chat files and bytes by the author of their message, removed members included. */
+  storageUse(familyId: string): AuthorStorageUse[];
   editMessage(familyId: string, messageId: string, text: string, at: Date): void;
   /**
-   * Clears the message's text and marks it deleted, by whom and when; its mentions, reactions and
-   * pin go with it. Answers whether it was pinned.
+   * Clears the message's text and marks it deleted, by whom and when; its mentions, reactions, pin
+   * and file rows go with it. Answers whether it was pinned.
    */
   deleteMessage(
     familyId: string,
@@ -119,7 +145,7 @@ export interface ChatRepository {
   unpin(familyId: string, messageId: string): boolean;
   /** The conversation's pinned messages, the latest pinned first. */
   listPinned(familyId: string, conversationId: string): Message[];
-  /** The mentions, reactions, pins and messages replied to of the messages given. */
+  /** The mentions, reactions, pins, files and messages replied to of the messages given. */
   detailsOf(familyId: string, messages: readonly Message[]): MessageDetailRows;
   /**
    * The ids of the conversation's messages that mention someone, or only `memberId` when given,

@@ -7,6 +7,7 @@ import { newFavourite } from "../../domain/favourite.ts";
 import type { HistoryEntry } from "../../domain/history.ts";
 import { shoppingListModule } from "../../index.ts";
 import { SqliteShoppingHistoryRepository } from "./sqlite-shopping-history-repository.ts";
+import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
 
@@ -215,6 +216,7 @@ describe("deleting the module's data", () => {
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
+      uploads: new UploadClaims(new FakeClock()),
       notifications: {
         notify: async () => undefined,
         withdraw: () => undefined,

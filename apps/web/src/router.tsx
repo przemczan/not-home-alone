@@ -98,7 +98,7 @@ function createRouteTree(
   const filesSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/files",
-    component: FilesSettingsPage,
+    component: () => <FilesSettingsPage surfaces={surfaces} />,
   });
   const backupsSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,

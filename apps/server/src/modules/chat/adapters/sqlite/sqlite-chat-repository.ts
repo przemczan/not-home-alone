@@ -12,11 +12,12 @@ import {
   ne,
   or,
   sql,
+  sum,
   type SQL,
 } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
-import type { Message } from "../../domain/message.ts";
+import type { Message, MessageFile } from "../../domain/message.ts";
 import type { GivenReaction } from "../../domain/reactions.ts";
 import type {
   MessagePlace,
@@ -25,13 +26,16 @@ import type {
   UnreadSummary,
 } from "../../domain/read-position.ts";
 import type {
+  AuthorStorageUse,
   ChatRepository,
   MessageCursor,
   MessageDetailRows,
+  MessagesOf,
 } from "../../ports/chat-repository.ts";
 import {
   chatConversationMembers,
   chatConversations,
+  chatMessageFiles,
   chatMessageMentions,
   chatMessagePins,
   chatMessageReactions,
@@ -175,7 +179,16 @@ export class SqliteChatRepository implements ChatRepository {
   }
 
   deleteConversation(familyId: string, conversationId: string): void {
-    // A message's mentions, reactions, pin and read positions first, for their foreign keys.
+    // A message's files, mentions, reactions, pin and read positions first, for their foreign keys.
+    this.#db
+      .delete(chatMessageFiles)
+      .where(
+        and(
+          eq(chatMessageFiles.familyId, familyId),
+          inArray(chatMessageFiles.messageId, this.#messageIdsOf(familyId, conversationId)),
+        ),
+      )
+      .run();
     for (const table of [
       chatMessageMentions,
       chatMessageReactions,
@@ -253,6 +266,62 @@ export class SqliteChatRepository implements ChatRepository {
       .run();
   }
 
+  addFiles(files: readonly MessageFile[]): void {
+    if (files.length === 0) return;
+    this.#db
+      .insert(chatMessageFiles)
+      .values(files.map(({ id, ...file }) => ({ ...file, fileId: id })))
+      .run();
+  }
+
+  fileIdsOfMessages(familyId: string, messages: MessagesOf): string[] {
+    let condition: SQL | undefined;
+    if ("messageIds" in messages) {
+      if (messages.messageIds.length === 0) return [];
+      condition = inArray(chatMessageFiles.messageId, messages.messageIds);
+    } else if ("conversationId" in messages) {
+      condition = inArray(
+        chatMessageFiles.messageId,
+        this.#messageIdsOf(familyId, messages.conversationId),
+      );
+    }
+    return this.#db
+      .select({ fileId: chatMessageFiles.fileId })
+      .from(chatMessageFiles)
+      .where(and(eq(chatMessageFiles.familyId, familyId), condition))
+      .all()
+      .map((row) => row.fileId);
+  }
+
+  findFile(familyId: string, fileId: string): MessageFile | undefined {
+    const row = this.#db
+      .select()
+      .from(chatMessageFiles)
+      .where(and(eq(chatMessageFiles.familyId, familyId), eq(chatMessageFiles.fileId, fileId)))
+      .get();
+    return row === undefined ? undefined : messageFileOf(row);
+  }
+
+  storageUse(familyId: string): AuthorStorageUse[] {
+    return this.#db
+      .select({
+        memberId: chatMessages.authorId,
+        bytes: sum(chatMessageFiles.size).mapWith(Number),
+        fileCount: count(),
+      })
+      .from(chatMessageFiles)
+      .innerJoin(
+        chatMessages,
+        and(
+          eq(chatMessages.familyId, chatMessageFiles.familyId),
+          eq(chatMessages.id, chatMessageFiles.messageId),
+        ),
+      )
+      .where(eq(chatMessageFiles.familyId, familyId))
+      .groupBy(chatMessages.authorId)
+      .all();
+  }
+
   editMessage(familyId: string, messageId: string, text: string, at: Date): void {
     this.#db
       .update(chatMessages)
@@ -272,7 +341,7 @@ export class SqliteChatRepository implements ChatRepository {
       .set({ text: "", deletedAt: at, deletedBy })
       .where(and(eq(chatMessages.familyId, familyId), eq(chatMessages.id, messageId)))
       .run();
-    for (const table of [chatMessageMentions, chatMessageReactions]) {
+    for (const table of [chatMessageMentions, chatMessageReactions, chatMessageFiles]) {
       this.#db
         .delete(table)
         .where(and(eq(table.familyId, familyId), eq(table.messageId, messageId)))
@@ -379,6 +448,8 @@ export class SqliteChatRepository implements ChatRepository {
   detailsOf(familyId: string, messages: readonly Message[]): MessageDetailRows {
     const messageIds = messages.map((message) => message.id);
     const repliedToIds = [...new Set(messages.flatMap((message) => message.replyToId ?? []))];
+    // The page's files and those of the messages it quotes, in one query.
+    const fileMessageIds = [...new Set([...messageIds, ...repliedToIds])];
     return {
       mentions: this.#db
         .select({
@@ -430,6 +501,18 @@ export class SqliteChatRepository implements ChatRepository {
                 and(eq(chatMessages.familyId, familyId), inArray(chatMessages.id, repliedToIds)),
               )
               .all(),
+      files: this.#db
+        .select()
+        .from(chatMessageFiles)
+        .where(
+          and(
+            eq(chatMessageFiles.familyId, familyId),
+            inArray(chatMessageFiles.messageId, fileMessageIds),
+          ),
+        )
+        .orderBy(asc(chatMessageFiles.messageId), asc(chatMessageFiles.position))
+        .all()
+        .map(messageFileOf),
     };
   }
 
@@ -622,6 +705,16 @@ export class SqliteChatRepository implements ChatRepository {
     );
   }
 
+  /** The ids of the conversation's messages, as a subquery. */
+  #messageIdsOf(familyId: string, conversationId: string) {
+    return this.#db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(eq(chatMessages.familyId, familyId), eq(chatMessages.conversationId, conversationId)),
+      );
+  }
+
   /** The ids of the conversations the member is in, as a subquery. */
   #membershipsOf(familyId: string, memberId: string) {
     return this.#db
@@ -693,6 +786,11 @@ function olderThan(before: MessageCursor): SQL | undefined {
   );
 }
 
+function messageFileOf(row: typeof chatMessageFiles.$inferSelect): MessageFile {
+  const { fileId, ...file } = row;
+  return { ...file, id: fileId };
+}
+
 function rowOf(conversation: Conversation, directKey: string | null): ConversationRow {
   const { memberIds: _memberIds, pinnedCount: _pinnedCount, ...row } = conversation;
   return { ...row, directKey };
@@ -709,14 +807,18 @@ function conversationOf(
 
 /**
  * Deletes every chat row of the family through `db`, the platform's open transaction: read
- * positions, mentions, reactions and pins, then messages and memberships, for their foreign keys.
+ * positions, files, mentions, reactions and pins, then messages and memberships, for their foreign
+ * keys. Answers the ids of the files, which the platform deletes in the same transaction.
  */
-export function deleteChatData(db: Db, familyId: string): void {
+export function deleteChatData(db: Db, familyId: string): string[] {
+  const fileIds = new SqliteChatRepository(db).fileIdsOfMessages(familyId, { wholeFamily: true });
   db.delete(chatReadPositions).where(eq(chatReadPositions.familyId, familyId)).run();
+  db.delete(chatMessageFiles).where(eq(chatMessageFiles.familyId, familyId)).run();
   db.delete(chatMessageMentions).where(eq(chatMessageMentions.familyId, familyId)).run();
   db.delete(chatMessageReactions).where(eq(chatMessageReactions.familyId, familyId)).run();
   db.delete(chatMessagePins).where(eq(chatMessagePins.familyId, familyId)).run();
   db.delete(chatMessages).where(eq(chatMessages.familyId, familyId)).run();
   db.delete(chatConversationMembers).where(eq(chatConversationMembers.familyId, familyId)).run();
   db.delete(chatConversations).where(eq(chatConversations.familyId, familyId)).run();
+  return fileIds;
 }

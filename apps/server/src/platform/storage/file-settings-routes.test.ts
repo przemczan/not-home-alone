@@ -7,8 +7,11 @@ import {
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
+import { FIXTURE_MODULE_KEY, fixtureModule } from "../../../test/fixture-module/index.ts";
 import { auditEntries, TEST_USER_AGENT } from "../../../test/support/audit.ts";
 import { makeFamily, type Family } from "../../../test/support/members.ts";
+import { modules as instanceModules } from "../../modules.ts";
+import type { MemberStorageUse } from "../modules/index.ts";
 import { apiHeaders } from "../../test-support/test-app.ts";
 import { DEFAULT_FILE_SETTINGS, FileSettings } from "./file-settings.ts";
 import type { FreeSpace } from "./free-space.ts";
@@ -68,6 +71,29 @@ async function putSettings(
     url,
     headers: { ...apiHeaders, ...(cookie === undefined ? {} : { cookie }) },
     payload,
+  });
+}
+
+/**
+ * A family whose fixture module stores files, as `use` says for each member, beside the instance's
+ * own modules.
+ */
+async function storageUseFixture(use: MemberStorageUse[]): Promise<Family> {
+  const family = await makeFamily({
+    modules: [
+      ...instanceModules,
+      { ...fixtureModule(), files: { owns: () => false, storageUse: () => use } },
+    ],
+  });
+  families.push(family);
+  return family;
+}
+
+async function getStorageUse(family: Family, cookie: string): Promise<InjectResponse> {
+  return family.app.inject({
+    method: "GET",
+    url: `${url}/storage-use`,
+    headers: { ...apiHeaders, cookie },
   });
 }
 
@@ -228,5 +254,52 @@ describe("PUT /api/v1/settings/files", () => {
     await putSettings(family, { ...validChange, sizeLimitBytes: 2 * MIB }, parent.cookie);
 
     expect(auditEntries(family, "settings.changed")).toHaveLength(1);
+  });
+});
+
+describe("GET /api/v1/settings/files/storage-use", () => {
+  it("answers an admin every module that stores files, a switched-off one too, largest first", async () => {
+    const use: MemberStorageUse[] = [];
+    const family = await storageUseFixture(use);
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    use.push(
+      { memberId: child.member.id, bytes: 10, fileCount: 1 },
+      { memberId: admin.member.id, bytes: 300, fileCount: 2 },
+    );
+    const switched = await family.app.inject({
+      method: "PUT",
+      url: `/api/v1/modules/${FIXTURE_MODULE_KEY}/switch`,
+      headers: { ...apiHeaders, cookie: admin.cookie },
+      payload: { on: false },
+    });
+    expect(switched.statusCode, switched.body).toBe(200);
+
+    const response = await getStorageUse(family, admin.cookie);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toEqual({
+      modules: [
+        {
+          key: FIXTURE_MODULE_KEY,
+          totalBytes: 310,
+          members: [
+            { memberId: admin.member.id, bytes: 300, fileCount: 2 },
+            { memberId: child.member.id, bytes: 10, fileCount: 1 },
+          ],
+        },
+        // Chat stores files too, and has none yet.
+        { key: "chat", totalBytes: 0, members: [] },
+      ],
+    });
+  });
+
+  it.each([
+    ["a parent who isn't an admin", "parent"],
+    ["a child", "child"],
+  ] as const)("refuses %s", async (_case, role) => {
+    const family = await storageUseFixture([]);
+    const member = await family.makeSignedInMember({ role });
+    expectProblem(await getStorageUse(family, member.cookie), 403, problemTypes.forbidden);
   });
 });

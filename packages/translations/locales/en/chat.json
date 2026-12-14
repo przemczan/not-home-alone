@@ -103,7 +103,42 @@
     "placeholder": "Write a message",
     "send": "Send",
     "closed": "{{name}} was removed, so this conversation takes no new messages.",
-    "closedNow": "This conversation takes no new messages now."
+    "closedNow": "This conversation takes no new messages now.",
+    "attach": "Attach files",
+    "fileInput": "Files to attach",
+    "drop": "Drop files to attach them",
+    "dropDescription": "Up to {{max}} files in one message"
+  },
+  "files": {
+    "tooMany": "You can attach up to {{max}} files to a message",
+    "tooLarge": "{{name}} is larger than {{limit}}",
+    "storageFull": "The server's storage is nearly full. Ask an admin to free some space.",
+    "failed": "Upload failed",
+    "notUsable": "The files couldn't be attached. Attach them again.",
+    "tooLargeNoLimit": "{{name}} is larger than the server takes",
+    "download": "Download",
+    "cantPlay": "This file can't play here. Download it instead.",
+    "count_one": "{{count}} file",
+    "count_other": "{{count}} files"
+  },
+  "uploads": {
+    "uploading_one": "Uploading {{count}} file",
+    "uploading_other": "Uploading {{count}} files",
+    "uploads": "Files",
+    "summary": "{{done}} of {{total}} uploaded",
+    "summaryFailed": "{{done}} of {{total}} uploaded, {{failed}} failed",
+    "progress": "Upload of {{name}}",
+    "waiting": "Waiting, {{size}}",
+    "paused": "Paused, {{bytes}}",
+    "uploaded": "Uploaded, {{size}}",
+    "pause": "Pause upload of {{name}}",
+    "resume": "Resume upload of {{name}}",
+    "cancel": "Cancel upload of {{name}}",
+    "remove": "Remove {{name}}",
+    "retry": "Retry upload of {{name}}",
+    "expand": "Show files",
+    "collapse": "Hide files",
+    "close": "Close"
   },
   "mentions": {
     "listLabel": "Members"
@@ -217,6 +252,8 @@
       "body_room": "in {{conversation}}",
       "body_direct": "in a direct message",
       "settingsLabel": "Someone mentioned you in chat"
-    }
+    },
+    "newFiles_one": "{{author}} sent a file",
+    "newFiles_other": "{{author}} sent {{count}} files"
   }
 }

@@ -174,4 +174,25 @@ describe("openApiDocument", () => {
     });
     expect(responses?.["304"]).toEqual({ description: "Unchanged." });
   });
+
+  it("lists a problem with headers of its own under its status, beside the default problem", () => {
+    const document = openApiDocument([
+      {
+        method: "post",
+        path: "/api/v1/uploads",
+        operationId: "createUpload",
+        description: "Starts an upload.",
+        access: "member",
+        responses: { 201: noContent("Created.") },
+        problemHeaders: { 413: z.object({ "tus-max-size": z.string() }) },
+      },
+    ]);
+
+    const responses = document.paths["/api/v1/uploads"]?.["post"]?.responses;
+    expect(responses?.["413"]).toEqual({
+      ...responses?.["default"],
+      headers: { "tus-max-size": { required: true, schema: { type: "string" } } },
+    });
+    expect(responses?.["default"]?.headers).toBeUndefined();
+  });
 });

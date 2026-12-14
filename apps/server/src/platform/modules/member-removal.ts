@@ -29,9 +29,9 @@ export interface MemberRemovalDependencies {
 /**
  * Removes a member's data the platform and the modules keep
  * (docs/modules/decisions/0012-removed-member-handler.md): calls every module's member-removed
- * handler, switched off or not, and deletes the member's permissions, uploads and notifications,
- * all in the removal's open transaction. Once it commits, each module's `afterCommit` runs, then
- * the files go from disk.
+ * handler, switched off or not, and deletes the member's permissions, uploads (with the files of
+ * finished ones no module claimed) and notifications, all in the removal's open transaction. Once
+ * it commits, each module's `afterCommit` runs, then the files go from disk.
  */
 export class MemberRemoval {
   readonly #registry: ModuleRegistry;
@@ -58,10 +58,15 @@ export class MemberRemoval {
     const filesToRemove = removed.flatMap((dataRemoved) => dataRemoved.filesToRemove);
     this.#permissions.deleteForMember(memberId);
     this.#notifications.deleteMemberData(this.#db, familyId, memberId);
-    const incomingToDiscard = new UploadRecords(this.#db, familyId).removeAllOfMember(memberId);
-    this.#files.recordDeletions(this.#db, familyId, filesToRemove);
+    const { incomingToDiscard, unclaimedFileIds } = new UploadRecords(
+      this.#db,
+      familyId,
+    ).removeAllOfMember(memberId);
+    // Files they uploaded but no module claimed, such as ones picked for a message never sent.
+    const fileIds = [...filesToRemove, ...unclaimedFileIds];
+    this.#files.recordDeletions(this.#db, familyId, fileIds);
     return {
-      filesRemoved: filesToRemove.length,
+      filesRemoved: fileIds.length,
       afterCommit: () => this.#afterCommit(memberId, removed, incomingToDiscard),
     };
   }

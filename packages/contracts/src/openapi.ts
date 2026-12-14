@@ -98,6 +98,13 @@ function operationOf(route: RouteDefinition): Operation {
           ),
         ]),
       ),
+      // A problem with headers of its own is listed under its status, with them.
+      ...Object.fromEntries(
+        Object.entries(route.problemHeaders ?? {}).map(([status, headers]) => [
+          status,
+          { ...problemResponse(), headers: headersOf(headers) },
+        ]),
+      ),
       // Every error of every route is a problem (0006), whatever its status.
       default: problemResponse(),
     },

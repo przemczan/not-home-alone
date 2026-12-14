@@ -45,7 +45,7 @@ export const uploadsRoutes = {
     path: UPLOADS_PATH,
     operationId: "createUpload",
     description:
-      "Starts an upload of `Upload-Length` bytes (tus creation). Refused with `upload-too-large` over the instance's file size limit, and with `storage-nearly-full` when it would take the free space under the reserve.",
+      "Starts an upload of `Upload-Length` bytes (tus creation). Refused with `upload-too-large` over the instance's file size limit, which `Tus-Max-Size` gives in bytes, and with `storage-nearly-full` when it would take the free space under the reserve.",
     access: "member",
     request: {
       headers: z.object({
@@ -65,6 +65,17 @@ export const uploadsRoutes = {
       201: z.object({
         location: z.string().describe("The upload's address, such as `/api/v1/uploads/<id>`."),
         "upload-expires": uploadExpires,
+      }),
+    },
+    problemHeaders: {
+      413: z.object({
+        "tus-max-size": z
+          .number()
+          .int()
+          .min(0)
+          .describe(
+            "The instance's file size limit in bytes, on `upload-too-large`: members can't read the file settings, so a client names the limit from this.",
+          ),
       }),
     },
   }),

@@ -1,6 +1,5 @@
 import { CHAT_MODULE_KEY, chatEvents } from "@nothomealone/contracts";
 import {
-  noFilesToRemove,
   type ModuleDefinition,
   type ModuleNotificationType,
   type ModulePlatform,
@@ -15,6 +14,11 @@ import {
 } from "./adapters/notifications/platform-chat-notifications.ts";
 import { deleteChatData, SqliteChatRepository } from "./adapters/sqlite/sqlite-chat-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import {
+  CollectedFileRemoval,
+  PlatformFileRemoval,
+  PlatformUploadClaims,
+} from "./adapters/storage/platform-chat-files.ts";
 import { AddMembers } from "./application/add-members.ts";
 import { ConversationDeletion } from "./application/conversation-deletion.ts";
 import { ConversationReadings } from "./application/conversation-reading.ts";
@@ -36,7 +40,9 @@ import { NotifiedItems } from "./application/notified-items.ts";
 import { OpenDirectMessage } from "./application/open-direct-message.ts";
 import { PinMessage } from "./application/pin-message.ts";
 import { PostMessage } from "./application/post-message.ts";
+import { PrepareFiles } from "./application/prepare-files.ts";
 import { ReactToMessage } from "./application/react-to-message.ts";
+import { ReadChatFile } from "./application/read-chat-file.ts";
 import { RemoveMemberFromChat } from "./application/remove-member.ts";
 import { RenameConversation } from "./application/rename-conversation.ts";
 import { SendTyping } from "./application/typing.ts";
@@ -44,8 +50,8 @@ import type { Members } from "./ports/members.ts";
 
 /**
  * The composition root of chat: General, family rooms, private rooms and direct messages, with
- * plain-text messages its authors may edit and delete, replies, mentions, reactions, pins, the
- * typing line, read positions and notifications (docs/chat/spec.md). Building it touches no table:
+ * plain-text messages with files its authors may edit and delete, replies, mentions, reactions,
+ * pins, the typing line, read positions and notifications (docs/chat/spec.md). Building it touches no table:
  * General is made on first use.
  */
 export function createChatModule(platform: ModulePlatform): ModuleDefinition {
@@ -59,13 +65,25 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     permissionOf: (member) => platform.members.permissionFor(member, CHAT_MODULE_KEY),
   };
   const readings = new ConversationReadings({ chats, members });
-  const conversationDeletion = new ConversationDeletion({ chats, changes, notifications });
+  // The chats' rows and the storage port's share the connection, so a post's claim and a
+  // deletion's file rows run in the change's own transaction.
+  const fileRemoval = new PlatformFileRemoval(platform.files, platform.database.db);
+  const filePreparer = new PrepareFiles(
+    new PlatformUploadClaims(platform.uploads, platform.database.db),
+  );
+  const conversationDeletion = new ConversationDeletion({
+    chats,
+    changes,
+    notifications,
+    files: fileRemoval,
+  });
   const messageDeletion = new MessageDeletion({
     chats,
     members,
     changes,
     notifications,
     readings,
+    files: fileRemoval,
   });
   const notifiedItems = new NotifiedItems(chats);
   const reading = { chats, members };
@@ -101,7 +119,7 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
           conversationDeletion,
         }),
         listMessages: new ListMessages(reading),
-        postMessage: new PostMessage({ ...writing, notifications, readings }),
+        postMessage: new PostMessage({ ...writing, notifications, readings, files: filePreparer }),
         editMessage: new EditMessage(writing),
         deleteMessage: new DeleteMessage({ ...writing, messageDeletion }),
         reactToMessage: new ReactToMessage(writing),
@@ -111,9 +129,11 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
         markRead: new MarkRead({ ...writing, notifications, readings }),
         listReadPositions: new ListReadPositions(reading),
         countUnread: new CountUnread({ chats, readings }),
+        readChatFile: new ReadChatFile(reading),
       },
       members,
       readings,
+      platform.files,
     ),
     eventTypes: chatEvents,
     // In the app and by web push only, never by email (docs/chat/decisions/0006-no-email.md); a
@@ -130,11 +150,13 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     // A removed member leaves every private room, and one left with nobody goes with its messages;
     // their direct messages keep them, closed, and their messages stay under their name
     // (docs/modules/decisions/0012-removed-member-handler.md), as do their reactions, pins and the
-    // mentions of them. Those rows keep pointing at the member, so removal must keep the member's
+    // mentions of them, and their messages' files. Those rows keep pointing at the member, so removal must keep the member's
     // row (marked removed) rather than delete it. Their read positions go; the platform deletes
     // their notifications.
     memberRemoved: ({ tx, familyId, memberId }) => {
       const inRemoval = new SqliteChatRepository(tx);
+      // The files of the rooms deleted as left empty; the platform deletes them in its transaction.
+      const removedFiles = new CollectedFileRemoval();
       const afterCommit = new RemoveMemberFromChat({
         chats: inRemoval,
         changes,
@@ -142,13 +164,17 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
           chats: inRemoval,
           changes,
           notifications,
+          files: removedFiles,
         }),
       }).execute(familyId, memberId, platform.clock.now());
-      return { ...noFilesToRemove, afterCommit };
+      return { filesToRemove: removedFiles.fileIds, afterCommit };
     },
-    deleteData: ({ tx, familyId }) => {
-      deleteChatData(tx, familyId);
-      return noFilesToRemove;
+    deleteData: ({ tx, familyId }) => ({ filesToRemove: deleteChatData(tx, familyId) }),
+    // Chat's files download only through its own route, to the conversation's members.
+    files: {
+      owns: ({ tx, familyId }, fileId) =>
+        new SqliteChatRepository(tx).findFile(familyId, fileId) !== undefined,
+      storageUse: ({ tx, familyId }) => new SqliteChatRepository(tx).storageUse(familyId),
     },
   };
 }

@@ -7,7 +7,7 @@ import {
 import { and, count, desc, eq, inArray, isNull, lt, lte, or, type SQL } from "drizzle-orm";
 import type { Db } from "../database/open.ts";
 import { notifications } from "../database/schema.ts";
-import type { DeliveredNotification } from "./notification-channel.ts";
+import { bodyKeyOf, type DeliveredNotification } from "./notification-channel.ts";
 import type { NotificationWithdrawal } from "./notification-recipients.ts";
 
 /** Thrown for a cursor this store never answered, so a client can't page from a made-up place. */
@@ -52,7 +52,7 @@ export class NotificationStore {
           itemId: notification.itemId,
           namespace: notification.type.namespace,
           titleKey: notification.type.declaration.titleKey,
-          bodyKey: notification.type.declaration.bodyKey ?? null,
+          bodyKey: bodyKeyOf(notification),
           params: JSON.stringify(notification.params),
           link: notification.link,
           createdAt: notification.createdAt,

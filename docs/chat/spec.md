@@ -157,20 +157,48 @@ in the [README](README.md#open-questions).
 ## Files
 
 - **Any type** may be shared ([0002](decisions/0002-any-file-type.md)).
+- **Up to 10 files** per message, each uploaded through the platform's tus
+  uploads and attached when the message is posted. A message may be files
+  only, with no text.
+- **Edit:** an edit changes the text only, never the files; to remove a file,
+  delete the message. The text may be cleared only on a message that has
+  files.
 - **Shown inline:** an image's thumbnail and display copy, which the server
-  made.
-- **Played in the page:** video and audio, in the page's own player.
+  made. Until "Chat: images and video" makes them, an image is a download like
+  any other file.
+- **Played in the page:** video and audio, in the page's own player, with a
+  Download link.
 - **Download only:** every other file, SVG, HTML and any type the server
   didn't process included.
-- Every file the server didn't make, video and audio included, is served with
-  `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+- **The route:** files are served only by `/api/v1/chat/files/:fileId`, never by
+  the generic `/api/v1/files/:fileId`, which answers 404 for them. Every file
+  the server didn't make, video and audio included, is served with
+  `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+  browser never opens a member's SVG or HTML as a page of this site
+  ([0002](decisions/0002-any-file-type.md)). Range, `ETag` and `HEAD` work.
+- **Who can download:** the members who see the conversation. A Parent or an
+  admin gets no bypass: a file in a conversation they can't see, or of a
+  deleted message, answers 404, as an unknown file does.
 - **Size:** 100 MB per file by default, the instance's limit for every upload
   ([architecture 0008](../architecture/decisions/0008-file-storage.md)); an
-  admin changes it in the family settings. Up to 10 files per message
+  admin changes it in the family settings. A file over it is refused at upload
+  with 413, and `Tus-Max-Size` names the limit.
+  Up to 10 files per message
   ([0003](decisions/0003-file-size-and-free-space-reserve.md)).
+- **Refused when posting** (422 `validation-failed`): `message-empty` (no text
+  and no files), `too-many-files`, `duplicate-file`, and `file-not-usable` (a
+  file that isn't the member's own finished, unexpired, unattached upload).
+  Nothing is posted.
 - **No quota** per member or instance. Every upload through the storage port
-  is refused while the data volume's free space is under a reserve, 2 GB by
-  default. Admins see chat's storage use per member in settings.
+  is refused (507) while the data volume's free space is under a reserve, 2 GB by
+  default. Admins see chat's storage use per member in Settings › Files: the
+  files attached to the messages each member wrote, removed members included.
+- **Unsent uploads:** a file picked but never sent is deleted from the disk
+  within 24 hours, with its upload.
+- **Deleting:** deleting a message, a conversation or the module's data deletes
+  its files, from the database at once and from the disk after the commit. A
+  snapshot keeps them until it is released
+  ([0013](decisions/0013-files-as-built.md)).
 - Files are stored on disk, write-once, and backed up with the database
   ([architecture 0008](../architecture/decisions/0008-file-storage.md),
   [architecture 0009](../architecture/decisions/0009-backups-cover-files.md)).

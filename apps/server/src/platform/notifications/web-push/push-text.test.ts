@@ -36,6 +36,25 @@ describe("PushTextRenderer", () => {
     expect(renderer.render(welcome, "pl").title).toBe("Witaj, Ola");
   });
 
+  it.each([
+    ["en", 1, "Ann sent a file"],
+    ["en", 3, "Ann sent 3 files"],
+    ["pl", 1, "Ann wysyła plik"],
+    ["pl", 3, "Ann wysyła 3 pliki"],
+    ["pl", 5, "Ann wysyła 5 plików"],
+  ] as const)(
+    "renders the body a notification chose over its type's, in %s for %i files",
+    (language, count, body) => {
+      const files = {
+        namespace: "chat",
+        titleKey: "notifications.roomMessage.title",
+        bodyKey: "notifications.newFiles",
+        params: { context: "general", conversation: "", author: "Ann", count },
+      };
+      expect(renderer.render(files, language).body).toBe(body);
+    },
+  );
+
   it("answers an empty body for a notification with a title alone", () => {
     expect(renderer.render({ ...adminReset, bodyKey: null }, "pl")).toEqual({
       title: "Zresetowano konto administratora",

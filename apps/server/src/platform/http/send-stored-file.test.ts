@@ -30,6 +30,15 @@ describe("contentDisposition", () => {
     },
   );
 
+  it.each(["image/jpeg", "audio/mpeg", "video/mp4", "application/pdf", "image/svg+xml"])(
+    "downloads %s as an attachment when attachment is forced",
+    (mediaType) => {
+      expect(contentDisposition("a.bin", mediaType, "attachment")).toBe(
+        `attachment; filename="a.bin"; filename*=UTF-8''a.bin`,
+      );
+    },
+  );
+
   it("gives an ASCII name and the whole name as RFC 5987 filename*", () => {
     expect(contentDisposition("Zdjęcie (1).jpg", "image/jpeg")).toBe(
       `inline; filename="Zdj_cie (1).jpg"; filename*=UTF-8''Zdj%C4%99cie%20%281%29.jpg`,

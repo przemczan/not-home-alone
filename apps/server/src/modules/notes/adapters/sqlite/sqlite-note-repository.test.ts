@@ -21,6 +21,7 @@ import { SqliteFilingRepository } from "./sqlite-filing-repository.ts";
 import { SqliteFolderRepository } from "./sqlite-folder-repository.ts";
 import { SqliteNoteRepository } from "./sqlite-note-repository.ts";
 import { SqliteNoteVersionRepository } from "./sqlite-note-version-repository.ts";
+import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const everyNote: NotesFilter = { folder: "all", archived: false };
 
@@ -148,6 +149,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
     clock: new FakeClock(),
     liveEvents: { publish: () => undefined },
     files: storage.files,
+    uploads: new UploadClaims(new FakeClock()),
     notifications: {
       notify: async () => undefined,
       withdraw: () => undefined,

@@ -31,6 +31,14 @@ function opensInline(mediaType: string): boolean {
 /** Opens the file's bytes, or the range of them; `undefined` when the file is gone. */
 export type OpenStoredFile = (range?: ByteRange) => Promise<Readable | undefined>;
 
+/** How the browser is told to treat the file: by its type, or always as a download. */
+export type Disposition = "by-type" | "attachment";
+
+export interface SendStoredFileOptions {
+  /** `attachment` for a module whose files must never open inline, such as chat's; `by-type` when left out. */
+  readonly disposition?: Disposition;
+}
+
 /**
  * Answers a stored file in RFC 9110's order: a matching `If-None-Match` is 304; a single `Range`,
  * when `If-Range` is absent or matches strongly, is 206, or 416 past the end; anything else is
@@ -42,6 +50,7 @@ export async function sendStoredFile(
   reply: FastifyReply,
   file: StoredFile,
   open: OpenStoredFile,
+  options: SendStoredFileOptions = {},
 ): Promise<FastifyReply> {
   const etag = `"${file.id}"`;
   const validators = { etag, "accept-ranges": "bytes", "cache-control": CACHE_CONTROL };
@@ -73,7 +82,7 @@ export async function sendStoredFile(
     .headers(validators)
     .headers({
       "content-type": contentType(file.mediaType),
-      "content-disposition": contentDisposition(file.name, file.mediaType),
+      "content-disposition": contentDisposition(file.name, file.mediaType, options.disposition),
       "content-length": String(slice === undefined ? file.size : slice.end - slice.start + 1),
       ...(slice === undefined
         ? {}
@@ -102,11 +111,16 @@ export function contentType(mediaType: string): string {
 }
 
 /**
- * `inline` for what a browser shows safely itself, `attachment` otherwise, with the name as an
- * ASCII `filename` for old clients and in full as RFC 5987 `filename*`.
+ * `inline` for what a browser shows safely itself, `attachment` otherwise or when forced, with the
+ * name as an ASCII `filename` for old clients and in full as RFC 5987 `filename*`.
  */
-export function contentDisposition(name: string, mediaType: string): string {
-  const disposition = opensInline(contentType(mediaType)) ? "inline" : "attachment";
+export function contentDisposition(
+  name: string,
+  mediaType: string,
+  forced: Disposition = "by-type",
+): string {
+  const disposition =
+    forced === "by-type" && opensInline(contentType(mediaType)) ? "inline" : "attachment";
   const asciiName = name.replaceAll(/[^\x20-\x7e]|["\\%]/g, "_");
   return `${disposition}; filename="${asciiName}"; filename*=UTF-8''${rfc5987Encoded(name)}`;
 }

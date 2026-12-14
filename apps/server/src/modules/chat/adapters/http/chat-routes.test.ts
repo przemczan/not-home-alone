@@ -434,6 +434,7 @@ describe("the chat routes", () => {
       conversationId: room.id,
       authorId: child.member.id,
       text: "Beach?",
+      files: [],
       createdAt: postedAt,
       editedAt: null,
       deletedAt: null,
@@ -1208,6 +1209,8 @@ describe("replies", () => {
       authorId: ann.member.id,
       // The first 200 characters, the mention token kept as it is.
       text: long.slice(0, REPLY_EXCERPT_MAX_LENGTH),
+      fileCount: 0,
+      firstFileName: null,
       deleted: false,
     };
     expect(reply.replyTo).toEqual(quote);

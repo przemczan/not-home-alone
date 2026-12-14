@@ -1,0 +1,42 @@
+import type { ChatMessageFile } from "@nothomealone/contracts";
+import { MessageAttachment } from "@nothomealone/design-system";
+import { useTranslation } from "react-i18next";
+
+/**
+ * A message's files, for its bubble's `attachments`: video and audio play in the page with a
+ * Download link, and any other file, images too, is a chip that downloads it by its name.
+ */
+export function MessageFiles({ files }: { readonly files: readonly ChatMessageFile[] }) {
+  const { t } = useTranslation("chat");
+  const labels = { download: t("files.download"), cantPlay: t("files.cantPlay") };
+  return files.map((file) => (
+    <MessageAttachment
+      key={file.id}
+      name={file.name}
+      url={file.url}
+      size={file.size}
+      mediaType={file.mediaType}
+      kind={file.kind}
+      labels={labels}
+    />
+  ));
+}
+
+/** What a quote of a message of files alone shows: its one file's name, or how many it has. */
+export function MessageFilesSummary({
+  fileCount,
+  firstFileName,
+}: {
+  readonly fileCount: number;
+  readonly firstFileName: string | null;
+}) {
+  const { t } = useTranslation("chat");
+  if (fileCount === 0) return null;
+  return (
+    <span className="truncate">
+      {fileCount === 1 && firstFileName !== null
+        ? firstFileName
+        : t("files.count", { count: fileCount })}
+    </span>
+  );
+}

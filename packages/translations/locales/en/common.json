@@ -117,7 +117,18 @@
       "loadFailed": "Couldn't load the file settings. Try again.",
       "forbidden": "Only an admin can change the file settings.",
       "confirmNeeded": "Confirm your password to change the file settings.",
-      "invalid": "The server refused these values. Check them and try again."
+      "invalid": "The server refused these values. Check them and try again.",
+      "storageUse": {
+        "title": "Storage use",
+        "intro": "The files each module keeps, by the member who added them, removed members too.",
+        "member": "Member",
+        "files": "Files",
+        "size": "Size",
+        "total": "Total: {{size}}",
+        "empty": "No files yet",
+        "unknownMember": "Unknown member",
+        "loadFailed": "Couldn't load the storage use. Try again."
+      }
     },
     "backups": {
       "title": "Backups",

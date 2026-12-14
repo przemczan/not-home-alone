@@ -13,6 +13,8 @@ export interface DeliveredNotification {
   readonly type: RegisteredNotificationType;
   readonly itemId: string | null;
   readonly params: NotificationParams;
+  /** The body text the request chose instead of its type's own, if any. */
+  readonly bodyKey?: string;
   readonly link: string | null;
   readonly createdAt: Date;
 }
@@ -42,3 +44,8 @@ export interface NotificationGate {
 
 /** The gate until members have notification settings: every channel, always. */
 export const allowEveryChannel: NotificationGate = { allows: () => true };
+
+/** The body text the notification shows: the one its request chose, else its type's; null for none. */
+export function bodyKeyOf(notification: DeliveredNotification): string | null {
+  return notification.bodyKey ?? notification.type.declaration.bodyKey ?? null;
+}

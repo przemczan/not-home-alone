@@ -1,6 +1,7 @@
-import { and, eq, isNull, lte } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte } from "drizzle-orm";
 import type { Db } from "../../database/open.ts";
-import { uploads } from "../../database/schema.ts";
+import { files, uploads } from "../../database/schema.ts";
+import type { FileStorage } from "../file-storage.ts";
 
 /** One member's upload, as stored; how many bytes it holds is its incoming file's size. */
 export interface UploadRecord {
@@ -21,6 +22,14 @@ export interface UploadRecord {
 export interface ExpiredUpload {
   readonly id: string;
   readonly incomingId: string;
+}
+
+/** What removing a member's uploads left to delete. */
+export interface MemberUploadsRemoved {
+  /** The incoming files of unfinished uploads. */
+  readonly incomingToDiscard: readonly string[];
+  /** The stored files of finished uploads no module claimed. */
+  readonly unclaimedFileIds: readonly string[];
 }
 
 /** The family's upload records; every query is filtered by the family, and by member for ownership. */
@@ -88,37 +97,69 @@ export class UploadRecords {
       .all();
   }
 
-  /** Removes the uploads that expired by `now`, finished or not, except those named. */
-  removeExpired(now: Date, keep: ReadonlySet<string>): void {
-    const expired = this.#db
-      .select({ id: uploads.id })
-      .from(uploads)
-      .where(and(eq(uploads.familyId, this.#familyId), lte(uploads.expiresAt, now)))
-      .all();
-    for (const { id } of expired) if (!keep.has(id)) this.remove(id);
+  /**
+   * Removes the uploads that expired by `now`, finished or not, except those named, and records
+   * the files of the finished ones for deletion in the same transaction: an upload's row stays
+   * until a module claims it, so a finished upload still here was never used. Answers how many
+   * files it named; the caller unlinks them.
+   */
+  removeExpired(
+    now: Date,
+    keep: ReadonlySet<string>,
+    storage: Pick<FileStorage, "recordDeletions">,
+  ): number {
+    return this.#db.transaction(
+      (tx) => {
+        const expired = tx
+          .select({ id: uploads.id, fileId: uploads.fileId })
+          .from(uploads)
+          .where(and(eq(uploads.familyId, this.#familyId), lte(uploads.expiresAt, now)))
+          .all()
+          .filter((upload) => !keep.has(upload.id));
+        if (expired.length === 0) return 0;
+        tx.delete(uploads)
+          .where(
+            inArray(
+              uploads.id,
+              expired.map((upload) => upload.id),
+            ),
+          )
+          .run();
+        const unclaimedFileIds = expired.flatMap((upload) =>
+          upload.fileId === null ? [] : [upload.fileId],
+        );
+        storage.recordDeletions(tx, this.#familyId, unclaimedFileIds);
+        return unclaimedFileIds.length;
+      },
+      { behavior: "immediate" },
+    );
   }
 
   /**
-   * Removes every upload of the member's, finished or not; answers the incoming files of the
-   * unfinished ones, to discard. A finished upload's file stays: the module that uses it deletes it.
+   * Removes every upload of the member's, finished or not. Answers the incoming files of the
+   * unfinished ones, to discard, and the files of the finished ones, never claimed by a module, to
+   * delete: a claimed upload has no row left.
    */
-  removeAllOfMember(memberId: string): readonly string[] {
-    const unfinished = this.#db
-      .select({ incomingId: uploads.incomingId })
+  removeAllOfMember(memberId: string): MemberUploadsRemoved {
+    const ofMember = this.#db
+      .select({ incomingId: uploads.incomingId, fileId: uploads.fileId, stored: files.id })
       .from(uploads)
-      .where(
-        and(
-          eq(uploads.familyId, this.#familyId),
-          eq(uploads.memberId, memberId),
-          isNull(uploads.fileId),
-        ),
-      )
+      // A finished upload's file may be gone already, such as an avatar's source.
+      .leftJoin(files, and(eq(files.id, uploads.fileId), eq(files.familyId, this.#familyId)))
+      .where(and(eq(uploads.familyId, this.#familyId), eq(uploads.memberId, memberId)))
       .all();
     this.#db
       .delete(uploads)
       .where(and(eq(uploads.familyId, this.#familyId), eq(uploads.memberId, memberId)))
       .run();
-    return unfinished.map((upload) => upload.incomingId);
+    return {
+      incomingToDiscard: ofMember.flatMap((upload) =>
+        upload.fileId === null ? [upload.incomingId] : [],
+      ),
+      unclaimedFileIds: ofMember.flatMap((upload) =>
+        upload.stored === null ? [] : [upload.stored],
+      ),
+    };
   }
 
   /** Removes every unfinished upload; answers how many there were. */

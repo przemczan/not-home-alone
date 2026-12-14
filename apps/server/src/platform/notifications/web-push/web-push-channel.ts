@@ -1,6 +1,10 @@
 import type { Clock } from "../../clock.ts";
 import type { Logger } from "../../logger.ts";
-import type { DeliveredNotification, NotificationChannel } from "../notification-channel.ts";
+import {
+  bodyKeyOf,
+  type DeliveredNotification,
+  type NotificationChannel,
+} from "../notification-channel.ts";
 import type { PushQueue } from "./push-queue.ts";
 import type { PushDelivery, PushSender } from "./push-sender.ts";
 import type { PushSubscriptionRecord, PushSubscriptions } from "./push-subscriptions.ts";
@@ -107,7 +111,7 @@ export class WebPushChannel implements NotificationChannel {
       {
         namespace: type.namespace,
         titleKey: type.declaration.titleKey,
-        bodyKey: type.declaration.bodyKey ?? null,
+        bodyKey: bodyKeyOf(notification),
         params: notification.params,
       },
       notification.recipient.language,

@@ -43,6 +43,18 @@ export function formatSize(
   return `${number} ${unit}`;
 }
 
+const KIB = 1024;
+
+/**
+ * Any number of bytes to read, such as a file's or a member's storage use: in B under 1 KB, in KB
+ * under 1 MB, and from there as `formatSize` writes it.
+ */
+export function formatBytesToRead(bytes: number, language: string): string {
+  if (bytes >= MIB) return formatSize(bytes, language);
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  return bytes >= KIB ? `${format.format(bytes / KIB)} KB` : `${format.format(bytes)} B`;
+}
+
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 

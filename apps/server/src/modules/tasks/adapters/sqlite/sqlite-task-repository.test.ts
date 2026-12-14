@@ -37,6 +37,7 @@ import { SqlitePointsRepository } from "./sqlite-points-repository.ts";
 import { SqliteRewardRepository } from "./sqlite-reward-repository.ts";
 import { SqliteSeriesRepository } from "./sqlite-series-repository.ts";
 import { SqliteTaskRepository } from "./sqlite-task-repository.ts";
+import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
 
@@ -156,6 +157,7 @@ function definitionOn(
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
+      uploads: new UploadClaims(new FakeClock()),
       notifications: {
         notify: async () => undefined,
         withdraw: ({ itemId, memberIds }) => {

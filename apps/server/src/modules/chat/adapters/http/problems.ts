@@ -3,9 +3,12 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import {
   ChatActionRefused,
   ChatError,
+  ChatFileNotFound,
   ConversationClosed,
   ConversationNotFound,
+  FileNotUsable,
   InvalidChatInput,
+  InvalidMessageContent,
   MemberNotFound,
   MessageNotFound,
   UnknownReaction,
@@ -15,13 +18,19 @@ import {
 export const MEMBER_NOT_FOUND_REASON = "member-not-found";
 /** The reason a `validation-failed` problem gives for a reaction outside the fixed set. */
 export const UNKNOWN_REACTION_REASON = "unknown-reaction";
+/** The reason a `validation-failed` problem gives for a file that isn't the caller's own unclaimed upload. */
+export const FILE_NOT_USABLE_REASON = "file-not-usable";
 
 /** The problem answered for a chat error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
   if (!(error instanceof ChatError)) return error;
   // A private room or direct message the caller isn't in is not found, as one that isn't there,
   // for a Parent or an admin too (docs/chat/spec.md#who-may-do-what).
-  if (error instanceof ConversationNotFound || error instanceof MessageNotFound) {
+  if (
+    error instanceof ConversationNotFound ||
+    error instanceof MessageNotFound ||
+    error instanceof ChatFileNotFound
+  ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
   if (error instanceof ChatActionRefused) {
@@ -40,6 +49,18 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(422, problemTypes.validationFailed, {
       detail: error.message,
       reasons: [UNKNOWN_REACTION_REASON],
+    });
+  }
+  if (error instanceof InvalidMessageContent) {
+    return new HttpProblem(422, problemTypes.validationFailed, {
+      detail: error.message,
+      reasons: [error.reason],
+    });
+  }
+  if (error instanceof FileNotUsable) {
+    return new HttpProblem(422, problemTypes.validationFailed, {
+      detail: error.message,
+      reasons: [FILE_NOT_USABLE_REASON],
     });
   }
   // The contract's schemas check the lengths first, so this answers mostly a direct message to

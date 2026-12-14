@@ -1,13 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { audienceOf } from "../domain/audience.ts";
 import { mayPost } from "../domain/conversation-rules.ts";
-import { ChatActionRefused, ConversationClosed, MessageNotFound } from "../domain/errors.ts";
+import {
+  ChatActionRefused,
+  ConversationClosed,
+  FileNotUsable,
+  MessageNotFound,
+} from "../domain/errors.ts";
 import { mentionIdsOf } from "../domain/mentions.ts";
-import { isDeleted, type Message } from "../domain/message.ts";
-import { messageText } from "../domain/message-text.ts";
+import { isDeleted, type Message, type MessageFile } from "../domain/message.ts";
+import { messageContent } from "../domain/message-content.ts";
 import { planMessageNotifications } from "../domain/notification-plan.ts";
 import { movesForward } from "../domain/read-position.ts";
 import type { ChatChanges } from "../ports/chat-changes.ts";
+import type { AttachableFile, FilePreparer } from "../ports/chat-files.ts";
 import type { ChatNotifications, PostedMessageNotice } from "../ports/chat-notifications.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -19,8 +25,8 @@ import { ruled, seenBy } from "./seen-conversation.ts";
 import { showMessage, type ShownSeenMessage } from "./shown-message.ts";
 
 /**
- * Posts a message as the member, perhaps as a reply, which reads it for them, and notifies the
- * conversation's audience, the members it mentions by a mention instead.
+ * Posts a message as the member, with text, files or both, perhaps as a reply, which reads it for
+ * them, and notifies the conversation's audience, the members it mentions by a mention instead.
  */
 export class PostMessage {
   readonly #chats: ChatRepository;
@@ -29,6 +35,7 @@ export class PostMessage {
   readonly #changes: ChatChanges;
   readonly #notifications: ChatNotifications;
   readonly #readings: ConversationReadings;
+  readonly #files: FilePreparer;
   readonly #clock: Clock;
 
   constructor(dependencies: {
@@ -38,6 +45,7 @@ export class PostMessage {
     readonly changes: ChatChanges;
     readonly notifications: ChatNotifications;
     readonly readings: ConversationReadings;
+    readonly files: FilePreparer;
     readonly clock: Clock;
   }) {
     this.#chats = dependencies.chats;
@@ -46,13 +54,17 @@ export class PostMessage {
     this.#changes = dependencies.changes;
     this.#notifications = dependencies.notifications;
     this.#readings = dependencies.readings;
+    this.#files = dependencies.files;
     this.#clock = dependencies.clock;
   }
 
   /**
    * Throws `ConversationNotFound` for one the member doesn't see, `ConversationClosed` for a direct
-   * message whose other member was removed, `InvalidChatInput` for text the rules refuse, and
-   * `MessageNotFound` for a reply to a message deleted or of another conversation.
+   * message whose other member was removed, `InvalidChatInput` for text the rules refuse,
+   * `InvalidMessageContent` for neither text nor files, too many files or one given twice,
+   * `FileNotUsable` for a file that isn't the member's own unclaimed upload, and `MessageNotFound`
+   * for a reply to a message deleted or of another conversation; none posts anything. The files
+   * are claimed in the post's transaction, so a refusal leaves every upload as it was.
    * `mentionedIds` are the ids the text's tokens name, each once, as the contracts' parser reads
    * them; only those the rules keep are stored. Its notifications go once it is committed, and
    * never fail the post.
@@ -60,11 +72,11 @@ export class PostMessage {
   async execute(
     actor: Actor,
     conversationId: string,
-    text: string,
+    given: { readonly text: string; readonly fileIds: readonly string[] },
     mentionedIds: readonly string[],
     replyToId?: string,
   ): Promise<ShownSeenMessage> {
-    const trimmed = messageText(text);
+    const content = messageContent(given.text, given.fileIds);
     const at = this.#clock.now();
     const done = this.#transactions.run(() => {
       const seen = seenBy(this.#chats.find(actor.familyId, conversationId), actor, this.#members);
@@ -87,7 +99,7 @@ export class PostMessage {
         familyId: actor.familyId,
         conversationId,
         authorId: actor.memberId,
-        text: trimmed,
+        text: content.text,
         createdAt: at,
         editedAt: null,
         deletedAt: null,
@@ -95,6 +107,7 @@ export class PostMessage {
         replyToId: replyToId ?? null,
       };
       this.#chats.addMessage(message);
+      this.#attach(actor, message, content.fileIds);
       const mentionIds = mentionIdsOf(mentionedIds, {
         authorId: actor.memberId,
         conversation: seen.conversation,
@@ -111,6 +124,7 @@ export class PostMessage {
         conversation,
         messageId: message.id,
         authorName: this.#members.find(actor.memberId)?.displayName ?? "",
+        fileCount: message.text === "" ? content.fileIds.length : 0,
         plan: planMessageNotifications({
           audience: audienceOf(conversation),
           authorId: actor.memberId,
@@ -124,6 +138,17 @@ export class PostMessage {
     this.#changes.messagePosted(done.posted.seen.conversation, done.posted.message.id);
     await this.#notifications.messagePosted(done.notice);
     return done.posted;
+  }
+
+  /**
+   * Claims the files and attaches them in the order given, after the message they point at; an
+   * upload that can't be claimed throws, which rolls the post back.
+   */
+  #attach(actor: Actor, message: Message, fileIds: readonly string[]): void {
+    if (fileIds.length === 0) return;
+    const prepared = this.#files.prepare(actor.familyId, actor.memberId, fileIds);
+    if (prepared === undefined) throw new FileNotUsable();
+    this.#chats.addFiles(prepared.map((file, position) => attached(message, file, position)));
   }
 
   /**
@@ -146,4 +171,17 @@ export class PostMessage {
       updatedAt: message.createdAt,
     });
   }
+}
+
+function attached(message: Message, file: AttachableFile, position: number): MessageFile {
+  return {
+    id: file.id,
+    familyId: message.familyId,
+    messageId: message.id,
+    position,
+    name: file.name,
+    mediaType: file.mediaType,
+    size: file.size,
+    createdAt: message.createdAt,
+  };
 }

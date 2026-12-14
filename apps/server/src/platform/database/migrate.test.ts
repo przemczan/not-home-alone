@@ -91,6 +91,7 @@ describe("migrate", () => {
         "0041_chat",
         "0042_chat_replies_reactions_pins",
         "0043_chat_read_positions",
+        "0044_chat_files",
       ],
       snapshot: undefined,
     });
@@ -150,6 +151,7 @@ describe("migrate", () => {
         "chat_message_reactions",
         "chat_message_pins",
         "chat_read_positions",
+        "chat_message_files",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -198,6 +200,7 @@ describe("migrate", () => {
       "0041_chat",
       "0042_chat_replies_reactions_pins",
       "0043_chat_read_positions",
+      "0044_chat_files",
     ]);
     database.sqlite.close();
   });
@@ -1117,6 +1120,69 @@ describe("migrate", () => {
       expect(
         database.sqlite.prepare("SELECT reply_to_id FROM chat_messages WHERE id = 'reply'").get(),
       ).toEqual({ reply_to_id: null });
+      database.sqlite.close();
+    });
+
+    it("keeps the chat's messages once files come, and holds a message's files to their places", async () => {
+      const before = "0044_chat_files";
+      const previousRelease = join(root, "before-chat-files");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red');
+        INSERT INTO chat_conversations (id, family_id, kind, created_at, updated_at)
+          VALUES ('general', 'family', 'general', 0, 0);
+        INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at)
+          VALUES ('hello', 'family', 'general', 'parent', 'Hello', 1);
+      `);
+      const messages = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM chat_messages")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(messages);
+      // A message may be files alone, with no text.
+      database.sqlite.exec(`
+        INSERT INTO files (id, family_id, name, media_type, size, owner_member_id, created_at)
+          VALUES ('a', 'family', 'a.pdf', 'application/pdf', 10, 'parent', 2),
+                 ('b', 'family', 'b.pdf', 'application/pdf', 20, 'parent', 2);
+        INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at)
+          VALUES ('files', 'family', 'general', 'parent', '', 3);
+        INSERT INTO chat_message_files (file_id, family_id, message_id, position, name, media_type, size, created_at)
+          VALUES ('a', 'family', 'files', 0, 'a.pdf', 'application/pdf', 10, 3);
+      `);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO chat_message_files (file_id, family_id, message_id, position, name, media_type, size, created_at)
+            VALUES ('b', 'family', 'files', 0, 'b.pdf', 'application/pdf', 20, 3);
+        `),
+      ).toThrow(/UNIQUE constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO chat_message_files (file_id, family_id, message_id, position, name, media_type, size, created_at)
+            VALUES ('b', 'family', 'files', 10, 'b.pdf', 'application/pdf', 20, 3);
+        `),
+      ).toThrow(/CHECK constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO chat_message_files (file_id, family_id, message_id, position, name, media_type, size, created_at)
+            VALUES ('missing', 'family', 'files', 1, 'c.pdf', 'application/pdf', 20, 3);
+        `),
+      ).toThrow(/FOREIGN KEY constraint failed/);
       database.sqlite.close();
     });
 

@@ -13,6 +13,7 @@ import type {
 } from "../notifications/notification-recipients.ts";
 import type { ModuleReminders, ReminderEntry } from "../notifications/reminders.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
+import type { ModuleUploads } from "../storage/uploads/module-uploads.ts";
 
 export type { Permission };
 
@@ -132,6 +133,27 @@ export interface ModuleLinkTarget {
   readonly kind: string;
 }
 
+/** One member's files in a module, removed members included. */
+export interface MemberStorageUse {
+  readonly memberId: string;
+  readonly bytes: number;
+  readonly fileCount: number;
+}
+
+/**
+ * The files a module keeps through the storage port (docs/modules/decisions/0013-module-contract-as-built.md):
+ * read whether the module is on or off, as its files stay on disk either way.
+ */
+export interface ModuleFiles {
+  /**
+   * Whether the file is one of the module's, which only its own route serves: the generic
+   * `/api/v1/files/:fileId` answers `not-found` for it.
+   */
+  owns(context: ModuleDataContext, fileId: string): boolean;
+  /** How many files and bytes each member has in the module, for Settings › Files. */
+  storageUse(context: ModuleDataContext): readonly MemberStorageUse[];
+}
+
 /** The module's family settings (set by admins) and member settings; filled by the first module with settings. */
 export interface ModuleSettings {
   readonly family: readonly string[];
@@ -207,6 +229,8 @@ export interface ModuleDefinition {
   readonly linkTargets?: readonly ModuleLinkTarget[];
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
+  /** The files the module keeps, for a module that stores files. */
+  readonly files?: ModuleFiles;
 }
 
 /** A member of the family as a module sees them: never a removed one. */
@@ -278,6 +302,8 @@ export interface ModulePlatform {
   readonly liveEvents: LiveEvents;
   /** The storage port: the module's only way to store, read and delete files. */
   readonly files: FileStorage;
+  /** Claims members' finished uploads, which then become the module's files. */
+  readonly uploads: ModuleUploads;
   /** Sends the module's notifications, and withdraws them when their item goes. */
   readonly notifications: ModuleNotifications;
   /** Stores and removes the module's reminders, in the transaction of the change they follow. */

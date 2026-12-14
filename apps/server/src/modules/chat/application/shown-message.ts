@@ -1,11 +1,16 @@
-import type { Message } from "../domain/message.ts";
+import { isDeleted, type Message, type MessageFile } from "../domain/message.ts";
 import { reactionsOf, type MessageReaction } from "../domain/reactions.ts";
 import { replyQuoteOf, type ReplyQuote } from "../domain/replies.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
 import type { SeenConversation } from "./seen-conversation.ts";
 
-/** A message as a response shows it: with its mentions, reactions, pin and the quote it replies to. */
+/**
+ * A message as a response shows it: with its files, mentions, reactions, pin and the quote it
+ * replies to.
+ */
 export interface ShownMessage extends Message {
+  /** Its files in order; none once it is deleted. */
+  readonly files: readonly MessageFile[];
   readonly mentionIds: readonly string[];
   readonly reactions: readonly MessageReaction[];
   readonly pinned: { readonly by: string; readonly at: Date } | null;
@@ -34,15 +39,18 @@ export function showMessages(
   const reactionsGiven = Map.groupBy(details.reactions, (reaction) => reaction.messageId);
   const pinOf = new Map(details.pins.map((pin) => [pin.messageId, pin]));
   const repliedTo = new Map(details.repliedTo.map((message) => [message.id, message]));
+  // Each message's files come in order from the repository.
+  const filesOf = Map.groupBy(details.files, (file) => file.messageId);
   return messages.map((message) => {
     const pin = pinOf.get(message.id);
     const target = message.replyToId === null ? undefined : repliedTo.get(message.replyToId);
     return {
       ...message,
+      files: isDeleted(message) ? [] : (filesOf.get(message.id) ?? []),
       mentionIds: (mentionsOf.get(message.id) ?? []).map((mention) => mention.memberId),
       reactions: reactionsOf(reactionsGiven.get(message.id) ?? []),
       pinned: pin === undefined ? null : { by: pin.pinnedBy, at: pin.pinnedAt },
-      replyTo: target === undefined ? null : replyQuoteOf(target),
+      replyTo: target === undefined ? null : replyQuoteOf(target, filesOf.get(target.id) ?? []),
     };
   });
 }

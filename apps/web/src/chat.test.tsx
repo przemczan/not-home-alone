@@ -8,6 +8,7 @@ import {
   messagePostedEvent,
   pinsChangedEvent,
   reactionsChangedEvent,
+  problemTypes,
   typingEvent,
   type ChatConversation,
   type ChatMessage,
@@ -15,7 +16,7 @@ import {
   type Member,
   type Permission,
 } from "@nothomealone/contracts";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
@@ -167,6 +168,7 @@ const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   conversationId: GENERAL_ID,
   authorId: BEN,
   text: "Dinner at seven",
+  files: [],
   createdAt: AT,
   editedAt: null,
   deletedAt: null,
@@ -742,7 +744,14 @@ describe("replies", () => {
         message({
           id: MESSAGE_IDS[2],
           text: "Too late",
-          replyTo: { messageId: MESSAGE_IDS[3], authorId: ANNA, text: null, deleted: true },
+          replyTo: {
+            messageId: MESSAGE_IDS[3],
+            authorId: ANNA,
+            text: null,
+            fileCount: 0,
+            firstFileName: null,
+            deleted: true,
+          },
         }),
         message({
           id: MESSAGE_IDS[1],
@@ -752,6 +761,8 @@ describe("replies", () => {
             messageId: MESSAGE_IDS[0],
             authorId: BEN,
             text: `Dinner at seven, <@${ANNA}>?`,
+            fileCount: 0,
+            firstFileName: null,
             deleted: false,
           },
         }),
@@ -1392,5 +1403,391 @@ describe("the surface's live queries", () => {
       messagesQueryKey(ROOM_ID),
       readPositionsQueryKey(ROOM_ID),
     ]);
+  });
+});
+
+const UPLOADS = "/api/v1/uploads";
+const MESSAGES = `${CONVERSATIONS}/${GENERAL_ID}/messages`;
+
+/** The stored file an upload of the nth file picked becomes. */
+const fileIdOf = (index: number) => `c0ffee00-0000-4000-8000-${String(index).padStart(12, "0")}`;
+
+/** Where the fake server keeps the upload of a file, by its name. */
+const uploadPathOf = (name: string) => `${UPLOADS}/${name.replace(/[^a-z0-9]/gi, "-")}`;
+
+/** The name a tus create carries in its `Upload-Metadata`. */
+function uploadNameOf(call: ApiCall): string {
+  const encoded = call.headers.get("Upload-Metadata")?.split(",")[0]?.split(" ")[1] ?? "";
+  return atob(encoded);
+}
+
+/** The answer to the PATCH that finishes an upload. */
+const finished = (fileId: string) =>
+  new Response(null, { status: 204, headers: { "Upload-File-Id": fileId } });
+
+/**
+ * tus endpoints that take each named file in one PATCH; `routes` stand in for any of them, such as
+ * a create that is refused or a PATCH that waits.
+ */
+function tus(names: readonly string[], routes: ApiRoutes = {}): ApiRoutes {
+  const endpoints: Record<string, ApiRoutes[string]> = {
+    [`POST ${UPLOADS}`]: (call) =>
+      new Response(null, { status: 201, headers: { Location: uploadPathOf(uploadNameOf(call)) } }),
+  };
+  names.forEach((name, index) => {
+    endpoints[`PATCH ${uploadPathOf(name)}`] = () => finished(fileIdOf(index));
+    endpoints[`DELETE ${uploadPathOf(name)}`] = () => new Response(null, { status: 204 });
+  });
+  return { ...endpoints, ...routes };
+}
+
+const fileNamed = (name: string, type = "application/pdf") => new File(["abcd"], name, { type });
+
+/** A file of a message, as the server lists it. */
+const messageFile = (
+  index: number,
+  name: string,
+  mediaType: string,
+  kind: "image" | "video" | "audio" | "file",
+) => ({
+  id: fileIdOf(index),
+  name,
+  mediaType,
+  size: 84_000,
+  kind,
+  url: `${CHAT}/files/${fileIdOf(index)}`,
+});
+
+/** A body of a post with files, as the server reads it. */
+const filesBody = z.strictObject({
+  text: z.string().optional(),
+  fileIds: z.array(z.uuid()).optional(),
+  replyToId: z.uuid().optional(),
+});
+
+/** Opens General with the given routes besides, and answers the composer's file input and Send. */
+async function openComposer(routes: ApiRoutes) {
+  const calls = stubApi({ ...platform(), ...opened(general()), ...routes });
+  const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+  const input = await screen.findByLabelText("Files to attach");
+  return { calls, user, input, send: screen.getByRole("button", { name: "Send" }) };
+}
+
+describe("files in messages", () => {
+  it("uploads files as soon as they are attached, shows their progress, and sends once they finish", async () => {
+    const big = new File([new Uint8Array(5 * 1024 * 1024)], "video.mov", {
+      type: "video/quicktime",
+    });
+    const rest = Promise.withResolvers<Response>();
+    let patches = 0;
+    const { calls, user, input, send } = await openComposer({
+      ...tus(["video.mov"], {
+        [`PATCH ${uploadPathOf("video.mov")}`]: () => {
+          patches += 1;
+          return patches === 1
+            ? new Response(null, { status: 204, headers: { "Upload-Offset": "4194304" } })
+            : rest.promise;
+        },
+      }),
+      [`POST ${MESSAGES}`]: () =>
+        Response.json(
+          message({
+            id: MESSAGE_IDS[3],
+            authorId: ANNA,
+            text: "",
+            files: [messageFile(0, "video.mov", "video/quicktime", "video")],
+          }),
+          { status: 201 },
+        ),
+    });
+    expect(screen.getByRole("button", { name: "Attach files" })).toBeVisible();
+    expect(send).toBeDisabled();
+
+    await user.upload(input, big);
+
+    const bar = await screen.findByRole("progressbar", { name: "Upload of video.mov" });
+    await waitFor(() => {
+      expect(bar).toHaveAttribute("aria-valuenow", "4194304");
+    });
+    expect(send).toBeDisabled();
+    await user.keyboard("{Enter}");
+    expect(posts(calls)).toHaveLength(0);
+
+    rest.resolve(finished(fileIdOf(0)));
+    await waitFor(() => {
+      expect(send).toBeEnabled();
+    });
+    await user.click(send);
+
+    await waitFor(() => {
+      expect(posts(calls)).toHaveLength(1);
+    });
+    expect(filesBody.parse(posts(calls)[0]?.body)).toEqual({ fileIds: [fileIdOf(0)] });
+    await waitFor(() => {
+      expect(screen.queryByRole("progressbar", { name: "Upload of video.mov" })).toBeNull();
+    });
+    expect(send).toBeDisabled();
+  });
+
+  it("uploads two files at a time, and posts text with the files in the order picked", async () => {
+    const names = ["a.pdf", "b.pdf", "c.pdf"];
+    const waiting = names.map(() => Promise.withResolvers<Response>());
+    const { calls, user, input, send } = await openComposer({
+      ...tus(
+        names,
+        Object.fromEntries(
+          names.map((name, index) => [
+            `PATCH ${uploadPathOf(name)}`,
+            () => waiting[index]?.promise ?? finished(fileIdOf(index)),
+          ]),
+        ),
+      ),
+      [`POST ${MESSAGES}`]: () =>
+        Response.json(message({ id: MESSAGE_IDS[3], authorId: ANNA }), { status: 201 }),
+    });
+
+    await user.upload(
+      input,
+      names.map((name) => fileNamed(name)),
+    );
+    await waitFor(() => {
+      expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(2);
+    });
+    expect(screen.getByText("Waiting, 4 B")).toBeVisible();
+
+    waiting[0]?.resolve(finished(fileIdOf(0)));
+    await waitFor(() => {
+      expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(3);
+    });
+    waiting[2]?.resolve(finished(fileIdOf(2)));
+    waiting[1]?.resolve(finished(fileIdOf(1)));
+    await user.type(screen.getByRole("combobox", { name: "Message" }), "Tickets");
+    await waitFor(() => {
+      expect(send).toBeEnabled();
+    });
+    await user.click(send);
+
+    await waitFor(() => {
+      expect(posts(calls)).toHaveLength(1);
+    });
+    expect(posts(calls)[0]?.body).toEqual({
+      text: "Tickets",
+      fileIds: [fileIdOf(0), fileIdOf(1), fileIdOf(2)],
+    });
+  });
+
+  it("keeps the first ten files of a message and says so", async () => {
+    const names = Array.from({ length: 11 }, (_, index) => `file-${String(index)}.txt`);
+    const { user, input } = await openComposer(tus(names));
+
+    await user.upload(
+      input,
+      names.map((name) => fileNamed(name, "text/plain")),
+    );
+
+    expect(await screen.findByText("You can attach up to 10 files to a message")).toBeVisible();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(10);
+    expect(screen.queryByText("file-10.txt")).toBeNull();
+  });
+
+  it("names the limit when a file is too large, and says when the server's storage is nearly full", async () => {
+    const { user, input, send } = await openComposer(
+      tus(["notes.txt"], {
+        [`POST ${UPLOADS}`]: (call) => {
+          const name = uploadNameOf(call);
+          if (name === "big.mov") {
+            const tooLarge = problem(problemTypes.uploadTooLarge, 413);
+            tooLarge.headers.set("Tus-Max-Size", String(100 * 1024 * 1024));
+            return tooLarge;
+          }
+          if (name === "song.mp3") return problem(problemTypes.storageNearlyFull, 507);
+          if (name === "notes.txt") {
+            return new Response(null, {
+              status: 201,
+              headers: { Location: uploadPathOf(name) },
+            });
+          }
+          return problem("/problems/internal", 500);
+        },
+      }),
+    );
+
+    await user.upload(input, [
+      fileNamed("big.mov", "video/quicktime"),
+      fileNamed("song.mp3", "audio/mpeg"),
+      fileNamed("broken.bin", "application/octet-stream"),
+      fileNamed("notes.txt", "text/plain"),
+    ]);
+
+    expect(await screen.findByText("big.mov is larger than 100 MB")).toBeVisible();
+    expect(
+      await screen.findByText(
+        "The server's storage is nearly full. Ask an admin to free some space.",
+      ),
+    ).toBeVisible();
+    expect(await screen.findByText("Upload failed")).toBeVisible();
+    expect(await screen.findByText("Uploaded, 4 B")).toBeVisible();
+    // Send waits until every failed file is removed.
+    expect(send).toBeDisabled();
+    for (const name of ["big.mov", "song.mp3", "broken.bin"]) {
+      await user.click(screen.getByRole("button", { name: `Remove ${name}` }));
+    }
+    expect(send).toBeEnabled();
+  });
+
+  it("cancels a file while it uploads, and retries one that failed", async () => {
+    let creates = 0;
+    const { calls, user, input } = await openComposer(
+      tus(["slow.pdf", "flaky.pdf"], {
+        [`PATCH ${uploadPathOf("slow.pdf")}`]: () => new Promise<Response>(() => undefined),
+        [`POST ${UPLOADS}`]: (call) => {
+          const name = uploadNameOf(call);
+          if (name === "flaky.pdf") {
+            creates += 1;
+            if (creates === 1) return problem("/problems/internal", 500);
+          }
+          return new Response(null, { status: 201, headers: { Location: uploadPathOf(name) } });
+        },
+      }),
+    );
+
+    await user.upload(input, [fileNamed("slow.pdf"), fileNamed("flaky.pdf")]);
+
+    await user.click(await screen.findByRole("button", { name: "Cancel upload of slow.pdf" }));
+    expect(screen.queryByText("slow.pdf")).toBeNull();
+    await waitFor(() => {
+      expect(
+        calls.some((call) => call.method === "DELETE" && call.path === uploadPathOf("slow.pdf")),
+      ).toBe(true);
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Retry upload of flaky.pdf" }));
+    expect(await screen.findByText("Uploaded, 4 B")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove flaky.pdf" })).toBeVisible();
+  });
+
+  it("keeps the text and asks to attach the files again when the server can't use them", async () => {
+    const { user, input, send } = await openComposer({
+      ...tus(["gone.pdf"]),
+      [`POST ${MESSAGES}`]: () =>
+        problem(problemTypes.validationFailed, 422, { reasons: ["file-not-usable"] }),
+    });
+
+    await user.upload(input, fileNamed("gone.pdf"));
+    await user.type(screen.getByRole("combobox", { name: "Message" }), "Here it is");
+    await waitFor(() => {
+      expect(send).toBeEnabled();
+    });
+    await user.click(send);
+
+    expect(
+      await screen.findByText("The files couldn't be attached. Attach them again."),
+    ).toBeVisible();
+    expect(screen.queryByText("gone.pdf")).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Message" })).toHaveValue("Here it is");
+  });
+
+  it("shows a message's files: video and audio play, other files and images download by name", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({
+          id: MESSAGE_IDS[1],
+          text: "",
+          files: [
+            messageFile(0, "report.pdf", "application/pdf", "file"),
+            messageFile(1, "photo.jpg", "image/jpeg", "image"),
+            messageFile(2, "clip.mp4", "video/mp4", "video"),
+            messageFile(3, "song.mp3", "audio/mpeg", "audio"),
+          ],
+        }),
+        message({ text: "With a file", files: [messageFile(4, "list.txt", "text/plain", "file")] }),
+      ]),
+    });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [withText, filesOnly] = await messageItems();
+    if (withText === undefined || filesOnly === undefined)
+      throw new Error("Expected two messages.");
+    expect(within(withText).getByRole("link", { name: "list.txt" })).toBeVisible();
+    expect(within(withText).getByText("With a file")).toBeVisible();
+
+    const report = within(filesOnly).getByRole("link", { name: "report.pdf" });
+    expect(report).toHaveAttribute("href", `${CHAT}/files/${fileIdOf(0)}`);
+    expect(report).toHaveAttribute("download", "report.pdf");
+    expect(report).toHaveAccessibleDescription("84 KB");
+    // An image is a chip that downloads, until chat makes copies of images.
+    expect(within(filesOnly).getByRole("link", { name: "photo.jpg" })).toHaveAttribute(
+      "download",
+      "photo.jpg",
+    );
+    expect(filesOnly.querySelector("img")).toBeNull();
+
+    const video = within(filesOnly).getByLabelText("clip.mp4");
+    expect(video.tagName).toBe("VIDEO");
+    expect(video).toHaveAttribute("controls");
+    expect(video).toHaveAttribute("preload", "metadata");
+    expect(video).toHaveAttribute("playsinline");
+    const audio = within(filesOnly).getByLabelText("song.mp3");
+    expect(audio.tagName).toBe("AUDIO");
+    const downloads = within(filesOnly).getAllByRole("link", { name: "Download" });
+    expect(downloads.map((link) => link.getAttribute("download"))).toEqual([
+      "clip.mp4",
+      "song.mp3",
+    ]);
+    // A bubble of files alone has no line of text.
+    expect(bubbleText(filesOnly)).toBe(
+      "report.pdf84 KBphoto.jpg84 KBclip.mp4Downloadsong.mp3Download",
+    );
+
+    // Media the browser can't play falls back to a chip that says so.
+    fireEvent.error(video);
+    const fallback = await within(filesOnly).findByRole("link", { name: "clip.mp4" });
+    expect(fallback).toHaveAttribute("download", "clip.mp4");
+    expect(
+      within(fallback).getByText("This file can't play here. Download it instead."),
+    ).toBeVisible();
+  });
+
+  it("quotes a message of files alone by its file's name, or how many files it has", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({
+          id: MESSAGE_IDS[2],
+          text: "Thanks",
+          replyTo: {
+            messageId: MESSAGE_IDS[0],
+            authorId: ANNA,
+            text: "",
+            fileCount: 3,
+            firstFileName: "a.pdf",
+            deleted: false,
+          },
+        }),
+        message({
+          id: MESSAGE_IDS[1],
+          text: "Nice",
+          replyTo: {
+            messageId: MESSAGE_IDS[0],
+            authorId: ANNA,
+            text: "",
+            fileCount: 1,
+            firstFileName: "menu.pdf",
+            deleted: false,
+          },
+        }),
+      ]),
+    });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [one, three] = await messageItems();
+    if (one === undefined || three === undefined) throw new Error("Expected two messages.");
+    expect(
+      within(one).getByRole("button", { name: "Go to the message from Anna" }),
+    ).toHaveTextContent("Annamenu.pdf");
+    expect(
+      within(three).getByRole("button", { name: "Go to the message from Anna" }),
+    ).toHaveTextContent("Anna3 files");
   });
 });

@@ -49,6 +49,7 @@ import {
   MentionText,
   MentionTextarea,
   Menu,
+  MessageAttachment,
   MessageBubble,
   MessageQuote,
   PageHeader,
@@ -692,6 +693,17 @@ const cases: Readonly<Record<string, Case>> = {
       expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
     },
     targets: 6,
+  },
+  MessageAttachment: {
+    element: (
+      <>
+        <MessageAttachment name="report.pdf" url="/files/1" size={84_000} kind="file" />
+        <MessageAttachment name="clip.mp4" url="/files/2" size={5_000_000} kind="video" />
+        <MessageAttachment name="song.mp3" url="/files/3" size={3_000_000} kind="audio" />
+      </>
+    ),
+    // The chip, and each player's Download link.
+    targets: 3,
   },
   MessageBubble: {
     element: (

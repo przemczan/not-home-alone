@@ -5,6 +5,7 @@ import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import { shoppingListModule } from "../../index.ts";
 import { SqliteAppliedChanges } from "./sqlite-applied-changes.ts";
+import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
 
@@ -98,6 +99,7 @@ describe("the applied changes", () => {
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
+      uploads: new UploadClaims(new FakeClock()),
       notifications: {
         notify: async () => undefined,
         withdraw: () => undefined,

@@ -146,6 +146,20 @@ it. Chat also adds no port: it reads members through its own
 `ports/members.ts`, filled from `ModulePlatform.members`, with `find` telling
 a removed member from an active one, which closes a direct message.
 
+**Update, 2026-12-14** ([chat 0013](../../chat/decisions/0013-files-as-built.md)):
+two additions let a module keep files. `ModulePlatform.uploads` is a
+`ModuleUploads` with one call, `claim(tx, { familyId, memberId, fileIds })`. It
+answers each file's `StoredFile` or the ids it refuses, and claims all or none.
+Only the member's own finished, unexpired upload in that family, whose file is
+still stored, can be claimed. The claim deletes the `uploads` rows in the
+caller's transaction, so a file is claimed once and a rollback releases it. An
+avatar has no upload row, so it can never be claimed.
+`ModuleDefinition.files?` is a `ModuleFiles`: `owns(context, fileId)`, which
+makes the generic `/api/v1/files/:fileId` answer 404 for the module's files, on
+or off, and `storageUse(context)`, which answers `{ memberId, bytes, fileCount }`
+per member, removed ones too, for Settings › Files. Both are read whether the
+module is on or off.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only

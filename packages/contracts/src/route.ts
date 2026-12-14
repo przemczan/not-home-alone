@@ -29,6 +29,10 @@ export type ModuleAccess = (typeof moduleAccessLevels)[number];
  */
 export type SuccessStatus = 200 | 201 | 202 | 204 | 206 | 303 | 304;
 
+/** An error status, which always answers a problem (problem.ts). */
+export type ProblemStatus =
+  400 | 401 | 403 | 404 | 409 | 410 | 412 | 413 | 415 | 416 | 422 | 429 | 500 | 502 | 503 | 507;
+
 /** Marks a success status answered with no body, such as a 204 or a HEAD's 200. */
 export interface NoContent {
   readonly noContent: true;
@@ -128,6 +132,11 @@ interface RouteShape {
   readonly responses: Readonly<Partial<Record<SuccessStatus, DeclaredResponse>>>;
   /** The headers a success status answers with, by their lowercase names. */
   readonly responseHeaders?: Readonly<Partial<Record<SuccessStatus, z.ZodObject>>>;
+  /**
+   * The headers a problem answers with besides its body, by its status and their lowercase names,
+   * such as `Tus-Max-Size` on an upload's 413: what a client reads to explain the refusal.
+   */
+  readonly problemHeaders?: Readonly<Partial<Record<ProblemStatus, z.ZodObject>>>;
 }
 
 /** A JSON body, a stream body, or neither; never both. */

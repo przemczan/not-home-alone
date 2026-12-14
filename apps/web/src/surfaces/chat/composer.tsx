@@ -1,4 +1,5 @@
 import {
+  MESSAGE_FILES_MAX,
   MESSAGE_TEXT_MAX_LENGTH,
   problemTypes,
   type ChatConversation,
@@ -6,27 +7,51 @@ import {
 } from "@nothomealone/contracts";
 import {
   Alert,
+  DropZone,
   emptyMentionValue,
   Icon,
   IconButton,
   MentionTextarea,
   MessageQuote,
+  UploadQueue,
   type MentionValue,
 } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { conversationQueryKey, usePostMessage, useSendTyping } from "../../api/chat.ts";
+import { ApiProblem } from "../../api/client.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { MessageFilesSummary } from "./message-files.tsx";
 import { storedText } from "./mention-text.ts";
 import { MessageText } from "./message-text.tsx";
 import { useChatMembers } from "./use-chat-members.ts";
+import { useMessageUploads } from "./use-message-uploads.ts";
+import { useUploadQueueLabels } from "./use-upload-queue-labels.ts";
+
+/** True when the post was refused because one of its files can no longer be attached. */
+function filesNotUsable(error: unknown): boolean {
+  return (
+    error instanceof ApiProblem &&
+    error.problem.type === problemTypes.validationFailed &&
+    (error.problem.reasons ?? []).includes("file-not-usable")
+  );
+}
 
 /**
  * The box a member writes a message in, with @mentions of those who see the conversation: Enter
  * sends it, Shift+Enter starts a new line. Writing tells the others the member is typing. A reply
  * shows the message it answers above the box, until it is sent or cancelled with its X or Escape.
  * A post refused as closed refetches the conversation, whose screen then says why it takes none.
+ * Files attach through the paperclip, or dropped on the page; they upload at once, and Send waits
+ * until each has finished or been removed.
  */
 export function Composer({
   conversation,
@@ -43,10 +68,15 @@ export function Composer({
   const members = useChatMembers();
   const [value, setValue] = useState<MentionValue>(emptyMentionValue);
   const box = useRef<HTMLTextAreaElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const post = usePostMessage(conversation.id);
   const sendTyping = useSendTyping(conversation.id);
+  const uploads = useMessageUploads();
+  const queueLabels = useUploadQueueLabels();
+  const [attachAgain, setAttachAgain] = useState(false);
   const text = storedText(value);
-  const empty = text === "";
+  const empty = text === "" && uploads.fileIds.length === 0;
+  const canSend = !empty && uploads.ready && !post.isPending;
   const replyToId = replyTo?.id;
 
   // After the menu that chose Reply gives focus back to its trigger.
@@ -55,18 +85,39 @@ export function Composer({
   }, [replyToId]);
 
   function send() {
-    if (empty || post.isPending) return;
-    post.mutate(replyToId === undefined ? { text } : { text, replyToId }, {
+    if (!canSend) return;
+    setAttachAgain(false);
+    const message = { text, fileIds: uploads.fileIds };
+    post.mutate(replyToId === undefined ? message : { ...message, replyToId }, {
       onSuccess: () => {
         setValue(emptyMentionValue);
+        uploads.clear();
         onCancelReply();
       },
       onError: (error) => {
         if (problemTypeOf(error) === problemTypes.conversationClosed) {
           void queryClient.invalidateQueries({ queryKey: conversationQueryKey(conversation.id) });
         }
+        // The text stays; the files are taken off, to be attached again.
+        if (filesNotUsable(error)) {
+          uploads.clear();
+          setAttachAgain(true);
+          post.reset();
+        }
       },
     });
+  }
+
+  function attach(files: readonly File[]) {
+    post.reset();
+    setAttachAgain(false);
+    uploads.add(files);
+  }
+
+  function picked(event: ChangeEvent<HTMLInputElement>) {
+    attach(Array.from(event.target.files ?? []));
+    // The same file can be picked again, after it was removed.
+    event.target.value = "";
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -89,6 +140,15 @@ export function Composer({
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-2">
+      <DropZone
+        onFiles={attach}
+        label={t("composer.drop")}
+        description={t("composer.dropDescription", { max: MESSAGE_FILES_MAX })}
+      />
+      {attachAgain ? <Alert tone="danger">{t("files.notUsable")}</Alert> : null}
+      {uploads.tooMany ? (
+        <Alert tone="warning">{t("files.tooMany", { max: MESSAGE_FILES_MAX })}</Alert>
+      ) : null}
       {post.isError ? (
         <Alert tone="danger">
           {problemTypeOf(post.error) === problemTypes.conversationClosed
@@ -97,7 +157,32 @@ export function Composer({
         </Alert>
       ) : null}
       {replyTo === undefined ? null : <ReplyBar message={replyTo} onCancel={onCancelReply} />}
+      <UploadQueue
+        placement="inline"
+        items={uploads.items}
+        labels={queueLabels}
+        onCancel={uploads.remove}
+        onRemove={uploads.remove}
+        onRetry={uploads.retry}
+      />
       <div className="flex items-end gap-2">
+        {/* The paperclip opens it; it is no stop of its own. */}
+        <input
+          ref={filePicker}
+          type="file"
+          multiple
+          aria-label={t("composer.fileInput")}
+          aria-hidden="true"
+          tabIndex={-1}
+          className="sr-only"
+          onChange={picked}
+        />
+        <IconButton
+          variant="ghost"
+          label={t("composer.attach")}
+          icon={<Icon name="paperclip" size={16} />}
+          onClick={() => filePicker.current?.click()}
+        />
         <MentionTextarea
           ref={box}
           aria-label={t("composer.label")}
@@ -120,7 +205,7 @@ export function Composer({
           variant="primary"
           label={t("composer.send")}
           icon={<Icon name="send" size={16} />}
-          disabled={empty || post.isPending}
+          disabled={!canSend}
         />
       </div>
     </form>
@@ -141,7 +226,14 @@ function ReplyBar({
   return (
     <div role="group" aria-label={title} className="flex items-start gap-2">
       <MessageQuote author={title} className="min-w-0 flex-1">
-        <MessageText text={message.text} members={members} />
+        {message.text === "" ? (
+          <MessageFilesSummary
+            fileCount={message.files.length}
+            firstFileName={message.files[0]?.name ?? null}
+          />
+        ) : (
+          <MessageText text={message.text} members={members} />
+        )}
       </MessageQuote>
       <IconButton
         variant="ghost"

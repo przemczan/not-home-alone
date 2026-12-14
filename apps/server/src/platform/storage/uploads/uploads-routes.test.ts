@@ -24,10 +24,12 @@ import {
   temporaryFileStorage,
   type TestFileStorage,
 } from "../../../test-support/test-app.ts";
+import { isFileOnDisk } from "../../../test-support/uploads.ts";
 import type { Database } from "../../database/open.ts";
 import { RateLimiter } from "../../http/rate-limit.ts";
 import { DEFAULT_FILE_SETTINGS, FileSettings } from "../file-settings.ts";
 import type { FreeSpace } from "../free-space.ts";
+import { UploadClaims } from "./module-uploads.ts";
 import { TusUploads, UPLOAD_CREATION_LIMIT } from "./tus-uploads.ts";
 import { UploadRecords } from "./upload-records.ts";
 
@@ -366,6 +368,8 @@ describe("the size limit", () => {
       type: problemTypes.uploadTooLarge,
       detail: "Files can be at most 100 MB.",
     });
+    expect(overDefault.headers["tus-max-size"]).toBe(String(DEFAULT_FILE_SETTINGS.sizeLimitBytes));
+    expect(overDefault.headers["tus-resumable"]).toBe("1.0.0");
     expect((await createUpload(fixture, 2 * MIB)).statusCode).toBe(201);
 
     fixture.settings.change({ sizeLimitBytes: MIB }, fixture.member.member.id);
@@ -373,6 +377,7 @@ describe("the size limit", () => {
     const overChanged = await createUpload(fixture, 2 * MIB);
     expect(overChanged.statusCode).toBe(413);
     expect(overChanged.json()).toMatchObject({ detail: "Files can be at most 1 MB." });
+    expect(overChanged.headers["tus-max-size"]).toBe(String(MIB));
   });
 
   it("refuses and discards an upload sent more bytes than it declared", async () => {
@@ -511,22 +516,38 @@ describe("forgetting uploads", () => {
     expect(response.statusCode).toBe(404);
   });
 
-  it("sweeps uploads 24 hours after their start, keeping a finished upload's file", async () => {
+  it("sweeps uploads 24 hours after their start, deleting the files no module claimed", async () => {
     const fixture = await uploadsFixture();
+    const { familyId, clock } = fixture.family;
     const unfinished = await startUpload(fixture, 10);
     expect((await patch(fixture, unfinished, 0, randomBytes(4))).statusCode).toBe(204);
     const incomingId = incomingIdOf(fixture.database, unfinished) ?? "";
-    const finished = await startUpload(fixture, 4);
-    const fileId = String(
-      (await patch(fixture, finished, 0, randomBytes(4))).headers["upload-file-id"],
-    );
+    const finishUpload = async (): Promise<{ location: string; fileId: string }> => {
+      const location = await startUpload(fixture, 4);
+      const response = await patch(fixture, location, 0, randomBytes(4));
+      return { location, fileId: String(response.headers["upload-file-id"]) };
+    };
+    const unclaimed = await finishUpload();
+    const claimed = await finishUpload();
+    const claim = new UploadClaims(clock);
+    expect(
+      fixture.database.db.transaction((tx) =>
+        claim.claim(tx, {
+          familyId,
+          memberId: fixture.member.member.id,
+          fileIds: [claimed.fileId],
+        }),
+      ),
+    ).toMatchObject({ claimed: true });
     const lazily = await startUpload(fixture, 10);
+    const lazilyFinished = await finishUpload();
 
     fixture.family.clock.advance({ minutes: 25 * 60 });
     expect((await head(fixture, lazily)).statusCode).toBe(410);
     expect((await head(fixture, lazily)).statusCode).toBe(404);
+    expect((await head(fixture, lazilyFinished.location)).statusCode).toBe(410);
+    expect(fixture.storage.files.getFile(familyId, lazilyFinished.fileId)).toBeUndefined();
 
-    const { familyId, clock } = fixture.family;
     await new TusUploads({
       files: fixture.storage.files,
       records: new UploadRecords(fixture.database.db, familyId),
@@ -541,8 +562,12 @@ describe("forgetting uploads", () => {
 
     expect((await head(fixture, unfinished)).statusCode).toBe(404);
     expect(await fixture.storage.files.incomingSize(incomingId)).toBeUndefined();
-    expect((await head(fixture, finished)).statusCode).toBe(404);
-    expect(fixture.storage.files.getFile(familyId, fileId)).toBeDefined();
+    expect((await head(fixture, unclaimed.location)).statusCode).toBe(404);
+    expect(fixture.storage.files.getFile(familyId, unclaimed.fileId)).toBeUndefined();
+    expect(await isFileOnDisk(fixture.storage.dataDir, unclaimed.fileId)).toBe(false);
+    expect(await isFileOnDisk(fixture.storage.dataDir, lazilyFinished.fileId)).toBe(false);
+    expect(fixture.storage.files.getFile(familyId, claimed.fileId)).toBeDefined();
+    expect(await isFileOnDisk(fixture.storage.dataDir, claimed.fileId)).toBe(true);
   });
 
   it("cancels an unfinished upload with its bytes, and a finished one without its file", async () => {

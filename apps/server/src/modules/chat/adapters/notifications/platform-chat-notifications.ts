@@ -7,6 +7,8 @@ import type { ChatNotifications, PostedMessageNotice } from "../../ports/chat-no
 export const ROOM_MESSAGE = "room-message";
 export const PRIVATE_MESSAGE = "private-message";
 export const MENTION = "mention";
+/** The body of a message notification that tells of one message of files alone. */
+export const NEW_FILES_BODY_KEY = "notifications.newFiles";
 
 /** The app's path of a conversation, which its notifications open. */
 export function conversationPath(conversationId: string): string {
@@ -40,6 +42,7 @@ export class PlatformChatNotifications implements ChatNotifications {
     conversation,
     authorName,
     messageId,
+    fileCount,
     plan,
   }: PostedMessageNotice): Promise<void> {
     const type = `${CHAT_MODULE_KEY}.${isFamilyWide(conversation) ? ROOM_MESSAGE : PRIVATE_MESSAGE}`;
@@ -53,11 +56,15 @@ export class PlatformChatNotifications implements ChatNotifications {
       this.#withdraw(conversation.id, messageRecipientIds);
     }
     for (const group of plan.messageGroups) {
+      // A member for whom it is the one unread message is told of its files, as it has no text to
+      // count as a message; one with more unread sees the count as before.
+      const ofFiles = fileCount > 0 && group.unreadCount === 1;
       await this.#notifications.notify({
         type,
         recipients: { kind: "members", memberIds: group.memberIds },
         itemId: conversation.id,
-        params: { ...params, count: group.unreadCount },
+        params: { ...params, count: ofFiles ? fileCount : group.unreadCount },
+        ...(ofFiles ? { bodyKey: NEW_FILES_BODY_KEY } : {}),
         link: conversationPath(conversation.id),
       });
     }

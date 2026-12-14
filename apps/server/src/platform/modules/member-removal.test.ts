@@ -137,6 +137,23 @@ function addUpload(context: Setup, memberId: string, incomingId: string): void {
   });
 }
 
+/** A finished upload of the stored file, which no module claimed yet. */
+function addFinishedUpload(context: Setup, memberId: string, fileId: string): void {
+  const now = new Date();
+  context.uploads.add({
+    id: crypto.randomUUID(),
+    memberId,
+    incomingId: crypto.randomUUID(),
+    uploadLength: 5,
+    fileName: "note.txt",
+    mediaType: "text/plain",
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + 60_000),
+    fileId,
+    completedAt: now,
+  });
+}
+
 function addNotification(context: Setup, memberId: string): void {
   context.database.sqlite
     .prepare(
@@ -213,6 +230,30 @@ describe("MemberRemoval", () => {
     expect(countFor(context, "notifications", otherChild.memberId)).toBe(1);
     expect(await storage.files.incomingSize(othersIncoming)).toBe(0);
     expect(permissions.permissionFor(otherChild, FIXTURE_MODULE_KEY)).toBe("none");
+  });
+
+  it("deletes the files of the member's finished uploads no module claimed, after the commit", async () => {
+    const context = await setup();
+    const { database, familyId, storage } = context;
+    const unclaimed = await storeFile(context, child.memberId);
+    const othersUnclaimed = await storeFile(context, otherChild.memberId);
+    addFinishedUpload(context, child.memberId, unclaimed);
+    addFinishedUpload(context, otherChild.memberId, othersUnclaimed);
+
+    const removed = removeCommitted(context.removal(), familyId, database);
+
+    expect(removed.filesRemoved).toBe(1);
+    expect(countFor(context, "uploads", child.memberId)).toBe(0);
+    expect(storage.files.getFile(familyId, unclaimed)).toBeUndefined();
+    expect(existsSync(join(storage.dataDir, "files", unclaimed))).toBe(true);
+
+    await removed.afterCommit();
+
+    expect(existsSync(join(storage.dataDir, "files", unclaimed))).toBe(false);
+    // Another member's upload stays theirs to send.
+    expect(countFor(context, "uploads", otherChild.memberId)).toBe(1);
+    expect(storage.files.getFile(familyId, othersUnclaimed)).toBeDefined();
+    expect(existsSync(join(storage.dataDir, "files", othersUnclaimed))).toBe(true);
   });
 
   it("leaves everything as it was when the transaction rolls back", async () => {

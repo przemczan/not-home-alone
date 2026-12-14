@@ -107,7 +107,46 @@
     "placeholder": "Napisz wiadomość",
     "send": "Wyślij",
     "closed": "{{name}} nie należy już do rodziny, więc w tej rozmowie nie można pisać nowych wiadomości.",
-    "closedNow": "W tej rozmowie nie można już pisać nowych wiadomości."
+    "closedNow": "W tej rozmowie nie można już pisać nowych wiadomości.",
+    "attach": "Załącz pliki",
+    "fileInput": "Pliki do załączenia",
+    "drop": "Upuść pliki, aby je załączyć",
+    "dropDescription": "Do {{max}} plików w jednej wiadomości"
+  },
+  "files": {
+    "tooMany": "Do wiadomości możesz załączyć najwyżej {{max}} plików",
+    "tooLarge": "{{name}} jest większy niż {{limit}}",
+    "storageFull": "Na serwerze kończy się miejsce. Poproś administratora o zwolnienie miejsca.",
+    "failed": "Nie udało się przesłać",
+    "notUsable": "Nie udało się załączyć plików. Załącz je ponownie.",
+    "tooLargeNoLimit": "{{name}} jest większy, niż przyjmuje serwer",
+    "download": "Pobierz",
+    "cantPlay": "Tego pliku nie da się tu odtworzyć. Pobierz go.",
+    "count_one": "{{count}} plik",
+    "count_few": "{{count}} pliki",
+    "count_many": "{{count}} plików",
+    "count_other": "{{count}} pliku"
+  },
+  "uploads": {
+    "uploading_one": "Przesyłanie {{count}} pliku",
+    "uploading_few": "Przesyłanie {{count}} plików",
+    "uploading_many": "Przesyłanie {{count}} plików",
+    "uploading_other": "Przesyłanie {{count}} pliku",
+    "uploads": "Pliki",
+    "summary": "Przesłano {{done}} z {{total}}",
+    "summaryFailed": "Przesłano {{done}} z {{total}}, nieudane: {{failed}}",
+    "progress": "Przesyłanie pliku {{name}}",
+    "waiting": "Czeka, {{size}}",
+    "paused": "Wstrzymano, {{bytes}}",
+    "uploaded": "Przesłano, {{size}}",
+    "pause": "Wstrzymaj przesyłanie pliku {{name}}",
+    "resume": "Wznów przesyłanie pliku {{name}}",
+    "cancel": "Anuluj przesyłanie pliku {{name}}",
+    "remove": "Usuń {{name}}",
+    "retry": "Ponów przesyłanie pliku {{name}}",
+    "expand": "Pokaż pliki",
+    "collapse": "Ukryj pliki",
+    "close": "Zamknij"
   },
   "mentions": {
     "listLabel": "Członkowie"
@@ -231,6 +270,10 @@
       "body_room": "w pokoju {{conversation}}",
       "body_direct": "w wiadomości prywatnej",
       "settingsLabel": "Ktoś wspomina o tobie na czacie"
-    }
+    },
+    "newFiles_one": "{{author}} wysyła plik",
+    "newFiles_few": "{{author}} wysyła {{count}} pliki",
+    "newFiles_many": "{{author}} wysyła {{count}} plików",
+    "newFiles_other": "{{author}} wysyła {{count}} pliku"
   }
 }

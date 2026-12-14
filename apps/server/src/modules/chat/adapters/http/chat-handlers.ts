@@ -5,10 +5,12 @@ import {
   problemTypes,
   type ChatConversation,
   type ChatMessage,
+  type ChatMessageFile,
   type ChatPin,
   type ChatReadPosition,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
+import { sendStoredFile } from "../../../../platform/http/send-stored-file.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
@@ -33,6 +35,7 @@ import type { MarkRead } from "../../application/mark-read.ts";
 import type { OpenDirectMessage } from "../../application/open-direct-message.ts";
 import type { PinMessage } from "../../application/pin-message.ts";
 import type { PostMessage } from "../../application/post-message.ts";
+import type { ReadChatFile } from "../../application/read-chat-file.ts";
 import type { ReactToMessage } from "../../application/react-to-message.ts";
 import type { RenameConversation } from "../../application/rename-conversation.ts";
 import { ruled, type SeenConversation } from "../../application/seen-conversation.ts";
@@ -40,8 +43,11 @@ import type { ShownMessage, ShownSeenMessage } from "../../application/shown-mes
 import type { SendTyping } from "../../application/typing.ts";
 import { conversationCan, messageCan } from "../../domain/conversation-rules.ts";
 import { UnknownReaction } from "../../domain/errors.ts";
+import { fileKindOf } from "../../domain/file-kind.ts";
+import type { MessageFile } from "../../domain/message.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import type { Members } from "../../ports/members.ts";
+import type { FileStorage } from "../../../../platform/storage/file-storage.ts";
 import { answeringProblems } from "./problems.ts";
 
 export interface ChatServices {
@@ -65,7 +71,11 @@ export interface ChatServices {
   readonly markRead: MarkRead;
   readonly listReadPositions: ListReadPositions;
   readonly countUnread: CountUnread;
+  readonly readChatFile: ReadChatFile;
 }
+
+/** Where chat's file rows point: the stored files' bytes, through the storage port. */
+export type ChatFileBytes = Pick<FileStorage, "getFile" | "openRead">;
 
 /**
  * The module's routes, each answered by its application service; every answer carries the caller's
@@ -76,6 +86,7 @@ export function chatRouteHandlers(
   services: ChatServices,
   members: Members,
   readings: ConversationReadings,
+  fileBytes: ChatFileBytes,
 ): ModuleRoute[] {
   const actor = (context: RequestContext): Actor => actorOf(callerOf(context), members);
   const bodyOf: ConversationBodyOf = (caller, seen) =>
@@ -86,6 +97,7 @@ export function chatRouteHandlers(
     ...messageRoutes(services, actor),
     ...reactionAndPinRoutes(services, actor),
     ...readingRoutes(services, actor),
+    ...fileRoutes(services, actor, fileBytes),
   ];
 }
 
@@ -214,11 +226,12 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
     moduleRoute(chatRoutes.postMessage, async ({ params, body }, context) =>
       answeringProblems(async () => {
         const caller = actor(context);
+        const text = body.text ?? "";
         const posted = await services.postMessage.execute(
           caller,
           params.conversationId,
-          body.text,
-          mentionedMemberIds(body.text),
+          { text, fileIds: body.fileIds ?? [] },
+          mentionedMemberIds(text),
           body.replyToId,
         );
         return { status: 201, body: seenMessageBody(caller, posted) };
@@ -327,6 +340,38 @@ function readingRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
   ];
 }
 
+function fileRoutes(
+  services: ChatServices,
+  actor: ActorOf,
+  fileBytes: ChatFileBytes,
+): ModuleRoute[] {
+  return [
+    // HEAD is answered by the same handler, which sends the headers without opening the bytes.
+    moduleRoute(chatRoutes.downloadFile, async ({ params }, context, { request, reply }) => {
+      const caller = actor(context);
+      const file = await answeringProblems(() =>
+        services.readChatFile.execute(caller, params.fileId),
+      );
+      const stored = fileBytes.getFile(caller.familyId, file.id);
+      if (stored === undefined) throw new HttpProblem(404, problemTypes.notFound);
+      // Always a download, so nothing a member sent, such as an SVG or a page, opens as one of the
+      // instance's own pages (docs/chat/decisions/0002-any-file-type.md).
+      return sendStoredFile(
+        request,
+        reply,
+        stored,
+        async (range) => fileBytes.openRead(caller.familyId, stored.id, range),
+        { disposition: "attachment" },
+      );
+    }),
+  ];
+}
+
+/** Where a chat file downloads from. */
+function chatFilePath(fileId: string): string {
+  return chatRoutes.downloadFile.path.replace(":fileId", encodeURIComponent(fileId));
+}
+
 /** The emoji, if it is one of the contracts' fixed set; any other throws `UnknownReaction`. */
 function reactionEmoji(emoji: string): string {
   if (!isReactionEmoji(emoji)) throw new UnknownReaction();
@@ -376,6 +421,7 @@ function messageBody(actor: Actor, seen: SeenConversation, message: ShownMessage
     conversationId: message.conversationId,
     authorId: message.authorId,
     text: message.text,
+    files: message.files.map(fileBody),
     createdAt: message.createdAt.toISOString(),
     editedAt: message.editedAt?.toISOString() ?? null,
     deletedAt: message.deletedAt?.toISOString() ?? null,
@@ -390,6 +436,17 @@ function messageBody(actor: Actor, seen: SeenConversation, message: ShownMessage
         ? null
         : { by: message.pinned.by, at: message.pinned.at.toISOString() },
     can: messageCan(actor, ruled(seen), message),
+  };
+}
+
+function fileBody(file: MessageFile): ChatMessageFile {
+  return {
+    id: file.id,
+    name: file.name,
+    mediaType: file.mediaType,
+    size: file.size,
+    kind: fileKindOf(file.mediaType),
+    url: chatFilePath(file.id),
   };
 }
 

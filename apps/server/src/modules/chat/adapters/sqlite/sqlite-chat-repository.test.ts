@@ -10,10 +10,11 @@ import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import type { Conversation } from "../../domain/conversation.ts";
-import type { Message } from "../../domain/message.ts";
+import type { Message, MessageFile } from "../../domain/message.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import { chatModule } from "../../index.ts";
 import { SqliteChatRepository } from "./sqlite-chat-repository.ts";
+import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
 
@@ -127,6 +128,40 @@ function decorate(
   chats.pin(rows.familyId, conversation.id, posted.id, rows.ben, new Date(3000));
 }
 
+/** A stored file's row of the family, as the storage port keeps it, inserted directly. */
+function storedFile({ sqlite }: Database, rows: FamilyRows, name: string, size: number): string {
+  const id = randomUUID();
+  sqlite
+    .prepare(
+      "INSERT INTO files (id, family_id, name, media_type, size, owner_member_id, created_at) VALUES (?, ?, ?, 'application/pdf', ?, ?, 1)",
+    )
+    .run(id, rows.familyId, name, size, rows.ann);
+  return id;
+}
+
+/** Attaches new stored files to the message, in order, each of `size` bytes. */
+function attach(
+  opened: Database,
+  chats: SqliteChatRepository,
+  rows: FamilyRows,
+  posted: Message,
+  names: readonly string[],
+  size = 100,
+): MessageFile[] {
+  const files = names.map((name, position): MessageFile => ({
+    id: storedFile(opened, rows, name, size),
+    familyId: posted.familyId,
+    messageId: posted.id,
+    position,
+    name,
+    mediaType: "application/pdf",
+    size,
+    createdAt: posted.createdAt,
+  }));
+  chats.addFiles(files);
+  return files;
+}
+
 /** The member's read position at the message, moved at `at`. */
 function positionAt(posted: Message, memberId: string, at = 5000): ReadPosition {
   return {
@@ -149,7 +184,12 @@ function positionRows({ sqlite }: Database, memberId: string): string[] {
     .map((row) => row.conversation_id);
 }
 
-const EXTRA_TABLES = ["chat_message_mentions", "chat_message_reactions", "chat_message_pins"];
+const EXTRA_TABLES = [
+  "chat_message_mentions",
+  "chat_message_reactions",
+  "chat_message_pins",
+  "chat_message_files",
+];
 
 function countOf({ sqlite }: Database, table: string, familyId: string): number {
   return (
@@ -176,6 +216,7 @@ async function definitionOn(
     clock: new FakeClock(),
     liveEvents: { publish: (event, options) => published.push({ event, options }) },
     files: storage.files,
+    uploads: new UploadClaims(new FakeClock()),
     notifications: {
       notify: async () => undefined,
       withdraw: () => undefined,
@@ -580,6 +621,151 @@ describe("deleting a conversation", () => {
   });
 });
 
+describe("files", () => {
+  it("are kept in their order, with a page's details and those of the messages it quotes", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const holidays = room(rows, "family-room");
+    chats.addRoom(holidays);
+    const quoted = message(holidays, rows.ann, 1000, "");
+    chats.addMessage(quoted);
+    const quotedFiles = attach(opened, chats, rows, quoted, ["c.pdf", "a.pdf", "b.pdf"]);
+    const reply = { ...message(holidays, rows.ben, 1001), replyToId: quoted.id };
+    chats.addMessage(reply);
+    const replyFiles = attach(opened, chats, rows, reply, ["z.pdf"]);
+    const plain = message(holidays, rows.cat, 1002);
+    chats.addMessage(plain);
+
+    const details = chats.detailsOf(rows.familyId, [plain, reply]);
+
+    expect(details.files.filter((file) => file.messageId === quoted.id)).toEqual(quotedFiles);
+    expect(details.files.filter((file) => file.messageId === reply.id)).toEqual(replyFiles);
+    expect(details.files.filter((file) => file.messageId === plain.id)).toEqual([]);
+    expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [quoted.id] })).toEqual(
+      expect.arrayContaining(quotedFiles.map((file) => file.id)),
+    );
+  });
+
+  it("refuse two files in one place, past the repository too", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const holidays = room(rows, "family-room");
+    chats.addRoom(holidays);
+    const posted = message(holidays, rows.ann, 1000);
+    chats.addMessage(posted);
+    const [first] = attach(opened, chats, rows, posted, ["a.pdf"]);
+    if (first === undefined) throw new Error("A file was attached");
+
+    expect(() => chats.addFiles([{ ...first, id: storedFile(opened, rows, "b.pdf", 1) }])).toThrow(
+      /UNIQUE constraint failed/,
+    );
+    expect(() =>
+      chats.addFiles([{ ...first, id: storedFile(opened, rows, "c.pdf", 1), position: 10 }]),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("are found by id, and owned by the module, in their family alone", async () => {
+    const opened = openDatabase();
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    const definition = await definitionOn(opened);
+    const chats = new SqliteChatRepository(opened.db);
+    const holidays = room(ours, "family-room");
+    chats.addRoom(holidays);
+    const posted = message(holidays, ours.ann, 1000);
+    chats.addMessage(posted);
+    const [file] = attach(opened, chats, ours, posted, ["a.pdf"]);
+    if (file === undefined) throw new Error("A file was attached");
+    const notAttached = storedFile(opened, ours, "avatar.png", 1);
+
+    expect(chats.findFile(ours.familyId, file.id)).toEqual(file);
+    expect(chats.findFile(theirs.familyId, file.id)).toBeUndefined();
+    expect(definition.files?.owns({ tx: opened.db, familyId: ours.familyId }, file.id)).toBe(true);
+    expect(definition.files?.owns({ tx: opened.db, familyId: theirs.familyId }, file.id)).toBe(
+      false,
+    );
+    expect(definition.files?.owns({ tx: opened.db, familyId: ours.familyId }, notAttached)).toBe(
+      false,
+    );
+  });
+
+  it("go with a message deleted, whose file ids are read first", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const holidays = room(rows, "family-room");
+    chats.addRoom(holidays);
+    const gone = message(holidays, rows.ann, 1000);
+    const kept = message(holidays, rows.ann, 1001);
+    for (const each of [gone, kept]) chats.addMessage(each);
+    const goneFiles = attach(opened, chats, rows, gone, ["a.pdf", "b.pdf"]);
+    const keptFiles = attach(opened, chats, rows, kept, ["c.pdf"]);
+
+    expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [gone.id] }).toSorted()).toEqual(
+      goneFiles.map((file) => file.id).toSorted(),
+    );
+    chats.deleteMessage(rows.familyId, gone.id, rows.ann, new Date(2000));
+
+    expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [gone.id] })).toEqual([]);
+    expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [kept.id] })).toEqual(
+      keptFiles.map((file) => file.id),
+    );
+    expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [] })).toEqual([]);
+  });
+
+  it("go with a conversation deleted, and no other's", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const gone = room(rows, "private-room", [rows.ann, rows.ben]);
+    const kept = room(rows, "family-room");
+    for (const each of [gone, kept]) chats.addRoom(each);
+    const goneMessages = [message(gone, rows.ann, 1000), message(gone, rows.ben, 1001)];
+    for (const each of goneMessages) chats.addMessage(each);
+    const goneFiles = goneMessages.flatMap((each) => attach(opened, chats, rows, each, ["a.pdf"]));
+    const keptMessage = message(kept, rows.ann, 1000);
+    chats.addMessage(keptMessage);
+    const keptFiles = attach(opened, chats, rows, keptMessage, ["b.pdf"]);
+
+    expect(chats.fileIdsOfMessages(rows.familyId, { conversationId: gone.id }).toSorted()).toEqual(
+      goneFiles.map((file) => file.id).toSorted(),
+    );
+    chats.deleteConversation(rows.familyId, gone.id);
+
+    expect(chats.fileIdsOfMessages(rows.familyId, { conversationId: gone.id })).toEqual([]);
+    expect(chats.fileIdsOfMessages(rows.familyId, { wholeFamily: true })).toEqual(
+      keptFiles.map((file) => file.id),
+    );
+  });
+
+  it("count each author's files and bytes, a removed member's too", async () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const definition = await definitionOn(opened);
+    const chats = new SqliteChatRepository(opened.db);
+    const holidays = room(rows, "family-room");
+    chats.addRoom(holidays);
+    const anns = message(holidays, rows.ann, 1000);
+    const bens = message(holidays, rows.ben, 1001);
+    const annsDeleted = message(holidays, rows.ann, 1002);
+    for (const each of [anns, bens, annsDeleted]) chats.addMessage(each);
+    attach(opened, chats, rows, anns, ["a.pdf", "b.pdf"], 300);
+    attach(opened, chats, rows, bens, ["c.pdf"], 50);
+    attach(opened, chats, rows, annsDeleted, ["d.pdf"], 1000);
+    chats.deleteMessage(rows.familyId, annsDeleted.id, rows.ann, new Date(2000));
+    opened.sqlite.prepare("UPDATE members SET removed_at = 3000 WHERE id = ?").run(rows.ben);
+
+    const use = definition.files?.storageUse({ tx: opened.db, familyId: rows.familyId });
+
+    expect(use?.toSorted((a, b) => b.bytes - a.bytes)).toEqual([
+      { memberId: rows.ann, bytes: 600, fileCount: 2 },
+      { memberId: rows.ben, bytes: 50, fileCount: 1 },
+    ]);
+  });
+});
+
 describe("a removed member", () => {
   it("leaves their private rooms, deleting one left empty, and stays in their direct messages", async () => {
     const opened = openDatabase();
@@ -592,7 +778,12 @@ describe("a removed member", () => {
     const family = room(rows, "family-room");
     for (const each of [shared, alone, family]) chats.addRoom(each);
     const dm = chats.openDirect(direct(rows, rows.ben, rows.ann)).conversation;
-    chats.addMessage(message(alone, rows.ann, 1000));
+    const aloneMessage = message(alone, rows.ann, 1000);
+    chats.addMessage(aloneMessage);
+    const aloneFiles = attach(opened, chats, rows, aloneMessage, ["alone.pdf"]);
+    const sharedMessage = message(shared, rows.ann, 1000);
+    chats.addMessage(sharedMessage);
+    const sharedFiles = attach(opened, chats, rows, sharedMessage, ["shared.pdf"]);
     const theirs = message(family, rows.ann, 1000);
     chats.addMessage(theirs);
     // Ann reacts to, pins and is mentioned in Ben's message, which keeps all of it.
@@ -613,7 +804,9 @@ describe("a removed member", () => {
       definition.memberRemoved({ tx, familyId: rows.familyId, memberId: rows.ann }),
     );
 
-    expect(removed.filesToRemove).toEqual([]);
+    // Only the files of the room deleted as left empty; the messages kept keep theirs.
+    expect(removed.filesToRemove).toEqual(aloneFiles.map((file) => file.id));
+    expect(chats.detailsOf(rows.familyId, [sharedMessage]).files).toEqual(sharedFiles);
     expect(chats.find(rows.familyId, shared.id)?.memberIds).toEqual([rows.ben]);
     expect(chats.find(rows.familyId, alone.id)).toBeUndefined();
     expect(chats.listMessages(rows.familyId, alone.id, null, 50)).toEqual([]);
@@ -935,6 +1128,7 @@ describe("deleting the module's data", () => {
     const theirs = familyWithMembers(opened, "theirs");
     const definition = await definitionOn(opened);
     const chats = new SqliteChatRepository(opened.db);
+    const attached = new Map<string, string[]>();
     for (const rows of [ours, theirs]) {
       chats.ensureGeneral(rows.familyId, randomUUID(), new Date(1));
       const secret = room(rows, "private-room", [rows.ann, rows.ben]);
@@ -943,6 +1137,10 @@ describe("deleting the module's data", () => {
       chats.addMessage(posted);
       chats.addMessage({ ...message(secret, rows.ben, 1001), replyToId: posted.id });
       decorate(chats, rows, secret, posted);
+      attached.set(
+        rows.familyId,
+        attach(opened, chats, rows, posted, ["a.pdf", "b.pdf"]).map((file) => file.id),
+      );
       chats.saveReadPosition(positionAt(posted, rows.ben));
       chats.openDirect(direct(rows, rows.ann, rows.cat));
     }
@@ -951,7 +1149,8 @@ describe("deleting the module's data", () => {
       definition.deleteData({ tx, familyId: ours.familyId }),
     );
 
-    expect(removed).toEqual({ filesToRemove: [] });
+    // Every file of the family, for the platform to delete in the same transaction.
+    expect(removed.filesToRemove.toSorted()).toEqual(attached.get(ours.familyId)?.toSorted());
     for (const table of [
       "chat_conversations",
       "chat_conversation_members",
@@ -976,6 +1175,7 @@ describe("another family's chat", () => {
     chats.addRoom(theirRoom);
     const theirMessage = message(theirRoom, theirs.ann, 1000);
     chats.addMessage(theirMessage);
+    const [theirFile] = attach(opened, chats, theirs, theirMessage, ["theirs.pdf"]);
 
     const ourGeneral = chats.ensureGeneral(ours.familyId, randomUUID(), new Date(1));
     expect(ourGeneral.id).not.toBe(theirGeneral.id);
@@ -985,6 +1185,10 @@ describe("another family's chat", () => {
     expect(chats.find(ours.familyId, theirRoom.id)).toBeUndefined();
     expect(chats.findMessage(ours.familyId, theirMessage.id)).toBeUndefined();
     expect(chats.listMessages(ours.familyId, theirRoom.id, null, 50)).toEqual([]);
+    expect(chats.findFile(ours.familyId, theirFile?.id ?? "")).toBeUndefined();
+    expect(chats.fileIdsOfMessages(ours.familyId, { messageIds: [theirMessage.id] })).toEqual([]);
+    expect(chats.fileIdsOfMessages(ours.familyId, { conversationId: theirRoom.id })).toEqual([]);
+    expect(chats.storageUse(ours.familyId)).toEqual([]);
 
     chats.rename(ours.familyId, theirRoom.id, "Mine", new Date(2));
     chats.editMessage(ours.familyId, theirMessage.id, "Changed", new Date(2));
@@ -996,6 +1200,7 @@ describe("another family's chat", () => {
       reactions: [],
       pins: [],
       repliedTo: [],
+      files: [],
     });
     expect(chats.listPinned(ours.familyId, theirRoom.id)).toEqual([]);
     expect(chats.removeReaction(ours.familyId, theirMessage.id, theirs.ben, "👍")).toBe(false);

@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  STORED_FILE_DOWNLOAD_DESCRIPTION,
+  storedFileRequestHeaders,
+  storedFileResponses,
+} from "../files.ts";
 import { defineRoute, noContent } from "../route.ts";
 import { reactions } from "./reactions.ts";
 
@@ -9,6 +14,8 @@ export const CHAT_MODULE_KEY = "chat";
 export const ROOM_NAME_MAX_LENGTH = 80;
 /** docs/chat/spec.md, Messages: a message's text, trimmed. */
 export const MESSAGE_TEXT_MAX_LENGTH = 4000;
+/** docs/chat/spec.md, Files: how many files one message carries. */
+export const MESSAGE_FILES_MAX = 10;
 /** How many messages one page of a conversation holds. */
 export const MESSAGES_PAGE_SIZE = 50;
 /** How many characters of the message replied to a reply's quote carries, tokens kept. */
@@ -41,6 +48,43 @@ export const messageTextSchema = z
   .min(1)
   .max(MESSAGE_TEXT_MAX_LENGTH)
   .describe("The message's plain text, 1 to 4,000 characters once trimmed.");
+
+/** A message's text when it may carry files instead: empty only with at least one file. */
+export const messageTextOrEmptySchema = z
+  .string()
+  .trim()
+  .max(MESSAGE_TEXT_MAX_LENGTH)
+  .describe(
+    "The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files.",
+  );
+
+export const chatFileIdSchema = z.uuid().describe("The file's id.");
+
+/**
+ * How a file shows in a message (docs/chat/decisions/0002-any-file-type.md): video and audio play
+ * in the page, everything else is a download. `image` is sent only once images have copies.
+ */
+export const chatFileKinds = ["image", "video", "audio", "file"] as const;
+export type ChatFileKind = (typeof chatFileKinds)[number];
+
+export const chatMessageFileSchema = z
+  .strictObject({
+    id: chatFileIdSchema,
+    name: z.string().describe("The file's name, as its uploader gave it."),
+    mediaType: z.string().describe("The media type its uploader declared."),
+    size: z.int().min(0).describe("Its size in bytes."),
+    kind: z
+      .enum(chatFileKinds)
+      .describe(
+        "`video` and `audio` play in the page; `file` downloads; `image` comes with image copies.",
+      ),
+    url: z
+      .string()
+      .describe("Where it downloads from: `/api/v1/chat/files/<id>`, always as an attachment."),
+  })
+  .describe("A file attached to a message.");
+
+export type ChatMessageFile = z.infer<typeof chatMessageFileSchema>;
 
 export const chatConversationSchema = z
   .strictObject({
@@ -113,6 +157,16 @@ const replyToSchema = z
       .describe(
         "The first 200 characters of its text, mention tokens kept; null once it is deleted.",
       ),
+    fileCount: z
+      .int()
+      .min(0)
+      .describe(
+        "How many files it carries; 0 once it is deleted. A quote of files alone shows them.",
+      ),
+    firstFileName: z
+      .string()
+      .nullable()
+      .describe("Its first file's name; null when it has none, or once it is deleted."),
     deleted: z
       .boolean()
       .describe("Whether the message replied to is deleted, or gone with its data."),
@@ -134,7 +188,13 @@ export const chatMessageSchema = z
     id: messageIdSchema,
     conversationId: conversationIdSchema.describe("The conversation the message is in."),
     authorId: memberIdSchema.describe("The member who posted it; a removed member's id stays."),
-    text: z.string().describe("The message's plain text; empty once it is deleted."),
+    text: z
+      .string()
+      .describe("The message's plain text; empty once it is deleted, or when it is files alone."),
+    files: z
+      .array(chatMessageFileSchema)
+      .max(MESSAGE_FILES_MAX)
+      .describe("Its files, in the order they were attached; empty once it is deleted."),
     createdAt: z.iso.datetime().describe("When it was posted."),
     editedAt: z.iso
       .datetime()
@@ -373,14 +433,20 @@ export const chatRoutes = {
     path: "/api/v1/chat/conversations/:conversationId/messages",
     operationId: "postChatMessage",
     description:
-      "Posts a message as the caller, perhaps as a reply. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`.",
+      "Posts a message as the caller, with text, files or both, perhaps as a reply. Each file is the caller's own finished upload, attached once. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file` or `file-not-usable`, and nothing is posted.",
     module: CHAT_MODULE_KEY,
     access: "edit",
     request: {
       params: conversationParams,
       body: z
         .strictObject({
-          text: messageTextSchema,
+          text: messageTextOrEmptySchema.optional(),
+          fileIds: z
+            .array(chatFileIdSchema)
+            .optional()
+            .describe(
+              `Up to ${String(MESSAGE_FILES_MAX)} distinct files, by the \`Upload-File-Id\` of the caller's finished uploads, in the order they show.`,
+            ),
           replyToId: messageIdSchema
             .optional()
             .describe("The message it replies to, in the same conversation and not deleted."),
@@ -394,12 +460,12 @@ export const chatRoutes = {
     path: "/api/v1/chat/messages/:messageId",
     operationId: "editChatMessage",
     description:
-      "Changes a message's text, which marks it edited; only its author may. A deleted message is `not-found`.",
+      "Changes a message's text, which marks it edited; only its author may. Its files never change. The text may be cleared only on a message with files, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
     module: CHAT_MODULE_KEY,
     access: "edit",
     request: {
       params: messageParams,
-      body: z.strictObject({ text: messageTextSchema }).describe("The message's new text."),
+      body: z.strictObject({ text: messageTextOrEmptySchema }).describe("The message's new text."),
     },
     responses: { 200: messageResponse },
   }),
@@ -552,5 +618,20 @@ export const chatRoutes = {
         })
         .describe("The caller's unread chat messages."),
     },
+  }),
+  downloadFile: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/files/:fileId",
+    operationId: "downloadChatFile",
+    description: `Streams a file attached to a message, always as an attachment, so nothing a member sent opens as a page of the instance (docs/chat/decisions/0002-any-file-type.md). ${STORED_FILE_DOWNLOAD_DESCRIPTION} A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, or unknown is \`not-found\`.`,
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      params: z.strictObject({ fileId: chatFileIdSchema }),
+      headers: storedFileRequestHeaders,
+    },
+    ...storedFileResponses(
+      "Always `attachment`, with the file's name as `filename` and RFC 5987 `filename*`.",
+    ),
   }),
 } as const;

@@ -47,6 +47,7 @@ import {
   MentionText,
   MentionTextarea,
   Menu,
+  MessageAttachment,
   MessageBubble,
   MessageQuote,
   PageHeader,
@@ -470,6 +471,21 @@ const cases: Readonly<Record<string, Case>> = {
       expect(screen.getByRole("menu")).toBeTruthy();
     },
   },
+  MessageAttachment: {
+    element: (
+      <>
+        <MessageAttachment
+          name="report.pdf"
+          url="/files/1"
+          size={84_000}
+          mediaType="application/pdf"
+          kind="file"
+        />
+        <MessageAttachment name="clip.mp4" url="/files/2" size={5_000_000} kind="video" />
+        <MessageAttachment name="song.mp3" url="/files/3" size={3_000_000} kind="audio" />
+      </>
+    ),
+  },
   MessageBubble: {
     element: (
       <MessageBubble
@@ -821,6 +837,7 @@ const cases: Readonly<Record<string, Case>> = {
         onPause={() => undefined}
         onResume={() => undefined}
         onCancel={() => undefined}
+        onRetry={() => undefined}
         onClose={() => undefined}
       />
     ),

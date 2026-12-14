@@ -8,6 +8,8 @@ import {
   type Family,
   type SignedInTestMember,
 } from "../../../test/support/members.ts";
+import { fixtureModule } from "../../../test/fixture-module/index.ts";
+import { modules as instanceModules } from "../../modules.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../test-support/test-app.ts";
 import { families } from "../database/schema.ts";
 import type { StoredFile } from "./file-storage.ts";
@@ -30,15 +32,26 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-/** A family on its own data folder, with a signed-in member and one stored image. */
-async function downloadFixture(): Promise<DownloadFixture> {
+/**
+ * A family on its own data folder, with a signed-in member and one stored image; a test module
+ * owns the files whose ids are put in `owned`, as chat owns its messages' files.
+ */
+async function downloadFixture(owned: ReadonlySet<string> = new Set()): Promise<DownloadFixture> {
   const database = migratedDatabase();
   const storage = await temporaryFileStorage(database);
   cleanups.push(async () => {
     await storage.close();
     database.sqlite.close();
   });
-  const family = await makeFamily({ database, files: storage.files });
+  const owner = {
+    ...fixtureModule(),
+    files: { owns: (_context: unknown, fileId: string) => owned.has(fileId), storageUse: () => [] },
+  };
+  const family = await makeFamily({
+    database,
+    files: storage.files,
+    modules: [...instanceModules, owner],
+  });
   cleanups.push(async () => family.close());
   const member = await family.makeSignedInMember({ role: "child" });
   const file = await storage.files.store(Readable.from([CONTENT]), {
@@ -272,5 +285,34 @@ describe("GET /api/v1/files/:fileId", () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual(unknown.json());
     expect(response.headers["etag"]).toBeUndefined();
+  });
+
+  it("answers a file a module owns with the same 404 as an unknown one, and others still download", async () => {
+    const owned = new Set<string>();
+    const fixture = await downloadFixture(owned);
+    const { family, member } = fixture;
+    const ownedFile = await family.files.store(Readable.from([CONTENT]), {
+      familyId: family.familyId,
+      ownerMemberId: member.member.id,
+      name: "message.pdf",
+      mediaType: "application/pdf",
+    });
+    owned.add(ownedFile.id);
+
+    const answered = async (fileId: string, method: "GET" | "HEAD" = "GET") =>
+      family.app.inject({
+        method,
+        url: `/api/v1/files/${fileId}`,
+        headers: { cookie: member.cookie },
+      });
+    const response = await answered(ownedFile.id);
+    const head = await answered(ownedFile.id, "HEAD");
+    const unknown = await answered(randomUUID());
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual(unknown.json());
+    expect(head.statusCode).toBe(404);
+    // A file no module owns, such as an avatar, still downloads here.
+    expect((await download(fixture)).statusCode).toBe(200);
   });
 });

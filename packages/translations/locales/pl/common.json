@@ -119,7 +119,18 @@
       "loadFailed": "Nie udało się wczytać ustawień plików. Spróbuj ponownie.",
       "forbidden": "Tylko administrator może zmieniać ustawienia plików.",
       "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia plików.",
-      "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
+      "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie.",
+      "storageUse": {
+        "title": "Zajęte miejsce",
+        "intro": "Pliki, które przechowuje każdy moduł, według osoby, która je dodała, także osób usuniętych.",
+        "member": "Osoba",
+        "files": "Pliki",
+        "size": "Rozmiar",
+        "total": "Razem: {{size}}",
+        "empty": "Nie ma jeszcze plików",
+        "unknownMember": "Nieznana osoba",
+        "loadFailed": "Nie udało się wczytać zajętego miejsca. Spróbuj ponownie."
+      }
     },
     "backups": {
       "title": "Kopie zapasowe",

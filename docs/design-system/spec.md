@@ -239,8 +239,29 @@ colour is not-unreachable's, unchanged
   Opening a conversation, and the member's own post, scroll the composer
   into view; on a phone `scroll-mb-safe-bottom-bar` keeps it clear of the
   bottom bar.
+- **`MessageAttachment`:** a file in a bubble's `attachments` slot. Props:
+  `name`, `url`, `size`, `mediaType`, `kind` (`image`, `video`, `audio` or
+  `file`) and `labels`.
+  - **File chip** (`file` and `image`): the type's icon, the name truncated in
+    the middle so the extension stays, the size, and a link that downloads it by
+    its name.
+  - **Video:** a `<video controls preload="metadata" playsInline>` no wider than
+    the bubble, with the name and a Download link under it.
+  - **Audio:** an `<audio controls preload="metadata">` with the same Download
+    link.
+  - **Fallback:** a video or audio file that fails to play becomes a file chip
+    saying "This file can't play here. Download it instead."
+  - A bubble with files and no text shows no empty text line.
+- **Attaching:** a `paperclip` `IconButton`, "Attach files", opens a file
+  picker for several files; on desktop the page is also a `DropZone`. Chosen
+  files upload at once, two at a time, in an `UploadQueue` above the textarea
+  with progress, Cancel or Remove, and Retry. A message takes 10 files; the
+  rest are dropped with a note. Each failure shows next to its file: the limit
+  for 413, "storage nearly full" for 507, else "Upload failed". Send is enabled
+  with text or a finished file, and waits for every file to finish or be
+  removed.
 - **Icons:** `send`, Lucide's `Send`, added to the curated set for the
-  composer; `reply` and `smile-plus` for replying and adding a reaction. `pin`
+  composer, `paperclip` for attaching files; `reply` and `smile-plus` for replying and adding a reaction. `pin`
   and `pin-off` were already there.
 
 ## Logo

@@ -19,6 +19,7 @@ private rooms and direct messages, with file and image sharing.
 - [0010-conversations-and-messages-as-built.md](decisions/0010-conversations-and-messages-as-built.md): conversations and messages as built: tables, routes, events and their audiences, the removed-member handler, and the seams for later Tasks.
 - [0011-replies-reactions-pins-and-typing-as-built.md](decisions/0011-replies-reactions-pins-and-typing-as-built.md): replies, @mentions, reactions, pins and the typing line as built: tables, routes, events, typing over REST, `liveHandlers` and the departures from the Plan.
 - [0012-seen-by-unread-and-notifications-as-built.md](decisions/0012-seen-by-unread-and-notifications-as-built.md): read positions, unread counts, "Seen by" and chat's notifications as built: the table, the start rule, the three types, one notification per conversation, withdrawals and `markRead`.
+- [0013-files-as-built.md](decisions/0013-files-as-built.md): files in messages as built: the table, the claim of uploads, the files route, deletions and the snapshot hold, storage use, and the seam for image copies.
 
 ## Research
 

@@ -34,6 +34,7 @@ import {
 } from "../../api/chat.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { composerValue, storedText } from "./mention-text.ts";
+import { MessageFiles, MessageFilesSummary } from "./message-files.tsx";
 import { MessageReactions, ReactionPickerFor } from "./message-reactions.tsx";
 import { MessageText } from "./message-text.tsx";
 import { messageElementId } from "./show-message.ts";
@@ -396,12 +397,20 @@ function Message({
                     ? { deleted: t("messages.deleted") }
                     : {})}
                 >
-                  {replyTo.text === null ? null : (
+                  {replyTo.text === null ? null : replyTo.text === "" ? (
+                    <MessageFilesSummary
+                      fileCount={replyTo.fileCount}
+                      firstFileName={replyTo.firstFileName}
+                    />
+                  ) : (
                     <MessageText text={replyTo.text} members={members} tone={tone} />
                   )}
                 </MessageQuote>
               ),
             })}
+        {...(deleted || message.files.length === 0
+          ? {}
+          : { attachments: <MessageFiles files={message.files} /> })}
         {...(deleted || message.reactions.length === 0
           ? {}
           : {
@@ -437,7 +446,9 @@ function Message({
               ),
             })}
       >
-        <MessageText text={message.text} members={members} tone={tone} />
+        {message.text === "" ? undefined : (
+          <MessageText text={message.text} members={members} tone={tone} />
+        )}
       </MessageBubble>
       {open === "delete" ? (
         <DeleteMessageDialog
@@ -473,10 +484,12 @@ function EditMessageForm({
   );
   const edit = useEditMessage(conversation.id);
   const text = storedText(value);
+  // A message with files may lose its text; one without needs some.
+  const empty = text === "" && message.files.length === 0;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (text === "") return;
+    if (empty) return;
     if (text === message.text) {
       onClose();
       return;
@@ -502,7 +515,7 @@ function EditMessageForm({
         <Button variant="secondary" onClick={onClose}>
           {t("dialog.cancel")}
         </Button>
-        <Button type="submit" loading={edit.isPending} disabled={text === ""}>
+        <Button type="submit" loading={edit.isPending} disabled={empty}>
           {t("messages.save")}
         </Button>
       </div>

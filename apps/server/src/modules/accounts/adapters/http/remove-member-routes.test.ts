@@ -735,8 +735,8 @@ describe("the modules' data", () => {
     expect(lastRemovedDetails()).toEqual({ by: "manager", sessionsEnded: 1, filesRemoved: 3 });
   });
 
-  it("deletes the member's uploads, discarding unfinished ones' bytes, and their permissions", async () => {
-    await useModulesFamily();
+  it("deletes the member's uploads, their bytes and unclaimed files, and their permissions", async () => {
+    const modules = await useModulesFamily();
     await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const parent = await family.makeSignedInMember({ role: "parent" });
     const kid = await family.makeSignedInMember({ role: "child" });
@@ -774,8 +774,10 @@ describe("the modules' data", () => {
     expect(byKid("uploads")).toBe(0);
     expect(byKid("member_module_permissions")).toBe(0);
     expect(await family.files.incomingSize(unfinished)).toBeUndefined();
-    // A finished upload's file is the module's that uses it to delete.
-    expect(family.files.getFile(family.familyId, finishedFile)).toBeDefined();
+    // A finished upload still listed was never claimed by a module, so its file goes too.
+    expect(family.files.getFile(family.familyId, finishedFile)).toBeUndefined();
+    expect(existsSync(join(modules.dataDir, "files", finishedFile))).toBe(false);
+    expect(lastRemovedDetails()).toEqual({ by: "manager", sessionsEnded: 1, filesRemoved: 1 });
   });
 
   it("deletes the member's private notes and keeps their shared ones for the family", async () => {

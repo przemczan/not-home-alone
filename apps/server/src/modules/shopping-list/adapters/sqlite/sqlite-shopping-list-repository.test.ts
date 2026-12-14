@@ -9,6 +9,7 @@ import {
   deleteMemberShoppingData,
   SqliteShoppingListRepository,
 } from "./sqlite-shopping-list-repository.ts";
+import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
 
@@ -414,6 +415,7 @@ describe("deleting the module's data", () => {
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
+      uploads: new UploadClaims(new FakeClock()),
       notifications: {
         notify: async () => undefined,
         withdraw: () => undefined,

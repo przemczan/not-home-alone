@@ -1,6 +1,14 @@
-import { GIB, MIB, problemTypes, type FileSettings } from "@nothomealone/contracts";
+import {
+  GIB,
+  MIB,
+  problemTypes,
+  type FileSettings,
+  type Member,
+  type StorageUse,
+} from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { surfaces } from "./surfaces.ts";
 import { problem, renderApp, signedInAs, stubApi } from "./test-app.tsx";
 
 afterEach(() => {
@@ -195,5 +203,94 @@ describe("Settings › Files", () => {
     expect(await screen.findByRole("heading", { name: "Not available" })).toBeVisible();
     expect(screen.queryByLabelText("Largest file")).toBeNull();
     expect(calls.some((call) => call.path === url)).toBe(false);
+    expect(calls.some((call) => call.path === `${url}/storage-use`)).toBe(false);
+  });
+});
+
+const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
+const CLEO = "2d8b6f30-4e5c-4d7e-8f10-2b3c4d5e6f70";
+const GHOST = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
+
+const member = (overrides: Partial<Member>): Member => ({
+  id: ANNA,
+  username: "anna",
+  displayName: "Anna",
+  role: "parent",
+  isAdmin: true,
+  state: "active",
+  colour: "orange",
+  avatarUrl: null,
+  birthday: null,
+  ...overrides,
+});
+
+const members: Member[] = [
+  member({}),
+  member({
+    id: CLEO,
+    username: `removed:${CLEO}`,
+    displayName: "Cleo",
+    role: "child",
+    isAdmin: false,
+    state: "removed",
+    colour: "blue",
+  }),
+];
+
+/** Opens Settings › Files as an admin, the server answering the storage use as given. */
+function showStorageUse(storageUse: () => StorageUse | Response) {
+  stubApi({
+    "GET /api/v1/session": () => signedInAs(),
+    "GET /api/v1/members": () => ({ members }),
+    [`GET ${url}`]: () => defaults,
+    [`GET ${url}/storage-use`]: storageUse,
+  });
+  renderApp("/settings/files", surfaces);
+}
+
+describe("Settings › Files › Storage use", () => {
+  it("shows a table per module of each member's files and bytes, removed members marked", async () => {
+    showStorageUse(() => ({
+      modules: [
+        {
+          key: "chat",
+          totalBytes: 3 * MIB + 2048 + 512,
+          members: [
+            { memberId: ANNA, bytes: 3 * MIB, fileCount: 4 },
+            { memberId: CLEO, bytes: 2048, fileCount: 1 },
+            { memberId: GHOST, bytes: 512, fileCount: 1 },
+          ],
+        },
+      ],
+    }));
+
+    const card = await screen.findByRole("region", { name: "Storage use" });
+    const table = await within(card).findByRole("table", { name: "Chat" });
+    const rows = within(table)
+      .getAllByRole("row")
+      .map((row) => Array.from(row.children, (cell) => cell.textContent));
+    expect(rows).toEqual([
+      ["Member", "Files", "Size"],
+      ["AAnna", "4", "3 MB"],
+      ["CCleo (removed)", "1", "2 KB"],
+      ["UUnknown member", "1", "512 B"],
+    ]);
+    expect(within(card).getByText("Total: 3 MB")).toBeVisible();
+  });
+
+  it("says when a module has no files yet", async () => {
+    showStorageUse(() => ({ modules: [{ key: "chat", totalBytes: 0, members: [] }] }));
+
+    const table = await screen.findByRole("table", { name: "Chat" });
+    expect(within(table).getByText("No files yet")).toBeVisible();
+    expect(screen.queryByText(/^Total:/)).toBeNull();
+  });
+
+  it("says when the storage use can't be loaded", async () => {
+    showStorageUse(() => problem("/problems/internal", 500));
+
+    expect(await screen.findByText("Couldn't load the storage use. Try again.")).toBeVisible();
+    // The settings above still show.
+    expect(screen.getByLabelText("Largest file")).toHaveValue("100");
   });
 });

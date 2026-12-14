@@ -2,7 +2,7 @@ import { mayEditMessage } from "../domain/conversation-rules.ts";
 import { ChatActionRefused, MessageNotFound } from "../domain/errors.ts";
 import { mentionIdsOf } from "../domain/mentions.ts";
 import { isDeleted } from "../domain/message.ts";
-import { messageText } from "../domain/message-text.ts";
+import { editedText } from "../domain/message-content.ts";
 import type { ChatChanges } from "../ports/chat-changes.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -15,7 +15,8 @@ import { showMessage, type ShownSeenMessage } from "./shown-message.ts";
 
 /**
  * Changes a message's text, which marks it edited: by its author, in a closed conversation too. Its
- * mentions are worked out again from the new text; what it replies to stays.
+ * mentions are worked out again from the new text; what it replies to and its files stay, so only a
+ * message with files may have its text cleared.
  */
 export class EditMessage {
   readonly #chats: ChatRepository;
@@ -40,7 +41,8 @@ export class EditMessage {
 
   /**
    * Throws `MessageNotFound` for one the member doesn't see or that is deleted, `ChatActionRefused`
-   * for another member's, `InvalidChatInput` for text the rules refuse. `mentionedIds` are the ids
+   * for another member's, `InvalidChatInput` for text the rules refuse, `InvalidMessageContent` for
+   * text cleared on a message without files. `mentionedIds` are the ids
    * the new text's tokens name, as for a post.
    */
   execute(
@@ -49,7 +51,6 @@ export class EditMessage {
     text: string,
     mentionedIds: readonly string[],
   ): ShownSeenMessage {
-    const trimmed = messageText(text);
     const at = this.#clock.now();
     const edited = this.#transactions.run((): ShownSeenMessage => {
       const { seen, message } = seenMessage(this.#chats, this.#members, actor, messageId);
@@ -57,6 +58,10 @@ export class EditMessage {
       if (!mayEditMessage(actor, ruled(seen), message)) {
         throw new ChatActionRefused("Only its author may edit a message.");
       }
+      const fileIds = this.#chats.fileIdsOfMessages(actor.familyId, {
+        messageIds: [messageId],
+      });
+      const trimmed = editedText(text, fileIds.length > 0);
       this.#chats.editMessage(actor.familyId, messageId, trimmed, at);
       const mentionIds = mentionIdsOf(mentionedIds, {
         authorId: message.authorId,

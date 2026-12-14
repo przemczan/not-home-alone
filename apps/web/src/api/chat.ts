@@ -225,9 +225,13 @@ export function useLeaveConversation(conversationId: string) {
   });
 }
 
-/** A message to post: its stored text, mention tokens and all, and the message it replies to. */
+/**
+ * A message to post: its stored text, mention tokens and all (empty when it has files), the ids of
+ * its finished uploads in the order they show, and the message it replies to.
+ */
 export interface NewMessage {
   readonly text: string;
+  readonly fileIds?: readonly string[];
   readonly replyToId?: string;
 }
 
@@ -238,10 +242,14 @@ export interface NewMessage {
 export function usePostMessage(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ text, replyToId }: NewMessage) =>
+    mutationFn: ({ text, fileIds = [], replyToId }: NewMessage) =>
       callRoute(chatRoutes.postMessage, {
         params: { conversationId },
-        body: replyToId === undefined ? { text } : { text, replyToId },
+        body: {
+          ...(text === "" ? {} : { text }),
+          ...(fileIds.length === 0 ? {} : { fileIds: [...fileIds] }),
+          ...(replyToId === undefined ? {} : { replyToId }),
+        },
       }),
     onSuccess: (posted) => {
       queryClient.setQueryData<ChatConversation>(conversationQueryKey(conversationId), (cached) =>

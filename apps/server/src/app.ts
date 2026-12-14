@@ -84,6 +84,7 @@ import {
   createUploadHandlers,
   registerUploadProtocol,
 } from "./platform/storage/uploads/upload-routes.ts";
+import { UploadClaims } from "./platform/storage/uploads/module-uploads.ts";
 import { TusUploads, UPLOAD_CREATION_LIMIT } from "./platform/storage/uploads/tus-uploads.ts";
 import {
   createUpdatesHandlers,
@@ -222,6 +223,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     database: deps.db,
     clock,
     files: deps.files,
+    // Beside TusUploads below: the uploads it finishes are what modules claim.
+    uploads: new UploadClaims(clock),
     liveEvents: {
       publish: (event, options) => {
         if (eventStream === undefined) throw new Error("A live event was published before start");
@@ -520,7 +523,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       }),
       ...accounts.handlers,
       ...modules.handlers,
-      ...createFileSettingsHandlers({ fileSettings, freeSpace, auditLog }),
+      ...createFileSettingsHandlers({
+        fileSettings,
+        freeSpace,
+        auditLog,
+        registry: modules.registry,
+        db: deps.db.db,
+      }),
       ...createBackupsHandlers({
         backups,
         timer: dailyBackupTimer,
@@ -551,7 +560,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...notifications.handlers,
       ...webPush.handlers,
       ...createUploadHandlers(uploads),
-      ...createDownloadHandlers(deps.files),
+      ...createDownloadHandlers({ files: deps.files, registry: modules.registry, db: deps.db.db }),
     },
     { clock, moduleGuard: modules.guard },
   );

@@ -9,6 +9,7 @@ import { calendarModule } from "../../index.ts";
 import { SqliteCommentRepository } from "./sqlite-comment-repository.ts";
 import { deleteEvents, SqliteEventRepository } from "./sqlite-event-repository.ts";
 import { memberNamesOf } from "./sqlite-member-names.ts";
+import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
 
@@ -121,6 +122,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
+      uploads: new UploadClaims(new FakeClock()),
       notifications: {
         notify: async () => undefined,
         withdraw: () => undefined,

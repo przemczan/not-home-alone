@@ -44,6 +44,11 @@ export interface NotificationRequest {
   /** The module's item it is about, which `itemVisibleTo` and a withdrawal go by. */
   readonly itemId?: string;
   readonly params?: NotificationParams;
+  /**
+   * Another body text of the type's namespace for this notification alone, such as chat's for a
+   * message of files only; the type's own `bodyKey` when left out.
+   */
+  readonly bodyKey?: string;
   /** The app's path that opens what it is about, starting with `/`. */
   readonly link?: string;
 }

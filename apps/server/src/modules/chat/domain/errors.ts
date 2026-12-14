@@ -15,6 +15,16 @@ export class MessageNotFound extends ChatError {
   }
 }
 
+/**
+ * The file is unknown, of a deleted message, or in a conversation the caller doesn't see, as one
+ * that isn't there for a Parent or an admin too.
+ */
+export class ChatFileNotFound extends ChatError {
+  constructor() {
+    super("No file you see has this id.");
+  }
+}
+
 /** The caller sees the conversation or message but may not do this to it. */
 export class ChatActionRefused extends ChatError {}
 
@@ -34,6 +44,29 @@ export class MemberNotFound extends ChatError {
 
 /** A room's name, a message's text, or the members picked break the rules. */
 export class InvalidChatInput extends ChatError {}
+
+/** Why a message's content is refused, as a `validation-failed` problem's reason. */
+export type MessageContentRefusal = "message-empty" | "too-many-files" | "duplicate-file";
+
+/** A message's text or files break the rules; `reason` says which. */
+export class InvalidMessageContent extends InvalidChatInput {
+  readonly reason: MessageContentRefusal;
+
+  constructor(reason: MessageContentRefusal, message: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+/**
+ * A file attached isn't the caller's own finished, unexpired upload, or is attached already; the
+ * message isn't posted.
+ */
+export class FileNotUsable extends ChatError {
+  constructor() {
+    super("A file attached isn't one you uploaded, or was attached already. Attach it again.");
+  }
+}
 
 /** A reaction with an emoji outside the fixed set the app ships with, which the contracts hold. */
 export class UnknownReaction extends ChatError {

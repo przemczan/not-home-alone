@@ -9,7 +9,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import { families } from "../../../../platform/database/schema.ts";
+import { families, files } from "../../../../platform/database/schema.ts";
 
 /**
  * Accounts' `members` table by its name and key alone, for the foreign keys below. Accounts owns
@@ -118,7 +118,7 @@ export const chatMessages = sqliteTable(
     authorId: text("author_id")
       .notNull()
       .references(() => membersTable.id),
-    /** Plain text, trimmed, 1 to 4,000 characters; empty once deleted. */
+    /** Plain text, trimmed, up to 4,000 characters; empty once deleted, or with files alone. */
     text: text("text").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     /** When its author last edited it; null if never. */
@@ -261,5 +261,38 @@ export const chatReadPositions = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.conversationId, table.memberId] }),
     index("chat_read_positions_family_member_idx").on(table.familyId, table.memberId),
+  ],
+);
+
+/**
+ * The files attached to messages, in the order attached. Each is a stored file the message's author
+ * uploaded and the message claimed, so it belongs to one message; its name, type and size are
+ * copied from the storage port's row, so a page reads them with its messages. A deleted message
+ * keeps none: its rows go and the storage port unlinks the files.
+ */
+export const chatMessageFiles = sqliteTable(
+  "chat_message_files",
+  {
+    fileId: text("file_id")
+      .primaryKey()
+      .references(() => files.id),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => chatMessages.id),
+    /** Where it shows in the message, from 0. */
+    position: integer("position").notNull(),
+    name: text("name").notNull(),
+    mediaType: text("media_type").notNull(),
+    /** Bytes. */
+    size: integer("size").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("chat_message_files_message_position_idx").on(table.messageId, table.position),
+    index("chat_message_files_family_message_idx").on(table.familyId, table.messageId),
+    check("chat_message_files_position_check", sql`${table.position} BETWEEN 0 AND 9`),
   ],
 );
