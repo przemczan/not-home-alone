@@ -14,6 +14,7 @@ The Calendar module: the family's events, what happens when.
 - [0006-edit-and-delete.md](decisions/0006-edit-and-delete.md): with view, a member comments, sets reminders and sends to chat; events may be private.
 - [0007-recurrence-library.md](decisions/0007-recurrence-library.md): rrule-temporal works out repeats, on the event's wall clock.
 - [0008-events-core-as-built.md](decisions/0008-events-core-as-built.md): the events core as built: storage, the occurrence key, scopes, permissions, problem answers and live events.
+- [0009-calendar-views-as-built.md](decisions/0009-calendar-views-as-built.md): the day, week, month and list views as built: FullCalendar behind CalendarView, member colours and the filter, wall-clock times, the address, and no dragging.
 
 ## Research
 

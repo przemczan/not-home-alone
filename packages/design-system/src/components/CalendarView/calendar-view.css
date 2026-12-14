@@ -1,0 +1,22 @@
+/*
+ * CalendarView's CSS (docs/design-system/decisions/0011-fullcalendar-views.md), imported once by
+ * theme.css: the one place FullCalendar's styles come in, so screens import no CSS of their own.
+ *
+ * FullCalendar 7 ships no look of its own beyond its skeleton: the layout rules it needs (flex
+ * rows, sticky headers, the stacking of events, screen-reader text), every one !important. It comes
+ * in its own cascade layer, after Tailwind's. Everything visible (hairlines, member colours, the
+ * accent, type, the 44px rows of decision 0006) is set by the token classes CalendarView.tsx passes
+ * through FullCalendar's *Class options, so both themes follow the aliases. This file holds only
+ * what those options can't reach.
+ */
+@import "@fullcalendar/react/skeleton.css" layer(fullcalendar);
+
+/*
+ * FullCalendar's stacking: its sticky headers inside its isolated root, and a day's "+N more"
+ * popover, which it appends to <body>, above the page's sticky bars. Unlayered, so they win over
+ * the skeleton's own :root values.
+ */
+:root {
+  --fc-sticky-header-footer-z: var(--z-sticky);
+  --fc-popover-z: var(--z-dropdown);
+}

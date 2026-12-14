@@ -18,7 +18,6 @@ import { renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
 const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
 const BEN = "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f";
 const EVENT_ID = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
-const OTHER_EVENT_ID = "4fad8152-6071-4f90-a132-4d5e6f708192";
 const SERIES_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
 const NEW_SERIES_ID = "61cfa374-8293-4b12-8354-6f708192a3b4";
 const AT = "2026-12-12T10:00:00.000Z";
@@ -129,6 +128,7 @@ function occurrenceOf(shown: CalendarEvent): CalendarOccurrence {
     place: shown.place,
     category: shown.category,
     private: shown.private,
+    ownerId: shown.ownerId,
     participantIds: shown.participants.map((participant) => participant.memberId),
     repeats: shown.repeat !== null,
     allDay: shown.allDay,
@@ -183,64 +183,6 @@ it("is the app's registered surface, after the shopping list", () => {
 });
 
 describe("the calendar screen", () => {
-  it("lists the next 30 days' events by day, more on asking, and those I take part in", async () => {
-    const trip = event({
-      id: OTHER_EVENT_ID,
-      title: "School trip",
-      category: "event",
-      allDay: true,
-      start: "2026-12-15",
-      end: "2026-12-15",
-      timeZone: null,
-      startsAt: null,
-      endsAt: null,
-    });
-    const calls = stubApi({
-      ...platform(),
-      "GET /api/v1/calendar/occurrences": () => ({
-        occurrences: [trip, event(), swimming()].map(occurrenceOf),
-      }),
-    });
-    const { user } = renderApp("/calendar", surfaces);
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
-    const tuesday = await screen.findByRole("list", { name: "Tuesday, December 15, 2026" });
-    const [tripRow, dentistRow] = within(tuesday).getAllByRole("link");
-    expect(tripRow).toHaveTextContent(/^School trip/);
-    expect(tripRow).toHaveTextContent("All day");
-    expect(tripRow).toHaveAttribute("href", `/calendar/events/${OTHER_EVENT_ID}`);
-    expect(dentistRow).toHaveTextContent(/^Dentist/);
-    expect(dentistRow).toHaveTextContent(/10:00\D+11:00/);
-    const thursday = screen.getByRole("list", { name: "Thursday, December 17, 2026" });
-    const swimmingRow = within(thursday).getByRole("link", { name: /^Swimming/ });
-    expect(swimmingRow.getAttribute("href")).toMatch(
-      new RegExp(`^/calendar/events/${SERIES_ID}\\?at=2026-12-17T17(%3A|:)00$`),
-    );
-    expect(within(swimmingRow).getByText("Repeats")).toBeVisible();
-    // The device is on family time, so no note shows.
-    expect(screen.queryByRole("switch", { name: "Show family time" })).toBeNull();
-
-    await user.click(screen.getByRole("button", { name: "Show more" }));
-    await user.click(screen.getByRole("switch", { name: "Only events I take part in" }));
-    await waitFor(() => {
-      expect(
-        calls
-          .filter((call) => call.path === "/api/v1/calendar/occurrences")
-          .map((call) => call.query.toString()),
-      ).toEqual([
-        "from=2026-12-14&to=2027-01-12&timeZone=Europe%2FWarsaw",
-        "from=2026-12-14&to=2027-02-11&timeZone=Europe%2FWarsaw",
-        "from=2026-12-14&to=2027-02-11&timeZone=Europe%2FWarsaw&takingPart=true",
-      ]);
-    });
-  });
-
-  it("says when nothing is planned", async () => {
-    stubApi(platform());
-    renderApp("/calendar", surfaces);
-    expect(await screen.findByText("Nothing planned in these days.")).toBeVisible();
-  });
-
   it("offers New event to a member with edit", async () => {
     stubApi(platform("edit"));
     renderApp("/calendar", surfaces);
@@ -258,9 +200,9 @@ describe("a Child with view", () => {
       "GET /api/v1/calendar/occurrences": () => ({ occurrences: [occurrenceOf(event())] }),
       [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
     });
-    const { user } = renderApp("/calendar", surfaces);
+    const { user } = renderApp("/calendar?view=list&date=2026-12-15", surfaces);
 
-    await user.click(await screen.findByRole("link", { name: /^Dentist/ }));
+    await user.click(await screen.findByRole("button", { name: /^Dentist/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Dentist" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "New event" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();

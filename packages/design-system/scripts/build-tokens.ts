@@ -289,6 +289,8 @@ export function renderThemeCss(source: TokenSource): string {
     header,
     '@import "tailwindcss";',
     '@import "./tokens.css";',
+    // FullCalendar's skeleton and CalendarView's few rules, so screens import no CSS of their own.
+    '@import "./components/CalendarView/calendar-view.css";',
     "",
     "/* The theme follows data-theme on <html>, not the system setting (see AppShell's theme switch). */",
     "@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));",

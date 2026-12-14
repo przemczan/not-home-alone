@@ -1,213 +1,170 @@
-import { OCCURRENCE_RANGE_MAX_DAYS, type CalendarOccurrence } from "@nothomealone/contracts";
 import {
   Alert,
-  Button,
-  Card,
-  EmptyState,
+  breakpointQueries,
+  CalendarView,
   Icon,
   PageHeader,
-  Switch,
+  type CalendarViewLabels,
+  type CalendarViewRange,
 } from "@nothomealone/design-system";
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOccurrences } from "../../api/calendar.ts";
+import { useMembers } from "../../api/members.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
-import { PrivateMark } from "./event-parts.tsx";
+import { useMediaQuery } from "../../shell/use-media-query.ts";
+import { CalendarFilters, CalendarToolbar } from "./calendar-toolbar.tsx";
+import {
+  calendarViewHref,
+  defaultCalendarView,
+  pickedMembersOf,
+  type CalendarSearch,
+  type CalendarSearchChange,
+} from "./calendar-search.ts";
+import { DayList } from "./day-list.tsx";
 import { mayEdit } from "./event-rules.ts";
-import { eventPath, newEventPath } from "./paths.ts";
-import { TimeZoneNote, useShownTimeZone } from "./shown-time-zone.tsx";
-import { addDays, dayIn, formatDayHeading, formatTime } from "./time.ts";
+import { memberColoursOf, ofMembers } from "./member-colours.ts";
+import { viewEventsOf, wallClockTimeIn } from "./occurrence-view.ts";
+import { newEventHref, newEventPath } from "./paths.ts";
+import { useShownTimeZone } from "./shown-time-zone.tsx";
+import { instantAt, wallClockIn } from "./time.ts";
 import { useEventViewer } from "./use-event-viewer.ts";
 
-/** How many days the list shows at first, and how many more each "Show more" adds. */
-const DAYS_A_PAGE = 30;
+const MINUTE_MS = 60_000;
 
-/** The day an occurrence shows under: the day it starts in the zone shown, or the list's first. */
-function dayOf(occurrence: CalendarOccurrence, shownZone: string, first: string): string {
-  const day =
-    occurrence.allDay || occurrence.startsAt === null
-      ? occurrence.start.slice(0, 10)
-      : dayIn(new Date(occurrence.startsAt), shownZone);
-  return day < first ? first : day;
+/** The wall clock in `timeZone` now, moving every minute, for today's mark and the now line. */
+function useNow(timeZone: string): string {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, MINUTE_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
+  return wallClockTimeIn(now, timeZone);
 }
 
-/** The occurrences by day, in the server's order within each. */
-function byDay(
-  occurrences: readonly CalendarOccurrence[],
-  shownZone: string,
-  first: string,
-): readonly (readonly [string, readonly CalendarOccurrence[]])[] {
-  const days = new Map<string, CalendarOccurrence[]>();
-  for (const occurrence of occurrences) {
-    const day = dayOf(occurrence, shownZone, first);
-    days.set(day, [...(days.get(day) ?? []), occurrence]);
-  }
-  return [...days.entries()].toSorted(([a], [b]) => a.localeCompare(b));
+function useViewLabels(): CalendarViewLabels {
+  const { t } = useTranslation("calendar");
+  return useMemo(
+    () => ({
+      allDay: t("allDay"),
+      more: (count: number) => t("more", { count }),
+      noEvents: t("noEvents"),
+      private: t("event.private"),
+      close: t("event.close"),
+      timed: t("grid.timed"),
+      week: t("grid.week"),
+      events: t("grid.events"),
+    }),
+    [t],
+  );
 }
 
 /**
- * The events of the next 30 days, by day, in the zone shown, with more a month at a time, and a
- * filter for the events the member takes part in.
+ * The calendar's day, week, month and list views of the events the member sees, in the zone the
+ * screen shows times in, each event in its members' colour. The view, the day, the members picked
+ * and "Only events I take part in" are kept in the address; moving between them replaces the
+ * history entry, so Back from an event returns to the view it was opened from.
  */
-export function CalendarPage() {
-  const { t } = useTranslation("calendar");
+export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
+  const { t, i18n } = useTranslation("calendar");
+  const navigate = useNavigate();
   const viewer = useEventViewer();
   const zone = useShownTimeZone();
-  const [days, setDays] = useState(DAYS_A_PAGE);
-  const [takingPart, setTakingPart] = useState(false);
-  // The list starts on the day the screen opened, so it doesn't move under the member at midnight.
-  const [openedAt] = useState(() => new Date());
-  const from = dayIn(openedAt, zone.shown);
-  const to = addDays(from, days - 1);
-  const occurrences = useOccurrences({ from, to, timeZone: zone.shown, takingPart });
+  const members = useMembers();
+  const labels = useViewLabels();
+  const wide = useMediaQuery(breakpointQueries.md);
+  const now = useNow(zone.shown);
+  const [range, setRange] = useState<CalendarViewRange | undefined>(undefined);
+
+  const view = search.view ?? defaultCalendarView;
+  const today = now.slice(0, 10);
+  const date = search.date ?? today;
+  const picked = useMemo(() => pickedMembersOf(search), [search]);
+  const takingPart = search.mine === 1;
+  const compact = !wide && view === "month";
+  const mayMake = viewer !== undefined && mayEdit(viewer);
+
+  const occurrences = useOccurrences(
+    range === undefined ? undefined : { ...range, timeZone: zone.shown, takingPart },
+  );
+  const colours = useMemo(() => memberColoursOf(members.data?.members ?? []), [members.data]);
+  const shown = useMemo(
+    () => ofMembers(occurrences.data?.occurrences ?? [], picked),
+    [occurrences.data, picked],
+  );
+  const events = useMemo(
+    () => viewEventsOf(shown, zone.shown, colours),
+    [shown, zone.shown, colours],
+  );
+
+  function show(changes: CalendarSearchChange) {
+    void navigate({ href: calendarViewHref({ ...search, ...changes }), replace: true });
+  }
+
+  /** A day or time picked on the views, moved to the family's clock, which the form starts on. */
+  function makeEventAt(start: string, allDay: boolean) {
+    if (allDay || zone.family === undefined) {
+      void navigate({ href: newEventHref({ date: start.slice(0, 10) }) });
+      return;
+    }
+    const [day = "", time = ""] = start.split("T");
+    const familyClock = wallClockIn(instantAt({ date: day, time }, zone.shown), zone.family);
+    void navigate({ href: newEventHref({ start: `${familyClock.date}T${familyClock.time}` }) });
+  }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
-        title={t("list.title")}
+        title={t("name")}
         actions={
-          viewer !== undefined && mayEdit(viewer) ? (
+          mayMake ? (
             <RouterButtonLink to={newEventPath} iconLeft={<Icon name="plus" size={14} />}>
-              {t("list.newEvent")}
+              {t("toolbar.newEvent")}
             </RouterButtonLink>
           ) : null
         }
       />
-      <div className="flex flex-col gap-3">
-        <Switch
-          label={t("list.takingPart")}
-          checked={takingPart}
-          onChange={(checked) => {
-            setTakingPart(checked);
-          }}
-        />
-        <TimeZoneNote />
-      </div>
-      {occurrences.isError && !occurrences.isSuccess ? (
-        <Alert tone="danger">{t("list.loadFailed")}</Alert>
-      ) : null}
-      {occurrences.isSuccess ? (
-        <>
-          <Days
-            days={byDay(occurrences.data.occurrences, zone.shown, from)}
-            shownZone={zone.shown}
-          />
-          {occurrences.isError ? <Alert tone="danger">{t("list.loadFailed")}</Alert> : null}
-          {days < OCCURRENCE_RANGE_MAX_DAYS ? (
-            <div>
-              <Button
-                variant="secondary"
-                loading={occurrences.isPlaceholderData}
-                onClick={() => {
-                  // One list covers at most as many days as the server answers.
-                  setDays((shown) => Math.min(shown + DAYS_A_PAGE, OCCURRENCE_RANGE_MAX_DAYS));
-                }}
-              >
-                {t("list.showMore")}
-              </Button>
-            </div>
-          ) : null}
-        </>
-      ) : null}
+      <CalendarToolbar
+        view={view}
+        date={date}
+        today={today}
+        onShow={(changes) => {
+          show(changes);
+        }}
+      />
+      <CalendarFilters
+        members={members.data?.members ?? []}
+        picked={picked}
+        takingPart={takingPart}
+        onShow={(changes) => {
+          show(changes);
+        }}
+      />
+      {occurrences.isError ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
+      <CalendarView
+        view={view}
+        date={date}
+        now={now}
+        locale={i18n.language}
+        labels={labels}
+        compact={compact}
+        {...(compact ? { pickedDate: date } : {})}
+        events={events}
+        onRangeChange={setRange}
+        onEventOpen={(address) => {
+          void navigate({ href: address });
+        }}
+        onDayPick={(day) => {
+          show({ date: day });
+        }}
+        {...(mayMake ? { onSlotPick: makeEventAt } : {})}
+      />
+      {compact ? <DayList day={date} events={events} /> : null}
     </div>
-  );
-}
-
-function Days({
-  days,
-  shownZone,
-}: {
-  readonly days: readonly (readonly [string, readonly CalendarOccurrence[]])[];
-  readonly shownZone: string;
-}) {
-  const { t, i18n } = useTranslation("calendar");
-  if (days.length === 0) {
-    return (
-      <Card padding="none">
-        <EmptyState icon="calendar" title={t("list.empty")} compact />
-      </Card>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-5">
-      {days.map(([day, occurrences]) => {
-        const heading = formatDayHeading(day, i18n.language);
-        return (
-          <section key={day} className="flex flex-col gap-2">
-            <h2 className="m-0 type-section-title text-fg-1">{heading}</h2>
-            <Card padding="none">
-              <ul aria-label={heading} className="m-0 flex list-none flex-col p-0">
-                {occurrences.map((occurrence) => (
-                  <li
-                    key={`${occurrence.eventId}/${occurrence.occurrence ?? ""}`}
-                    className="border-t border-solid border-border first:border-t-0"
-                  >
-                    <OccurrenceRow occurrence={occurrence} shownZone={shownZone} />
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-/** The whole row is the link: its name starts with the event's title. */
-function OccurrenceRow({
-  occurrence,
-  shownZone,
-}: {
-  readonly occurrence: CalendarOccurrence;
-  readonly shownZone: string;
-}) {
-  const { t, i18n } = useTranslation("calendar");
-  const time =
-    occurrence.allDay || occurrence.startsAt === null || occurrence.endsAt === null
-      ? t("list.allDay")
-      : `${formatTime(occurrence.startsAt, shownZone, i18n.language)} – ${formatTime(occurrence.endsAt, shownZone, i18n.language)}`;
-
-  return (
-    <Link
-      // The href, which carries the occurrence, wins over `to`, which the types ask for.
-      to={eventPath(occurrence.eventId)}
-      href={eventPath(occurrence.eventId, occurrence.occurrence)}
-      className="flex min-h-row items-center gap-3 px-4 py-3 text-fg-1 no-underline hover:bg-control-hover focus-visible:shadow-focus"
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="type-body font-semibold wrap-anywhere">{occurrence.title}</span>{" "}
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-fg-3">
-          <span className="inline-flex items-center gap-1">
-            <Icon name="clock" size={14} />
-            {time}
-          </span>{" "}
-          <span>{t(`categories.${occurrence.category}`)}</span>
-          {occurrence.place === "" ? null : (
-            <>
-              {" "}
-              <span className="wrap-anywhere">{occurrence.place}</span>
-            </>
-          )}
-          {occurrence.repeats ? (
-            <>
-              {" "}
-              <span className="inline-flex items-center gap-1">
-                <Icon name="repeat" size={14} />
-                {t("list.repeats")}
-              </span>
-            </>
-          ) : null}
-          {occurrence.private ? (
-            <>
-              {" "}
-              <PrivateMark />
-            </>
-          ) : null}
-        </span>
-      </span>
-      <Icon name="chevron-right" size={16} className="flex-none text-fg-3" />
-    </Link>
   );
 }

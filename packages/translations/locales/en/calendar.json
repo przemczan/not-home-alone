@@ -1,14 +1,30 @@
 {
   "name": "Calendar",
-  "list": {
-    "title": "Calendar",
-    "newEvent": "New event",
-    "takingPart": "Only events I take part in",
-    "loadFailed": "The events couldn't be loaded. Try again.",
-    "showMore": "Show more",
-    "empty": "Nothing planned in these days.",
-    "allDay": "All day",
-    "repeats": "Repeats"
+  "loadFailed": "The events couldn't be loaded. Try again.",
+  "views": {
+    "month": "Month",
+    "week": "Week",
+    "day": "Day",
+    "list": "List"
+  },
+  "toolbar": {
+    "previous": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "view": "View",
+    "newEvent": "New event"
+  },
+  "filter": {
+    "members": "Whose events",
+    "mine": "Only events I take part in"
+  },
+  "allDay": "All day",
+  "more": "+{{count}} more",
+  "noEvents": "Nothing planned.",
+  "grid": {
+    "timed": "Times of day",
+    "week": "Week",
+    "events": "Events"
   },
   "zone": {
     "showFamilyTime": "Show family time",

@@ -10,6 +10,33 @@ export const calendarPath: string = `/${CALENDAR_MODULE_KEY}`;
 export const newEventPath: string = `${calendarPath}/new`;
 
 /**
+ * Where a new event starts, picked on the calendar, on the family's wall clock: `?start=` a date
+ * and time, or `?date=` a day for an all-day event.
+ */
+export interface NewEventSearch {
+  /** `YYYY-MM-DDTHH:mm`. */
+  readonly start?: string;
+  /** `YYYY-MM-DD`; given without `start`. */
+  readonly date?: string;
+}
+
+/** The screen that makes an event starting where it was picked. */
+export function newEventHref({ start, date }: NewEventSearch): string {
+  if (start !== undefined) return `${newEventPath}?${new URLSearchParams({ start }).toString()}`;
+  if (date !== undefined) return `${newEventPath}?${new URLSearchParams({ date }).toString()}`;
+  return newEventPath;
+}
+
+/** Reads `?start=` or `?date=`; anything else is left out, so the form starts at its own time. */
+export function validateNewEventSearch(search: Record<string, unknown>): NewEventSearch {
+  const start = search["start"];
+  if (typeof start === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return { start };
+  const date = search["date"];
+  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) return { date };
+  return {};
+}
+
+/**
  * One event's screen, at an occurrence of a repeating one (`?at=<occurrence key>`), as `Link` and
  * `navigate` take their `href`: their `search` types know the platform's routes alone, so the
  * search goes in the address, and the route's `validateSearch` reads it back.

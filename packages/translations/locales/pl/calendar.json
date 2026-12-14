@@ -1,14 +1,30 @@
 {
   "name": "Kalendarz",
-  "list": {
-    "title": "Kalendarz",
-    "newEvent": "Nowe wydarzenie",
-    "takingPart": "Tylko wydarzenia, w których biorę udział",
-    "loadFailed": "Nie udało się wczytać wydarzeń. Spróbuj ponownie.",
-    "showMore": "Pokaż więcej",
-    "empty": "W tych dniach nic nie zaplanowano.",
-    "allDay": "Cały dzień",
-    "repeats": "Powtarza się"
+  "loadFailed": "Nie udało się wczytać wydarzeń. Spróbuj ponownie.",
+  "views": {
+    "month": "Miesiąc",
+    "week": "Tydzień",
+    "day": "Dzień",
+    "list": "Lista"
+  },
+  "toolbar": {
+    "previous": "Wstecz",
+    "next": "Dalej",
+    "today": "Dziś",
+    "view": "Widok",
+    "newEvent": "Nowe wydarzenie"
+  },
+  "filter": {
+    "members": "Czyje wydarzenia",
+    "mine": "Tylko wydarzenia, w których biorę udział"
+  },
+  "allDay": "Cały dzień",
+  "more": "+{{count}} więcej",
+  "noEvents": "Nic nie zaplanowano.",
+  "grid": {
+    "timed": "Godziny",
+    "week": "Tydzień",
+    "events": "Wydarzenia"
   },
   "zone": {
     "showFamilyTime": "Pokaż czas rodziny",

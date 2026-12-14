@@ -4,6 +4,7 @@ export * from "./components/Avatar/index.ts";
 export * from "./components/Badge/index.ts";
 export * from "./components/Breadcrumbs/index.ts";
 export * from "./components/Button/index.ts";
+export * from "./components/CalendarView/index.ts";
 export * from "./components/Card/index.ts";
 export * from "./components/Checkbox/index.ts";
 export * from "./components/CodeInput/index.ts";

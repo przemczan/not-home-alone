@@ -22,6 +22,7 @@ import {
   Breadcrumbs,
   Button,
   ButtonLink,
+  CalendarView,
   Card,
   Checkbox,
   CodeInput,
@@ -67,6 +68,8 @@ import {
   Topbar,
   UploadQueue,
   useToast,
+  type CalendarViewEvent,
+  type CalendarViewLabels,
   type MenuItem,
   type SidebarSection,
 } from "../src/index.ts";
@@ -88,10 +91,14 @@ const TOUCH_SIZE_CLASSES = [
 /** `hit-area`'s `::after` is absolutely positioned: it centres on the element only if this is positioned. */
 const POSITIONING_CLASSES = ["relative", "absolute", "fixed", "sticky"] as const;
 
-/** What a user can tap: native controls, links, and the ARIA roles of options, items and tabs. */
+/**
+ * What a user can tap: native controls, links (CalendarView's day links are FullCalendar's
+ * `role="link"`), and the ARIA roles of options, items and tabs.
+ */
 const TAPPABLE = [
   "button",
   "a[href]",
+  "[role='link']",
   "summary",
   "input:not([type='hidden'])",
   "textarea",
@@ -163,6 +170,39 @@ const sections: SidebarSection[] = [
   },
 ];
 const account = { name: "Ada Lovelace", items: [{ label: "Sign out" }] };
+/** A day with more events than the month shows, so the "+2 more" popover can open. */
+const calendarEvents: CalendarViewEvent[] = [
+  ...Array.from({ length: 5 }, (_, index) => ({
+    id: `party_${index}`,
+    title: `Party ${index}`,
+    start: "2026-12-16",
+    end: "2026-12-17",
+    allDay: true,
+    colour: "blue" as const,
+    dots: ["blue" as const],
+    private: false,
+  })),
+  {
+    id: "dentist",
+    title: "Dentist",
+    start: "2026-12-14T09:00",
+    end: "2026-12-14T10:00",
+    allDay: false,
+    colour: "teal",
+    dots: ["teal"],
+    private: true,
+  },
+];
+const calendarLabels: CalendarViewLabels = {
+  allDay: "All day",
+  more: (count) => `+${count} more`,
+  noEvents: "Nothing planned",
+  private: "Private",
+  close: "Close",
+  timed: "Timed",
+  week: "Week",
+  events: "Events",
+};
 
 function ShowToast() {
   const toast = useToast();
@@ -273,6 +313,41 @@ const cases: Readonly<Record<string, Case>> = {
       </>
     ),
     targets: 2,
+  },
+  CalendarView: {
+    element: (
+      <>
+        <CalendarView
+          view="month"
+          compact
+          pickedDate="2026-12-16"
+          date="2026-12-14"
+          now="2026-12-14T10:30"
+          locale="en"
+          labels={calendarLabels}
+          events={calendarEvents}
+          onRangeChange={() => undefined}
+          onEventOpen={() => undefined}
+          onDayPick={() => undefined}
+        />
+        <CalendarView
+          view="month"
+          date="2026-12-14"
+          now="2026-12-14T10:30"
+          locale="en"
+          labels={calendarLabels}
+          events={calendarEvents}
+          onRangeChange={() => undefined}
+          onEventOpen={() => undefined}
+          onSlotPick={() => undefined}
+        />
+      </>
+    ),
+    interact: async (user) => {
+      await user.click(screen.getByRole("button", { name: "+2 more" }));
+    },
+    // Five weeks of day links in each month, and the popover's close button.
+    targets: 71,
   },
   Card: {
     element: (

@@ -155,6 +155,10 @@
                 "message": "Screens edit and show Markdown with the design system's MarkdownEditor and MarkdownView, never Tiptap, ProseMirror or marked directly (docs/design-system/decisions/0012-tiptap-markdown-editor.md)."
               },
               {
+                "group": ["@fullcalendar/*", "@fullcalendar/**", "@full-ui/*", "temporal-polyfill"],
+                "message": "Screens show the calendar with the design system's CalendarView, never FullCalendar directly (docs/design-system/decisions/0011-fullcalendar-views.md)."
+              },
+              {
                 "group": ["*.css", "!main.css"],
                 "message": "Screens import CSS only in apps/web's main.css: styles come from the design system's classes (docs/design-system/spec.md)."
               }

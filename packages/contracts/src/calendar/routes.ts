@@ -145,6 +145,7 @@ export const calendarOccurrenceSchema = z
     place: z.string().describe("Where the event is; empty for none."),
     category: eventCategorySchema,
     private: z.boolean().describe("Whether only its owner sees the event."),
+    ownerId: memberIdSchema.describe("The member who made the event."),
     participantIds: z.array(memberIdSchema).describe("The members taking part."),
     repeats: z.boolean().describe("Whether the event repeats."),
     ...timeFields,

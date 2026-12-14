@@ -2,14 +2,27 @@ import { Alert, PageHeader } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackLink } from "./event-parts.tsx";
-import { EventForm } from "./event-form.tsx";
+import { EventForm, type NewEventStart } from "./event-form.tsx";
 import { mayEdit } from "./event-rules.ts";
-import { calendarPath, eventPath } from "./paths.ts";
+import { calendarPath, eventPath, type NewEventSearch } from "./paths.ts";
 import { useShownTimeZone } from "./shown-time-zone.tsx";
 import { useEventViewer } from "./use-event-viewer.ts";
 
-/** Makes an event, then opens it; a member who may only view is told so instead of a form. */
-export function NewEventPage() {
+/** Where the address says the new event starts, if it says. */
+function startOf(search: NewEventSearch): NewEventStart | undefined {
+  if (search.start !== undefined) {
+    const [date = "", time = ""] = search.start.split("T");
+    return { allDay: false, start: { date, time } };
+  }
+  if (search.date !== undefined) return { allDay: true, start: { date: search.date, time: "" } };
+  return undefined;
+}
+
+/**
+ * Makes an event, starting where it was picked on the calendar if it was, then opens it; a member
+ * who may only view is told so instead of a form.
+ */
+export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
   const { t } = useTranslation("calendar");
   const navigate = useNavigate();
   const viewer = useEventViewer();
@@ -21,6 +34,7 @@ export function NewEventPage() {
       {viewer === undefined || family === undefined ? null : mayEdit(viewer) ? (
         <EventForm
           familyZone={family}
+          start={startOf(search)}
           memberId={viewer.memberId}
           onSaved={(event) => {
             void navigate({ href: eventPath(event.id, event.occurrence) });

@@ -5,9 +5,10 @@ import type { ReactNode } from "react";
 import { calendarEventQueryKey, occurrencesQueryKey } from "../../api/calendar.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { CalendarPage } from "./calendar-page.tsx";
+import { validateCalendarSearch } from "./calendar-search.ts";
 import { EventPage } from "./event-page.tsx";
 import { NewEventPage } from "./new-event-page.tsx";
-import { validateEventSearch } from "./paths.ts";
+import { validateEventSearch, validateNewEventSearch } from "./paths.ts";
 
 /**
  * The queries an event of the module makes out of date, each naming the calendar event it touched:
@@ -25,7 +26,7 @@ function eventQueries(definition: (typeof calendarEvents)[number]) {
 }
 
 /**
- * The calendar: the coming events at `/calendar`, a new event at `/calendar/new`, each event at
+ * The calendar: its views at `/calendar?view=…&date=…`, a new event at `/calendar/new`, each event at
  * `/calendar/events/<id>?at=<occurrence>`.
  */
 export const calendarSurface: WebSurface = {
@@ -36,13 +37,21 @@ export const calendarSurface: WebSurface = {
     const calendarRoute = createRoute({
       getParentRoute: () => parent,
       path: "/",
-      component: CalendarPage,
+      validateSearch: validateCalendarSearch,
+      component: CalendarRoute,
     });
     const newEventRoute = createRoute({
       getParentRoute: () => parent,
       path: "new",
-      component: NewEventPage,
+      validateSearch: validateNewEventSearch,
+      component: NewEventRoute,
     });
+    function CalendarRoute(): ReactNode {
+      return <CalendarPage search={calendarRoute.useSearch()} />;
+    }
+    function NewEventRoute(): ReactNode {
+      return <NewEventPage search={newEventRoute.useSearch()} />;
+    }
     const eventRoute = createRoute({
       getParentRoute: () => parent,
       path: "events/$eventId",

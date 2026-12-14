@@ -69,22 +69,41 @@ interface Draft {
 const NEW_EVENT_MINUTES = 60;
 
 /**
- * A new event starts at the next whole hour in the family's zone, for an hour, with nobody taking
- * part, as the server's default.
+ * Where a new event starts when it was picked on the calendar, on the family's wall clock: a day
+ * for an all-day event, whose time is left as the form's own, or a time.
  */
-function newDraft(familyZone: string): Draft {
+export interface NewEventStart {
+  readonly allDay: boolean;
+  readonly start: WallClock;
+}
+
+/** The next whole hour in the family's zone. */
+function nextHour(familyZone: string): WallClock {
   const now = wallMinutes(wallClockIn(new Date(), familyZone));
-  const start = wallClockAt(Math.floor(now / 60) * 60 + 60);
+  return wallClockAt(Math.floor(now / 60) * 60 + 60);
+}
+
+/**
+ * A new event starts where it was picked, or at the next whole hour in the family's zone, for an
+ * hour, with nobody taking part, as the server's default.
+ */
+function newDraft(familyZone: string, picked: NewEventStart | undefined): Draft {
+  const hour = nextHour(familyZone);
+  const start =
+    picked === undefined
+      ? hour
+      : { date: picked.start.date, time: picked.allDay ? hour.time : picked.start.time };
   const end = wallClockAt(wallMinutes(start) + NEW_EVENT_MINUTES);
   return {
     title: "",
     description: "",
     place: "",
     category: "event",
-    allDay: false,
+    allDay: picked?.allDay ?? false,
     startDate: start.date,
     startTime: start.time,
-    endDate: end.date,
+    // An all-day event picked on a day takes that day alone.
+    endDate: picked?.allDay === true ? start.date : end.date,
     endTime: end.time,
     timeZone: familyZone,
     participants: [],
@@ -224,6 +243,8 @@ export interface EventFormProps {
   readonly event?: CalendarEvent;
   /** The family's zone, a new timed event's by default. */
   readonly familyZone: string;
+  /** Where a new event starts, picked on the calendar; ignored with `event`. */
+  readonly start?: NewEventStart | undefined;
   /** The member making or editing the event, who may take part in their private one. */
   readonly memberId: string;
   /** Called with the event to open, as the server answered it. */
@@ -235,7 +256,14 @@ export interface EventFormProps {
  * Makes an event, or edits one: its title, when, its zone, category, place, description, who takes
  * part and how it repeats. A change to a repeating event asks first what it is for.
  */
-export function EventForm({ event, familyZone, memberId, onSaved, onCancel }: EventFormProps) {
+export function EventForm({
+  event,
+  familyZone,
+  start,
+  memberId,
+  onSaved,
+  onCancel,
+}: EventFormProps) {
   const { t } = useTranslation("calendar");
   const participantsId = useId();
   const participants = useCalendarParticipants();
@@ -243,7 +271,7 @@ export function EventForm({ event, familyZone, memberId, onSaved, onCancel }: Ev
   const changeEvent = useChangeCalendarEvent(event?.id ?? "");
   const save = event === undefined ? createEvent : changeEvent;
   const [draft, setDraft] = useState<Draft>(() =>
-    event === undefined ? newDraft(familyZone) : draftOf(event, familyZone),
+    event === undefined ? newDraft(familyZone, start) : draftOf(event, familyZone),
   );
   const [asking, setAsking] = useState<CalendarEventChanges | undefined>(undefined);
   const [pendingScope, setPendingScope] = useState<EventScope | undefined>(undefined);

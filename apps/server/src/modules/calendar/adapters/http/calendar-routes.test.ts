@@ -288,6 +288,7 @@ describe("the calendar routes", () => {
         place: "Pool",
         category: "event",
         private: false,
+        ownerId: event.ownerId,
         participantIds: [admin.member.id],
         repeats: false,
         allDay: false,

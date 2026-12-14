@@ -23,6 +23,15 @@ Open questions are in the [README](README.md#open-questions).
   member; comments with @mentions; send an event to chat. The views are
   FullCalendar 7's, restyled to the design system
   ([design-system 0011](../design-system/decisions/0011-fullcalendar-views.md)).
+- **The views** ([0009](decisions/0009-calendar-views-as-built.md)): weeks
+  start on Monday, and the view, the date and the filters are kept in the
+  address. An event shows in the colour of its first participant in family
+  order, with a dot for each, or its owner's when nobody takes part. The
+  member filter keeps the events of the members picked. Tapping an event
+  opens that occurrence; with edit, picking a day or a time slot starts a new
+  event there. Events are moved through Edit, not by dragging. On a phone
+  the month shows dots in member colours and lists the picked day's events
+  under it.
 - **Taking part** is a list of members with view or edit on the calendar. It
   decides who gets the default reminder and who sees the event under "Only
   events I take part in", never who may edit it

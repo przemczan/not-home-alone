@@ -185,6 +185,7 @@ function occurrenceBody(occurrence: Occurrence): CalendarOccurrence {
     place: occurrence.place,
     category: occurrence.category,
     private: occurrence.private,
+    ownerId: occurrence.ownerId,
     participantIds: [...occurrence.participantIds],
     repeats: occurrence.repeats,
     allDay: occurrence.allDay,

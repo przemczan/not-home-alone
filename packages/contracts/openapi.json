@@ -25840,6 +25840,12 @@
                             "type": "boolean",
                             "description": "Whether only its owner sees the event."
                           },
+                          "ownerId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who made the event."
+                          },
                           "participantIds": {
                             "type": "array",
                             "items": {
@@ -25908,6 +25914,7 @@
                           "place",
                           "category",
                           "private",
+                          "ownerId",
                           "participantIds",
                           "repeats",
                           "allDay",

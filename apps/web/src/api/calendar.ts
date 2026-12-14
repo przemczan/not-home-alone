@@ -9,6 +9,7 @@ import {
 import {
   keepPreviousData,
   queryOptions,
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -60,22 +61,25 @@ export function calendarOccurrenceQueryKey(eventId: string, occurrence: string |
 export const calendarParticipantsQueryKey = [...calendarQueryKey, "participants"] as const;
 
 /**
- * The occurrences of the events the member sees in a range, by start. A longer range or another
- * filter keeps the occurrences shown until its own load.
+ * The occurrences of the events the member sees in a range, by start; nothing is fetched until the
+ * range is known. Another range or filter keeps the occurrences shown until its own load.
  */
-export function useOccurrences(range: OccurrenceRange) {
+export function useOccurrences(range: OccurrenceRange | undefined) {
   return useQuery({
-    queryKey: occurrenceListQueryKey(range),
+    queryKey: range === undefined ? occurrencesQueryKey : occurrenceListQueryKey(range),
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      callRoute(calendarRoutes.listCalendarOccurrences, {
-        query: {
-          from: range.from,
-          to: range.to,
-          timeZone: range.timeZone,
-          ...(range.takingPart ? { takingPart: "true" as const } : {}),
-        },
-      }),
+    queryFn:
+      range === undefined
+        ? skipToken
+        : () =>
+            callRoute(calendarRoutes.listCalendarOccurrences, {
+              query: {
+                from: range.from,
+                to: range.to,
+                timeZone: range.timeZone,
+                ...(range.takingPart ? { takingPart: "true" as const } : {}),
+              },
+            }),
   });
 }
 

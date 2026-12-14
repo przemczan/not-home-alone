@@ -158,9 +158,15 @@ colour is not-unreachable's, unchanged
 ## Libraries
 
 - **Calendar views:** FullCalendar 7, standard MIT packages only, through
-  `@fullcalendar/react`. It is restyled to the tokens and wrapped in a
-  design system component; screens never import it directly
-  ([0011](decisions/0011-fullcalendar-views.md)).
+  `@fullcalendar/react`. It is restyled to the tokens and wrapped in
+  `CalendarView`; screens never import it directly, which the adherence lint
+  enforces ([0011](decisions/0011-fullcalendar-views.md), as built in
+  [calendar 0009](../calendar/decisions/0009-calendar-views-as-built.md)).
+- **Licence check (2026-12-14):** `@fullcalendar/react` 7.1.5, its
+  `@fullcalendar/core` and `@full-ui/headless-calendar`, and the peer
+  `temporal-polyfill` 1.0.9 are all MIT. Only the `/daygrid`, `/timegrid`,
+  `/list` and `/interaction` plugins are used, with no theme, locale file or
+  scheduler package.
 - **Markdown editor:** Tiptap 3 with `@tiptap/markdown`, wrapped in
   `MarkdownEditor` (editing) and `MarkdownView` (reading). Members see
   formatted text, the value is Markdown, and only what Markdown can store is
