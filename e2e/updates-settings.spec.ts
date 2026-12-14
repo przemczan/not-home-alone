@@ -1,5 +1,5 @@
 import { apiMetaSchema } from "@nothomealone/contracts";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { MOCK_RELEASE_URL, MOCK_RELEASE_VERSION } from "./support/mock-github-release.ts";
 

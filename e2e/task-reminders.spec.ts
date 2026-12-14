@@ -1,5 +1,6 @@
 import { TASKS_MODULE_KEY } from "@nothomealone/contracts";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { apiHeaders } from "./support/instance.ts";
 import { memberIdOf, memberTimeZone, storedReminders } from "./support/notifications.ts";

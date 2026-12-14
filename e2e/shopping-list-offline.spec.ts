@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectInOfflineCopy, expectOfflineDataCleared } from "./support/offline.ts";
 import { openControlledByServiceWorker } from "./support/service-worker.ts";
