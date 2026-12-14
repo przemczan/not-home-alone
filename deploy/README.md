@@ -49,12 +49,24 @@ after changing it.
 
 ## Upgrading
 
-Run the same command again. The installer stops the service, takes a `pre-update` snapshot with
-the release that is installed, puts the new release in `/opt/nothomealone/<version>/` and points
-`current` at it, then starts the service and waits for it. The config, the key, the data and the
-user are kept; the previous release stays as `/opt/nothomealone/previous` and older ones are
-deleted. Installing an older release asks first, as the database may be migrated past what it
-knows.
+On an installed server, run:
+
+```sh
+sudo nothomealone update                        # the newest release; says so when it is installed
+sudo nothomealone update --version 1.4.0-rc.1   # that release, a prerelease too
+sudo nothomealone update --yes                  # asks nothing; other installer options pass through
+```
+
+It downloads the release's `install.sh` from the repository the installed release names, checks
+that the release's `SHA256SUMS`, signed by a key the installed release pins, lists it, and only
+then runs it from a file ([how it is trusted](../docs/installation/updates-and-backups.md#updating-from-the-servers-shell)).
+Running the one-line installer from [Installing](#installing) again does the same.
+
+The installer stops the service, takes a `pre-update` snapshot with the release that is installed,
+puts the new release in `/opt/nothomealone/<version>/` and points `current` at it, then starts the
+service and waits for it. The config, the key, the data and the user are kept; the previous
+release stays as `/opt/nothomealone/previous` and older ones are deleted. Installing an older
+release asks first, as the database may be migrated past what it knows.
 
 When the new release doesn't start, or a check after the swap fails, the installer prints the way
 back to the previous release with the data from before the update. The previous release goes in
@@ -119,6 +131,10 @@ with its secret key:
 | `sudo nothomealone restore <source>`                    | Restores a snapshot or an archive                                   |
 | `sudo nothomealone update-from-ui [on \| off]`          | Shows, or switches on or off, updates from Settings                 |
 | `sudo nothomealone update-recover`                      | Brings back the previous release after an update that was cut off   |
+| `sudo nothomealone update [--version X.Y.Z] [--yes]`    | Installs the newest release, or the one named                       |
+
+`update` runs as root itself, not as the service user. In the container, `nothomealone update`
+changes nothing and answers with the container's way: `docker compose pull && docker compose up -d`.
 
 In a development checkout, `pnpm setup-link`, `pnpm reset-admin <username>`, `pnpm backup`,
 `pnpm backup-target` and `pnpm restore <source>` run the same commands after `pnpm build`.

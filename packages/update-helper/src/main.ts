@@ -1,5 +1,6 @@
 // The update helper's entry point, /usr/lib/nothomealone/helper/main.js: `verify` and `apply` for
-// their units, `recover` for `nothomealone update-recover`.
+// their units, `recover` for `nothomealone update-recover` and `check-installer <folder>` for
+// `nothomealone update`.
 //
 // Every module is imported statically, so all of them are loaded before apply runs the installer,
 // which replaces this folder under the running process.
@@ -7,6 +8,7 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { apply } from "./apply.ts";
 import { serviceHealthCheck } from "./health.ts";
+import { checkInstaller } from "./installer-check.ts";
 import { helperPaths, SERVICE_USER } from "./paths.ts";
 import { ownerFromPasswd } from "./pinned-file.ts";
 import { recover } from "./recover.ts";
@@ -19,9 +21,10 @@ export interface HelperCommands {
   readonly verify: HelperCommand;
   readonly apply: HelperCommand;
   readonly recover: HelperCommand;
+  readonly checkInstaller: (folder: string) => Promise<number>;
 }
 
-export const USAGE = "Usage: main.js verify | apply | recover";
+export const USAGE = "Usage: main.js verify | apply | recover | check-installer <folder>";
 
 const now = () => new Date();
 
@@ -52,11 +55,32 @@ export function systemCommands(): HelperCommands {
       }),
     apply: () => apply(applyDependencies),
     recover: () => recover(applyDependencies),
+    checkInstaller: (folder) =>
+      checkInstaller(folder, {
+        paths,
+        print: log,
+        printError: (line) => process.stderr.write(`${line}\n`),
+      }),
   };
 }
 
-function isCommand(name: string | undefined): name is keyof HelperCommands {
-  return name === "verify" || name === "apply" || name === "recover";
+/** The command `args` names, bound to its arguments; undefined for wrong arguments. */
+function commandOf(args: readonly string[], commands: HelperCommands): HelperCommand | undefined {
+  const [name, ...rest] = args;
+  switch (name) {
+    case "verify":
+    case "apply":
+    case "recover":
+      return rest.length === 0 ? commands[name] : undefined;
+    case "check-installer": {
+      const [folder] = rest;
+      return rest.length === 1 && folder !== undefined && folder !== ""
+        ? () => commands.checkInstaller(folder)
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
 }
 
 /** Runs the command `args` names; answers the exit code, 2 for wrong arguments. */
@@ -65,16 +89,16 @@ export async function main(
   commands: HelperCommands,
   printError: (line: string) => void,
 ): Promise<number> {
-  const [name, ...rest] = args;
-  if (!isCommand(name) || rest.length > 0) {
+  const command = commandOf(args, commands);
+  if (command === undefined) {
     printError(USAGE);
     return 2;
   }
   try {
-    return await commands[name]();
+    return await command();
   } catch (error) {
     printError(
-      `${name} failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+      `${args[0] ?? ""} failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
     );
     return 1;
   }

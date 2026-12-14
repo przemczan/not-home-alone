@@ -8,6 +8,8 @@
 # the unit's drop-in as root. restore runs the server's own root step directly, as root.
 # update-from-ui switches updates from Settings on or off, and update-recover runs the update
 # helper's recover step as root (docs/installation/updates-and-backups.md#the-helper-service).
+# update downloads a release's install.sh, has the helper check it against the keys the installed
+# release pins, and runs it (docs/installation/updates-and-backups.md#updating-from-the-servers-shell).
 #
 # NOTHOMEALONE_ROOT, for the tests only, prefixes every path this script itself touches; the paths
 # it hands to systemd and to the server's CLI stay the real ones.
@@ -20,6 +22,8 @@ readonly SERVICE_UNIT=nothomealone.service
 readonly SERVICE_USER=nothomealone
 readonly SERVICE_GROUP=nothomealone
 readonly RELEASE_DIR=/opt/nothomealone/current
+readonly RELEASE_VERSION_FILE="$RELEASE_DIR/VERSION"
+readonly RELEASE_REPOSITORY_FILE="$RELEASE_DIR/REPOSITORY"
 readonly SERVER_DIR="$RELEASE_DIR/server"
 readonly NODE="$RELEASE_DIR/node/bin/node"
 readonly CONFIG_FILE=/etc/nothomealone/config.env
@@ -35,6 +39,11 @@ readonly HELPER_UNITS=(nothomealone-update.service nothomealone-update-apply.ser
 readonly SWITCH_MARKER=/etc/nothomealone/update-from-ui-off
 readonly POLKIT_RULE_SOURCE=/usr/lib/nothomealone/50-nothomealone-update.rules
 readonly POLKIT_RULE=/etc/polkit-1/rules.d/50-nothomealone-update.rules
+# The files update downloads, as a release attaches them, each with its cap in bytes: the
+# bootstrap's (deploy/installer/bootstrap.sh), and one for install.sh itself.
+readonly RELEASE_DOWNLOADS=(SHA256SUMS:16384 SHA256SUMS.sig:4096 install.sh:1048576)
+readonly VERSION_PATTERN='[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?'
+readonly REPOSITORY_PATTERN='^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
 
 # Every command, by name, and the function that runs it with the command's own arguments. A new
 # command (such as the update helper's) is added here, in the usage below, and nowhere else.
@@ -46,6 +55,7 @@ declare -rA ROOT_COMMANDS=(
   [restore]=command_restore
   [update-from-ui]=command_update_from_ui
   [update-recover]=command_update_recover
+  [update]=command_update
 )
 
 usage() {
@@ -63,6 +73,8 @@ Usage: sudo nothomealone <command> [arguments]
   update-from-ui on|off      Let admins update from Settings, or stop them (on by default).
   update-recover             Start the previous release again, or roll back to it, after an
                              update from Settings was cut off.
+  update [--version X.Y.Z] [--yes] [installer options]
+                             Install the newest release, or the one named, prereleases too.
   help                       Print this help.
 EOF
 }
@@ -295,6 +307,133 @@ command_update_recover() {
   done
   [[ -f "$ROOT$HELPER_MAIN" ]] || die "there is no $HELPER_MAIN: install NotHomeAlone with its installer first. Nothing changed."
   exec "$ROOT$NODE" "${NODE_OPTIONS_FIXED[@]}" "$HELPER_MAIN" recover
+}
+
+update_usage() {
+  cat <<'EOF'
+Usage: sudo nothomealone update [--version X.Y.Z] [--yes] [installer options]
+
+Downloads the release's install.sh, checks it against the release's SHA256SUMS signed by a key
+this installed release pins, and runs it, as the one-line installer does. Without --version it
+installs the newest release, and changes nothing when this one is it.
+
+  --version X.Y.Z   The release to install, such as 1.4.0 or the prerelease 1.4.0-rc.1.
+  --yes             Don't ask; take the installed settings and the defaults.
+
+Every other option goes to the installer unchanged, such as --public-origin URL or --with-caddy.
+EOF
+}
+
+# The trimmed content of a file of the installed release; refused when it is missing or empty.
+release_value() {
+  local file="$1" value
+  value="$(tr -d '[:space:]' 2>/dev/null <"$ROOT$file")" || value=""
+  [[ -n "$value" ]] ||
+    die "there is no $file: install NotHomeAlone with its installer first. Nothing changed."
+  printf '%s\n' "$value"
+}
+
+# Downloads each of RELEASE_DOWNLOADS from the release's URL into the folder, over HTTPS only,
+# refusing more than its cap.
+download_release_files() {
+  local url="$1" folder="$2" entry name cap status
+  for entry in "${RELEASE_DOWNLOADS[@]}"; do
+    name="${entry%%:*}"
+    cap="${entry#*:}"
+    status=0
+    curl --proto '=https' --tlsv1.2 -fsSL --max-filesize "$cap" -o "$folder/$name" "$url/$name" ||
+      status=$?
+    ((status != 63)) || die "$url/$name is larger than $cap bytes. Nothing changed."
+    ((status == 0)) || die "could not download $url/$name. Nothing changed."
+    (($(wc -c <"$folder/$name") <= cap)) || die "$url/$name is larger than $cap bytes. Nothing changed."
+  done
+}
+
+# Whether release $1 is newer than the installed $2: by major, minor and patch, then a release
+# after its own prereleases. "latest" never names a prerelease, so two prereleases of one version
+# aren't ordered here.
+is_newer() {
+  local -a release installed
+  local index
+  IFS=. read -r -a release <<<"${1%%-*}"
+  IFS=. read -r -a installed <<<"${2%%-*}"
+  for index in 0 1 2; do
+    if ((10#${release[index]} != 10#${installed[index]})); then
+      ((10#${release[index]} > 10#${installed[index]}))
+      return
+    fi
+  done
+  [[ "$1" != *-* && "$2" == *-* ]]
+}
+
+UPDATE_FOLDER=""
+
+remove_update_folder() {
+  [[ -z "$UPDATE_FOLDER" ]] || rm -rf -- "$UPDATE_FOLDER"
+}
+
+# The release's install.sh is the one-line installer, which checks the tarball itself. It runs only
+# once the helper found it in a SHA256SUMS signed by a key the installed release pins, and with
+# --version set to the version the helper read there, so it installs exactly the release checked.
+command_update() {
+  local version="" installed repository url release status=0
+  local -a installer_options=()
+  while (($# > 0)); do
+    case "$1" in
+      --version)
+        (($# >= 2)) || usage_error "--version needs a version such as 1.2.3."
+        version="$2"
+        shift
+        ;;
+      --version=*) version="${1#*=}" ;;
+      -h | --help)
+        update_usage
+        return 0
+        ;;
+      --uninstall | --purge) usage_error "update doesn't take $1; uninstall with the installer." ;;
+      *) installer_options+=("$1") ;;
+    esac
+    shift
+  done
+  [[ -z "$version" || "$version" =~ ^$VERSION_PATTERN$ ]] ||
+    usage_error "\"$version\" is not a version such as 1.2.3."
+
+  [[ -f "$ROOT$HELPER_MAIN" ]] ||
+    die "there is no $HELPER_MAIN: install NotHomeAlone with its installer first. Nothing changed."
+  installed="$(release_value "$RELEASE_VERSION_FILE")"
+  [[ "$installed" =~ ^$VERSION_PATTERN$ ]] ||
+    die "$RELEASE_VERSION_FILE holds no version such as 1.2.3. Nothing changed."
+  repository="$(release_value "$RELEASE_REPOSITORY_FILE")"
+  [[ "$repository" =~ $REPOSITORY_PATTERN ]] ||
+    die "$RELEASE_REPOSITORY_FILE names no repository such as owner/nothomealone. Nothing changed."
+
+  if [[ -n "$version" ]]; then
+    url="https://github.com/$repository/releases/download/v$version"
+  else
+    url="https://github.com/$repository/releases/latest/download"
+  fi
+  UPDATE_FOLDER="$(mktemp -d -t nothomealone-update.XXXXXX)"
+  trap remove_update_folder EXIT
+  printf '==> Checking %s\n' "$url" >&2
+  download_release_files "$url" "$UPDATE_FOLDER"
+  release="$("$ROOT$NODE" "${NODE_OPTIONS_FIXED[@]}" "$HELPER_MAIN" check-installer "$UPDATE_FOLDER")" ||
+    die "the release's install.sh can't be trusted, so it wasn't run. Nothing changed."
+  [[ "$release" =~ ^$VERSION_PATTERN$ ]] ||
+    die "the helper read no version from the release. Nothing changed."
+
+  if [[ -n "$version" && "$release" != "$version" ]]; then
+    die "release $version's SHA256SUMS lists version $release. Nothing changed."
+  elif [[ -z "$version" ]] && ! is_newer "$release" "$installed"; then
+    printf 'NotHomeAlone %s is up to date: the latest release is %s. Nothing changed.\n' \
+      "$installed" "$release"
+    return 0
+  elif [[ "$release" == "$installed" ]]; then
+    printf 'NotHomeAlone %s is installed already. Nothing changed.\n' "$installed"
+    return 0
+  fi
+  printf '==> Updating NotHomeAlone from %s to %s\n' "$installed" "$release" >&2
+  bash "$UPDATE_FOLDER/install.sh" --version "$release" "${installer_options[@]}" || status=$?
+  return "$status"
 }
 
 # The function that runs a command; fails for a name ROOT_COMMANDS doesn't hold. It compares the

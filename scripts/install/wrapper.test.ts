@@ -1,7 +1,15 @@
 // The CLI wrapper, /usr/local/bin/nothomealone (deploy/bin/nothomealone), run in a fake root with
 // the harness's shims: which commands it runs as the service user, how, and what backup-target and
 // restore change on the host.
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -236,6 +244,7 @@ describe("the CLI wrapper's help and refusals", () => {
         "restore",
         "update-from-ui",
         "update-recover",
+        "update",
       ]) {
         expect(ran.stdout).toContain(`  ${command}`);
       }
@@ -603,5 +612,212 @@ describe("update-recover", () => {
     const ran = wrapper(sandbox, ["update-recover", "--force"]);
     expect(ran.status).toBe(2);
     expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+});
+
+const RELEASE_DIR = "/opt/nothomealone/current";
+const LATEST = "owner/nothomealone/releases/latest/download";
+/** The downloaded install.sh: logs how it was run, then exits with SHIM_INSTALLER_EXIT (0). */
+const INSTALLER =
+  'printf \'install.sh%s\\n\' "$(printf \' %s\' "$@")" >> "$SHIM_LOG"\nexit "${SHIM_INSTALLER_EXIT:-0}"\n';
+
+/** A host with the helper, release `installed` from owner/nothomealone, and an empty TMPDIR. */
+function hostForUpdate(installed = "1.2.0"): Sandbox {
+  const sandbox = hostWithHelper();
+  writeFileSync(join(sandbox.root, RELEASE_DIR, "VERSION"), `${installed}\n`);
+  writeFileSync(join(sandbox.root, RELEASE_DIR, "REPOSITORY"), "owner/nothomealone\n");
+  mkdirSync(join(sandbox.work, "tmp"));
+  return sandbox;
+}
+
+/** Publishes a release's SHA256SUMS, its signature and install.sh under the URL path. */
+function publish(sandbox: Sandbox, path: string, installer = INSTALLER): void {
+  const folder = join(sandbox.work, "downloads", path);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "SHA256SUMS"), "sums\n");
+  writeFileSync(join(folder, "SHA256SUMS.sig"), "signature\n");
+  writeFileSync(join(folder, "install.sh"), installer);
+}
+
+/** Makes the helper's check-installer print the version, or refuse the files with no version. */
+function helperReads(sandbox: Sandbox, version: string | null): void {
+  answer(
+    sandbox,
+    "node",
+    version === null
+      ? `[[ " $* " == *" check-installer "* ]] && { echo "install.sh doesn't match SHA256SUMS" >&2; exit 1; }`
+      : `[[ " $* " == *" check-installer "* ]] && { echo ${version}; exit 0; }`,
+  );
+}
+
+function update(sandbox: Sandbox, args: readonly string[] = []): ScriptRun {
+  return wrapper(sandbox, ["update", ...args], {
+    SHIM_DOWNLOADS: join(sandbox.work, "downloads"),
+    TMPDIR: join(sandbox.work, "tmp"),
+  });
+}
+
+function installerRuns(sandbox: Sandbox): string[] {
+  return shimLog(sandbox).filter((line) => line.startsWith("install.sh"));
+}
+
+describe("update", () => {
+  it("has the helper check the latest release's install.sh, then runs it for that version", () => {
+    const sandbox = hostForUpdate();
+    publish(sandbox, LATEST);
+    helperReads(sandbox, "1.3.0");
+    const ran = update(sandbox, ["--yes", "--public-origin", "https://home.example.org"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stderr).toContain("Updating NotHomeAlone from 1.2.0 to 1.3.0");
+    const helperCall = callsOf(sandbox, "node");
+    expect(helperCall).toHaveLength(1);
+    expect(helperCall[0]).toMatch(
+      new RegExp(`^node \\S+ --disable-proto=delete ${HELPER_MAIN} check-installer \\S+$`),
+    );
+    expect(installerRuns(sandbox)).toEqual([
+      "install.sh --version 1.3.0 --yes --public-origin https://home.example.org",
+    ]);
+  });
+
+  it("downloads over HTTPS only, from the repository the installed release names", () => {
+    const sandbox = hostForUpdate();
+    publish(sandbox, LATEST);
+    helperReads(sandbox, "1.3.0");
+    update(sandbox);
+    const downloads = callsOf(sandbox, "curl");
+    expect(downloads.map((line) => line.split(" ").at(-1))).toEqual(
+      ["SHA256SUMS", "SHA256SUMS.sig", "install.sh"].map(
+        (name) => `https://github.com/${LATEST}/${name}`,
+      ),
+    );
+    for (const line of downloads) expect(line).toContain("--proto =https");
+  });
+
+  it("installs the version named, a prerelease too", () => {
+    const sandbox = hostForUpdate();
+    publish(sandbox, "owner/nothomealone/releases/download/v1.4.0-rc.1");
+    helperReads(sandbox, "1.4.0-rc.1");
+    const ran = update(sandbox, ["--version", "1.4.0-rc.1"]);
+    expect(ran.status).toBe(0);
+    expect(installerRuns(sandbox)).toEqual(["install.sh --version 1.4.0-rc.1"]);
+  });
+
+  it.each([
+    ["1.3.0", "1.3.0"],
+    ["1.3.0", "1.2.9"],
+    ["1.3.0-rc.1", "1.2.0"],
+  ])(
+    "with %s installed and %s the latest, says it is up to date and runs nothing",
+    (installed, latest) => {
+      const sandbox = hostForUpdate(installed);
+      publish(sandbox, LATEST);
+      helperReads(sandbox, latest);
+      const ran = update(sandbox);
+      expect(ran.status).toBe(0);
+      expect(ran.stdout).toBe(
+        `NotHomeAlone ${installed} is up to date: the latest release is ${latest}. Nothing changed.\n`,
+      );
+      expect(installerRuns(sandbox)).toEqual([]);
+    },
+  );
+
+  it("takes a release as newer than its own prereleases", () => {
+    const sandbox = hostForUpdate("1.3.0-rc.2");
+    publish(sandbox, LATEST);
+    helperReads(sandbox, "1.3.0");
+    expect(update(sandbox).status).toBe(0);
+    expect(installerRuns(sandbox)).toEqual(["install.sh --version 1.3.0"]);
+  });
+
+  it("runs nothing when the version named is the installed one", () => {
+    const sandbox = hostForUpdate("1.3.0");
+    publish(sandbox, "owner/nothomealone/releases/download/v1.3.0");
+    helperReads(sandbox, "1.3.0");
+    const ran = update(sandbox, ["--version", "1.3.0"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("NotHomeAlone 1.3.0 is installed already. Nothing changed.\n");
+    expect(installerRuns(sandbox)).toEqual([]);
+  });
+
+  it("never runs an install.sh the helper refuses", () => {
+    const sandbox = hostForUpdate();
+    publish(sandbox, LATEST);
+    helperReads(sandbox, null);
+    const ran = update(sandbox);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("install.sh doesn't match SHA256SUMS");
+    expect(ran.stderr).toContain("can't be trusted, so it wasn't run. Nothing changed.");
+    expect(installerRuns(sandbox)).toEqual([]);
+  });
+
+  it("refuses a release whose SHA256SUMS lists another version than the one named", () => {
+    const sandbox = hostForUpdate();
+    publish(sandbox, "owner/nothomealone/releases/download/v1.4.0");
+    helperReads(sandbox, "1.3.0");
+    const ran = update(sandbox, ["--version", "1.4.0"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("release 1.4.0's SHA256SUMS lists version 1.3.0");
+    expect(installerRuns(sandbox)).toEqual([]);
+  });
+
+  it("refuses when a download fails, running nothing", () => {
+    const sandbox = hostForUpdate();
+    const ran = update(sandbox);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`could not download https://github.com/${LATEST}/SHA256SUMS`);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
+  it("exits with the installer's status and leaves no downloads behind", () => {
+    const sandbox = hostForUpdate();
+    publish(sandbox, LATEST);
+    helperReads(sandbox, "1.3.0");
+    const ran = wrapper(sandbox, ["update"], {
+      SHIM_DOWNLOADS: join(sandbox.work, "downloads"),
+      TMPDIR: join(sandbox.work, "tmp"),
+      SHIM_INSTALLER_EXIT: "3",
+    });
+    expect(ran.status).toBe(3);
+    expect(readdirSync(join(sandbox.work, "tmp"))).toEqual([]);
+  });
+
+  it.each([
+    [["--version"], "--version needs a version"],
+    [["--version", "latest"], '"latest" is not a version such as 1.2.3.'],
+    [["--uninstall"], "update doesn't take --uninstall"],
+  ])("refuses %j with the usage exit code, downloading nothing", (args, message) => {
+    const sandbox = hostForUpdate();
+    const ran = update(sandbox, args);
+    expect(ran.status).toBe(2);
+    expect(ran.stderr).toContain(message);
+    expect(callsOf(sandbox, "curl")).toEqual([]);
+  });
+
+  it.each([
+    ["VERSION", "there is no /opt/nothomealone/current/VERSION"],
+    ["REPOSITORY", "there is no /opt/nothomealone/current/REPOSITORY"],
+  ])("refuses on a release without %s, downloading nothing", (file, message) => {
+    const sandbox = hostForUpdate();
+    rmSync(join(sandbox.root, RELEASE_DIR, file));
+    const ran = update(sandbox);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(message);
+    expect(callsOf(sandbox, "curl")).toEqual([]);
+  });
+
+  it("refuses a REPOSITORY that names no owner/name", () => {
+    const sandbox = hostForUpdate();
+    writeFileSync(join(sandbox.root, RELEASE_DIR, "REPOSITORY"), "evil.example/x/y\n");
+    const ran = update(sandbox);
+    expect(ran.status).toBe(1);
+    expect(callsOf(sandbox, "curl")).toEqual([]);
+  });
+
+  it("refuses anyone but root", () => {
+    const sandbox = hostForUpdate();
+    const ran = wrapper(sandbox, ["update"], { SHIM_UID: "1000" });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("run it as root");
+    expect(shimLog(sandbox)).toEqual(["id -u"]);
   });
 });

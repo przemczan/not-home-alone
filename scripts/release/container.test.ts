@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -277,6 +277,18 @@ describe("the entrypoint and the wrapper", () => {
       "restore",
       "x",
     ]);
+  });
+
+  it("answers update with the container's way to update, running nothing", () => {
+    const ran = spawnSync("sh", [join(bin, "nothomealone"), "update", "--yes"], {
+      cwd: root,
+      encoding: "utf8",
+      env: { NOTHOMEALONE_ROOT: root, PATH: "/usr/bin:/bin" },
+    });
+    expect(ran.status).toBe(2);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain("docker compose pull && docker compose up -d");
+    expect(ran.stderr).toContain("Nothing changed.");
   });
 
   it("runs any other program as it is", () => {

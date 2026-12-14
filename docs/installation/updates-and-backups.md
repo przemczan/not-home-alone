@@ -56,8 +56,10 @@ server. Then the Settings screens, the alerts to admins and restore.
 
 - **Code:** `packages/update-helper`, Node built-ins only, installed into
   `/usr/lib/nothomealone/helper/` and run by the installed release's Node
-  as `main.js verify | apply | recover`. Its verify side of the signing rule
-  is a copy of `scripts/release/`'s; one committed signed fixture
+  as `main.js verify | apply | recover | check-installer <folder>` (the last
+  for [`nothomealone update`](#updating-from-the-servers-shell)). Its verify
+  side of the signing rule is a copy of `scripts/release/`'s; one committed
+  signed fixture
   (`packages/update-helper/src/release/fixtures/signed-release/`) is checked
   by both.
 - **Request:** `/run/nothomealone/update-requests/update.json`, written by the
@@ -197,6 +199,40 @@ server. Then the Settings screens, the alerts to admins and restore.
 - **Interrupted:** an Alert with `update-recover` to copy.
 - Each install request and its result goes to the audit log
   ([accounts 0015](../accounts-and-access/decisions/0015-audit-log.md)).
+
+## Updating from the server's shell
+
+`sudo nothomealone update` does what the one-line installer does, without its
+address to remember:
+
+- **Alone,** it installs the latest release, or says
+  `NotHomeAlone X is up to date` and changes nothing when the installed one is
+  as new. `--version X.Y.Z` installs that release, a prerelease such as
+  `1.4.0-rc.1` too, which "latest" never names. `--yes` asks nothing; every
+  other option, such as `--public-origin`, goes to the installer unchanged.
+- **Where from:** the installed release's `REPOSITORY`, written at build time
+  ([release signing](release-signing.md#what-a-release-holds)), so the same
+  `https://github.com/<owner>/<name>/releases/…/install.sh` the one-liner
+  uses, over HTTPS only.
+- **How it is trusted:** the wrapper downloads the release's `SHA256SUMS`,
+  `SHA256SUMS.sig` and `install.sh` into a root-only folder, each with a size
+  cap. The helper's `main.js check-installer <folder>` checks the signature
+  against the keys the **installed** release pins, that `SHA256SUMS` lists
+  `install.sh` with its hash, and reads the version of the one tarball listed
+  for this machine. Only then does the wrapper run that `install.sh` from the
+  file, with `--version` set to the version checked, so it installs exactly
+  that release; it checks the tarball against the pinned keys it carries, as
+  the one-liner does. A compromised download or mirror gets no further than an
+  update from Settings could ([Privilege boundary](#privilege-boundary)).
+- **From a terminal:** it runs from an ordinary SSH session; the service
+  user's one-off units never get the terminal as stdin, so the pre-update
+  snapshot works there.
+- **Not the helper service:** it runs as the admin's root shell and doesn't
+  start `nothomealone-update.service`, which stays the one root action for
+  updates from Settings. `update-from-ui off` doesn't turn it off.
+- **Container:** the image's `nothomealone update` changes nothing and
+  answers with `docker compose pull && docker compose up -d`, run on the host
+  from the folder of `compose.yaml`.
 
 ## Backups
 
