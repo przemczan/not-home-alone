@@ -1,0 +1,2000 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotHomeAlone · Redesign direction</title>
+<style>
+/* ==========================================================================
+   1. Tokens: the proposed --nha-* variables, named as shadcn/ui names them.
+   Decision 0015 and spec.md hold the same values.
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --nha-background: #f4f4f2;
+  --nha-foreground: #0f0f0e;
+  --nha-card: #ffffff;
+  --nha-card-foreground: #0f0f0e;
+  --nha-popover: #ffffff;
+  --nha-popover-foreground: #0f0f0e;
+  --nha-primary: #181817;
+  --nha-primary-foreground: #ffffff;
+  --nha-primary-hover: #3a3a37;
+  --nha-primary-pressed: #50504c;
+  --nha-secondary: #e9e9e6;
+  --nha-secondary-foreground: #0f0f0e;
+  --nha-muted: #f4f4f2;
+  --nha-muted-foreground: #50504c;
+  --nha-subtle-foreground: #6b6b66;
+  --nha-accent: #f4f4f2;
+  --nha-accent-pressed: #e9e9e6;
+  --nha-accent-foreground: #0f0f0e;
+  --nha-destructive: #c8102e;
+  --nha-destructive-hover: #aa0d27;
+  --nha-destructive-pressed: #8e0b20;
+  --nha-destructive-foreground: #ffffff;
+  --nha-destructive-text: #8e0b20;
+  --nha-destructive-subtle: #fdeef0;
+  --nha-destructive-border: #fad9dd;
+  --nha-border: #dededa;
+  --nha-border-strong: #d1d1cc;
+  --nha-input: #8a8a84;
+  --nha-ring: #f23d0f;
+  --nha-ring-halo: rgba(242, 61, 15, 0.24);
+  --nha-brand: #cc2f07;
+  --nha-brand-hover: #9e2406;
+  --nha-brand-pressed: #6e1906;
+  --nha-brand-foreground: #ffffff;
+  --nha-brand-subtle: #fff2ed;
+  --nha-brand-subtle-foreground: #9e2406;
+  --nha-indicator: #f23d0f;
+  --nha-success: #1e9e57;
+  --nha-success-subtle: #edf8f1;
+  --nha-success-foreground: #106a3b;
+  --nha-warning: #e5a00d;
+  --nha-warning-subtle: #fff8e6;
+  --nha-warning-foreground: #865b05;
+  --nha-info: #2f6bdb;
+  --nha-info-subtle: #eef3fd;
+  --nha-info-foreground: #1d4699;
+  --nha-sidebar: #ffffff;
+  --nha-sidebar-foreground: #50504c;
+  --nha-sidebar-accent: #f4f4f2;
+  --nha-sidebar-accent-foreground: #0f0f0e;
+  --nha-sidebar-border: #dededa;
+  --nha-overlay: rgba(15, 15, 14, 0.45);
+
+  --nha-member-red: #d63a3a; --nha-member-red-subtle: #fdecec; --nha-member-red-foreground: #9e1f1f;
+  --nha-member-orange: #d15a06; --nha-member-orange-subtle: #fff0e3; --nha-member-orange-foreground: #8f3c00;
+  --nha-member-yellow: #a77c00; --nha-member-yellow-subtle: #fff6d6; --nha-member-yellow-foreground: #6e5200;
+  --nha-member-green: #2b9149; --nha-member-green-subtle: #e6f6ea; --nha-member-green-foreground: #1b6331;
+  --nha-member-teal: #0f8a7e; --nha-member-teal-subtle: #e1f5f2; --nha-member-teal-foreground: #0a5c55;
+  --nha-member-blue: #2f6bdb; --nha-member-blue-subtle: #e8effc; --nha-member-blue-foreground: #1d4699;
+  --nha-member-violet: #7c5cd6; --nha-member-violet-subtle: #f0ebfc; --nha-member-violet-foreground: #5032a6;
+  --nha-member-pink: #cc3d88; --nha-member-pink-subtle: #fcebf4; --nha-member-pink-foreground: #951d5d;
+
+  /* Elevation */
+  --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05);
+  --nha-shadow-sm: 0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06);
+  --nha-shadow-md: 0 10px 28px -8px rgba(16, 16, 15, 0.16), 0 2px 6px rgba(16, 16, 15, 0.06);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(16, 16, 15, 0.28), 0 4px 12px rgba(16, 16, 15, 0.08);
+
+  /* Corners: one scale; an element within 8px of its container's corner takes the container's radius minus the gap */
+  --nha-radius: 12px;
+  --nha-radius-xs: 6px;
+  --nha-radius-sm: 8px;
+  --nha-radius-md: 12px;
+  --nha-radius-lg: 16px;
+  --nha-radius-xl: 20px;
+  --nha-radius-full: 999px;
+
+  /* Sizes */
+  --nha-control: 44px;
+  --nha-control-lg: 48px;
+  --nha-row: 44px;
+  --nha-row-relaxed: 52px;
+  --nha-app-bar: 56px;
+  --nha-tab-bar: 48px;
+  --nha-bottom-bar: 64px;
+  --nha-sidebar-width: 240px;
+  --nha-field-xs: 112px;
+  --nha-field-sm: 128px;
+  --nha-field-md: 176px;
+  --nha-field-lg: 272px;
+  --nha-form-max: 560px;
+  --nha-content-narrow: 720px;
+  --nha-content-max: 1440px;
+
+  /* Motion */
+  --nha-duration-instant: 80ms;
+  --nha-duration-fast: 120ms;
+  --nha-duration-base: 200ms;
+  --nha-duration-slow: 280ms;
+  --nha-duration-exit: 150ms;
+  --nha-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nha-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --nha-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --nha-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --nha-press-scale: 0.97;
+
+  /* Type (unchanged roles) */
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --nha-type-page-title: 600 24px/1.25 var(--font-sans);
+  --nha-type-dialog-title: 600 20px/1.3 var(--font-sans);
+  --nha-type-section-title: 600 18px/1.4 var(--font-sans);
+  --nha-type-card-title: 600 16px/1.4 var(--font-sans);
+  --nha-type-body: 400 16px/1.5 var(--font-sans);
+  --nha-type-body-sm: 400 14px/1.45 var(--font-sans);
+  --nha-type-label: 500 14px/1.3 var(--font-sans);
+  --nha-type-caption: 400 14px/1.4 var(--font-sans);
+  --nha-type-mono: 400 14px/1.5 var(--font-mono);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --nha-background: #0f0f0e;
+  --nha-foreground: #f4f4f2;
+  --nha-card: #181817;
+  --nha-card-foreground: #f4f4f2;
+  --nha-popover: #181817;
+  --nha-popover-foreground: #f4f4f2;
+  --nha-primary: #f4f4f2;
+  --nha-primary-foreground: #0f0f0e;
+  --nha-primary-hover: #dededa;
+  --nha-primary-pressed: #d1d1cc;
+  --nha-secondary: #262624;
+  --nha-secondary-foreground: #f4f4f2;
+  --nha-muted: #262624;
+  --nha-muted-foreground: #b1b1ab;
+  --nha-subtle-foreground: #8a8a84;
+  --nha-accent: #262624;
+  --nha-accent-pressed: #3a3a37;
+  --nha-accent-foreground: #f4f4f2;
+  --nha-destructive-text: #ff8a97;
+  --nha-destructive-subtle: rgba(200, 16, 46, 0.2);
+  --nha-destructive-border: rgba(200, 16, 46, 0.36);
+  --nha-border: #262624;
+  --nha-border-strong: #3a3a37;
+  --nha-input: #6b6b66;
+  --nha-ring-halo: rgba(242, 61, 15, 0.32);
+  --nha-brand-subtle: rgba(242, 61, 15, 0.16);
+  --nha-brand-subtle-foreground: #ff9370;
+  --nha-success-subtle: rgba(30, 158, 87, 0.16);
+  --nha-success-foreground: #6fd69b;
+  --nha-warning-subtle: rgba(229, 160, 13, 0.16);
+  --nha-warning-foreground: #ffc266;
+  --nha-info-subtle: rgba(47, 107, 219, 0.18);
+  --nha-info-foreground: #93b5f5;
+  --nha-sidebar: #0f0f0e;
+  --nha-sidebar-foreground: #b1b1ab;
+  --nha-sidebar-accent: #262624;
+  --nha-sidebar-accent-foreground: #f4f4f2;
+  --nha-sidebar-border: #262624;
+  --nha-overlay: rgba(0, 0, 0, 0.65);
+
+  --nha-member-red: #f06b6b; --nha-member-red-subtle: #432928; --nha-member-red-foreground: #ffb3b3;
+  --nha-member-orange: #f58a3d; --nha-member-orange-subtle: #442f1f; --nha-member-orange-foreground: #ffc196;
+  --nha-member-yellow: #e8b43a; --nha-member-yellow-subtle: #42371e; --nha-member-yellow-foreground: #f6d88a;
+  --nha-member-green: #4cc472; --nha-member-green-subtle: #223a29; --nha-member-green-foreground: #a3e6b6;
+  --nha-member-teal: #33bfb0; --nha-member-teal-subtle: #1d3936; --nha-member-teal-foreground: #94e2d9;
+  --nha-member-blue: #6a9bf0; --nha-member-blue-subtle: #283242; --nha-member-blue-foreground: #b5cdf8;
+  --nha-member-violet: #a48cf0; --nha-member-violet-subtle: #342f42; --nha-member-violet-foreground: #d2c5f8;
+  --nha-member-pink: #ef75b4; --nha-member-pink-subtle: #432b36; --nha-member-pink-foreground: #f9bcdc;
+
+  --nha-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   2. The document around the samples
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font: var(--nha-type-body);
+  background: #ebebe8;
+  color: var(--nha-foreground);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p { margin: 0; }
+/* Layout classes such as .stack set display, which would otherwise override the hidden attribute. */
+[hidden] { display: none !important; }
+code, .mono { font: var(--nha-type-mono); }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.doc-top {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 12px;
+  height: 64px; padding: 0 32px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid #dededa;
+}
+.doc-top .mark { width: 32px; height: 32px; }
+.doc-top strong { font: 600 16px/1.3 var(--font-sans); }
+.doc-top .doc-status { margin-left: auto; }
+.doc-toc { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.doc-toc a {
+  display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 8px;
+  color: #50504c; font: var(--nha-type-label); text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out);
+}
+.doc-toc a:hover { background: #f4f4f2; color: #0f0f0e; }
+.doc-toc a:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+
+.doc { max-width: 1240px; margin: 0 auto; padding: 48px 32px 96px; }
+.doc-hero { display: grid; gap: 16px; max-width: 760px; margin-bottom: 48px; }
+.doc-hero h1 { font: 600 36px/1.15 var(--font-sans); letter-spacing: -0.015em; }
+.doc-hero p { color: #50504c; font-size: 18px; line-height: 1.55; }
+.doc-section { padding-top: 56px; scroll-margin-top: 64px; }
+.doc-section > h2 { font: 600 30px/1.2 var(--font-sans); letter-spacing: -0.015em; margin-bottom: 8px; }
+.doc-section > .lede { color: #50504c; max-width: 760px; margin-bottom: 24px; }
+.doc-section h3.sub { font: 600 20px/1.3 var(--font-sans); margin: 40px 0 12px; }
+.doc-section p.note { color: #50504c; font: var(--nha-type-body-sm); max-width: 760px; margin: 8px 0 16px; }
+.eyebrow { font: 500 14px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #9e2406; }
+
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 16px 0 8px; }
+.rule {
+  background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 20px;
+  box-shadow: var(--nha-shadow-sm);
+}
+.rule h4 { font: 600 16px/1.4 var(--font-sans); margin-bottom: 8px; }
+.rule ul { margin: 0; padding-left: 20px; color: #3a3a37; font: var(--nha-type-body-sm); display: grid; gap: 6px; }
+
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.change {
+  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
+  background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 16px 20px;
+}
+.change .tag {
+  font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px;
+  background: #fff2ed; color: #9e2406; white-space: nowrap;
+}
+.change .tag.keep { background: #edf8f1; color: #106a3b; }
+.change p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.change strong { display: block; font: 600 16px/1.4 var(--font-sans); color: #0f0f0e; margin-bottom: 2px; }
+
+/* Light and dark side by side */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.stack { display: grid; gap: 16px; }
+.themed {
+  position: relative;
+  background: var(--nha-background); color: var(--nha-foreground);
+  border: 1px solid #d1d1cc; border-radius: 20px; padding: 24px;
+}
+[data-theme="dark"].themed { border-color: #262624; }
+.theme-label {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px;
+  font: 500 14px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--nha-muted-foreground);
+}
+.theme-label::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--nha-foreground); box-shadow: 0 0 0 1px var(--nha-border-strong); }
+.scroll-x { overflow-x: auto; }
+.frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.frame-caption { font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
+.frame-caption code { color: #3a3a37; }
+
+/* ==========================================================================
+   3. Components, as the design system builds them on shadcn/ui and Radix
+   ========================================================================== */
+
+/* Every clickable element shows a pointer; disabled ones show not-allowed. */
+button, a, [role="tab"], [role="option"], [role="switch"], [role="checkbox"], .checkbox, .switch, label.check-row, label.switch-row, .chip, .row-link, .card-link, summary, [data-close] { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--nha-control); min-width: var(--nha-control); padding: 0 16px;
+  border-radius: var(--nha-radius-md); border: 1px solid transparent;
+  font: var(--nha-type-label); white-space: nowrap; user-select: none;
+  transition:
+    background-color var(--nha-duration-fast) var(--nha-ease-out),
+    border-color var(--nha-duration-fast) var(--nha-ease-out),
+    color var(--nha-duration-fast) var(--nha-ease-out),
+    box-shadow var(--nha-duration-fast) var(--nha-ease-out),
+    transform var(--nha-duration-instant) var(--nha-ease-out);
+}
+.btn .i { width: 18px; height: 18px; }
+.btn:not(:disabled):active, .btn.is-pressed { transform: scale(var(--nha-press-scale)); }
+.btn:focus-visible, .btn.is-focus { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; }
+.btn-icon { padding: 0; width: var(--nha-control); }
+.btn-block { width: 100%; }
+
+.btn-primary { background: var(--nha-primary); color: var(--nha-primary-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-primary.is-hover { background: var(--nha-primary-hover); }
+.btn-primary:not(:disabled):active, .btn-primary.is-pressed { background: var(--nha-primary-pressed); }
+
+.btn-brand { background: var(--nha-brand); color: var(--nha-brand-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-brand.is-hover { background: var(--nha-brand-hover); }
+.btn-brand:not(:disabled):active, .btn-brand.is-pressed { background: var(--nha-brand-pressed); }
+
+.btn-outline { background: var(--nha-card); color: var(--nha-foreground); border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-xs); }
+.btn-outline.is-hover { background: var(--nha-accent); }
+.btn-outline:not(:disabled):active, .btn-outline.is-pressed { background: var(--nha-accent-pressed); }
+
+.btn-ghost { color: var(--nha-foreground); }
+.btn-ghost.is-hover { background: var(--nha-accent); }
+.btn-ghost:not(:disabled):active, .btn-ghost.is-pressed { background: var(--nha-accent-pressed); }
+.btn-ghost.muted { color: var(--nha-muted-foreground); }
+
+.btn-destructive { background: var(--nha-destructive); color: var(--nha-destructive-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-destructive.is-hover { background: var(--nha-destructive-hover); }
+.btn-destructive:not(:disabled):active, .btn-destructive.is-pressed { background: var(--nha-destructive-pressed); }
+
+.btn-link { min-height: var(--nha-control); padding: 0 4px; color: var(--nha-foreground); text-decoration: underline; text-decoration-color: var(--nha-border-strong); text-underline-offset: 4px; }
+.btn-link.is-hover { color: var(--nha-brand-subtle-foreground); text-decoration-color: currentColor; }
+
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background: var(--nha-primary-hover); }
+  .btn-brand:not(:disabled):hover { background: var(--nha-brand-hover); }
+  .btn-outline:not(:disabled):hover, .btn-ghost:not(:disabled):hover { background: var(--nha-accent); }
+  .btn-destructive:not(:disabled):hover { background: var(--nha-destructive-hover); }
+  .btn-link:hover { color: var(--nha-brand-subtle-foreground); text-decoration-color: currentColor; }
+}
+.btn-primary:not(:disabled):active { background: var(--nha-primary-pressed); }
+.btn-outline:not(:disabled):active, .btn-ghost:not(:disabled):active { background: var(--nha-accent-pressed); }
+
+/* Count badge on an icon button */
+.count {
+  position: absolute; top: 4px; right: 4px;
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--nha-radius-full);
+  display: grid; place-items: center;
+  background: var(--nha-brand); color: var(--nha-brand-foreground);
+  font: 600 14px/1 var(--font-sans);
+  box-shadow: 0 0 0 2px var(--nha-card);
+}
+.has-count { position: relative; }
+
+/* Badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+  border-radius: var(--nha-radius-full); font: var(--nha-type-label); white-space: nowrap;
+  background: var(--nha-secondary); color: var(--nha-muted-foreground);
+}
+.badge.success { background: var(--nha-success-subtle); color: var(--nha-success-foreground); }
+.badge.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+
+/* Avatars in member colours */
+.avatar {
+  --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground);
+  width: 32px; height: 32px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--m-subtle); color: var(--m-fg);
+  font: 600 14px/1 var(--font-sans);
+  box-shadow: inset 0 0 0 2px var(--m);
+}
+.avatar.sm { width: 28px; height: 28px; }
+.m-red { --m: var(--nha-member-red); --m-subtle: var(--nha-member-red-subtle); --m-fg: var(--nha-member-red-foreground); }
+.m-orange { --m: var(--nha-member-orange); --m-subtle: var(--nha-member-orange-subtle); --m-fg: var(--nha-member-orange-foreground); }
+.m-green { --m: var(--nha-member-green); --m-subtle: var(--nha-member-green-subtle); --m-fg: var(--nha-member-green-foreground); }
+.m-teal { --m: var(--nha-member-teal); --m-subtle: var(--nha-member-teal-subtle); --m-fg: var(--nha-member-teal-foreground); }
+.m-blue { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); }
+.m-violet { --m: var(--nha-member-violet); --m-subtle: var(--nha-member-violet-subtle); --m-fg: var(--nha-member-violet-foreground); }
+.m-pink { --m: var(--nha-member-pink); --m-subtle: var(--nha-member-pink-subtle); --m-fg: var(--nha-member-pink-foreground); }
+.m-yellow { --m: var(--nha-member-yellow); --m-subtle: var(--nha-member-yellow-subtle); --m-fg: var(--nha-member-yellow-foreground); }
+
+/* Cards and sections */
+.card {
+  background: var(--nha-card); color: var(--nha-card-foreground);
+  border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg);
+  box-shadow: var(--nha-shadow-sm);
+}
+.card-head { padding: 20px 20px 0; display: grid; gap: 4px; }
+.card-title { font: var(--nha-type-card-title); }
+.card-desc { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.card-body { padding: 20px; }
+.card-body.flush { padding: 8px; }
+.card-head + .card-body.flush { padding-top: 12px; }
+.card-foot {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px;
+  border-top: 1px solid var(--nha-border);
+  /* Flush with a bordered card: the card's radius minus its 1px border, so corners never bleed. */
+  border-radius: 0 0 calc(var(--nha-radius-lg) - 1px) calc(var(--nha-radius-lg) - 1px);
+}
+.card-link {
+  display: block; transition: border-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out);
+}
+.card-link.is-hover { border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-md); }
+.card-link:active, .card-link.is-pressed { transform: scale(0.99); }
+.card-link:focus-visible, .card-link.is-focus { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+@media (hover: hover) { .card-link:hover { border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-md); } }
+
+/* List rows: inset 8px in a card, radius 16 - 8 = 8 */
+.list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.row {
+  display: flex; align-items: center; gap: 12px;
+  min-height: var(--nha-row-relaxed); padding: 8px 12px;
+  border-radius: var(--nha-radius-sm); text-align: left; width: 100%;
+  transition: background-color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out);
+}
+.row .row-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.row .row-title { font: 500 16px/1.35 var(--font-sans); }
+.row .row-sub { font: var(--nha-type-body-sm); color: var(--nha-subtle-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .row-end { display: flex; align-items: center; gap: 8px; color: var(--nha-muted-foreground); font: var(--nha-type-body-sm); }
+.row .row-icon { width: 36px; height: 36px; border-radius: var(--nha-radius-sm); display: grid; place-items: center; background: var(--nha-secondary); color: var(--nha-muted-foreground); flex: none; }
+.row-link.is-hover { background: var(--nha-accent); }
+.row-link:active, .row-link.is-pressed { background: var(--nha-accent-pressed); }
+.row-link:focus-visible, .row-link.is-focus { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.row-link[aria-selected="true"], .row-link[aria-current="page"] { background: var(--nha-brand-subtle); }
+.row-link[aria-selected="true"] .row-title { color: var(--nha-brand-subtle-foreground); }
+/* On a state fill, subtle text steps up to muted, so it stays at 4.5:1 or more. */
+.row-link.is-hover .row-sub, .row-link.is-pressed .row-sub, .row-link:active .row-sub, .row-link[aria-selected="true"] .row-sub { color: var(--nha-muted-foreground); }
+.row-link:disabled, .row-link[aria-disabled="true"] { opacity: 0.5; }
+@media (hover: hover) {
+  .row-link:not(:disabled):not([aria-selected="true"]):hover { background: var(--nha-accent); }
+  .row-link:not(:disabled):hover .row-sub { color: var(--nha-muted-foreground); }
+}
+.row-link:not(:disabled):active { background: var(--nha-accent-pressed); }
+
+/* Fields */
+.field { display: grid; gap: 6px; min-width: 0; }
+.label { font: var(--nha-type-label); color: var(--nha-foreground); }
+.label .opt { font-weight: 400; color: var(--nha-subtle-foreground); }
+.help { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.error-text { display: flex; gap: 6px; align-items: flex-start; font: 500 14px/1.4 var(--font-sans); color: var(--nha-destructive-text); }
+.error-text .i { width: 16px; height: 16px; margin-top: 1px; }
+.input, .select, .picker {
+  display: flex; align-items: center; gap: 8px;
+  height: var(--nha-control); width: 100%; max-width: 100%; padding: 0 12px;
+  background: var(--nha-card); color: var(--nha-foreground);
+  border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md);
+  box-shadow: var(--nha-shadow-xs);
+  font: var(--nha-type-body); text-align: left;
+  transition: border-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out);
+}
+.input { cursor: text; }
+.input::placeholder { color: var(--nha-subtle-foreground); opacity: 1; }
+textarea.input { height: auto; min-height: 96px; padding: 10px 12px; resize: vertical; display: block; }
+.select .value, .picker .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select .i, .picker .i { width: 18px; height: 18px; color: var(--nha-muted-foreground); }
+.input.is-hover, .select.is-hover, .picker.is-hover { border-color: var(--nha-muted-foreground); }
+@media (hover: hover) { .input:not(:disabled):not(:focus):hover, .select:not(:disabled):hover, .picker:not(:disabled):hover { border-color: var(--nha-muted-foreground); } }
+.input:focus, .input.is-focus, .select:focus-visible, .select.is-focus, .picker:focus-visible, .picker.is-focus {
+  outline: none; border-color: var(--nha-ring); box-shadow: 0 0 0 3px var(--nha-ring-halo);
+}
+.select.is-pressed, .picker.is-pressed, .select:active, .picker:active { background: var(--nha-accent); }
+.input[aria-invalid="true"], .select[aria-invalid="true"], .picker[aria-invalid="true"] { border-color: var(--nha-destructive-text); }
+.input[aria-invalid="true"]:focus, .picker[aria-invalid="true"].is-focus { box-shadow: 0 0 0 3px var(--nha-destructive-subtle); }
+.input:disabled, .select:disabled, .picker:disabled { background: var(--nha-muted); opacity: 0.6; box-shadow: none; }
+.input:disabled { cursor: not-allowed; }
+.w-xs { width: var(--nha-field-xs); }
+.w-sm { width: var(--nha-field-sm); }
+.w-md { width: var(--nha-field-md); }
+.w-lg { width: var(--nha-field-lg); }
+.field-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.zone-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -8px; }
+
+/* Checkbox, switch, chip */
+.check-row, .switch-row { display: flex; align-items: center; gap: 12px; min-height: var(--nha-control); }
+.switch-row { justify-content: space-between; }
+.switch-row .row-text { display: grid; gap: 2px; }
+.switch-row .switch-label { font: 500 16px/1.35 var(--font-sans); }
+.checkbox {
+  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
+  border: 1.5px solid var(--nha-input); border-radius: var(--nha-radius-xs); background: var(--nha-card);
+  color: var(--nha-brand-foreground);
+  transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out);
+}
+.checkbox .i { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+.checkbox[aria-checked="true"] { background: var(--nha-brand); border-color: var(--nha-brand); }
+.checkbox[aria-checked="true"] .i { opacity: 1; }
+.switch {
+  position: relative; width: 40px; height: 24px; flex: none; border-radius: var(--nha-radius-full);
+  background: var(--nha-input);
+  transition: background-color var(--nha-duration-base) var(--nha-ease-out);
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform var(--nha-duration-base) var(--nha-ease-out), width var(--nha-duration-instant) var(--nha-ease-out);
+}
+.switch[aria-checked="true"] { background: var(--nha-indicator); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch:active::after, .switch.is-pressed::after { width: 24px; }
+.switch[aria-checked="true"]:active::after, .switch[aria-checked="true"].is-pressed::after { transform: translateX(12px); }
+.switch.is-hover { box-shadow: 0 0 0 4px var(--nha-accent); }
+.checkbox.is-hover { border-color: var(--nha-muted-foreground); box-shadow: 0 0 0 4px var(--nha-accent); }
+.check-row:active .checkbox, .checkbox.is-pressed { transform: scale(0.9); }
+@media (hover: hover) {
+  .check-row:hover .checkbox:not([aria-disabled="true"]) { border-color: var(--nha-muted-foreground); box-shadow: 0 0 0 4px var(--nha-accent); }
+  .check-row:hover .checkbox[aria-checked="true"] { border-color: var(--nha-brand); }
+  .switch-row:hover .switch:not([aria-disabled="true"]), .switch:not([aria-disabled="true"]):hover { box-shadow: 0 0 0 4px var(--nha-accent); }
+}
+.switch:focus-visible, .switch.is-focus, .checkbox:focus-visible, .checkbox.is-focus { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.switch[aria-disabled="true"], .checkbox[aria-disabled="true"] { opacity: 0.5; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: var(--nha-control); padding: 0 14px 0 8px; border-radius: var(--nha-radius-full);
+  border: 1px solid var(--nha-border-strong); background: var(--nha-card); color: var(--nha-foreground);
+  font: var(--nha-type-label);
+  transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out);
+}
+.chip.text-only { padding: 0 16px; }
+.chip .tick { width: 16px; height: 16px; stroke-width: 3; display: none; }
+.chip[aria-pressed="true"] { background: var(--nha-brand-subtle); border-color: transparent; color: var(--nha-brand-subtle-foreground); box-shadow: inset 0 0 0 1.5px var(--nha-indicator); }
+.chip[aria-pressed="true"] .tick { display: block; }
+.chip.is-hover { background: var(--nha-accent); }
+.chip:not(:disabled):active, .chip.is-pressed { transform: scale(var(--nha-press-scale)); background: var(--nha-accent-pressed); }
+.chip[aria-pressed="true"]:active, .chip[aria-pressed="true"].is-pressed { background: var(--nha-brand-subtle); }
+.chip:focus-visible, .chip.is-focus { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.chip:disabled { opacity: 0.5; }
+@media (hover: hover) { .chip:not(:disabled):not([aria-pressed="true"]):hover { background: var(--nha-accent); } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Underline tabs: a fixed 48px bar; label weight never changes, so nothing shifts */
+.tabbar {
+  display: flex; gap: 4px; height: var(--nha-tab-bar); flex: none;
+  border-bottom: 1px solid var(--nha-border);
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.tabbar::-webkit-scrollbar { display: none; }
+.tab {
+  position: relative; display: inline-flex; align-items: center; height: 100%; padding: 0 12px;
+  font: var(--nha-type-label); color: var(--nha-muted-foreground); white-space: nowrap;
+  border-radius: var(--nha-radius-sm) var(--nha-radius-sm) 0 0;
+  transition: color var(--nha-duration-fast) var(--nha-ease-out), background-color var(--nha-duration-fast) var(--nha-ease-out);
+}
+.tab::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0;
+  background: transparent; transition: background-color var(--nha-duration-fast) var(--nha-ease-out);
+}
+.tab.is-hover { color: var(--nha-foreground); }
+.tab.is-hover::after { background: var(--nha-border-strong); }
+.tab:active, .tab.is-pressed { background: var(--nha-accent); }
+.tab[aria-selected="true"] { color: var(--nha-foreground); }
+.tab[aria-selected="true"]::after { background: var(--nha-indicator); }
+.tab:focus-visible, .tab.is-focus { outline: 2px solid var(--nha-ring); outline-offset: -4px; border-radius: var(--nha-radius-sm); }
+.tab[aria-disabled="true"] { opacity: 0.5; }
+@media (hover: hover) {
+  .tab:not([aria-disabled="true"]):hover { color: var(--nha-foreground); }
+  .tab:not([aria-selected="true"]):not([aria-disabled="true"]):hover::after { background: var(--nha-border-strong); }
+}
+
+/* Segmented control: the track is 44px; the selected pill is inset 4px, radius 12 - 4 = 8 */
+.segmented { display: inline-flex; height: var(--nha-control); padding: 0; border-radius: var(--nha-radius-md); background: var(--nha-secondary); }
+.segment {
+  position: relative; height: 100%; padding: 0 16px; font: var(--nha-type-label); color: var(--nha-muted-foreground); z-index: 0;
+  transition: color var(--nha-duration-fast) var(--nha-ease-out);
+}
+.segment::before {
+  content: ""; position: absolute; inset: 4px; border-radius: var(--nha-radius-sm); z-index: -1;
+  transition: background-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out);
+}
+.segment[aria-pressed="true"] { color: var(--nha-foreground); }
+.segment[aria-pressed="true"]::before { background: var(--nha-card); box-shadow: var(--nha-shadow-sm); }
+@media (hover: hover) { .segment:not([aria-pressed="true"]):hover { color: var(--nha-foreground); } }
+.segment:focus-visible { outline: none; }
+.segment:focus-visible::before { box-shadow: 0 0 0 2px var(--nha-ring); }
+
+/* Alerts */
+.alert {
+  display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px;
+  border-radius: var(--nha-radius-md); border: 1px solid var(--nha-destructive-border);
+  background: var(--nha-destructive-subtle); color: var(--nha-destructive-text);
+  font: var(--nha-type-body-sm);
+}
+.alert .i { margin-top: 1px; }
+.alert strong { display: block; font-weight: 600; }
+
+/* Skeleton */
+.skel { display: block; border-radius: var(--nha-radius-sm); background: var(--nha-secondary); animation: pulse 1.6s var(--nha-ease-in-out) infinite; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+
+/* Toasts */
+.toast {
+  display: flex; align-items: center; gap: 12px;
+  width: 356px; max-width: 100%; min-height: 60px; padding: 8px 8px 8px 16px;
+  background: var(--nha-popover); color: var(--nha-popover-foreground);
+  border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg);
+  box-shadow: var(--nha-shadow-md);
+}
+.toast .msg { flex: 1; min-width: 0; font: 500 14px/1.4 var(--font-sans); padding: 8px 0; }
+.toast .msg span { display: block; font-weight: 400; color: var(--nha-muted-foreground); }
+.toast .btn { border-radius: var(--nha-radius-sm); }
+.toast .ok { color: var(--nha-success); }
+.toast .bad { color: var(--nha-destructive-text); }
+
+/* Dialog and sheet */
+.overlay { background: var(--nha-overlay); }
+.dialog {
+  display: flex; flex-direction: column;
+  width: 560px; max-width: calc(100% - 32px);
+  background: var(--nha-popover); color: var(--nha-popover-foreground);
+  border: 1px solid var(--nha-border); border-radius: var(--nha-radius-xl);
+  box-shadow: var(--nha-shadow-lg);
+}
+.dialog-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 8px 4px 24px; }
+.dialog-head h2 { flex: 1; font: var(--nha-type-dialog-title); padding-top: 8px; }
+.dialog-head .btn-icon { margin-top: -12px; }
+.dialog-body { padding: 16px 24px 24px; overflow: auto; }
+.dialog-desc { color: var(--nha-muted-foreground); font: var(--nha-type-body); padding: 0 24px; }
+.dialog-foot {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px;
+  border-top: 1px solid var(--nha-border);
+}
+.sheet {
+  display: flex; flex-direction: column;
+  background: var(--nha-popover); color: var(--nha-popover-foreground);
+  border-radius: var(--nha-radius-xl) var(--nha-radius-xl) 0 0;
+  box-shadow: var(--nha-shadow-lg);
+}
+.sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--nha-border-strong); margin: 8px auto 0; flex: none; }
+.sheet-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 0 16px; min-height: 52px; }
+.sheet-head h2 { flex: 1; font: var(--nha-type-dialog-title); }
+.sheet-body { padding: 8px 16px 24px; overflow: auto; flex: 1; }
+.sheet-foot {
+  display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px;
+  padding: 12px 16px 28px; border-top: 1px solid var(--nha-border); background: var(--nha-popover);
+}
+
+/* Form */
+.form { display: grid; gap: 24px; }
+.group { border: 0; margin: 0; padding: 20px 0 0; min-width: 0; display: grid; gap: 16px; border-top: 1px solid var(--nha-border); }
+.group > legend { float: left; width: 100%; padding: 0; margin-bottom: 0; font: var(--nha-type-card-title); }
+.group > legend + * { clear: both; }
+
+/* ==========================================================================
+   4. App shell and page
+   ========================================================================== */
+.frame {
+  position: relative; overflow: hidden; flex: none;
+  border: 1px solid #c9c9c4; background: var(--nha-background); color: var(--nha-foreground);
+  box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35);
+}
+.frame[data-theme="dark"] { border-color: #2b2b29; }
+.frame-desktop { width: 1040px; height: 640px; border-radius: 16px; }
+.frame-desktop.tall { height: 760px; }
+.frame-phone { width: 360px; height: 720px; border-radius: 32px; }
+.frame-phone.tall { height: 760px; }
+
+.app { display: grid; grid-template-columns: var(--nha-sidebar-width) 1fr; height: 100%; }
+.sidebar {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px;
+  background: var(--nha-sidebar); border-right: 1px solid var(--nha-sidebar-border);
+}
+.sb-brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 6px; margin-bottom: 8px; }
+.sb-brand .mark { width: 32px; height: 32px; flex: none; }
+.sb-family { flex: 1; font: 600 16px/1.3 var(--font-sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: grid; gap: 2px; }
+.nav-sep { height: 1px; background: var(--nha-sidebar-border); margin: 8px 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px; height: var(--nha-control); padding: 0 12px;
+  border-radius: var(--nha-radius-sm); color: var(--nha-sidebar-foreground); font: var(--nha-type-label);
+  transition: background-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out);
+}
+.nav-item[aria-current="page"] { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); }
+.nav-item[aria-current="page"] .i { color: var(--nha-indicator); }
+.nav-item:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.nav-item:active { background: var(--nha-accent-pressed); }
+@media (hover: hover) { .nav-item:hover { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); } }
+.nav-item .count { position: static; margin-left: auto; box-shadow: none; }
+.sb-foot { margin-top: auto; }
+.sb-foot .nav-item { height: 52px; padding-left: 8px; }
+.sb-foot .nav-item .chev { margin-left: auto; }
+
+.main { position: relative; overflow: auto; min-width: 0; }
+.page-head { position: sticky; top: 0; z-index: 3; background: var(--nha-background); padding: 24px 32px 0; }
+.title-row { display: flex; align-items: center; gap: 12px; min-height: var(--nha-control); }
+.page-title { flex: 1; min-width: 0; font: var(--nha-type-page-title); letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-desc { color: var(--nha-muted-foreground); margin-top: 4px; max-width: 64ch; }
+.page-head .tabbar { margin-top: 8px; }
+.page-body { padding: 24px 32px 40px; display: grid; gap: 16px; align-content: start; }
+.page-body.narrow { max-width: calc(var(--nha-content-narrow) + 64px); }
+.section-intro { display: grid; gap: 4px; margin-bottom: 4px; }
+.section-title { font: var(--nha-type-section-title); }
+.section-desc { color: var(--nha-muted-foreground); max-width: 64ch; }
+
+/* Phone shell */
+.phone-app { display: flex; flex-direction: column; height: 100%; }
+.app-bar {
+  display: flex; align-items: center; gap: 10px; height: var(--nha-app-bar); flex: none; padding: 0 4px 0 16px;
+  background: var(--nha-card); border-bottom: 1px solid var(--nha-border); position: relative; z-index: 4;
+}
+.app-bar .mark { width: 32px; height: 32px; flex: none; }
+.app-bar .sb-family { font-size: 16px; }
+.avatar-btn { width: var(--nha-control); height: var(--nha-control); display: grid; place-items: center; border-radius: 50%; }
+.avatar-btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.phone-scroll { flex: 1; overflow: auto; position: relative; }
+.phone-scroll .page-head { padding: 16px 16px 0; }
+.phone-scroll .page-head .tabbar { margin: 8px -16px 0; padding: 0 4px; }
+.phone-scroll .page-body { padding: 20px 16px 32px; }
+.phone-scroll .card-head, .phone-scroll .card-body { padding-left: 16px; padding-right: 16px; }
+.phone-scroll .card-foot { padding-left: 16px; padding-right: 16px; }
+.bottom-bar {
+  display: grid; grid-template-columns: repeat(5, 1fr); flex: none;
+  height: calc(var(--nha-bottom-bar) + 16px); padding-bottom: 16px;
+  background: var(--nha-card); border-top: 1px solid var(--nha-border);
+}
+.bb-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--nha-muted-foreground); font: 500 14px/1 var(--font-sans);
+  transition: color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out);
+}
+.bb-item .i { width: 24px; height: 24px; }
+.bb-item[aria-current="page"] { color: var(--nha-foreground); }
+.bb-item[aria-current="page"] .i { color: var(--nha-indicator); }
+.bb-item:active { transform: scale(0.94); }
+.bb-item:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -4px; border-radius: var(--nha-radius-sm); }
+
+/* Measurement guide across the frames */
+.guide { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #f23d0f; z-index: 20; pointer-events: none; }
+.guide span {
+  position: absolute; right: 8px; top: 4px; padding: 4px 8px; border-radius: 6px;
+  background: #cc2f07; color: #fff; font: 500 14px/1.2 var(--font-sans); white-space: nowrap;
+}
+
+/* Modal scenes inside a frame */
+.scene { position: absolute; inset: 0; z-index: 10; display: flex; }
+.scene.center { align-items: center; justify-content: center; padding: 24px; }
+.scene.bottom { align-items: flex-end; }
+.scene .overlay { position: absolute; inset: 0; }
+.scene .dialog { position: relative; max-height: 100%; }
+.scene .sheet { position: relative; width: 100%; max-height: 92%; }
+
+/* Tokens section */
+.tok-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #dededa; border-radius: 16px; overflow: hidden; }
+.tok-table th, .tok-table td { padding: 10px 16px; text-align: left; vertical-align: middle; border-bottom: 1px solid #e9e9e6; font: var(--nha-type-body-sm); }
+.tok-table tr:last-child td { border-bottom: 0; }
+.tok-table th { font: var(--nha-type-label); color: #50504c; background: #fafaf9; }
+.tok-table td.var code { color: #0f0f0e; font-weight: 500; }
+.tok-table td.use { color: #50504c; }
+.tok-table td[data-theme] { background: var(--nha-background); color: var(--nha-foreground); white-space: nowrap; }
+.tok-table td[data-theme="dark"] { border-bottom-color: #262624; }
+.sw { display: inline-block; width: 28px; height: 28px; border-radius: 8px; vertical-align: middle; margin-right: 10px; box-shadow: inset 0 0 0 1px rgba(127, 127, 120, 0.35); }
+.ratio { font: var(--nha-type-mono); color: #106a3b; white-space: nowrap; }
+.ratio.na { color: #6b6b66; }
+.tok-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.tok-card { background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 20px; display: grid; gap: 12px; align-content: start; }
+.tok-card h4 { font: 600 16px/1.4 var(--font-sans); }
+.tok-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: var(--nha-type-body-sm); color: #3a3a37; }
+.tok-line code { color: #0f0f0e; }
+.space-bar { height: 16px; border-radius: 4px; background: #ff9370; }
+.radius-demo { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.radius-demo div { width: 64px; height: 64px; background: #fff2ed; border: 1.5px solid #f23d0f; display: grid; place-items: end center; padding-bottom: 6px; font: var(--nha-type-mono); color: #9e2406; }
+.concentric { position: relative; width: 100%; max-width: 280px; padding: 8px; border-radius: 16px; background: #fff; border: 1px solid #dededa; box-shadow: var(--nha-shadow-sm); }
+.concentric .in { height: 52px; border-radius: 8px; background: #f4f4f2; display: flex; align-items: center; padding: 0 12px; font: var(--nha-type-body-sm); color: #50504c; }
+.elev-demo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.elev-demo > div { height: 96px; border-radius: 16px; background: var(--nha-card); border: 1px solid var(--nha-border); display: grid; place-items: center; text-align: center; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); padding: 8px; }
+.elev-demo code { display: block; color: var(--nha-foreground); }
+.type-demo { display: grid; gap: 12px; }
+.type-demo > div { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: baseline; }
+.type-demo code { color: #6b6b66; }
+
+/* States matrix */
+.matrix { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1060px; }
+.matrix th, .matrix td { padding: 14px 12px; border-bottom: 1px solid var(--nha-border); text-align: left; vertical-align: middle; }
+.matrix tr:last-child td { border-bottom: 0; }
+.matrix thead th { font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.matrix tbody th { font: var(--nha-type-label); color: var(--nha-foreground); width: 130px; }
+.matrix .cell-w { width: 150px; }
+.matrix .na { color: var(--nha-subtle-foreground); font: var(--nha-type-body-sm); }
+.try { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+/* Motion demos */
+.motion-table td:first-child { font-weight: 500; color: #0f0f0e; }
+.demo-list { display: grid; gap: 2px; padding: 8px; margin: 0; list-style: none; min-height: 60px; }
+.demo-list li { overflow: hidden; }
+.demo-list li.enter { animation: item-enter var(--nha-duration-base) var(--nha-ease-out) both; }
+.demo-list li.exit { animation: item-exit var(--nha-duration-exit) var(--nha-ease-in) both; }
+@keyframes item-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes item-exit { from { opacity: 1; max-height: 60px; } to { opacity: 0; max-height: 0; transform: translateX(-8px); } }
+
+.live-layer { position: fixed; inset: 0; z-index: 100; display: none; }
+.live-layer.open, .live-layer.closing { display: flex; }
+.live-layer .overlay { position: absolute; inset: 0; animation: fade-in var(--nha-duration-base) var(--nha-ease-out) both; }
+.live-layer.closing .overlay { animation: fade-out var(--nha-duration-exit) var(--nha-ease-in) both; }
+.live-layer.center { align-items: center; justify-content: center; padding: 16px; }
+.live-layer.center .dialog { position: relative; width: 440px; animation: dialog-in var(--nha-duration-base) var(--nha-ease-out) both; }
+.live-layer.center.closing .dialog { animation: dialog-out var(--nha-duration-exit) var(--nha-ease-in) both; }
+.live-layer.bottom { align-items: flex-end; justify-content: center; }
+.live-layer.bottom .sheet { position: relative; width: 100%; max-width: 480px; animation: sheet-in var(--nha-duration-slow) var(--nha-ease-sheet) both; }
+.live-layer.bottom.closing .sheet { animation: sheet-out var(--nha-duration-base) var(--nha-ease-in) both; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+@keyframes dialog-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+
+.toaster { position: fixed; right: 24px; bottom: 24px; z-index: 120; display: grid; gap: 8px; justify-items: end; }
+.toaster .toast { animation: toast-in var(--nha-duration-slow) var(--nha-ease-out) both; }
+.toaster .toast.exit { animation: toast-out var(--nha-duration-exit) var(--nha-ease-in) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+/* Phones: bottom centre, as the spec says. */
+@media (max-width: 767px) { .toaster { left: 16px; right: 16px; bottom: 16px; justify-items: center; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; }
+  .btn:active, .chip:active, .card-link:active, .bb-item:active { transform: none !important; }
+  .skel { animation: none; }
+  .demo-list li.enter, .demo-list li.exit, .live-layer .dialog, .live-layer .sheet, .toaster .toast { animation-name: fade-in !important; animation-duration: var(--nha-duration-fast) !important; }
+  .live-layer.closing .dialog, .live-layer.closing .sheet, .toaster .toast.exit, .demo-list li.exit { animation-name: fade-out !important; }
+}
+
+@media (max-width: 900px) {
+  .pair { grid-template-columns: 1fr; }
+  .doc { padding: 32px 16px 80px; }
+  .doc-top { padding: 0 16px; }
+  .elev-demo { grid-template-columns: 1fr 1fr; }
+  .type-demo > div { grid-template-columns: 1fr; gap: 4px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icons: Lucide outlines, inlined so the file loads nothing -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" style="fill: var(--nha-background)"/><path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/><circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  </defs>
+</svg>
+
+<header class="doc-top">
+  <svg class="mark" data-theme="light" aria-hidden="true"><use href="#mark"/></svg>
+  <strong>Redesign direction</strong>
+  <nav class="doc-toc" aria-label="Sections">
+    <a href="#summary">Summary</a>
+    <a href="#tokens">Tokens</a>
+    <a href="#states">States</a>
+    <a href="#motion">Motion</a>
+    <a href="#layout">Page layout</a>
+    <a href="#forms">Forms</a>
+    <a href="#feedback">Feedback</a>
+    <a href="#checks">Checks</a>
+  </nav>
+  <span class="badge brand doc-status">For Review Design</span>
+</header>
+
+<main class="doc">
+
+  <div class="doc-hero">
+    <span class="eyebrow">NotHomeAlone · design system · decision 0015</span>
+    <h1>One look, one page layout, one form pattern</h1>
+    <p>The direction every redesign Task builds on: the tokens mapped to shadcn/ui, how every control looks at rest, on hover, on focus, pressed, disabled and selected, how pages and forms are laid out, and how the app tells people what happened. Ember, the warm and plain tone, Geist, phone first at 360px, 44px targets, 16px body text, member colours and the bottom bar all stay.</p>
+    <p class="note" style="font-size:14px;margin:0">The app uses Geist. This file loads nothing from outside, so it shows Geist where the font is installed and the system font elsewhere.</p>
+  </div>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="summary">
+    <h2>Summary</h2>
+    <p class="lede">What stays, what changes, and why. Decision <code>0015-redesign-direction.md</code> records the same.</p>
+    <div class="changes">
+      <div class="change"><span class="tag keep">kept</span><p><strong>Ember, tone, Geist, sizes</strong>Ember accent and every colour value, the warm and plain voice, Geist, mobile-first at 360px, 44px targets, 16px body, 14px minimum, member colours, the phone bottom bar.</p></div>
+      <div class="change"><span class="tag">changed</span><p><strong>Token names follow shadcn/ui</strong><code>--nha-background</code>, <code>--nha-primary</code>, <code>--nha-ring</code>… so components copied from shadcn/ui work as they are. Ember becomes <code>brand</code>, <code>indicator</code> and <code>ring</code>, since shadcn's <code>accent</code> is the neutral hover fill.</p></div>
+      <div class="change"><span class="tag">changed</span><p><strong>Focus is a solid 2px ring</strong>Ember outline, 2px offset, on <code>:focus-visible</code> only. The old 30% halo was about 1.4:1, under the 3:1 WCAG 1.4.11 asks.</p></div>
+      <div class="change"><span class="tag">changed</span><p><strong>One radius scale</strong>6 · 8 · 12 · 16 · 20 · full. Cards go from 14 to 16px so rows inset 8px get a concentric 8px; badges become pills.</p></div>
+      <div class="change"><span class="tag">changed</span><p><strong>Stable page header</strong>Title row, then a fixed 48px tab bar. A section's description moves below the tabs, so it never moves them. Bell and avatar move into the side bar from 768px.</p></div>
+      <div class="change"><span class="tag">new</span><p><strong>Forms in a dialog or sheet</strong>A Dialog from 768px, a Vaul bottom sheet below. Inline only for frequent one-field actions. Fields sized to their content.</p></div>
+      <div class="change"><span class="tag">new</span><p><strong>Motion and elevation tokens</strong>Exit duration, ease-in, sheet easing, press scale, and four shadows: xs controls, sm cards, md floating, lg modal.</p></div>
+      <div class="change"><span class="tag">new</span><p><strong>Feedback with Sonner</strong>Past-tense toasts, Undo instead of a confirm for anything reversible, a confirm dialog only for what can't be undone.</p></div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="tokens">
+    <h2>Tokens</h2>
+    <p class="lede">Every custom property carries the <code>nha-</code> prefix and the shadcn/ui name. Tailwind maps them without the prefix, so a copied component's <code>bg-primary</code> or <code>ring-ring</code> works unchanged. Values are today's; only names and the new tokens differ.</p>
+
+    <h3 class="sub">Colour</h3>
+    <div class="scroll-x">
+    <table class="tok-table">
+      <thead><tr><th>Variable</th><th>Was</th><th>Light</th><th>Dark</th><th>Contrast (light / dark)</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td class="var"><code>--nha-background</code></td><td><code>--bg</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-background)"></span><code>#f4f4f2</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-background)"></span><code>#0f0f0e</code></td><td><span class="ratio na">page</span></td><td class="use">Page, behind cards</td></tr>
+        <tr><td class="var"><code>--nha-foreground</code></td><td><code>--fg-1</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-foreground)"></span><code>#0f0f0e</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-foreground)"></span><code>#f4f4f2</code></td><td><span class="ratio">17.5 / 17.5</span></td><td class="use">Text on background</td></tr>
+        <tr><td class="var"><code>--nha-card</code> · <code>-foreground</code></td><td><code>--surface</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-card)"></span><code>#ffffff</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-card)"></span><code>#181817</code></td><td><span class="ratio">19.2 / 16.2</span></td><td class="use">Cards, bars, lists, inputs</td></tr>
+        <tr><td class="var"><code>--nha-popover</code> · <code>-foreground</code></td><td><code>--surface-raised</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-popover)"></span><code>#ffffff</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-popover)"></span><code>#181817</code></td><td><span class="ratio">19.2 / 16.2</span></td><td class="use">Menus, popovers, dialogs, sheets, toasts. Dark is now the card's value; a border and shadow lift it.</td></tr>
+        <tr><td class="var"><code>--nha-primary</code> · <code>-foreground</code></td><td><code>--primary</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-primary)"></span><code>#181817</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-primary)"></span><code>#f4f4f2</code></td><td><span class="ratio">17.8 / 17.4</span></td><td class="use">The main button, one per view</td></tr>
+        <tr><td class="var"><code>--nha-primary-hover</code> / <code>-pressed</code></td><td><code>--primary-hover</code> / <code>-press</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-primary-hover)"></span><span class="sw" style="background:var(--nha-primary-pressed)"></span></td><td data-theme="dark"><span class="sw" style="background:var(--nha-primary-hover)"></span><span class="sw" style="background:var(--nha-primary-pressed)"></span></td><td><span class="ratio">11.4, 8.1 / 14.2, 12.5</span></td><td class="use">Main button hover and pressed</td></tr>
+        <tr><td class="var"><code>--nha-secondary</code> · <code>-foreground</code></td><td>new</td><td data-theme="light"><span class="sw" style="background:var(--nha-secondary)"></span><code>#e9e9e6</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-secondary)"></span><code>#262624</code></td><td><span class="ratio">15.8 / 13.8</span></td><td class="use">Soft fills: segmented track, icon tiles, skeletons, neutral badge</td></tr>
+        <tr><td class="var"><code>--nha-muted</code></td><td><code>--surface-sunken</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-muted)"></span><code>#f4f4f2</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-muted)"></span><code>#262624</code></td><td><span class="ratio na">fill</span></td><td class="use">Sunken areas, disabled fields</td></tr>
+        <tr><td class="var"><code>--nha-muted-foreground</code></td><td><code>--fg-2</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-muted-foreground)"></span><code>#50504c</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-muted-foreground)"></span><code>#b1b1ab</code></td><td><span class="ratio">8.1 / 8.3 on card</span></td><td class="use">Descriptions, tab labels, nav</td></tr>
+        <tr><td class="var"><code>--nha-subtle-foreground</code></td><td><code>--fg-3</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-subtle-foreground)"></span><code>#6b6b66</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-subtle-foreground)"></span><code>#8a8a84</code></td><td><span class="ratio">5.4 / 5.1 on card</span></td><td class="use">Help text, placeholders, times. Never on a state fill: it steps up to muted there.</td></tr>
+        <tr><td class="var"><code>--nha-accent</code> · <code>-foreground</code></td><td><code>--control-hover</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-accent)"></span><code>#f4f4f2</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-accent)"></span><code>#262624</code></td><td><span class="ratio">17.5 / 13.8</span></td><td class="use">Hover fill of ghost and outline buttons, rows, menu items</td></tr>
+        <tr><td class="var"><code>--nha-accent-pressed</code></td><td><code>--control-press</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-accent-pressed)"></span><code>#e9e9e6</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-accent-pressed)"></span><code>#3a3a37</code></td><td><span class="ratio">15.8 / 10.4</span></td><td class="use">Pressed fill of the same</td></tr>
+        <tr><td class="var"><code>--nha-destructive</code> · <code>-foreground</code></td><td><code>--danger</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-destructive)"></span><code>#c8102e</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-destructive)"></span><code>#c8102e</code></td><td><span class="ratio">5.9 / 5.9</span></td><td class="use">Delete buttons</td></tr>
+        <tr><td class="var"><code>--nha-destructive-text</code></td><td><code>--danger-fg</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-destructive-text)"></span><code>#8e0b20</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-destructive-text)"></span><code>#ff8a97</code></td><td><span class="ratio">9.5 / 7.9</span></td><td class="use">Error text and the error border of a field</td></tr>
+        <tr><td class="var"><code>--nha-border</code></td><td><code>--border</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-border)"></span><code>#dededa</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-border)"></span><code>#262624</code></td><td><span class="ratio na">hairline</span></td><td class="use">Card edges and dividers, never a control's only edge</td></tr>
+        <tr><td class="var"><code>--nha-border-strong</code></td><td><code>--border-strong</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-border-strong)"></span><code>#d1d1cc</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-border-strong)"></span><code>#3a3a37</code></td><td><span class="ratio na">edge</span></td><td class="use">Outline button and chip edges, a clickable card's hover edge; their label names them</td></tr>
+        <tr><td class="var"><code>--nha-input</code></td><td><code>--border-control</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-input)"></span><code>#8a8a84</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-input)"></span><code>#6b6b66</code></td><td><span class="ratio">3.5 / 3.3</span></td><td class="use">Field, checkbox and switch edges (3:1)</td></tr>
+        <tr><td class="var"><code>--nha-ring</code></td><td><code>--border-focus</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-ring)"></span><code>#f23d0f</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-ring)"></span><code>#f23d0f</code></td><td><span class="ratio">3.9 / 4.6 on card</span></td><td class="use">The focus ring, Ember 500</td></tr>
+        <tr><td class="var"><code>--nha-brand</code> · <code>-foreground</code></td><td><code>--accent-fill</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-brand)"></span><code>#cc2f07</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-brand)"></span><code>#cc2f07</code></td><td><span class="ratio">5.3 / 5.3</span></td><td class="use">Ember fill: sign-in button, checked box, own chat bubble, today, count badges</td></tr>
+        <tr><td class="var"><code>--nha-brand-subtle</code> · <code>-foreground</code></td><td><code>--accent-subtle</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-brand-subtle)"></span><code>#fff2ed</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-brand-subtle)"></span><code>ember 16%</code></td><td><span class="ratio">7.1 / 7.0</span></td><td class="use">Selected rows and chips, brand badge</td></tr>
+        <tr><td class="var"><code>--nha-indicator</code></td><td><code>--accent</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-indicator)"></span><code>#f23d0f</code></td><td data-theme="dark"><span class="sw" style="background:var(--nha-indicator)"></span><code>#f23d0f</code></td><td><span class="ratio">3.9 / 4.6</span></td><td class="use">Active tab line, active nav icon, switch on, unread dot. Never behind text.</td></tr>
+        <tr><td class="var"><code>--nha-success</code> · <code>-subtle</code> · <code>-foreground</code></td><td><code>--success*</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-success)"></span><span class="sw" style="background:var(--nha-success-subtle)"></span></td><td data-theme="dark"><span class="sw" style="background:var(--nha-success)"></span><span class="sw" style="background:var(--nha-success-subtle)"></span></td><td><span class="ratio">6.1 / 8.1</span></td><td class="use">As today; warning and info the same way</td></tr>
+        <tr><td class="var"><code>--nha-sidebar</code> · <code>-accent</code></td><td><code>--sidebar-*</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-sidebar)"></span><span class="sw" style="background:var(--nha-sidebar-accent)"></span></td><td data-theme="dark"><span class="sw" style="background:var(--nha-sidebar)"></span><span class="sw" style="background:var(--nha-sidebar-accent)"></span></td><td><span class="ratio">8.1 / 8.9</span></td><td class="use">Side bar from 768px</td></tr>
+        <tr><td class="var"><code>--nha-member-&lt;colour&gt;</code> · <code>-subtle</code> · <code>-foreground</code></td><td><code>--member-*</code></td><td data-theme="light"><span class="sw" style="background:var(--nha-member-red)"></span><span class="sw" style="background:var(--nha-member-green)"></span><span class="sw" style="background:var(--nha-member-blue)"></span><span class="sw" style="background:var(--nha-member-violet)"></span></td><td data-theme="dark"><span class="sw" style="background:var(--nha-member-red)"></span><span class="sw" style="background:var(--nha-member-green)"></span><span class="sw" style="background:var(--nha-member-blue)"></span><span class="sw" style="background:var(--nha-member-violet)"></span></td><td><span class="ratio">4.5+ text, 3+ strong</span></td><td class="use">Eight colours, values unchanged (0007)</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3 class="sub">Type, spacing, corners and elevation</h3>
+    <div class="tok-grid">
+      <div class="tok-card">
+        <h4>Type roles (unchanged)</h4>
+        <div class="type-demo">
+          <div><code>page-title</code><span style="font:var(--nha-type-page-title);letter-spacing:-0.015em">Settings 24</span></div>
+          <div><code>dialog-title</code><span style="font:var(--nha-type-dialog-title)">New event 20</span></div>
+          <div><code>section-title</code><span style="font:var(--nha-type-section-title)">Family 18</span></div>
+          <div><code>card-title</code><span style="font:var(--nha-type-card-title)">Family details 16</span></div>
+          <div><code>body</code><span style="font:var(--nha-type-body)">Body text 16</span></div>
+          <div><code>label · caption</code><span style="font:var(--nha-type-label)">Labels and help 14</span></div>
+        </div>
+      </div>
+      <div class="tok-card">
+        <h4>Spacing and sizes</h4>
+        <div class="tok-line"><span>Between fields · field groups · cards</span><code>16 · 24 · 16</code></div>
+        <div class="tok-line"><span>Card padding</span><code>16 phone · 20</code></div>
+        <div class="tok-line"><span>Page padding</span><code>16 phone · 32</code></div>
+        <div class="tok-line"><span>Control · row · relaxed row</span><code>44 · 44 · 52</code></div>
+        <div class="tok-line"><span>App bar · tab bar · bottom bar</span><code>56 · 48 · 64</code></div>
+        <div class="tok-line"><span>Field widths xs · sm · md · lg</span><code>112 · 128 · 176 · 272</code></div>
+        <div class="tok-line"><span>Form · narrow content · max content</span><code>560 · 720 · 1440</code></div>
+      </div>
+      <div class="tok-card">
+        <h4>Corners: one scale</h4>
+        <div class="radius-demo">
+          <div style="border-radius:6px">6</div>
+          <div style="border-radius:8px">8</div>
+          <div style="border-radius:12px">12</div>
+          <div style="border-radius:16px">16</div>
+          <div style="border-radius:20px">20</div>
+        </div>
+        <div class="tok-line"><span>xs checkbox · sm rows, menu items · md controls, menus, toasts' actions</span></div>
+        <div class="tok-line"><span>lg cards, toasts · xl dialogs, sheet tops · full pills, avatars</span></div>
+        <div class="concentric"><div class="in">Inset 8px → 16 − 8 = 8px corner</div></div>
+      </div>
+    </div>
+
+    <h3 class="sub">Elevation</h3>
+    <div class="pair">
+      <div class="themed" data-theme="light"><div class="theme-label">Light</div>
+        <div class="elev-demo">
+          <div style="box-shadow:var(--nha-shadow-xs)"><span><code>shadow-xs</code>buttons, fields</span></div>
+          <div style="box-shadow:var(--nha-shadow-sm)"><span><code>shadow-sm</code>cards</span></div>
+          <div style="box-shadow:var(--nha-shadow-md)"><span><code>shadow-md</code>menus, toasts, card hover</span></div>
+          <div style="box-shadow:var(--nha-shadow-lg)"><span><code>shadow-lg</code>dialogs, sheets</span></div>
+        </div>
+      </div>
+      <div class="themed" data-theme="dark"><div class="theme-label">Dark</div>
+        <div class="elev-demo">
+          <div style="box-shadow:var(--nha-shadow-xs)"><span><code>shadow-xs</code>buttons, fields</span></div>
+          <div style="box-shadow:var(--nha-shadow-sm)"><span><code>shadow-sm</code>cards</span></div>
+          <div style="box-shadow:var(--nha-shadow-md)"><span><code>shadow-md</code>menus, toasts, card hover</span></div>
+          <div style="box-shadow:var(--nha-shadow-lg)"><span><code>shadow-lg</code>dialogs, sheets</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="states">
+    <h2>Interaction states</h2>
+    <p class="lede">Every clickable thing shows a pointer and a visible hover. Hover only applies where the device can hover, so phones never keep a stuck hover. Focus shows only from the keyboard. Disabled is 50% and <code>not-allowed</code>.</p>
+
+    <div class="rules">
+      <div class="rule"><h4>Hover</h4><ul><li>Fills: <code>accent</code> on ghost, outline, rows, menu items, chips.</li><li>Solid buttons: their own <code>-hover</code> step.</li><li>Fields: the edge darkens to <code>muted-foreground</code>.</li><li>Clickable cards: <code>border-strong</code> and <code>shadow-md</code>.</li><li>In <code>@media (hover: hover)</code> only.</li></ul></div>
+      <div class="rule"><h4>Focus-visible</h4><ul><li>2px solid <code>ring</code>, 2px outside the element.</li><li>Inset (−2px) where a scroll container would clip it: tabs, rows, nav.</li><li>Fields while typing: Ember edge plus a 3px <code>ring-halo</code>.</li><li>Never remove it; never <code>overflow: hidden</code> around focusable things.</li></ul></div>
+      <div class="rule"><h4>Pressed</h4><ul><li>Buttons and chips scale to 0.97 in 80ms.</li><li>Fills step to <code>-pressed</code>.</li><li>Rows and cards: 0.99 or the pressed fill, no scale on long rows.</li><li>Switch knob stretches 4px.</li></ul></div>
+      <div class="rule"><h4>Selected</h4><ul><li>Tabs: <code>foreground</code> text and a 2px <code>indicator</code> line.</li><li>Rows and chips: <code>brand-subtle</code> fill, a check or line, never colour alone.</li><li>Label weight never changes, so nothing shifts.</li></ul></div>
+      <div class="rule"><h4>Corners</h4><ul><li>One scale: 6, 8, 12, 16, 20, full.</li><li>Within 8px of a corner: container radius minus the gap.</li><li>Flush with a bordered parent: parent radius minus 1px.</li><li>One edge per box: no card in a card, no border plus ring at rest.</li></ul></div>
+    </div>
+
+    <h3 class="sub">Try them</h3>
+    <div class="pair">
+      <div class="themed" data-theme="light"><div class="theme-label">Light · live</div>
+        <div class="try">
+          <button class="btn btn-primary">Save changes</button>
+          <button class="btn btn-outline">Cancel</button>
+          <button class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
+          <button class="btn btn-destructive">Delete</button>
+          <button class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button>
+          <label class="check-row" data-check><span class="checkbox" role="checkbox" aria-checked="true" tabindex="0"><svg class="i"><use href="#i-check"/></svg></span>Milk</label>
+          <label class="switch-row">Chat<span class="switch" role="switch" aria-checked="true" tabindex="0" data-switch></span></label>
+          <input class="input w-lg" placeholder="Type to see focus">
+        </div>
+      </div>
+      <div class="themed" data-theme="dark"><div class="theme-label">Dark · live</div>
+        <div class="try">
+          <button class="btn btn-primary">Save changes</button>
+          <button class="btn btn-outline">Cancel</button>
+          <button class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
+          <button class="btn btn-destructive">Delete</button>
+          <button class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-violet">O</span>Ola<svg class="i tick"><use href="#i-check"/></svg></button>
+          <label class="check-row" data-check><span class="checkbox" role="checkbox" aria-checked="false" tabindex="0"><svg class="i"><use href="#i-check"/></svg></span>Bread</label>
+          <label class="switch-row">Notes<span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+          <input class="input w-lg" placeholder="Type to see focus">
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Every state, side by side</h3>
+    <div class="stack">
+      <!-- STATES-MATRIX-LIGHT -->
+      <div class="themed scroll-x" data-theme="light"><div class="theme-label">Light</div>
+        <div class="card"><div class="card-body" style="padding:8px 12px">
+        <table class="matrix">
+          <thead><tr><th></th><th class="cell-w">Default</th><th class="cell-w">Hover</th><th class="cell-w">Focus-visible</th><th class="cell-w">Pressed</th><th class="cell-w">Disabled</th><th class="cell-w">Selected · error</th></tr></thead>
+          <tbody>
+            <tr><th>Primary</th><td><button class="btn btn-primary">Save</button></td><td><button class="btn btn-primary is-hover">Save</button></td><td><button class="btn btn-primary is-focus">Save</button></td><td><button class="btn btn-primary is-pressed">Save</button></td><td><button class="btn btn-primary" disabled>Save</button></td><td class="na">—</td></tr>
+            <tr><th>Outline</th><td><button class="btn btn-outline">Cancel</button></td><td><button class="btn btn-outline is-hover">Cancel</button></td><td><button class="btn btn-outline is-focus">Cancel</button></td><td><button class="btn btn-outline is-pressed">Cancel</button></td><td><button class="btn btn-outline" disabled>Cancel</button></td><td class="na">—</td></tr>
+            <tr><th>Ghost icon</th><td><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon is-hover" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon is-focus" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon is-pressed" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon" disabled aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td class="na">—</td></tr>
+            <tr><th>Brand</th><td><button class="btn btn-brand">Sign in</button></td><td><button class="btn btn-brand is-hover">Sign in</button></td><td><button class="btn btn-brand is-focus">Sign in</button></td><td><button class="btn btn-brand is-pressed">Sign in</button></td><td><button class="btn btn-brand" disabled>Sign in</button></td><td class="na">—</td></tr>
+            <tr><th>Destructive</th><td><button class="btn btn-destructive">Delete</button></td><td><button class="btn btn-destructive is-hover">Delete</button></td><td><button class="btn btn-destructive is-focus">Delete</button></td><td><button class="btn btn-destructive is-pressed">Delete</button></td><td><button class="btn btn-destructive" disabled>Delete</button></td><td class="na">—</td></tr>
+            <tr><th>Text field</th><td><input class="input" value="Swimming" aria-label="Sample"></td><td><input class="input is-hover" value="Swimming" aria-label="Sample"></td><td><input class="input is-focus" value="Swimming" aria-label="Sample"></td><td class="na">—</td><td><input class="input" value="Swimming" disabled aria-label="Sample"></td><td><input class="input" value="" placeholder="Title" aria-invalid="true" aria-label="Sample"></td></tr>
+            <tr><th>Picker</th><td><button class="picker"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker is-hover"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker is-focus"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker is-pressed"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker" disabled><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker" aria-invalid="true"><svg class="i"><use href="#i-clock"/></svg><span class="value">09:30</span></button></td></tr>
+            <tr><th>Tab</th><td><div class="tabbar" style="border:0"><span class="tab" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab is-hover" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab is-focus" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab is-pressed" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab" role="tab" aria-disabled="true">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab" role="tab" aria-selected="true">Family</span></div></td></tr>
+            <tr><th>Row</th><td><button class="row row-link"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link is-hover"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link is-focus"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link is-pressed"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link" disabled><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link" aria-selected="true"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td></tr>
+            <tr><th>Chip</th><td><button class="chip"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip is-hover"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip is-focus"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip is-pressed"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip" disabled><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip" aria-pressed="true"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td></tr>
+            <tr><th>Checkbox · switch</th><td><div class="try"><span class="checkbox" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox is-hover" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch is-hover" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox is-focus" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch is-focus" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox is-pressed" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch is-pressed" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox" aria-checked="true" aria-disabled="true"><svg class="i"><use href="#i-check"/></svg></span><span class="switch" aria-checked="true" aria-disabled="true"></span></div></td><td><div class="try"><span class="checkbox" aria-checked="true"><svg class="i"><use href="#i-check"/></svg></span><span class="switch" aria-checked="true"></span></div></td></tr>
+            <tr><th>Card</th><td><div class="card card-link" style="padding:12px 14px">Birthdays</div></td><td><div class="card card-link is-hover" style="padding:12px 14px">Birthdays</div></td><td><div class="card card-link is-focus" style="padding:12px 14px">Birthdays</div></td><td><div class="card card-link is-pressed" style="padding:12px 14px">Birthdays</div></td><td class="na">—</td><td class="na">—</td></tr>
+          </tbody>
+        </table>
+        </div></div>
+      </div>
+      <!-- /STATES-MATRIX-LIGHT -->
+      <div class="themed scroll-x" data-theme="dark"><div class="theme-label">Dark</div>
+        <div class="card"><div class="card-body" style="padding:8px 12px">
+        <table class="matrix">
+          <thead><tr><th></th><th class="cell-w">Default</th><th class="cell-w">Hover</th><th class="cell-w">Focus-visible</th><th class="cell-w">Pressed</th><th class="cell-w">Disabled</th><th class="cell-w">Selected · error</th></tr></thead>
+          <tbody>
+            <tr><th>Primary</th><td><button class="btn btn-primary">Save</button></td><td><button class="btn btn-primary is-hover">Save</button></td><td><button class="btn btn-primary is-focus">Save</button></td><td><button class="btn btn-primary is-pressed">Save</button></td><td><button class="btn btn-primary" disabled>Save</button></td><td class="na">—</td></tr>
+            <tr><th>Outline</th><td><button class="btn btn-outline">Cancel</button></td><td><button class="btn btn-outline is-hover">Cancel</button></td><td><button class="btn btn-outline is-focus">Cancel</button></td><td><button class="btn btn-outline is-pressed">Cancel</button></td><td><button class="btn btn-outline" disabled>Cancel</button></td><td class="na">—</td></tr>
+            <tr><th>Ghost icon</th><td><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon is-hover" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon is-focus" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon is-pressed" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td><button class="btn btn-ghost btn-icon" disabled aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></td><td class="na">—</td></tr>
+            <tr><th>Brand</th><td><button class="btn btn-brand">Sign in</button></td><td><button class="btn btn-brand is-hover">Sign in</button></td><td><button class="btn btn-brand is-focus">Sign in</button></td><td><button class="btn btn-brand is-pressed">Sign in</button></td><td><button class="btn btn-brand" disabled>Sign in</button></td><td class="na">—</td></tr>
+            <tr><th>Destructive</th><td><button class="btn btn-destructive">Delete</button></td><td><button class="btn btn-destructive is-hover">Delete</button></td><td><button class="btn btn-destructive is-focus">Delete</button></td><td><button class="btn btn-destructive is-pressed">Delete</button></td><td><button class="btn btn-destructive" disabled>Delete</button></td><td class="na">—</td></tr>
+            <tr><th>Text field</th><td><input class="input" value="Swimming" aria-label="Sample"></td><td><input class="input is-hover" value="Swimming" aria-label="Sample"></td><td><input class="input is-focus" value="Swimming" aria-label="Sample"></td><td class="na">—</td><td><input class="input" value="Swimming" disabled aria-label="Sample"></td><td><input class="input" value="" placeholder="Title" aria-invalid="true" aria-label="Sample"></td></tr>
+            <tr><th>Picker</th><td><button class="picker"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker is-hover"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker is-focus"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker is-pressed"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker" disabled><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></td><td><button class="picker" aria-invalid="true"><svg class="i"><use href="#i-clock"/></svg><span class="value">09:30</span></button></td></tr>
+            <tr><th>Tab</th><td><div class="tabbar" style="border:0"><span class="tab" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab is-hover" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab is-focus" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab is-pressed" role="tab">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab" role="tab" aria-disabled="true">Family</span></div></td><td><div class="tabbar" style="border:0"><span class="tab" role="tab" aria-selected="true">Family</span></div></td></tr>
+            <tr><th>Row</th><td><button class="row row-link"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link is-hover"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link is-focus"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link is-pressed"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link" disabled><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td><td><button class="row row-link" aria-selected="true"><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span></button></td></tr>
+            <tr><th>Chip</th><td><button class="chip"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip is-hover"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip is-focus"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip is-pressed"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip" disabled><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td><td><button class="chip" aria-pressed="true"><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button></td></tr>
+            <tr><th>Checkbox · switch</th><td><div class="try"><span class="checkbox" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox is-hover" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch is-hover" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox is-focus" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch is-focus" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox is-pressed" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="switch is-pressed" aria-checked="false"></span></div></td><td><div class="try"><span class="checkbox" aria-checked="true" aria-disabled="true"><svg class="i"><use href="#i-check"/></svg></span><span class="switch" aria-checked="true" aria-disabled="true"></span></div></td><td><div class="try"><span class="checkbox" aria-checked="true"><svg class="i"><use href="#i-check"/></svg></span><span class="switch" aria-checked="true"></span></div></td></tr>
+            <tr><th>Card</th><td><div class="card card-link" style="padding:12px 14px">Birthdays</div></td><td><div class="card card-link is-hover" style="padding:12px 14px">Birthdays</div></td><td><div class="card card-link is-focus" style="padding:12px 14px">Birthdays</div></td><td><div class="card card-link is-pressed" style="padding:12px 14px">Birthdays</div></td><td class="na">—</td><td class="na">—</td></tr>
+          </tbody>
+        </table>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="motion">
+    <h2>Motion</h2>
+    <p class="lede">Motion explains a change; it never decorates. Entrances ease out, exits are shorter and ease in. With reduced motion, everything that moves becomes a 120ms fade, and nothing scales.</p>
+    <div class="scroll-x">
+    <table class="tok-table motion-table">
+      <thead><tr><th>Interaction</th><th>What moves</th><th>Duration</th><th>Easing</th><th>Built with</th></tr></thead>
+      <tbody>
+        <tr><td>Hover, colour</td><td>Fill, border and text colour</td><td><code>duration-fast</code> 120ms</td><td><code>ease-out</code></td><td>CSS transition</td></tr>
+        <tr><td>Press</td><td>Scale to <code>press-scale</code> 0.97 (cards and long rows 0.99)</td><td><code>duration-instant</code> 80ms</td><td><code>ease-out</code></td><td>CSS <code>:active</code></td></tr>
+        <tr><td>Tab change</td><td>The 2px indicator slides to the new tab</td><td>Settles in about 200ms</td><td>spring <code>snappy</code></td><td>Motion <code>layoutId</code></td></tr>
+        <tr><td>Switch, checkbox</td><td>Knob slides; tick fades in</td><td>200ms · 120ms</td><td><code>ease-out</code></td><td>CSS</td></tr>
+        <tr><td>List item enter</td><td>Opacity 0→1, y 8→0; the list makes room</td><td><code>duration-base</code> 200ms</td><td><code>ease-out</code></td><td>Motion <code>AnimatePresence</code> + <code>layout</code></td></tr>
+        <tr><td>List item exit</td><td>Opacity 1→0, height to 0</td><td><code>duration-exit</code> 150ms</td><td><code>ease-in</code></td><td>Motion <code>AnimatePresence</code></td></tr>
+        <tr><td>Dialog</td><td>Overlay fades; panel scales 0.96→1 and fades</td><td>200ms in · 150ms out</td><td><code>ease-out</code> · <code>ease-in</code></td><td>Radix Dialog + CSS data-state</td></tr>
+        <tr><td>Sheet (phone)</td><td>Slides up from the bottom; drag to close</td><td><code>duration-slow</code> 280ms · 200ms out</td><td><code>ease-sheet</code></td><td>Vaul</td></tr>
+        <tr><td>Menu, popover</td><td>Fade and scale 0.98→1 from the trigger</td><td>120ms</td><td><code>ease-out</code></td><td>Radix + CSS data-state</td></tr>
+        <tr><td>Toast</td><td>Rises 16px and fades; swipe to dismiss</td><td>280ms in · 150ms out</td><td><code>ease-out</code></td><td>Sonner</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Springs for Motion live in the package as constants: <code>snappy</code> (stiffness 520, damping 36) for indicators and knobs, <code>gentle</code> (stiffness 320, damping 32) for lists making room.</p>
+
+    <h3 class="sub">Play them</h3>
+    <div class="pair">
+      <div class="themed" data-theme="light"><div class="theme-label">Light · live</div>
+        <div class="stack">
+          <div class="try">
+            <button class="btn btn-outline" data-add><svg class="i"><use href="#i-plus"/></svg>Add an item</button>
+            <button class="btn btn-outline" data-open="live-dialog">Open a confirm</button>
+            <button class="btn btn-outline" data-open="live-sheet">Open a sheet</button>
+            <button class="btn btn-primary" data-toast>Show a toast</button>
+          </div>
+          <div class="card"><ul class="demo-list" data-list>
+            <li><div class="row"><span class="checkbox" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="row-text"><span class="row-title">Milk</span></span><button class="btn btn-ghost btn-icon muted" aria-label="Remove Milk" data-remove><svg class="i"><use href="#i-x"/></svg></button></div></li>
+            <li><div class="row"><span class="checkbox" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="row-text"><span class="row-title">Apples</span></span><button class="btn btn-ghost btn-icon muted" aria-label="Remove Apples" data-remove><svg class="i"><use href="#i-x"/></svg></button></div></li>
+          </ul></div>
+        </div>
+      </div>
+      <div class="themed" data-theme="dark"><div class="theme-label">Dark · live</div>
+        <div class="stack">
+          <div class="try">
+            <button class="btn btn-outline" data-add><svg class="i"><use href="#i-plus"/></svg>Add an item</button>
+            <button class="btn btn-primary" data-toast>Show a toast</button>
+          </div>
+          <div class="card"><ul class="demo-list" data-list>
+            <li><div class="row"><span class="checkbox" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="row-text"><span class="row-title">Bread</span></span><button class="btn btn-ghost btn-icon muted" aria-label="Remove Bread" data-remove><svg class="i"><use href="#i-x"/></svg></button></div></li>
+          </ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="layout">
+    <h2>Page layout</h2>
+    <p class="lede">Every screen uses one layout. The header never moves between tabs: the title row is one line, the tab bar is a fixed 48px directly under it, and a section's description lives below the tabs, in the content.</p>
+
+    <div class="rules">
+      <div class="rule"><h4>Phone, under 768px</h4><ul><li>App bar 56px, sticky: logo, family name, bell, avatar (0010).</li><li>Title row 44px, scrolls away; actions on its right.</li><li>Tab bar 48px, sticks under the app bar, scrolls sideways.</li><li>Bottom bar 64px plus the safe area (0008).</li><li>Page padding 16px.</li></ul></div>
+      <div class="rule"><h4>From 768px</h4><ul><li>Side bar 240px: logo, family name and bell on top; nav; the member's avatar menu at the bottom.</li><li>No top bar: the page header is the first thing in the content, sticky with its tabs.</li><li>Page padding 32px.</li></ul></div>
+      <div class="rule"><h4>Page header</h4><ul><li>Title: one line, truncates, never wraps.</li><li>A description only on pages without tabs, under the title.</li><li>With tabs: each tab's title and description open its content as a section intro.</li><li>Label weight is the same in every tab state.</li></ul></div>
+      <div class="rule"><h4>Content</h4><ul><li>Grouped in cards (lg radius, 1px border, shadow-sm) or titled sections.</li><li>16px between cards and between sections.</li><li>Forms and settings: 720px wide at most. Lists and calendars: up to 1440px.</li><li>No card inside a card: divide with a hairline instead.</li></ul></div>
+    </div>
+
+    <h3 class="sub">Settings, desktop: Family (short description) and Sign-in (long description)</h3>
+    <p class="note">The dashed line is the tab bar's lower edge. It sits at 124px in both, whatever the description's length. Click the tabs: the header stays put.</p>
+    <div class="stack">
+      <!-- DESKTOP-PAGE-LIGHT -->
+      <div>
+        <p class="frame-caption">Light · 1040 × 640 · Family</p>
+        <div class="scroll-x">
+        <div class="frame frame-desktop" data-theme="light" data-frame>
+          <div class="app">
+            <aside class="sidebar">
+              <div class="sb-brand">
+                <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+                <span class="sb-family">The Nowaks</span>
+                <a class="btn btn-ghost btn-icon has-count" href="#layout" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a>
+              </div>
+              <nav class="nav" aria-label="Main">
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-home"/></svg>Today</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-cart"/></svg>Shopping</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-cal"/></svg>Calendar</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-notes"/></svg>Notes</a>
+                <div class="nav-sep"></div>
+                <a class="nav-item" href="#layout" aria-current="page"><svg class="i"><use href="#i-sliders"/></svg>Settings</a>
+              </nav>
+              <div class="sb-foot"><button class="nav-item btn-block"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div>
+            </aside>
+            <div class="main">
+              <div class="page-head">
+                <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                <div class="tabbar" role="tablist" aria-label="Settings sections">
+                  <a class="tab" role="tab" href="#layout" data-tab="modules">Modules</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="family" aria-selected="true">Family</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="files">Files</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="backups">Backups</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="updates">Updates</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="signin">Sign-in</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="audit">Audit log</a>
+                </div>
+              </div>
+              <div class="page-body narrow">
+                <!-- PANEL-FAMILY -->
+                <div class="stack" data-panel="family">
+                  <div class="section-intro"><h2 class="section-title">Family</h2><p class="section-desc">Name your family and set its clock.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Family details</h3><p class="card-desc">Shown in the header, and used for every reminder.</p></div>
+                    <div class="card-body stack">
+                      <div class="field"><label class="label">Family name <span class="opt">(optional)</span></label><input class="input w-lg" value="The Nowaks"><p class="help">Up to 60 characters.</p></div>
+                      <div class="field"><span class="label">Time zone</span><button class="select w-lg"><span class="value">Europe/Warsaw (UTC+1)</span><svg class="i"><use href="#i-down"/></svg></button><p class="help">Reminders and all-day events follow this clock.</p></div>
+                    </div>
+                    <div class="card-foot"><button class="btn btn-primary">Save changes</button></div>
+                  </div>
+                </div>
+                <!-- PANEL-SIGNIN -->
+                <div class="stack" data-panel="signin" hidden>
+                  <div class="section-intro"><h2 class="section-title">Sign-in</h2><p class="section-desc">Choose how members of your family sign in. Passkeys work on any device with a fingerprint, face or screen lock. Google and other OpenID Connect providers, such as Zitadel, let members use an account they already have. A change applies from each member's next sign-in.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Sign-in methods</h3></div>
+                    <div class="card-body flush"><ul class="list">
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-key"/></svg></span><span class="row-text"><span class="row-title">Passkeys</span><span class="row-sub">Fingerprint, face or screen lock</span></span><span class="row-end"><span class="badge success">On</span><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-lock"/></svg></span><span class="row-text"><span class="row-title">Password</span><span class="row-sub">With an authenticator app for admins</span></span><span class="row-end"><span class="badge success">On</span><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-globe"/></svg></span><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span><span class="row-end"><span class="badge">Off</span><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-plus"/></svg></span><span class="row-text"><span class="row-title">Add an OpenID Connect provider</span><span class="row-sub">Such as Zitadel or Authentik</span></span><span class="row-end"><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                    </ul></div>
+                  </div>
+                </div>
+                <!-- PANEL-OTHER -->
+                <div class="stack" data-panel="other" hidden>
+                  <div class="section-intro"><h2 class="section-title" data-other-title>Modules</h2><p class="section-desc">This sample fills Family and Sign-in. Every other tab opens under the same header.</p></div>
+                  <div class="card"><div class="card-body stack"><span class="skel" style="height:20px;width:40%"></span><span class="skel" style="height:44px"></span><span class="skel" style="height:44px"></span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="guide" style="top:124px"><span>Tab bar ends at 124px</span></div>
+        </div>
+        </div>
+      </div>
+      <!-- /DESKTOP-PAGE-LIGHT -->
+      <div>
+        <p class="frame-caption">Dark · 1040 × 640 · Sign-in</p>
+        <div class="scroll-x">
+        <div class="frame frame-desktop" data-theme="dark" data-frame>
+          <div class="app">
+            <aside class="sidebar">
+              <div class="sb-brand">
+                <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+                <span class="sb-family">The Nowaks</span>
+                <a class="btn btn-ghost btn-icon has-count" href="#layout" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a>
+              </div>
+              <nav class="nav" aria-label="Main">
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-home"/></svg>Today</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-cart"/></svg>Shopping</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-cal"/></svg>Calendar</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a>
+                <a class="nav-item" href="#layout"><svg class="i"><use href="#i-notes"/></svg>Notes</a>
+                <div class="nav-sep"></div>
+                <a class="nav-item" href="#layout" aria-current="page"><svg class="i"><use href="#i-sliders"/></svg>Settings</a>
+              </nav>
+              <div class="sb-foot"><button class="nav-item btn-block"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div>
+            </aside>
+            <div class="main">
+              <div class="page-head">
+                <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                <div class="tabbar" role="tablist" aria-label="Settings sections">
+                  <a class="tab" role="tab" href="#layout" data-tab="modules">Modules</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="family">Family</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="files">Files</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="backups">Backups</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="updates">Updates</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="signin" aria-selected="true">Sign-in</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="audit">Audit log</a>
+                </div>
+              </div>
+              <div class="page-body narrow">
+                <div class="stack" data-panel="family" hidden>
+                  <div class="section-intro"><h2 class="section-title">Family</h2><p class="section-desc">Name your family and set its clock.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Family details</h3><p class="card-desc">Shown in the header, and used for every reminder.</p></div>
+                    <div class="card-body stack">
+                      <div class="field"><label class="label">Family name <span class="opt">(optional)</span></label><input class="input w-lg" value="The Nowaks"><p class="help">Up to 60 characters.</p></div>
+                      <div class="field"><span class="label">Time zone</span><button class="select w-lg"><span class="value">Europe/Warsaw (UTC+1)</span><svg class="i"><use href="#i-down"/></svg></button><p class="help">Reminders and all-day events follow this clock.</p></div>
+                    </div>
+                    <div class="card-foot"><button class="btn btn-primary">Save changes</button></div>
+                  </div>
+                </div>
+                <div class="stack" data-panel="signin">
+                  <div class="section-intro"><h2 class="section-title">Sign-in</h2><p class="section-desc">Choose how members of your family sign in. Passkeys work on any device with a fingerprint, face or screen lock. Google and other OpenID Connect providers, such as Zitadel, let members use an account they already have. A change applies from each member's next sign-in.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Sign-in methods</h3></div>
+                    <div class="card-body flush"><ul class="list">
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-key"/></svg></span><span class="row-text"><span class="row-title">Passkeys</span><span class="row-sub">Fingerprint, face or screen lock</span></span><span class="row-end"><span class="badge success">On</span><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-lock"/></svg></span><span class="row-text"><span class="row-title">Password</span><span class="row-sub">With an authenticator app for admins</span></span><span class="row-end"><span class="badge success">On</span><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-globe"/></svg></span><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span><span class="row-end"><span class="badge">Off</span><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-plus"/></svg></span><span class="row-text"><span class="row-title">Add an OpenID Connect provider</span><span class="row-sub">Such as Zitadel or Authentik</span></span><span class="row-end"><svg class="i"><use href="#i-right"/></svg></span></button></li>
+                    </ul></div>
+                  </div>
+                </div>
+                <div class="stack" data-panel="other" hidden>
+                  <div class="section-intro"><h2 class="section-title" data-other-title>Modules</h2><p class="section-desc">This sample fills Family and Sign-in. Every other tab opens under the same header.</p></div>
+                  <div class="card"><div class="card-body stack"><span class="skel" style="height:20px;width:40%"></span><span class="skel" style="height:44px"></span><span class="skel" style="height:44px"></span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="guide" style="top:124px"><span>Tab bar ends at 124px</span></div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Settings, phone at 360px</h3>
+    <p class="note">Light shows Family, dark shows Sign-in. The tab bar ends at 172px in both, and sticks under the app bar as the page scrolls.</p>
+    <div class="frames">
+      <!-- PHONE-PAGE-LIGHT -->
+      <div>
+        <p class="frame-caption">Light · 360 × 720 · Family</p>
+        <div class="frame frame-phone" data-theme="light" data-frame>
+          <div class="phone-app">
+            <header class="app-bar">
+              <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+              <span class="sb-family">The Nowaks</span>
+              <a class="btn btn-ghost btn-icon has-count" href="#layout" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a>
+              <button class="avatar-btn" aria-label="Ola Nowak, account menu"><span class="avatar m-violet">O</span></button>
+            </header>
+            <div class="phone-scroll">
+              <div class="page-head" style="position:static">
+                <div class="title-row"><h1 class="page-title">Settings</h1></div>
+              </div>
+              <div class="page-head" style="padding-top:0">
+                <div class="tabbar" role="tablist" aria-label="Settings sections" style="margin-top:8px">
+                  <a class="tab" role="tab" href="#layout" data-tab="modules">Modules</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="family" aria-selected="true">Family</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="files">Files</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="backups">Backups</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="updates">Updates</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="signin">Sign-in</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="audit">Audit log</a>
+                </div>
+              </div>
+              <div class="page-body">
+                <div class="stack" data-panel="family">
+                  <div class="section-intro"><h2 class="section-title">Family</h2><p class="section-desc">Name your family and set its clock.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Family details</h3><p class="card-desc">Shown in the header, and used for every reminder.</p></div>
+                    <div class="card-body stack">
+                      <div class="field"><label class="label">Family name <span class="opt">(optional)</span></label><input class="input w-lg" value="The Nowaks"><p class="help">Up to 60 characters.</p></div>
+                      <div class="field"><span class="label">Time zone</span><button class="select w-lg"><span class="value">Europe/Warsaw (UTC+1)</span><svg class="i"><use href="#i-down"/></svg></button><p class="help">Reminders and all-day events follow this clock.</p></div>
+                    </div>
+                    <div class="card-foot"><button class="btn btn-primary">Save changes</button></div>
+                  </div>
+                </div>
+                <div class="stack" data-panel="signin" hidden>
+                  <div class="section-intro"><h2 class="section-title">Sign-in</h2><p class="section-desc">Choose how members of your family sign in. Passkeys work on any device with a fingerprint, face or screen lock. Google and other OpenID Connect providers, such as Zitadel, let members use an account they already have. A change applies from each member's next sign-in.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Sign-in methods</h3></div>
+                    <div class="card-body flush"><ul class="list">
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-key"/></svg></span><span class="row-text"><span class="row-title">Passkeys</span><span class="row-sub">Fingerprint, face or screen lock</span></span><span class="row-end"><span class="badge success">On</span></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-globe"/></svg></span><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span><span class="row-end"><span class="badge">Off</span></span></button></li>
+                    </ul></div>
+                  </div>
+                </div>
+                <div class="stack" data-panel="other" hidden>
+                  <div class="section-intro"><h2 class="section-title" data-other-title>Modules</h2><p class="section-desc">This sample fills Family and Sign-in.</p></div>
+                  <div class="card"><div class="card-body stack"><span class="skel" style="height:20px;width:50%"></span><span class="skel" style="height:44px"></span></div></div>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main">
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-home"/></svg>Today</a>
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-cart"/></svg>Shopping</a>
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-cal"/></svg>Calendar</a>
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-chat"/></svg>Chat</a>
+              <a class="bb-item" href="#layout" aria-current="page"><svg class="i"><use href="#i-grid"/></svg>More</a>
+            </nav>
+          </div>
+          <div class="guide" style="top:172px"><span>172px</span></div>
+        </div>
+      </div>
+      <!-- /PHONE-PAGE-LIGHT -->
+      <div>
+        <p class="frame-caption">Dark · 360 × 720 · Sign-in</p>
+        <div class="frame frame-phone" data-theme="dark" data-frame>
+          <div class="phone-app">
+            <header class="app-bar">
+              <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+              <span class="sb-family">The Nowaks</span>
+              <a class="btn btn-ghost btn-icon has-count" href="#layout" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a>
+              <button class="avatar-btn" aria-label="Ola Nowak, account menu"><span class="avatar m-violet">O</span></button>
+            </header>
+            <div class="phone-scroll">
+              <div class="page-head" style="position:static">
+                <div class="title-row"><h1 class="page-title">Settings</h1></div>
+              </div>
+              <div class="page-head" style="padding-top:0">
+                <div class="tabbar" role="tablist" aria-label="Settings sections" style="margin-top:8px">
+                  <a class="tab" role="tab" href="#layout" data-tab="modules">Modules</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="family">Family</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="files">Files</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="backups">Backups</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="updates">Updates</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="signin" aria-selected="true">Sign-in</a>
+                  <a class="tab" role="tab" href="#layout" data-tab="audit">Audit log</a>
+                </div>
+              </div>
+              <div class="page-body">
+                <div class="stack" data-panel="family" hidden>
+                  <div class="section-intro"><h2 class="section-title">Family</h2><p class="section-desc">Name your family and set its clock.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Family details</h3><p class="card-desc">Shown in the header, and used for every reminder.</p></div>
+                    <div class="card-body stack">
+                      <div class="field"><label class="label">Family name <span class="opt">(optional)</span></label><input class="input w-lg" value="The Nowaks"><p class="help">Up to 60 characters.</p></div>
+                      <div class="field"><span class="label">Time zone</span><button class="select w-lg"><span class="value">Europe/Warsaw (UTC+1)</span><svg class="i"><use href="#i-down"/></svg></button><p class="help">Reminders and all-day events follow this clock.</p></div>
+                    </div>
+                    <div class="card-foot"><button class="btn btn-primary">Save changes</button></div>
+                  </div>
+                </div>
+                <div class="stack" data-panel="signin">
+                  <div class="section-intro"><h2 class="section-title">Sign-in</h2><p class="section-desc">Choose how members of your family sign in. Passkeys work on any device with a fingerprint, face or screen lock. Google and other OpenID Connect providers, such as Zitadel, let members use an account they already have. A change applies from each member's next sign-in.</p></div>
+                  <div class="card">
+                    <div class="card-head"><h3 class="card-title">Sign-in methods</h3></div>
+                    <div class="card-body flush"><ul class="list">
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-key"/></svg></span><span class="row-text"><span class="row-title">Passkeys</span><span class="row-sub">Fingerprint, face or screen lock</span></span><span class="row-end"><span class="badge success">On</span></span></button></li>
+                      <li><button class="row row-link"><span class="row-icon"><svg class="i"><use href="#i-globe"/></svg></span><span class="row-text"><span class="row-title">Google</span><span class="row-sub">Not set up yet</span></span><span class="row-end"><span class="badge">Off</span></span></button></li>
+                    </ul></div>
+                  </div>
+                </div>
+                <div class="stack" data-panel="other" hidden>
+                  <div class="section-intro"><h2 class="section-title" data-other-title>Modules</h2><p class="section-desc">This sample fills Family and Sign-in.</p></div>
+                  <div class="card"><div class="card-body stack"><span class="skel" style="height:20px;width:50%"></span><span class="skel" style="height:44px"></span></div></div>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main">
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-home"/></svg>Today</a>
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-cart"/></svg>Shopping</a>
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-cal"/></svg>Calendar</a>
+              <a class="bb-item" href="#layout"><svg class="i"><use href="#i-chat"/></svg>Chat</a>
+              <a class="bb-item" href="#layout" aria-current="page"><svg class="i"><use href="#i-grid"/></svg>More</a>
+            </nav>
+          </div>
+          <div class="guide" style="top:172px"><span>172px</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Empty, loading and error</h3>
+    <p class="note">Each sits where the content would be, inside the same card, so the page doesn't jump when data arrives. Loading shows skeletons the size of the rows to come; after 10 seconds it says so.</p>
+    <div class="pair">
+      <!-- STATES-LIGHT -->
+      <div class="themed" data-theme="light"><div class="theme-label">Light</div>
+        <div class="stack">
+          <div class="card"><div class="card-body" style="display:grid;justify-items:center;text-align:center;gap:12px;padding:32px 20px">
+            <span class="row-icon" style="width:48px;height:48px;border-radius:50%"><svg class="i"><use href="#i-inbox"/></svg></span>
+            <h3 class="card-title">Nothing to buy yet</h3>
+            <p class="card-desc" style="max-width:36ch">Add the first item, and everyone sees it at once.</p>
+            <button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>Add an item</button>
+          </div></div>
+          <div class="card"><div class="card-body flush" aria-busy="true">
+            <div class="row"><span class="skel" style="width:36px;height:36px"></span><span class="row-text"><span class="skel" style="height:16px;width:55%"></span><span class="skel" style="height:14px;width:35%"></span></span></div>
+            <div class="row"><span class="skel" style="width:36px;height:36px"></span><span class="row-text"><span class="skel" style="height:16px;width:45%"></span><span class="skel" style="height:14px;width:30%"></span></span></div>
+          </div></div>
+          <div class="card"><div class="card-body stack">
+            <div class="alert" role="alert"><svg class="i"><use href="#i-alert"/></svg><div><strong>The events couldn't be loaded.</strong>Check your connection, then try again.</div></div>
+            <div><button class="btn btn-outline"><svg class="i"><use href="#i-refresh"/></svg>Try again</button></div>
+          </div></div>
+        </div>
+      </div>
+      <!-- /STATES-LIGHT -->
+      <div class="themed" data-theme="dark"><div class="theme-label">Dark</div>
+        <div class="stack">
+          <div class="card"><div class="card-body" style="display:grid;justify-items:center;text-align:center;gap:12px;padding:32px 20px">
+            <span class="row-icon" style="width:48px;height:48px;border-radius:50%"><svg class="i"><use href="#i-inbox"/></svg></span>
+            <h3 class="card-title">Nothing to buy yet</h3>
+            <p class="card-desc" style="max-width:36ch">Add the first item, and everyone sees it at once.</p>
+            <button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>Add an item</button>
+          </div></div>
+          <div class="card"><div class="card-body flush" aria-busy="true">
+            <div class="row"><span class="skel" style="width:36px;height:36px"></span><span class="row-text"><span class="skel" style="height:16px;width:55%"></span><span class="skel" style="height:14px;width:35%"></span></span></div>
+            <div class="row"><span class="skel" style="width:36px;height:36px"></span><span class="row-text"><span class="skel" style="height:16px;width:45%"></span><span class="skel" style="height:14px;width:30%"></span></span></div>
+          </div></div>
+          <div class="card"><div class="card-body stack">
+            <div class="alert" role="alert"><svg class="i"><use href="#i-alert"/></svg><div><strong>The events couldn't be loaded.</strong>Check your connection, then try again.</div></div>
+            <div><button class="btn btn-outline"><svg class="i"><use href="#i-refresh"/></svg>Try again</button></div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="forms">
+    <h2>Form pattern</h2>
+    <p class="lede">One pattern for every form: fields sized to what they hold, grouped under short headings, checked as the member goes, with the actions in one place.</p>
+
+    <div class="rules">
+      <div class="rule"><h4>Where a form opens</h4><ul><li><strong>Dialog</strong> from 768px, 560px wide, centred.</li><li><strong>Bottom sheet</strong> (Vaul) under 768px, up to 92% of the height, drag or ✕ to close.</li><li><strong>Inline</strong> only for frequent, one-field actions: add a shopping item, send a chat message or a comment.</li><li><strong>Its own page</strong> for settings: each card saves on its own.</li></ul></div>
+      <div class="rule"><h4>Fields</h4><ul><li>Label above, 14px medium; "(optional)" instead of asterisks.</li><li>Help under the field, 14px; an error replaces it.</li><li>Widths: time 128, date 176, number 112, short select 176, long select 272, free text full (560 at most).</li><li>Date and time share a row, also at 360px.</li></ul></div>
+      <div class="rule"><h4>Groups</h4><ul><li>A <code>fieldset</code> with a 16px legend: When, Details, Who.</li><li>24px between groups, a hairline above each.</li><li>16px between fields; 8px between fields on one row.</li><li>A switch that changes the group sits first in it.</li></ul></div>
+      <div class="rule"><h4>Validation</h4><ul><li>A field is checked when it loses focus, once it was changed.</li><li>Once an error shows, it clears as soon as the value is right.</li><li>Submit checks everything and moves focus to the first error.</li><li>A server error shows as an Alert above the actions.</li><li>Errors say what to do: "The event can't end before it starts."</li></ul></div>
+      <div class="rule"><h4>Actions</h4><ul><li>Primary on the right, Cancel to its left. A destructive action on the far left.</li><li>Dialog: a footer under a hairline, always visible; the body scrolls.</li><li>Sheet: sticky footer, Cancel and the primary side by side, primary wider.</li><li>The primary says what happens: "Make the event", "Save changes".</li><li>While saving, the primary shows a spinner and the form is read-only.</li></ul></div>
+    </div>
+
+    <h3 class="sub">Event form in a dialog, desktop</h3>
+    <p class="note">The end time is before the start, so the End time field shows its error under the row. The Title field checks itself on leaving it empty: try it in the light frame.</p>
+    <div class="stack">
+      <!-- DIALOG-LIGHT -->
+      <div>
+        <p class="frame-caption">Light · 1040 × 760</p>
+        <div class="scroll-x">
+        <div class="frame frame-desktop tall" data-theme="light">
+          <div class="app">
+            <aside class="sidebar">
+              <div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span></div>
+              <nav class="nav"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item"><svg class="i"><use href="#i-chat"/></svg>Chat</span></nav>
+            </aside>
+            <div class="main">
+              <div class="page-head"><div class="title-row"><h1 class="page-title">Calendar</h1><button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>New event</button></div></div>
+              <div class="page-body"><div class="card"><div class="card-body flush"><ul class="list">
+                <li><div class="row"><span class="avatar sm m-violet">O</span><span class="row-text"><span class="row-title">Dentist</span><span class="row-sub">Thu 18 Dec · 14:30</span></span></div></li>
+                <li><div class="row"><span class="avatar sm m-green">J</span><span class="row-text"><span class="row-title">Football practice</span><span class="row-sub">Fri 19 Dec · 17:00</span></span></div></li>
+                <li><div class="row"><span class="avatar sm m-blue">Z</span><span class="row-text"><span class="row-title">Zosia's birthday</span><span class="row-sub">Sun 21 Dec · all day</span></span></div></li>
+              </ul></div></div></div>
+            </div>
+          </div>
+          <div class="scene center">
+            <div class="overlay"></div>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ev-title-l">
+              <div class="dialog-head"><h2 id="ev-title-l">New event</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="dialog-body">
+                <!-- EVENT-FORM -->
+                <form class="form" novalidate onsubmit="return false">
+                  <div class="field"><label class="label" for="ev-t-l">Title</label><input class="input" id="ev-t-l" value="Swimming lessons" data-required data-error="Give the event a title."></div>
+                  <fieldset class="group">
+                    <legend>When</legend>
+                    <label class="switch-row"><span class="switch-label">All day</span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                    <div class="field"><span class="label">Starts</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></div></div>
+                    <div class="field"><span class="label">Ends</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm" aria-invalid="true" aria-describedby="ev-end-err-l"><svg class="i"><use href="#i-clock"/></svg><span class="value">09:30</span></button></div><p class="error-text" id="ev-end-err-l"><svg class="i"><use href="#i-alert"/></svg>The event can't end before it starts.</p></div>
+                    <div class="zone-row"><p class="help">Times are in Europe/Warsaw, the family's time zone.</p><button type="button" class="btn btn-link">Change</button></div>
+                    <div class="field"><span class="label">Repeat</span><button type="button" class="select w-lg"><span class="value">Every week on Saturday</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Details</legend>
+                    <div class="field"><span class="label">Category</span><button type="button" class="select w-md"><span class="value">Activity</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                    <div class="field"><label class="label">Place <span class="opt">(optional)</span></label><input class="input" value="City pool"></div>
+                    <div class="field"><label class="label">Description <span class="opt">(optional)</span></label><textarea class="input" rows="3">Bring the blue towel.</textarea></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Who</legend>
+                    <div class="field"><span class="label">Taking part</span><div class="chips">
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-blue">Z</span>Zosia<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-violet">O</span>Ola<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-orange">B</span>Babcia<svg class="i tick"><use href="#i-check"/></svg></button>
+                    </div></div>
+                    <label class="switch-row"><span class="row-text"><span class="switch-label">Private</span><span class="help">Only you see a private event, and nobody else takes part.</span></span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                  </fieldset>
+                </form>
+                <!-- /EVENT-FORM -->
+              </div>
+              <div class="dialog-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Make the event</button></div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <!-- /DIALOG-LIGHT -->
+      <div>
+        <p class="frame-caption">Dark · 1040 × 760</p>
+        <div class="scroll-x">
+        <div class="frame frame-desktop tall" data-theme="dark">
+          <div class="app">
+            <aside class="sidebar">
+              <div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span></div>
+              <nav class="nav"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item"><svg class="i"><use href="#i-chat"/></svg>Chat</span></nav>
+            </aside>
+            <div class="main">
+              <div class="page-head"><div class="title-row"><h1 class="page-title">Calendar</h1><button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>New event</button></div></div>
+              <div class="page-body"><div class="card"><div class="card-body flush"><ul class="list">
+                <li><div class="row"><span class="avatar sm m-violet">O</span><span class="row-text"><span class="row-title">Dentist</span><span class="row-sub">Thu 18 Dec · 14:30</span></span></div></li>
+                <li><div class="row"><span class="avatar sm m-green">J</span><span class="row-text"><span class="row-title">Football practice</span><span class="row-sub">Fri 19 Dec · 17:00</span></span></div></li>
+                <li><div class="row"><span class="avatar sm m-blue">Z</span><span class="row-text"><span class="row-title">Zosia's birthday</span><span class="row-sub">Sun 21 Dec · all day</span></span></div></li>
+              </ul></div></div></div>
+            </div>
+          </div>
+          <div class="scene center">
+            <div class="overlay"></div>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ev-title-d">
+              <div class="dialog-head"><h2 id="ev-title-d">New event</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="dialog-body">
+                <form class="form" novalidate onsubmit="return false">
+                  <div class="field"><label class="label" for="ev-t-d">Title</label><input class="input" id="ev-t-d" value="Swimming lessons" data-required data-error="Give the event a title."></div>
+                  <fieldset class="group">
+                    <legend>When</legend>
+                    <label class="switch-row"><span class="switch-label">All day</span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                    <div class="field"><span class="label">Starts</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></div></div>
+                    <div class="field"><span class="label">Ends</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm" aria-invalid="true" aria-describedby="ev-end-err-d"><svg class="i"><use href="#i-clock"/></svg><span class="value">09:30</span></button></div><p class="error-text" id="ev-end-err-d"><svg class="i"><use href="#i-alert"/></svg>The event can't end before it starts.</p></div>
+                    <div class="zone-row"><p class="help">Times are in Europe/Warsaw, the family's time zone.</p><button type="button" class="btn btn-link">Change</button></div>
+                    <div class="field"><span class="label">Repeat</span><button type="button" class="select w-lg"><span class="value">Every week on Saturday</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Details</legend>
+                    <div class="field"><span class="label">Category</span><button type="button" class="select w-md"><span class="value">Activity</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                    <div class="field"><label class="label">Place <span class="opt">(optional)</span></label><input class="input" value="City pool"></div>
+                    <div class="field"><label class="label">Description <span class="opt">(optional)</span></label><textarea class="input" rows="3">Bring the blue towel.</textarea></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Who</legend>
+                    <div class="field"><span class="label">Taking part</span><div class="chips">
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-blue">Z</span>Zosia<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-violet">O</span>Ola<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-orange">B</span>Babcia<svg class="i tick"><use href="#i-check"/></svg></button>
+                    </div></div>
+                    <label class="switch-row"><span class="row-text"><span class="switch-label">Private</span><span class="help">Only you see a private event, and nobody else takes part.</span></span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                  </fieldset>
+                </form>
+              </div>
+              <div class="dialog-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Make the event</button></div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Event form in a bottom sheet, phone at 360px</h3>
+    <p class="note">The same fields and groups. Date (176) and time (128) still share a row in 328px. The sheet takes up to 92% of the height; its footer stays above the keyboard and the home indicator while the body scrolls under it: scroll the sheet to reach Who.</p>
+    <div class="frames">
+      <!-- SHEET-LIGHT -->
+      <div>
+        <p class="frame-caption">Light · 360 × 760</p>
+        <div class="frame frame-phone tall" data-theme="light">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span></header>
+            <div class="phone-scroll"><div class="page-head" style="position:static"><div class="title-row"><h1 class="page-title">Calendar</h1></div></div></div>
+          </div>
+          <div class="scene bottom">
+            <div class="overlay"></div>
+            <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title-l">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head"><h2 id="sh-title-l">New event</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sheet-body">
+                <form class="form" novalidate onsubmit="return false">
+                  <div class="field"><label class="label" for="sh-t-l">Title</label><input class="input" id="sh-t-l" value="Swimming lessons" data-required data-error="Give the event a title."></div>
+                  <fieldset class="group">
+                    <legend>When</legend>
+                    <label class="switch-row"><span class="switch-label">All day</span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                    <div class="field"><span class="label">Starts</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></div></div>
+                    <div class="field"><span class="label">Ends</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm" aria-invalid="true"><svg class="i"><use href="#i-clock"/></svg><span class="value">09:30</span></button></div><p class="error-text"><svg class="i"><use href="#i-alert"/></svg>The event can't end before it starts.</p></div>
+                    <div class="zone-row"><p class="help">Times are in Europe/Warsaw.</p><button type="button" class="btn btn-link">Change</button></div>
+                    <div class="field"><span class="label">Repeat</span><button type="button" class="select w-lg"><span class="value">Every week on Saturday</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Details</legend>
+                    <div class="field"><span class="label">Category</span><button type="button" class="select w-md"><span class="value">Activity</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                    <div class="field"><label class="label">Place <span class="opt">(optional)</span></label><input class="input" value="City pool"></div>
+                    <div class="field"><label class="label">Description <span class="opt">(optional)</span></label><textarea class="input" rows="3">Bring the blue towel.</textarea></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Who</legend>
+                    <div class="field"><span class="label">Taking part</span><div class="chips">
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-blue">Z</span>Zosia<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-violet">O</span>Ola<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-orange">B</span>Babcia<svg class="i tick"><use href="#i-check"/></svg></button>
+                    </div></div>
+                    <label class="switch-row"><span class="row-text"><span class="switch-label">Private</span><span class="help">Only you see a private event, and nobody else takes part.</span></span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                  </fieldset>
+                </form>
+              </div>
+              <div class="sheet-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Make the event</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /SHEET-LIGHT -->
+      <div>
+        <p class="frame-caption">Dark · 360 × 760</p>
+        <div class="frame frame-phone tall" data-theme="dark">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span></header>
+            <div class="phone-scroll"><div class="page-head" style="position:static"><div class="title-row"><h1 class="page-title">Calendar</h1></div></div></div>
+          </div>
+          <div class="scene bottom">
+            <div class="overlay"></div>
+            <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title-d">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head"><h2 id="sh-title-d">New event</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sheet-body">
+                <form class="form" novalidate onsubmit="return false">
+                  <div class="field"><label class="label" for="sh-t-d">Title</label><input class="input" id="sh-t-d" value="Swimming lessons" data-required data-error="Give the event a title."></div>
+                  <fieldset class="group">
+                    <legend>When</legend>
+                    <label class="switch-row"><span class="switch-label">All day</span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                    <div class="field"><span class="label">Starts</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm"><svg class="i"><use href="#i-clock"/></svg><span class="value">10:00</span></button></div></div>
+                    <div class="field"><span class="label">Ends</span><div class="field-row"><button type="button" class="picker w-md"><svg class="i"><use href="#i-cal"/></svg><span class="value">Sat 20 Dec</span></button><button type="button" class="picker w-sm" aria-invalid="true"><svg class="i"><use href="#i-clock"/></svg><span class="value">09:30</span></button></div><p class="error-text"><svg class="i"><use href="#i-alert"/></svg>The event can't end before it starts.</p></div>
+                    <div class="zone-row"><p class="help">Times are in Europe/Warsaw.</p><button type="button" class="btn btn-link">Change</button></div>
+                    <div class="field"><span class="label">Repeat</span><button type="button" class="select w-lg"><span class="value">Every week on Saturday</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Details</legend>
+                    <div class="field"><span class="label">Category</span><button type="button" class="select w-md"><span class="value">Activity</span><svg class="i"><use href="#i-down"/></svg></button></div>
+                    <div class="field"><label class="label">Place <span class="opt">(optional)</span></label><input class="input" value="City pool"></div>
+                    <div class="field"><label class="label">Description <span class="opt">(optional)</span></label><textarea class="input" rows="3">Bring the blue towel.</textarea></div>
+                  </fieldset>
+                  <fieldset class="group">
+                    <legend>Who</legend>
+                    <div class="field"><span class="label">Taking part</span><div class="chips">
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-blue">Z</span>Zosia<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="true" data-toggle><span class="avatar sm m-violet">O</span>Ola<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-green">J</span>Jan<svg class="i tick"><use href="#i-check"/></svg></button>
+                      <button type="button" class="chip" aria-pressed="false" data-toggle><span class="avatar sm m-orange">B</span>Babcia<svg class="i tick"><use href="#i-check"/></svg></button>
+                    </div></div>
+                    <label class="switch-row"><span class="row-text"><span class="switch-label">Private</span><span class="help">Only you see a private event, and nobody else takes part.</span></span><span class="switch" role="switch" aria-checked="false" tabindex="0" data-switch></span></label>
+                  </fieldset>
+                </form>
+              </div>
+              <div class="sheet-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Make the event</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Inline, for frequent actions only</h3>
+    <p class="note">One field and a button, in place, with no dialog: adding to a shopping list and sending a message. Enter submits; the field stays focused for the next one.</p>
+    <div class="pair">
+      <div class="themed" data-theme="light"><div class="theme-label">Light</div>
+        <div class="stack">
+          <div class="card"><div class="card-body" style="display:flex;gap:8px;padding:12px"><input class="input" placeholder="Add an item, such as milk" aria-label="New item"><button class="btn btn-primary btn-icon" aria-label="Add the item"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+          <div class="card"><div class="card-body" style="display:flex;gap:8px;padding:12px;align-items:flex-end"><textarea class="input" rows="1" style="min-height:44px;padding-top:10px" placeholder="Write a message" aria-label="Message"></textarea><button class="btn btn-brand btn-icon" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button></div></div>
+        </div>
+      </div>
+      <div class="themed" data-theme="dark"><div class="theme-label">Dark</div>
+        <div class="stack">
+          <div class="card"><div class="card-body" style="display:flex;gap:8px;padding:12px"><input class="input" placeholder="Add an item, such as milk" aria-label="New item"><button class="btn btn-primary btn-icon" aria-label="Add the item"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+          <div class="card"><div class="card-body" style="display:flex;gap:8px;padding:12px;align-items:flex-end"><textarea class="input" rows="1" style="min-height:44px;padding-top:10px" placeholder="Write a message" aria-label="Message"></textarea><button class="btn btn-brand btn-icon" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="feedback">
+    <h2>Feedback</h2>
+    <p class="lede">Sonner toasts say what just happened, in the past tense. Anything that can be undone gets Undo instead of a confirm. A confirm dialog is kept for what can't be undone.</p>
+    <div class="rules">
+      <div class="rule"><h4>Toasts</h4><ul><li>Bottom right from 768px; bottom centre on phones, above the bottom bar.</li><li>Three at most; newest on top; swipe or ✕ to dismiss.</li><li>5 seconds; 8 with an action; paused on hover and focus.</li><li>Past tense, naming the thing: "Milk removed from Groceries."</li><li>Errors in forms stay in the form; a toast only reports background failures.</li></ul></div>
+      <div class="rule"><h4>Confirm and destructive</h4><ul><li>Title as a question: "Delete Swimming lessons?"</li><li>Body says the consequence, plainly.</li><li>Buttons: Cancel, then the destructive verb + object.</li><li>A centred alert dialog at every width; Escape and Cancel close it; focus starts on Cancel.</li><li>Undoable deletes (a shopping item, a message) skip it and toast with Undo.</li></ul></div>
+    </div>
+    <div class="pair">
+      <!-- FEEDBACK-LIGHT -->
+      <div class="themed" data-theme="light"><div class="theme-label">Light</div>
+        <div class="stack">
+          <div class="toast" role="status"><svg class="i ok"><use href="#i-ok"/></svg><p class="msg">Milk removed from Groceries.</p><button class="btn btn-ghost">Undo</button></div>
+          <div class="toast" role="status"><svg class="i ok"><use href="#i-ok"/></svg><p class="msg">Swimming lessons added.<span>Every Saturday at 10:00</span></p><button class="btn btn-ghost btn-icon muted" aria-label="Dismiss"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <div class="toast" role="alert"><svg class="i bad"><use href="#i-alert"/></svg><p class="msg">The photo couldn't be uploaded.<span>Check your connection.</span></p><button class="btn btn-ghost">Retry</button></div>
+          <div class="dialog" role="alertdialog" aria-labelledby="cf-l" style="width:100%">
+            <div class="dialog-head"><h2 id="cf-l">Delete Swimming lessons?</h2></div>
+            <p class="dialog-desc" style="padding-bottom:20px">It goes from everyone's calendar, with its comments. This can't be undone.</p>
+            <div class="dialog-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-destructive">Delete the event</button></div>
+          </div>
+        </div>
+      </div>
+      <!-- /FEEDBACK-LIGHT -->
+      <div class="themed" data-theme="dark"><div class="theme-label">Dark</div>
+        <div class="stack">
+          <div class="toast" role="status"><svg class="i ok"><use href="#i-ok"/></svg><p class="msg">Milk removed from Groceries.</p><button class="btn btn-ghost">Undo</button></div>
+          <div class="toast" role="status"><svg class="i ok"><use href="#i-ok"/></svg><p class="msg">Swimming lessons added.<span>Every Saturday at 10:00</span></p><button class="btn btn-ghost btn-icon muted" aria-label="Dismiss"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <div class="toast" role="alert"><svg class="i bad"><use href="#i-alert"/></svg><p class="msg">The photo couldn't be uploaded.<span>Check your connection.</span></p><button class="btn btn-ghost">Retry</button></div>
+          <div class="dialog" role="alertdialog" aria-labelledby="cf-d" style="width:100%">
+            <div class="dialog-head"><h2 id="cf-d">Delete Swimming lessons?</h2></div>
+            <p class="dialog-desc" style="padding-bottom:20px">It goes from everyone's calendar, with its comments. This can't be undone.</p>
+            <div class="dialog-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-destructive">Delete the event</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="doc-section" id="checks">
+    <h2>Checks</h2>
+    <p class="lede">What holds in both themes, as drawn here and as the spec states it.</p>
+    <div class="rules">
+      <div class="rule"><h4>Touch targets</h4><ul><li>Every button, field, chip, tab, row and nav item is 44px or more.</li><li>Tabs 48px, relaxed rows 52px, bottom bar items 64px.</li><li>The checkbox's 20px box sits in a 44px row; the switch in a 44px row.</li></ul></div>
+      <div class="rule"><h4>Text sizes</h4><ul><li>Body and every field 16px, so phones don't zoom.</li><li>Labels, help, errors, tabs, badges, bottom bar labels and count badges 14px.</li><li>Nothing under 14px, this page included.</li></ul></div>
+      <div class="rule"><h4>Contrast (WCAG AA)</h4><ul><li>Text 4.5:1 or more on its fill in every state, both themes (see Colour).</li><li>Subtle text steps up to muted on hover, pressed and selected fills.</li><li>Field edges, switch tracks and the focus ring 3:1 or more.</li><li>Selection never relies on colour alone: a line, a tick or a fill shape too.</li></ul></div>
+    </div>
+  </section>
+</main>
+
+<!-- Live layers for the motion demos -->
+<div class="live-layer center" id="live-dialog" data-theme="light">
+  <div class="overlay" data-close></div>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="live-dialog-title">
+    <div class="dialog-head"><h2 id="live-dialog-title">Delete the Groceries list?</h2></div>
+    <p class="dialog-desc" style="padding-bottom:20px">Its 12 items go for everyone. This can't be undone.</p>
+    <div class="dialog-foot"><button class="btn btn-outline" data-close>Cancel</button><button class="btn btn-destructive" data-close>Delete the list</button></div>
+  </div>
+</div>
+<div class="live-layer bottom" id="live-sheet" data-theme="light">
+  <div class="overlay" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="live-sheet-title">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h2 id="live-sheet-title">More</h2><button class="btn btn-ghost btn-icon" aria-label="Close" data-close><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body" style="padding:0 8px 32px"><ul class="list">
+      <li><button class="row row-link" data-close><span class="row-icon"><svg class="i"><use href="#i-tasks"/></svg></span><span class="row-text"><span class="row-title">Tasks</span></span></button></li>
+      <li><button class="row row-link" data-close><span class="row-icon"><svg class="i"><use href="#i-notes"/></svg></span><span class="row-text"><span class="row-title">Notes</span></span></button></li>
+      <li><button class="row row-link" data-close><span class="row-icon"><svg class="i"><use href="#i-sliders"/></svg></span><span class="row-text"><span class="row-title">Settings</span></span></button></li>
+    </ul></div>
+  </div>
+</div>
+<div class="toaster" data-theme="light" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Tabs in the sample pages: the header stays; only the content below it changes.
+  document.querySelectorAll("[data-frame]").forEach(function (frame) {
+    frame.querySelectorAll("[data-tab]").forEach(function (tab) {
+      tab.addEventListener("click", function (event) {
+        event.preventDefault();
+        var name = tab.getAttribute("data-tab");
+        frame.querySelectorAll("[data-tab]").forEach(function (other) {
+          other.setAttribute("aria-selected", other === tab ? "true" : "false");
+        });
+        var hasPanel = frame.querySelector('[data-panel="' + name + '"]') !== null;
+        frame.querySelectorAll("[data-panel]").forEach(function (panel) {
+          var key = panel.getAttribute("data-panel");
+          panel.hidden = hasPanel ? key !== name : key !== "other";
+        });
+        if (!hasPanel) {
+          frame.querySelectorAll("[data-other-title]").forEach(function (title) { title.textContent = tab.textContent; });
+        }
+      });
+    });
+  });
+
+  // Keep in-frame links from jumping the page.
+  document.querySelectorAll(".frame a[href]").forEach(function (link) {
+    link.addEventListener("click", function (event) { event.preventDefault(); });
+  });
+
+  // Toggles: chips, checkboxes, switches.
+  document.querySelectorAll("[data-toggle]").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    });
+  });
+  function flip(element) {
+    element.setAttribute("aria-checked", element.getAttribute("aria-checked") === "true" ? "false" : "true");
+  }
+  document.querySelectorAll("[data-switch]").forEach(function (control) {
+    var row = control.closest("label") || control;
+    row.addEventListener("click", function (event) { event.preventDefault(); flip(control); });
+    control.addEventListener("keydown", function (event) {
+      if (event.key === " " || event.key === "Enter") { event.preventDefault(); flip(control); }
+    });
+  });
+  document.querySelectorAll("[data-check]").forEach(function (row) {
+    var box = row.querySelector(".checkbox");
+    row.addEventListener("click", function (event) { event.preventDefault(); flip(box); });
+    box.addEventListener("keydown", function (event) {
+      if (event.key === " ") { event.preventDefault(); flip(box); }
+    });
+  });
+
+  // Inline validation: checked on leaving a changed field; cleared as soon as it's right.
+  document.querySelectorAll("[data-required]").forEach(function (input) {
+    var field = input.closest(".field");
+    var message = document.createElement("p");
+    message.className = "error-text";
+    message.id = input.id + "-error";
+    message.innerHTML = '<svg class="i"><use href="#i-alert"/></svg>' + input.getAttribute("data-error");
+    var changed = false;
+    function check() {
+      var empty = input.value.trim() === "";
+      input.setAttribute("aria-invalid", empty ? "true" : "false");
+      if (empty && !message.isConnected) { field.appendChild(message); input.setAttribute("aria-describedby", message.id); }
+      if (!empty && message.isConnected) { message.remove(); input.removeAttribute("aria-describedby"); }
+    }
+    input.addEventListener("input", function () {
+      changed = true;
+      if (input.getAttribute("aria-invalid") === "true") check();
+    });
+    input.addEventListener("blur", function () { if (changed) check(); });
+  });
+
+  // Motion demos.
+  var names = ["Bread", "Eggs", "Butter", "Tomatoes", "Rice", "Coffee", "Yoghurt", "Pears"];
+  var next = 0;
+  function removeItem(item) {
+    item.classList.add("exit");
+    // Only while still leaving: an Undo during the exit turns it into an enter.
+    item.addEventListener("animationend", function () { if (item.classList.contains("exit")) item.remove(); }, { once: true });
+  }
+  // Undo puts the item back where it was, with the enter motion.
+  function restoreItem(item, list, before) {
+    item.classList.remove("exit");
+    item.classList.add("enter");
+    list.insertBefore(item, before && before.isConnected ? before : null);
+  }
+  function wireRemove(button) {
+    button.addEventListener("click", function () {
+      var item = button.closest("li");
+      var list = item.parentElement;
+      var before = item.nextElementSibling;
+      var name = item.querySelector(".row-title").textContent;
+      removeItem(item);
+      toast(name + " removed from Groceries.", "Undo", function () { restoreItem(item, list, before); });
+    });
+  }
+  document.querySelectorAll("[data-remove]").forEach(wireRemove);
+  document.querySelectorAll("[data-add]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var list = button.closest(".stack").querySelector("[data-list]");
+      var name = names[next++ % names.length];
+      var item = document.createElement("li");
+      item.className = "enter";
+      item.innerHTML = '<div class="row"><span class="checkbox" aria-checked="false"><svg class="i"><use href="#i-check"/></svg></span><span class="row-text"><span class="row-title"></span></span><button class="btn btn-ghost btn-icon muted" data-remove><svg class="i"><use href="#i-x"/></svg></button></div>';
+      item.querySelector(".row-title").textContent = name;
+      item.querySelector("[data-remove]").setAttribute("aria-label", "Remove " + name);
+      list.appendChild(item);
+      wireRemove(item.querySelector("[data-remove]"));
+    });
+  });
+
+  var lastTrigger = null;
+  function openLayer(id) {
+    var layer = document.getElementById(id);
+    layer.classList.remove("closing");
+    layer.classList.add("open");
+    var first = layer.querySelector(".btn, .row-link");
+    if (first) first.focus();
+  }
+  function closeLayer(layer) {
+    layer.classList.add("closing");
+    layer.classList.remove("open");
+    var panel = layer.querySelector(".dialog, .sheet");
+    panel.addEventListener("animationend", function () { layer.classList.remove("closing"); }, { once: true });
+    if (lastTrigger) lastTrigger.focus();
+  }
+  document.querySelectorAll("[data-open]").forEach(function (button) {
+    button.addEventListener("click", function () { lastTrigger = button; openLayer(button.getAttribute("data-open")); });
+  });
+  document.querySelectorAll(".live-layer").forEach(function (layer) {
+    layer.querySelectorAll("[data-close]").forEach(function (closer) {
+      closer.addEventListener("click", function () { closeLayer(layer); });
+    });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll(".live-layer.open").forEach(closeLayer);
+  });
+
+  var toaster = document.querySelector(".toaster");
+  function dismiss(element) {
+    if (!element.isConnected || element.classList.contains("exit")) return;
+    element.classList.add("exit");
+    element.addEventListener("animationend", function () { element.remove(); }, { once: true });
+  }
+  function toast(text, action, onAction) {
+    var element = document.createElement("div");
+    element.className = "toast";
+    element.setAttribute("role", "status");
+    element.innerHTML = '<svg class="i ok"><use href="#i-ok"/></svg><p class="msg"></p>' +
+      (action ? '<button class="btn btn-ghost"></button>' : '<button class="btn btn-ghost btn-icon muted" aria-label="Dismiss"><svg class="i"><use href="#i-x"/></svg></button>');
+    element.querySelector(".msg").textContent = text;
+    var button = element.querySelector("button");
+    if (action) button.textContent = action;
+    button.addEventListener("click", function () {
+      if (onAction) onAction();
+      dismiss(element);
+    });
+    toaster.prepend(element);
+    while (toaster.children.length > 3) toaster.lastElementChild.remove();
+    // Paused while hovered or focused, as Sonner does.
+    var timer = setTimeout(function () { dismiss(element); }, action ? 8000 : 5000);
+    function pause() { clearTimeout(timer); }
+    function resume() {
+      if (element.matches(":hover") || element.contains(document.activeElement)) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () { dismiss(element); }, 2000);
+    }
+    element.addEventListener("mouseenter", pause);
+    element.addEventListener("focusin", pause);
+    element.addEventListener("mouseleave", resume);
+    element.addEventListener("focusout", function () { setTimeout(resume, 0); });
+  }
+  document.querySelectorAll("[data-toast]").forEach(function (button) {
+    button.addEventListener("click", function () { toast("Swimming lessons added to the calendar."); });
+  });
+})();
+</script>
+</body>
+</html>

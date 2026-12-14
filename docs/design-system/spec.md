@@ -5,6 +5,11 @@ Ember accent, a warm tone, phone-first layout, touch sizes, member colours and
 a bottom bar, plain-text [comments](#comments) with @mentions, and its own
 [logo](#logo).
 
+The redesign rebuilds the components on shadcn/ui and Radix
+([0015](decisions/0015-redesign-direction.md)). The
+[redesign mockup](research/redesign-direction.html) shows every rule below in
+light and dark, at 360px and desktop widths.
+
 ## Package
 
 - A **one-time copy** of not-unreachable's `packages/design-system`, itself a
@@ -12,7 +17,8 @@ a bottom bar, plain-text [comments](#comments) with @mentions, and its own
   ([0005](decisions/0005-package-and-prefix.md)).
 - Named **`@nothomealone/design-system`**, in `packages/design-system`.
 - **Renamed with the prefix `nha-`:** lint rules `nha-design-system/*`,
-  custom properties `--nha-*`, and the theme key `nha-theme`.
+  every custom property `--nha-*`, the ramps included, and the theme key
+  `nha-theme` ([0015](decisions/0015-redesign-direction.md)).
 - **Brand check:** `scripts/check-brand.ts` fails on not-unreachable's and
   NotNullSoft's names under `apps/`, `packages/` and `deploy/`.
 - Everything else carries over as the
@@ -22,30 +28,61 @@ a bottom bar, plain-text [comments](#comments) with @mentions, and its own
 
 ## Colours
 
-Screens use only the semantic aliases. The accent is Ember, and every other
-colour is not-unreachable's, unchanged
-([0001](decisions/0001-ember-accent.md)).
+Screens use only the semantic tokens, named as shadcn/ui names them under
+the `nha-` prefix; Tailwind maps them without it, as `bg-primary` or
+`ring-ring`. The accent is Ember, and every other colour is
+not-unreachable's, unchanged ([0001](decisions/0001-ember-accent.md),
+[0015](decisions/0015-redesign-direction.md), which maps the old names).
 
-| Alias | Light | Dark | Use |
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| `--accent` | `#f23d0f` (ember-500) | `#f23d0f` | focus ring, active tab, selection |
-| `--accent-fill` | `#cc2f07` (ember-600) | `#cc2f07` | filled buttons, own chat bubble, today in the calendar |
-| `--fg-on-accent` | `#ffffff` | `#ffffff` | text on the accent fill (5.28:1) |
-| `--accent-subtle` | `#fff2ed` (ember-50) | `rgba(242, 61, 15, 0.16)` | selected chip, active tab pill |
-| `--accent-subtle-fg` | `#9e2406` (ember-700) | `#ff9370` (ember-300) | text on the subtle accent |
-| `--bg` | `#f4f4f2` | `#0f0f0e` | page |
-| `--surface` | `#ffffff` | `#181817` | cards, bars, lists |
-| `--fg-1` / `--fg-2` / `--fg-3` | `#0f0f0e` / `#50504c` / `#6b6b66` | `#f4f4f2` / `#b1b1ab` / `#8a8a84` | text |
-| `--border` / `--border-control` | `#dededa` / `#8a8a84` | `#262624` / `#6b6b66` | dividers / inputs (3:1) |
-| `--primary` / `--primary-fg` | `#181817` / `#ffffff` | `#f4f4f2` / `#0f0f0e` | the main button |
+| `--nha-background` | `#f4f4f2` | `#0f0f0e` | page |
+| `--nha-foreground` | `#0f0f0e` | `#f4f4f2` | text |
+| `--nha-card` / `--nha-popover` | `#ffffff` | `#181817` | cards, bars, lists, inputs / menus, dialogs, sheets, toasts |
+| `--nha-primary` / `-foreground` | `#181817` / `#ffffff` | `#f4f4f2` / `#0f0f0e` | the main button, one per view |
+| `--nha-secondary` | `#e9e9e6` | `#262624` | soft fills: segmented track, icon tiles, skeletons |
+| `--nha-muted` | `#f4f4f2` | `#262624` | sunken areas, disabled fields |
+| `--nha-muted-foreground` | `#50504c` | `#b1b1ab` | descriptions, tab labels, nav |
+| `--nha-subtle-foreground` | `#6b6b66` | `#8a8a84` | help text, placeholders, times |
+| `--nha-accent` / `-pressed` | `#f4f4f2` / `#e9e9e6` | `#262624` / `#3a3a37` | hover and pressed fill of ghost and outline buttons, rows, menu items |
+| `--nha-destructive` | `#c8102e` | `#c8102e` | delete buttons |
+| `--nha-destructive-text` | `#8e0b20` | `#ff8a97` | error text and a field's error edge |
+| `--nha-border` | `#dededa` | `#262624` | card edges and dividers |
+| `--nha-border-strong` | `#d1d1cc` | `#3a3a37` | outline button and chip edges, a clickable card's hover edge |
+| `--nha-input` | `#8a8a84` | `#6b6b66` | field, checkbox and switch edges (3:1) |
+| `--nha-ring` | `#f23d0f` (ember-500) | `#f23d0f` | the focus ring |
+| `--nha-brand` / `-foreground` | `#cc2f07` (ember-600) / `#ffffff` | the same | sign-in button, checked box, own chat bubble, today, count badges (5.28:1) |
+| `--nha-brand-subtle` / `-foreground` | `#fff2ed` / `#9e2406` | `rgba(242, 61, 15, 0.16)` / `#ff9370` | selected rows and chips, brand badge |
+| `--nha-indicator` | `#f23d0f` | `#f23d0f` | active tab line, active nav icon, switch on, unread dot; never behind text |
 
-- The status colours (success, warning, danger, info) and the full ramps are
-  not-unreachable's `tokens.css`, unchanged
+- Ember is `brand`, `indicator` and `ring`, never `accent`: shadcn/ui's
+  `accent` is the neutral hover fill.
+- The status colours (success, warning, info), each with `-subtle` and
+  `-foreground`, and the full ramps are not-unreachable's, unchanged
   ([inventory](research/not-unreachable-design-system.md#tokens)).
 - Every text and control colour above passes WCAG AA on its background;
-  `--border` is a decorative hairline, never a control's only edge. The
-  ratios are in the [brand preview](research/brand-preview.html#palettes),
-  palette A.
+  `--nha-border` is a decorative hairline, never a control's only edge. The
+  ratios are in the [redesign mockup](research/redesign-direction.html#tokens).
+
+## Tokens
+
+- **Corners:** one scale, `radius-xs` 6, `-sm` 8, `-md` 12, `-lg` 16, `-xl`
+  20 and `-full`. Controls 12, rows and menu items 8, cards and toasts 16,
+  dialogs and phone sheet tops 20, badges and avatars full. An element
+  within 8px of its container's corner takes the container's radius minus the
+  gap; one flush with a bordered parent, the radius minus 1px.
+- **Elevation:** `shadow-xs` buttons and fields, `shadow-sm` cards,
+  `shadow-md` menus, toasts and a clickable card's hover, `shadow-lg` dialogs
+  and sheets. The overlay is `--nha-overlay`.
+- **Motion:** durations `instant` 80, `fast` 120, `base` 200, `slow` 280 and
+  `exit` 150ms; easings `ease-out` (entrances), `ease-in` (exits),
+  `ease-in-out` and `ease-sheet`; `press-scale` 0.97. Motion's springs:
+  `snappy` (stiffness 520, damping 36) for indicators and knobs, `gentle`
+  (320, 32) for lists making room.
+- **Sizes:** control and row 44, relaxed row 52, app bar 56, tab bar 48,
+  bottom bar 64, side bar 240; field widths `field-xs` 112, `-sm` 128,
+  `-md` 176, `-lg` 272; `form-max` 560, `content-narrow` 720,
+  `content-max` 1440.
 
 ## Themes
 
@@ -67,8 +104,9 @@ colour is not-unreachable's, unchanged
   six quick ones plus a fuller set, drawn by the device's own emoji font.
   The app's own text and labels carry none
   ([0009](decisions/0009-emoji.md)).
-- **Corners:** `--radius-control` 12px, `--radius-card` 14px; sheets and
-  dialogs on phones 20px at the top.
+- **Corners:** soft, on one scale ([Tokens](#tokens)): controls 12px, cards
+  16px, dialogs and phone sheets 20px at the top, badges as pills
+  ([0015](decisions/0015-redesign-direction.md)).
 - **Font:** Geist and Geist Mono, self-hosted.
 
 ## Layout
@@ -81,10 +119,128 @@ colour is not-unreachable's, unchanged
 |---|---|
 | under 768px | phone: bottom bar, 16px page padding, safe areas respected |
 | from 768px (`md`) | side bar instead of the bottom bar |
-| from 1024px (`lg`) | wider content, up to `--content-max` |
+| from 1024px (`lg`) | wider content, up to `--nha-content-max` |
 
 - Every screen is designed and tested at **360px** wide first; end-to-end
   tests run at a phone viewport as well as a desktop one.
+
+## Page layout
+
+Every screen uses one layout, and its header never moves
+([0015](decisions/0015-redesign-direction.md),
+[mockup](research/redesign-direction.html#layout)).
+
+- **Phone, under 768px:** the 56px app bar sticks at the top
+  ([Header](#header)). Under it, a 44px title row that scrolls away, with
+  the page's actions on its right, then the 48px tab bar, which sticks under
+  the app bar and scrolls sideways. The bottom bar is 64px plus the safe
+  area. Page padding 16px.
+- **From 768px:** the 240px side bar and no top bar. The page header (title
+  row and tab bar) is the first thing in the content and sticks as it
+  scrolls. Page padding 32px.
+- **Title:** one line, truncated, never wrapped. A description sits under it
+  only on a page without tabs.
+- **Tabs:** a fixed 48px bar. A tab's title and description open its content
+  as a section intro, under the tabs, so no description moves them. The label
+  weight is the same in every state.
+- **Content:** grouped in cards (16px radius, a 1px border, `shadow-sm`) or
+  titled sections, 16px apart. No card in a card: a hairline divides it
+  instead. Forms and settings are 720px wide at most; lists and calendars go
+  up to `--nha-content-max`.
+- **Empty, loading and error** sit where the content would be, in the same
+  card, so nothing jumps when data arrives:
+  - Empty: an icon, a title, one sentence and the action that fills it.
+  - Loading: skeletons the size of the rows to come; after 10 seconds, a line
+    saying it is taking longer.
+  - Error: an `Alert` saying what failed and what to do, and "Try again".
+
+## Interaction states
+
+Every control has rest, hover, focus-visible, pressed, disabled and, where it
+applies, selected states, shown side by side in the
+[mockup](research/redesign-direction.html#states).
+
+- **Pointer:** `cursor: pointer` on everything clickable, rows, cards, chips
+  and tabs included; `not-allowed` and 50% opacity when disabled.
+- **Hover** (only under `@media (hover: hover)`, so phones keep no stuck
+  hover): the `accent` fill on ghost and outline buttons, rows, menu items and
+  chips; solid buttons step to their `-hover` token; a field's edge darkens to
+  `muted-foreground`; a clickable card gets `border-strong` and `shadow-md`.
+  Colour changes take `duration-fast` with `ease-out`.
+- **Focus-visible:** a 2px solid `ring` outline, 2px outside the element;
+  inset by 2px where a scroll container would clip it (tabs, rows, nav). A
+  field being typed in has the Ember edge and a 3px `ring-halo`. Focus
+  rings are never removed, and focusable things never sit in
+  `overflow: hidden`.
+- **Pressed:** buttons and chips scale to `press-scale` in
+  `duration-instant`; fills step to `-pressed`. Long rows and cards take the
+  pressed fill or 0.99, not 0.97.
+- **Selected:** tabs in `foreground` with a 2px `indicator` line; rows and
+  chips on `brand-subtle` with a tick or a line, never colour alone.
+- **Subtle text on a state fill** steps up to `muted-foreground`, since
+  `subtle-foreground` falls under 4.5:1 there in dark.
+- **Micro-interactions:**
+
+| Interaction | What moves | Timing | Built with |
+|---|---|---|---|
+| Tab change | the indicator slides | spring `snappy` | Motion `layoutId` |
+| Switch, checkbox | knob slides, tick fades | `base`, `fast`, `ease-out` | CSS |
+| List item enter | fades in from 8px below; the list makes room | `base`, `ease-out` | Motion `AnimatePresence` and `layout` |
+| List item exit | fades, height to 0 | `exit`, `ease-in` | Motion `AnimatePresence` |
+| Dialog | overlay fades; panel scales 0.96 → 1 | `base` in, `exit` out | Radix Dialog, CSS `data-state` |
+| Sheet | slides up; drag to close | `slow` in, `base` out, `ease-sheet` | Vaul |
+| Menu, popover | fades and scales 0.98 → 1 from the trigger | `fast` | Radix, CSS `data-state` |
+| Toast | rises 16px and fades; swipe to dismiss | `slow` in, `exit` out | Sonner |
+
+- **Reduced motion:** everything that moves becomes a `fast` fade, and nothing
+  scales.
+
+## Forms
+
+One pattern for every form
+([mockup](research/redesign-direction.html#forms), the event form).
+
+- **Where a form opens:**
+  - A **Dialog** from 768px, `form-max` (560px) wide, centred.
+  - A **Vaul bottom sheet** under 768px, up to 92% of the height, closed by a
+    drag or ✕.
+  - **Inline** only for frequent, one-field actions: adding a shopping item,
+    sending a chat message or a comment. Enter submits and the field stays
+    focused.
+  - **Its own page** for settings, where each card saves on its own.
+- **Fields:** the label above (14px, medium), "(optional)" instead of
+  asterisks, help under the field (14px), which an error replaces.
+- **Widths** follow the content: number `field-xs`, time `field-sm`, date and
+  short selects `field-md`, long selects `field-lg`, free text full width up
+  to `form-max`. Date and time share a row, at 360px too.
+- **Groups:** a `fieldset` with a 16px legend (such as When, Details, Who),
+  24px apart with a hairline above each; 16px between fields, 8px between
+  fields on one row. A switch that changes its group comes first in it.
+- **Validation:** a field is checked when it loses focus, once changed; a
+  shown error clears as soon as the value is right. Submit checks everything
+  and moves focus to the first error. A server error is an `Alert` above the
+  actions. Errors say what to do: "The event can't end before it starts."
+- **Actions:** the primary on the right, Cancel to its left, a destructive
+  action on the far left. A dialog's footer sits under a hairline and stays
+  in view while the body scrolls; a sheet's footer is sticky, above the
+  keyboard and home indicator, with the primary wider. The primary says what
+  happens ("Make the event", "Save changes"); while saving it shows a spinner
+  and the form is read-only.
+
+## Feedback
+
+- **Toasts (Sonner):** bottom right from 768px; bottom centre on phones,
+  above the bottom bar. Three at most, newest on top, dismissed by a swipe
+  or ✕. They last 5 seconds, 8 with an action, and pause on hover and focus.
+- **Wording:** past tense, naming the thing: "Milk removed from Groceries."
+  A form's errors stay in the form; a toast reports only what happened in
+  the background.
+- **Undo over confirm:** anything that can be undone (a shopping item, a
+  message) happens at once and toasts with Undo.
+- **Confirm dialog** only for what can't be undone: a centred alert dialog at
+  every width, the title as a question ("Delete Swimming lessons?"), the
+  consequence in one plain sentence, then Cancel and the destructive verb +
+  object ("Delete the event"). Focus starts on Cancel; Escape closes it.
 
 ## Sizes
 
@@ -117,8 +273,8 @@ colour is not-unreachable's, unchanged
 | Violet | `#7c5cd6` / `#f0ebfc` / `#5032a6` | `#a48cf0` / `#342f42` / `#d2c5f8` |
 | Pink | `#cc3d88` / `#fcebf4` / `#951d5d` | `#ef75b4` / `#432b36` / `#f9bcdc` |
 
-- Tokens: `--member-<colour>`, `--member-<colour>-subtle` and
-  `--member-<colour>-fg`. The text is at least 4.5:1 on its tint, and the
+- Tokens: `--nha-member-<colour>`, `--nha-member-<colour>-subtle` and
+  `--nha-member-<colour>-foreground`. The text is at least 4.5:1 on its tint, and the
   strong tone at least 3:1 on the surface, in both themes
   ([brand preview](research/brand-preview.html#members)).
 
@@ -130,15 +286,18 @@ colour is not-unreachable's, unchanged
 - Switched-off modules leave the bar and the sheet. With four or fewer
   modules on, the bar holds Today and every module, More goes, and Settings
   opens from the avatar menu.
-- Each tab has an icon and a label; the active tab is in the accent; unread
+- Each tab has an icon and a label; the active tab is in Ember (`--nha-indicator`); unread
   counts show as a badge, "99+" above 99, as the bell's.
 - **From 768px:** a side bar with every destination.
 
 ## Header
 
-- For a signed-in member, the notifications bell sits in the header before the
-  avatar menu: an `IconButton` with the `bell` icon, linking to
-  `/notifications`.
+- **Under 768px:** the app bar holds the logo, the family name, the bell and
+  the avatar menu. **From 768px** there is no top bar: the logo, family name
+  and bell top the side bar, and the avatar menu sits at its foot
+  ([0015](decisions/0015-redesign-direction.md)).
+- For a signed-in member, the notifications bell sits before the avatar menu:
+  an `IconButton` with the `bell` icon, linking to `/notifications`.
 - An accent `Badge` shows the unread count, "99+" above 99, and nothing at zero.
 - The accessible name carries the count, such as "Notifications, 3 unread".
 
@@ -157,6 +316,16 @@ colour is not-unreachable's, unchanged
 
 ## Libraries
 
+- **Components:** [shadcn/ui](https://ui.shadcn.com) components copied into
+  `packages/design-system` and restyled to the `--nha-*` tokens, on
+  **Radix** primitives for behaviour and accessibility. Screens import the
+  package's components, never Radix directly
+  ([0015](decisions/0015-redesign-direction.md)).
+- **Motion** for tab indicators, list enter and exit, and layout changes, with
+  the package's springs; CSS transitions for colour and press.
+- **Sonner** for toasts, through the package's `Toaster` and `toast` helpers.
+- **Vaul** for phone bottom sheets, under the package's `Drawer`; from 768px
+  the same forms open in Radix's Dialog.
 - **Calendar views:** FullCalendar 7, standard MIT packages only, through
   `@fullcalendar/react`. It is restyled to the tokens and wrapped in
   `CalendarView`; screens never import it directly, which the adherence lint
@@ -199,9 +368,9 @@ colour is not-unreachable's, unchanged
 ## Chat
 
 - **`MessageBubble`:** one chat message, plain text with line breaks kept.
-  - The member's own on the right, in `--accent-fill` with `--fg-on-accent`
-    text.
-  - Another's on the left, on `--surface` with a `--border` outline, so it
+  - The member's own on the right, in `--nha-brand` with
+    `--nha-brand-foreground` text.
+  - Another's on the left, on `--nha-card` with a `--nha-border` outline, so it
     stands out on the page, with their `Avatar`, name and
     time. Only the avatar carries the member colour; the bubble and name stay
     neutral ([0007](decisions/0007-member-colours.md)).

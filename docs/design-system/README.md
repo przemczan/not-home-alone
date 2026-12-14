@@ -4,7 +4,7 @@ NotHomeAlone's look: the design system, a one-time copy of not-unreachable's
 with a family's tone, sizes and navigation, and the logo, as SVG in dark and
 light variants.
 
-- [spec.md](spec.md): the design system's colours, themes, tone, layout, sizes, member colours, navigation, libraries, comments and logo.
+- [spec.md](spec.md): the design system's colours, tokens, themes, tone, layout, page layout, interaction states, forms, feedback, sizes, member colours, navigation, libraries, comments and logo.
 
 ## Decisions
 
@@ -22,6 +22,7 @@ light variants.
 - [0012-tiptap-markdown-editor.md](decisions/0012-tiptap-markdown-editor.md): Tiptap 3 with its Markdown extension for notes.
 - [0013-not-alone-logo.md](decisions/0013-not-alone-logo.md): the "Not alone" logo, a roof over two dots, in light and dark.
 - [0014-comments-and-mentions.md](decisions/0014-comments-and-mentions.md): comments as plain text, @mentions stored as `<@memberId>` tokens, neutral segments in the design system.
+- [0015-redesign-direction.md](decisions/0015-redesign-direction.md): the redesign on shadcn/ui and Radix, tokens renamed to shadcn/ui's names, a solid focus ring, one radius scale, one page layout, one form pattern and Sonner feedback.
 
 ## Logo
 
@@ -34,6 +35,7 @@ light variants.
 - [research/brand-preview.html](research/brand-preview.html): four palettes in light and dark on phone screens, member colours, phone navigation, family name screens, sizes and tone, with WCAG ratios.
 - [research/calendar-and-editor-libraries.md](research/calendar-and-editor-libraries.md): calendar-view and Markdown-editor libraries compared with building them.
 - [research/logo-options.html](research/logo-options.html): the five logo options in light and dark, at favicon, icon and header sizes.
+- [research/redesign-direction.html](research/redesign-direction.html): the redesign direction in light and dark, at 360px and desktop widths: tokens, every interaction state, motion, the Settings page layout, the event form in a dialog and a phone sheet, and feedback.
 
 ## Links
 
