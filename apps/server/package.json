@@ -20,6 +20,7 @@
     "@node-rs/argon2": "2.2.2",
     "@nothomealone/contracts": "workspace:*",
     "@nothomealone/translations": "workspace:*",
+    "@nothomealone/update-helper": "workspace:*",
     "@simplewebauthn/server": "14.2.0",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",

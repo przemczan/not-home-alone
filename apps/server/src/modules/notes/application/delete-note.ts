@@ -1,0 +1,37 @@
+import { NoteDeletionRefused } from "../domain/errors.ts";
+import { canDelete, seenBy } from "../domain/note.ts";
+import type { NoteChanges } from "../ports/note-changes.ts";
+import type { NoteRepository } from "../ports/note-repository.ts";
+import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { Actor } from "./actor.ts";
+
+/** Deletes a note for good: by its owner, or by a Parent or an admin once it is shared. */
+export class DeleteNote {
+  readonly #notes: NoteRepository;
+  readonly #transactions: TransactionRunner;
+  readonly #changes: NoteChanges;
+
+  constructor(dependencies: {
+    readonly notes: NoteRepository;
+    readonly transactions: TransactionRunner;
+    readonly changes: NoteChanges;
+  }) {
+    this.#notes = dependencies.notes;
+    this.#transactions = dependencies.transactions;
+    this.#changes = dependencies.changes;
+  }
+
+  /**
+   * Throws `NoteNotFound` for a note the member doesn't see, `NoteDeletionRefused` for a shared
+   * note of another member that a Child deletes.
+   */
+  execute(actor: Actor, noteId: string): void {
+    const deleted = this.#transactions.run(() => {
+      const found = seenBy(this.#notes.find(actor.familyId, noteId), actor);
+      if (!canDelete(found, actor)) throw new NoteDeletionRefused();
+      this.#notes.delete(actor.familyId, noteId);
+      return found;
+    });
+    this.#changes.noteDeleted(deleted);
+  }
+}

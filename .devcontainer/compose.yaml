@@ -3,4 +3,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    # tini as PID 1 reaps the zombie processes that test runs leave behind.
+    init: true
     command: sleep infinity

@@ -24,10 +24,12 @@ import { MemberPage } from "./surfaces/members/member-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
 import { NotificationsPage } from "./surfaces/notifications/notifications-page.tsx";
 import { AuditLogSettingsPage } from "./surfaces/settings/audit-log-settings-page.tsx";
+import { BackupsSettingsPage } from "./surfaces/settings/backups-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
+import { UpdatesSettingsPage } from "./surfaces/settings/updates-settings-page.tsx";
 import { SetupPage } from "./surfaces/setup/setup-page.tsx";
 import { SignInPage, validateSignInSearch } from "./surfaces/sign-in/sign-in-page.tsx";
 
@@ -98,6 +100,16 @@ function createRouteTree(
     path: "/settings/files",
     component: FilesSettingsPage,
   });
+  const backupsSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/backups",
+    component: BackupsSettingsPage,
+  });
+  const updatesSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/updates",
+    component: UpdatesSettingsPage,
+  });
   const signInSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/sign-in",
@@ -159,6 +171,8 @@ function createRouteTree(
     modulesSettingsRoute,
     familySettingsRoute,
     filesSettingsRoute,
+    backupsSettingsRoute,
+    updatesSettingsRoute,
     signInSettingsRoute,
     auditLogSettingsRoute,
     profileRoute,

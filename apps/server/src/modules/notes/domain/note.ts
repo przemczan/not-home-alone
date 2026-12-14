@@ -1,0 +1,122 @@
+import { InvalidNote, NoteNotFound } from "./errors.ts";
+
+/**
+ * docs/notes/spec.md, Private and shared notes. The contracts hold the same numbers for the API's
+ * validation; the domain keeps its own, as it imports nothing from the contracts.
+ */
+export const NOTE_TITLE_MAX_LENGTH = 200;
+export const NOTE_TEXT_MAX_LENGTH = 100_000;
+/** How much of a note's text its summary carries. */
+export const NOTE_PREVIEW_LENGTH = 280;
+
+/** A note, private to its owner or shared with the family; folders and history come later. */
+export interface Note {
+  readonly id: string;
+  readonly familyId: string;
+  /** The member who made the note; only they share it or make it private. */
+  readonly ownerId: string;
+  /** Trimmed, up to 200 characters; empty when the note has text. */
+  readonly title: string;
+  /** Markdown, up to 100,000 characters; empty when the note has a title. */
+  readonly text: string;
+  /** Whether the family sees the note; a new note is private. */
+  readonly shared: boolean;
+  readonly createdAt: Date;
+  /** When the note was last saved; sharing it or making it private isn't a save. */
+  readonly updatedAt: Date;
+  /** The member who saved the note last. */
+  readonly updatedBy: string;
+}
+
+/** A note as the list shows it: its text cut to its first characters. */
+export interface NoteSummary extends Omit<Note, "text"> {
+  readonly preview: string;
+}
+
+/** The member who reads or changes a note, as the note rules need them. */
+export interface NoteMember {
+  readonly memberId: string;
+  readonly role: "parent" | "child";
+  readonly isAdmin: boolean;
+}
+
+/** A note's title and text, as a member writes them. */
+export interface NoteContent {
+  readonly title: string;
+  readonly text: string;
+}
+
+/** A new private note, owned by the member who made it, its content checked against the rules. */
+export function newNote(details: {
+  readonly id: string;
+  readonly familyId: string;
+  readonly ownerId: string;
+  readonly content: NoteContent;
+  readonly at: Date;
+}): Note {
+  return {
+    id: details.id,
+    familyId: details.familyId,
+    ownerId: details.ownerId,
+    ...checkedContent(details.content),
+    shared: false,
+    createdAt: details.at,
+    updatedAt: details.at,
+    updatedBy: details.ownerId,
+  };
+}
+
+/** The note with new content, saved by `by`; saving the same content still counts as a change. */
+export function saved(note: Note, content: NoteContent, by: string, at: Date): Note {
+  return { ...note, ...checkedContent(content), updatedAt: at, updatedBy: by };
+}
+
+/**
+ * The note shared with the family, or made private again. Who saved it last, and when, stay, so
+ * "Saved by" names the save it shows the time of.
+ */
+export function withSharing(note: Note, shared: boolean): Note {
+  return { ...note, shared };
+}
+
+/** Whether the member sees the note: its owner always, anyone else once it is shared. */
+export function canSee(note: Note, member: NoteMember): boolean {
+  return note.ownerId === member.memberId || note.shared;
+}
+
+/**
+ * The note, when the member sees it: the one gate of every read and write by id. A note they don't
+ * see is not found, as is one that doesn't exist.
+ */
+export function seenBy(note: Note | undefined, member: NoteMember): Note {
+  if (note === undefined || !canSee(note, member)) throw new NoteNotFound();
+  return note;
+}
+
+/** Whether the member may share the note or make it private again: its owner only. */
+export function canShare(note: Note, member: NoteMember): boolean {
+  return note.ownerId === member.memberId;
+}
+
+/** Whether the member may delete the note: its owner, or a Parent or an admin once it is shared. */
+export function canDelete(note: Note, member: NoteMember): boolean {
+  if (note.ownerId === member.memberId) return true;
+  return note.shared && (member.role === "parent" || member.isAdmin);
+}
+
+/** A note's content as stored: the title trimmed, each within its length, never both empty. */
+function checkedContent(content: NoteContent): NoteContent {
+  const title = content.title.trim();
+  if (title.length > NOTE_TITLE_MAX_LENGTH) {
+    throw new InvalidNote(
+      `A note's title has at most ${String(NOTE_TITLE_MAX_LENGTH)} characters.`,
+    );
+  }
+  if (content.text.length > NOTE_TEXT_MAX_LENGTH) {
+    throw new InvalidNote(`A note's text has at most ${String(NOTE_TEXT_MAX_LENGTH)} characters.`);
+  }
+  if (title === "" && content.text.trim() === "") {
+    throw new InvalidNote("A note has a title or some text.");
+  }
+  return { title, text: content.text };
+}

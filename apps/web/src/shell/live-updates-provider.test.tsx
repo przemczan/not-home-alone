@@ -1,12 +1,18 @@
 import type { LiveEvent, Session } from "@nothomealone/contracts";
-import { QueryClient, QueryClientProvider, type QueryKey } from "@tanstack/react-query";
-import { act, render, waitFor } from "@testing-library/react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+  type QueryKey,
+} from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureSurface } from "../../test/fixture-surface.tsx";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
 import { modulesQueryKey } from "../api/modules.ts";
 import { sessionQueryKey } from "../api/session.ts";
-import { liveEventTypes, LiveUpdatesProvider } from "./live-updates-provider.tsx";
+import { liveEventTypes, LiveUpdatesProvider, useLiveEvent } from "./live-updates-provider.tsx";
 import type { WebSurface } from "./surfaces.ts";
 
 afterEach(() => {
@@ -92,8 +98,29 @@ function fakeClient() {
   return { record, createClient, server };
 }
 
+/** Records the note-changed events it hears, and whether the note's query was invalidated by then. */
+function NoteChangedListener({
+  queryClient,
+  heard,
+}: {
+  readonly queryClient: QueryClient;
+  readonly heard: string[];
+}) {
+  useLiveEvent("notes.note-changed", (event) => {
+    const queryKey = ["notes", "note", event["noteId"]];
+    heard.push(
+      `${String(event["noteId"])} ${invalidated(queryClient, queryKey) ? "invalidated" : "stale"}`,
+    );
+  });
+  return <p>Listening</p>;
+}
+
 /** Renders the provider with a fresh cache, the session the fake server answers, and seeded data. */
-function renderProvider(session: () => Session, surfaces: readonly WebSurface[] = [notesSurface]) {
+function renderProvider(
+  session: () => Session,
+  surfaces: readonly WebSurface[] = [notesSurface],
+  page: (queryClient: QueryClient) => ReactNode = () => <p>Page</p>,
+) {
   stubSession(session);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -109,14 +136,19 @@ function renderProvider(session: () => Session, surfaces: readonly WebSurface[] 
   ];
   for (const key of seeded) queryClient.setQueryData(key, { seeded: key });
   const client = fakeClient();
-  const view = render(
+  const tree = (children: ReactNode) => (
     <QueryClientProvider client={queryClient}>
       <LiveUpdatesProvider surfaces={surfaces} createClient={client.createClient}>
-        <p>Page</p>
+        {children}
       </LiveUpdatesProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { queryClient, view, ...client };
+  const view = render(tree(page(queryClient)));
+  /** Shows another page under the same provider, which keeps running. */
+  function showPage(children: ReactNode): void {
+    view.rerender(tree(children));
+  }
+  return { queryClient, view, showPage, ...client };
 }
 
 function invalidated(queryClient: QueryClient, key: QueryKey): boolean | undefined {
@@ -127,6 +159,13 @@ const noteChanged = (noteId: string): LiveEvent => ({
   type: "notes.note-changed",
   occurredAt: OCCURRED_AT,
   sequence: 7,
+  noteId,
+});
+
+const noteDeleted = (noteId: string): LiveEvent => ({
+  type: "notes.note-deleted",
+  occurredAt: OCCURRED_AT,
+  sequence: 9,
   noteId,
 });
 
@@ -194,6 +233,35 @@ describe("LiveUpdatesProvider", () => {
     expect(invalidated(queryClient, ["notifications", "list"])).toBe(false);
   });
 
+  it("tells a screen's listener each event of its type, after invalidating", async () => {
+    const heard: string[] = [];
+    const { record, server, showPage } = renderProvider(
+      () => signedInAs(),
+      [notesSurface],
+      (queryClient) => <NoteChangedListener queryClient={queryClient} heard={heard} />,
+    );
+    await waitFor(() => {
+      expect(record.running).toBe(true);
+    });
+
+    act(() => {
+      server().onEvent(noteChanged("n1"));
+      server().onEvent({ type: "notifications-changed", occurredAt: OCCURRED_AT, sequence: 8 });
+      server().onEvent(noteChanged("n2"));
+    });
+
+    expect(heard).toEqual(["n1 invalidated", "n2 invalidated"]);
+
+    // Unmounted, the listener hears nothing more, while the provider keeps running.
+    showPage(<p>Page</p>);
+    expect(screen.queryByText("Listening")).toBeNull();
+    act(() => {
+      server().onEvent(noteChanged("n1"));
+    });
+    expect(record.running).toBe(true);
+    expect(heard).toHaveLength(2);
+  });
+
   it("invalidates the notifications and their unread count on notifications-changed", async () => {
     const { queryClient, record, server } = renderProvider(() => signedInAs());
     await waitFor(() => {
@@ -208,6 +276,37 @@ describe("LiveUpdatesProvider", () => {
     expect(invalidated(queryClient, ["notifications", "unread-count"])).toBe(true);
     expect(invalidated(queryClient, ["notes", "list"])).toBe(false);
     expect(invalidated(queryClient, modulesQueryKey)).toBe(false);
+  });
+
+  it("drops the queries of something gone that no screen shows, and refetches one shown", async () => {
+    const notesWithDeletes: WebSurface = {
+      ...notesSurface,
+      liveQueries: { "notes.note-deleted": (event) => [["notes", "note", event["noteId"]]] },
+      liveRemovedQueries: { "notes.note-deleted": (event) => [["notes", "note", event["noteId"]]] },
+    };
+    const { queryClient, record, server } = renderProvider(() => signedInAs(), [notesWithDeletes]);
+    await waitFor(() => {
+      expect(record.running).toBe(true);
+    });
+    const shown = new QueryObserver(queryClient, {
+      queryKey: ["notes", "note", "n2"],
+      queryFn: () => ({ seeded: "again" }),
+      staleTime: Infinity,
+    });
+    const stopShowing = shown.subscribe(() => undefined);
+
+    act(() => {
+      server().onEvent(noteDeleted("n1"));
+      server().onEvent(noteDeleted("n2"));
+    });
+
+    expect(queryClient.getQueryState(["notes", "note", "n1"])).toBeUndefined();
+    // Shown, it stays for its screen, which refetches it and finds it gone itself.
+    await waitFor(() => {
+      expect(queryClient.getQueryData(["notes", "note", "n2"])).toEqual({ seeded: "again" });
+    });
+    expect(queryClient.getQueryState(["notes", "list"])).toBeDefined();
+    stopShowing();
   });
 
   it("never patches the cached data, which stays as it was until refetched", async () => {

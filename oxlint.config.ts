@@ -64,7 +64,28 @@ export default defineConfig({
   ],
   // The boundary rules of docs/architecture/decisions/0004-module-layers.md; see tools/lint-rules/.
   jsPlugins: [inRepository("./tools/lint-rules/src/plugin.ts")],
-  overrides: [{ files: ["apps/web/src/**"], rules: screenRules }, ...overridesFor("**/*.test.tsx")],
+  overrides: [
+    { files: ["apps/web/src/**"], rules: screenRules },
+    ...overridesFor("**/*.test.tsx"),
+    {
+      files: ["e2e/**/*.spec.ts"],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "@playwright/test",
+                importNames: ["test"],
+                message:
+                  "Import test from e2e/support/test.ts, which closes the browser contexts a test opens.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
   rules: {
     "nothomealone/module-boundaries": "error",
     "nothomealone/workspace-boundaries": "error",

@@ -1,0 +1,50 @@
+{
+  "name": "Notatki",
+  "untitled": "Bez tytułu",
+  "list": {
+    "title": "Notatki",
+    "newNote": "Nowa notatka",
+    "empty": "Nie ma jeszcze notatek. Nowa notatka jest prywatna, dopóki nie udostępnisz jej rodzinie.",
+    "emptyViewOnly": "Nie ma jeszcze notatek do obejrzenia.",
+    "by": "napisana przez {{name}}",
+    "private": "Prywatna",
+    "shared": "Udostępniona rodzinie",
+    "loadFailed": "Nie udało się wczytać notatek. Spróbuj ponownie."
+  },
+  "newNote": {
+    "title": "Nowa notatka",
+    "noteTitle": "Tytuł",
+    "text": "Treść",
+    "create": "Zapisz notatkę",
+    "needsContent": "Nadaj notatce tytuł albo wpisz treść."
+  },
+  "note": {
+    "backToNotes": "Wszystkie notatki",
+    "noteTitle": "Tytuł",
+    "text": "Treść",
+    "save": "Zapisz",
+    "saved": "Zapisano",
+    "savedBy": "Zapisał(a) {{name}}, {{time}}",
+    "unknownMember": "ktoś, kogo nie ma już w rodzinie",
+    "needsContent": "Nadaj notatce tytuł albo wpisz treść.",
+    "saveFailed": "Nie udało się zapisać notatki. Spróbuj ponownie.",
+    "notFound": "Nie ma takiej notatki albo nie jest Ci udostępniona.",
+    "loadFailed": "Nie udało się wczytać notatki. Spróbuj ponownie.",
+    "noLongerShared": "Ta notatka nie jest już udostępniona.",
+    "deleted": "Ta notatka została usunięta."
+  },
+  "share": {
+    "label": "Udostępnij rodzinie",
+    "privateHint": "Tylko Ty widzisz tę notatkę.",
+    "sharedHint": "Cała rodzina widzi tę notatkę."
+  },
+  "delete": {
+    "action": "Usuń notatkę",
+    "title": "Usunąć tę notatkę?",
+    "body": "Usunięcie jest ostateczne: notatka nie trafia do kosza i nie da się jej przywrócić.",
+    "confirm": "Usuń",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "failed": "Nie udało się usunąć notatki. Spróbuj ponownie."
+  }
+}

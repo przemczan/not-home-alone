@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
+import { openControlledByServiceWorker } from "./support/service-worker.ts";
 
 interface ManifestIcon {
   readonly src: string;
@@ -37,18 +39,6 @@ async function expectPngAt(page: Page, url: string, size: number): Promise<void>
     width: size,
     height: size,
   });
-}
-
-/** Opens the app and waits until its service worker controls the page, which takes a reload. */
-async function openControlledByServiceWorker(page: Page): Promise<void> {
-  await page.goto("/");
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  await page.reload();
-  await expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
-    .toBe(true);
 }
 
 test("Chromium finds the app installable", async ({ page }) => {

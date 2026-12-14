@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 
@@ -65,6 +66,7 @@ test("a phone gets the bottom bar, and no side bar", async ({ browser }) => {
 
   const nav = page.getByRole("navigation", { name: "Główne" });
   await expect(nav.getByRole("link", { name: "Lista zakupów" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Notatki" })).toBeVisible();
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole("link", { name: "Dziś" })).toHaveAttribute("aria-current", "page");
   // Members is in the avatar menu on a phone, and only in the side bar otherwise.
@@ -90,7 +92,7 @@ test("from desktop width the side bar holds every destination", async ({ browser
 
   const nav = page.getByRole("navigation", { name: "Główne" });
   await expect(nav).toHaveCount(1);
-  for (const name of ["Dziś", "Lista zakupów", "Osoby", "Ustawienia"]) {
+  for (const name of ["Dziś", "Lista zakupów", "Notatki", "Osoby", "Ustawienia"]) {
     await expect(nav.getByRole("link", { name })).toBeVisible();
   }
   const sideBar = await nav.boundingBox();

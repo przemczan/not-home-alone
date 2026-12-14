@@ -1,0 +1,50 @@
+{
+  "name": "Notes",
+  "untitled": "Untitled",
+  "list": {
+    "title": "Notes",
+    "newNote": "New note",
+    "empty": "There are no notes yet. A new note is private until you share it with the family.",
+    "emptyViewOnly": "There are no notes to see yet.",
+    "by": "by {{name}}",
+    "private": "Private",
+    "shared": "Shared with the family",
+    "loadFailed": "The notes couldn't be loaded. Try again."
+  },
+  "newNote": {
+    "title": "New note",
+    "noteTitle": "Title",
+    "text": "Text",
+    "create": "Save the note",
+    "needsContent": "Give the note a title or some text."
+  },
+  "note": {
+    "backToNotes": "All notes",
+    "noteTitle": "Title",
+    "text": "Text",
+    "save": "Save",
+    "saved": "Saved",
+    "savedBy": "Saved by {{name}}, {{time}}",
+    "unknownMember": "someone no longer in the family",
+    "needsContent": "Give the note a title or some text.",
+    "saveFailed": "The note couldn't be saved. Try again.",
+    "notFound": "There is no such note, or it isn't shared with you.",
+    "loadFailed": "The note couldn't be loaded. Try again.",
+    "noLongerShared": "This note is no longer shared.",
+    "deleted": "This note was deleted."
+  },
+  "share": {
+    "label": "Share with the family",
+    "privateHint": "Only you see this note.",
+    "sharedHint": "Everyone in the family sees this note."
+  },
+  "delete": {
+    "action": "Delete the note",
+    "title": "Delete this note?",
+    "body": "Deleting is final: the note doesn't go to a bin and can't be brought back.",
+    "confirm": "Delete",
+    "cancel": "Cancel",
+    "close": "Close",
+    "failed": "The note couldn't be deleted. Try again."
+  }
+}

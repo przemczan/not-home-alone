@@ -1,5 +1,6 @@
 import { accountsRoutes } from "./accounts.ts";
 import { auditLogRoutes } from "./audit-log.ts";
+import { backupsRoutes } from "./backups.ts";
 import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-settings.ts";
 import { sessionsRoutes } from "./sessions.ts";
 import { signInMethodsRoutes } from "./sign-in-methods.ts";
@@ -11,6 +12,7 @@ import { invitationsRoutes } from "./invitations.ts";
 import { memberManagementRoutes } from "./member-management.ts";
 import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
+import { notesRoutes } from "./notes/routes.ts";
 import { notificationSettingsRoutes } from "./notification-settings.ts";
 import { notificationsRoutes } from "./notifications.ts";
 import { passkeysRoutes } from "./passkeys.ts";
@@ -18,6 +20,7 @@ import { platformRoutes } from "./platform.ts";
 import { profileRoutes } from "./profile.ts";
 import type { RouteDefinition } from "./route.ts";
 import { shoppingListRoutes } from "./shopping-list/routes.ts";
+import { updatesRoutes } from "./updates.ts";
 import { uploadsRoutes } from "./uploads.ts";
 import { webPushRoutes } from "./web-push.ts";
 
@@ -35,6 +38,8 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(profileRoutes),
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),
+  ...Object.values(backupsRoutes),
+  ...Object.values(updatesRoutes),
   ...Object.values(familySettingsRoutes),
   ...Object.values(securitySettingsRoutes),
   ...Object.values(sessionLifetimesRoutes),
@@ -45,4 +50,5 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(uploadsRoutes),
   ...Object.values(filesRoutes),
   ...Object.values(shoppingListRoutes),
+  ...Object.values(notesRoutes),
 ];

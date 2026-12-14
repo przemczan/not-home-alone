@@ -1,6 +1,7 @@
 import {
   defineLiveEvent,
   problemMediaType,
+  NOTES_MODULE_KEY,
   problemTypes,
   SHOPPING_LIST_MODULE_KEY,
   type ModuleRouteDefinition,
@@ -152,14 +153,15 @@ describe("GET /api/v1/modules", () => {
       ).json();
 
     const shoppingList = { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" };
+    const notes = { key: NOTES_MODULE_KEY, on: true, permission: "edit" };
     expect(await listed(admin.cookie)).toEqual({
-      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+      modules: [shoppingList, notes, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
     });
     expect(await listed(parent.cookie)).toEqual({
-      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
+      modules: [shoppingList, notes, { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" }],
     });
     expect(await listed(child.cookie)).toEqual({
-      modules: [shoppingList, { key: FIXTURE_MODULE_KEY, on: true, permission: "none" }],
+      modules: [shoppingList, notes, { key: FIXTURE_MODULE_KEY, on: true, permission: "none" }],
     });
   });
 
@@ -355,6 +357,7 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
       expect(listed.json()).toEqual({
         modules: [
           { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
+          { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
           { key: FIXTURE_MODULE_KEY, on: false, permission: "edit" },
         ],
       });

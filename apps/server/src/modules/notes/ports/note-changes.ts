@@ -1,0 +1,15 @@
+import type { Note } from "../domain/note.ts";
+
+/**
+ * Tells open screens what changed, by ids only, so they fetch what they show again. Called after
+ * the change has committed, never for a change that didn't happen. Each takes the note as it is
+ * now, or as it was before it was deleted, as who hears of it depends on whether it is shared.
+ */
+export interface NoteChanges {
+  noteCreated(note: Note): void;
+  /** Names the note's `updatedBy` as who saved it. */
+  noteSaved(note: Note): void;
+  noteShown(note: Note): void;
+  noteHidden(note: Note): void;
+  noteDeleted(note: Note): void;
+}

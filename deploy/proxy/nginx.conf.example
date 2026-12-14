@@ -1,0 +1,47 @@
+# nginx in front of NotHomeAlone (docs/guides/reach-it-with-a-domain-caddy.md), as
+# /etc/nginx/sites-available/nothomealone (or conf.d/nothomealone.conf). Replace home.example.org
+# with the host in PUBLIC_ORIGIN, and 8470 with LISTEN_PORT if you changed it.
+
+# The SSO callback carries the provider's code in its query: keep it out of the access log.
+# $uri is the decoded, normalised path, so a percent-encoded URL can't slip past it.
+map $uri $nothomealone_loggable {
+    ~^/api/v1/sso/[^/]+/callback$ 0;
+    default 1;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name home.example.org;
+
+    ssl_certificate     /etc/letsencrypt/live/home.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/home.example.org/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+
+    # Uploads come through tus in chunks the server checks itself: no body limit here.
+    client_max_body_size 0;
+    proxy_request_buffering off;
+    # Live updates are server-sent events, which must reach the browser as they are sent.
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+
+    access_log /var/log/nginx/nothomealone.access.log combined if=$nothomealone_loggable;
+
+    location / {
+        proxy_pass http://127.0.0.1:8470;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        # Set, not appended to, so a client can't prepend a fake address.
+        proxy_set_header X-Forwarded-For   $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name home.example.org;
+    return 301 https://$host$request_uri;
+}

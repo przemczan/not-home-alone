@@ -24,3 +24,35 @@ function normalizeName(input: string, maxLength: number, what: string): string {
   }
   return name;
 }
+
+/**
+ * The key two names match by, in the history, the favourites and a quick add: trimmed, in Unicode
+ * NFC and lower case, so "Milk" and "milk " are one name. Computed here rather than in SQL, whose
+ * LOWER folds ASCII letters alone.
+ */
+export function historyKey(name: string): string {
+  return name.trim().normalize("NFC").toLowerCase();
+}
+
+/**
+ * The entries a quick add adds, in the order given, each with its name trimmed: the empty ones
+ * dropped, and a name given again (trimmed, whatever the case) dropped after its first, whatever
+ * else its entry holds. Each kept name is checked against the name rules; no name left is refused
+ * too.
+ */
+export function quickAddNames<Entry extends { readonly name: string }>(
+  inputs: readonly Entry[],
+): Entry[] {
+  const seen = new Set<string>();
+  const entries: Entry[] = [];
+  for (const input of inputs) {
+    const name = input.name.trim();
+    if (name === "") continue;
+    const key = historyKey(name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    entries.push({ ...input, name: normalizeItemName(name) });
+  }
+  if (entries.length === 0) throw new InvalidName("Give at least one name that isn't empty.");
+  return entries;
+}

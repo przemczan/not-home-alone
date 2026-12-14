@@ -29,8 +29,8 @@ const CDN_HOSTS = [
 ];
 
 interface AllowedUrl {
-  /** The URL, matched as a prefix. */
-  readonly url: string;
+  /** The URL: a string matched as a prefix, or a pattern matched against the whole URL. */
+  readonly url: string | RegExp;
   /** The files it may appear in, by their path from the scanned folder. */
   readonly files: RegExp;
   readonly reason: string;
@@ -114,6 +114,24 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "MarkdownEditor adds https:// to a bare domain a member types as a link address: a link, never fetched.",
   },
   {
+    url: "https://${",
+    files: /\.js$/,
+    reason:
+      "MarkdownEditor's bare-domain link address in the bundle, a template literal: a link, never fetched.",
+  },
+  {
+    url: "https://prosemirror.net/docs/guide/",
+    files: /\.js$/,
+    reason:
+      "The link in a ProseMirror schema error message, which Tiptap bundles: text, never fetched.",
+  },
+  {
+    url: "https://github.com/markedjs/marked",
+    files: /\.js$/,
+    reason:
+      "The link in marked's error message, which Tiptap's Markdown support bundles: text, never fetched.",
+  },
+  {
     url: "https://example.invalid",
     files: /\.test\.tsx?$/,
     reason: "A test's link address (a reserved .invalid name): text, never fetched.",
@@ -122,6 +140,13 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
     url: "http://example.invalid",
     files: /\.test\.tsx?$/,
     reason: "A test's link address (a reserved .invalid name): text, never fetched.",
+  },
+  {
+    // A template literal in the source, so the minified bundle holds `${<variable>}` for the repository.
+    url: /^https:\/\/github\.com\/\$\{\w+\}\/releases\/latest\/download\/install\.sh$/,
+    files: /\.js$/,
+    reason:
+      "The install script's one-liner Settings › Updates shows the admin to copy and run on the server: text, never fetched by the browser.",
   },
   {
     url: "https://tailwindcss.com",
@@ -150,6 +175,10 @@ function filesUnder(root: string): string[] {
     );
 }
 
+function matchesAllowedUrl(url: string, allowed: string | RegExp): boolean {
+  return typeof allowed === "string" ? url.startsWith(allowed) : allowed.test(url);
+}
+
 /** Every CDN host and disallowed URL in the folder's text files, as "file: match". */
 function offenders(root: string, isText: (file: string, contents: Buffer) => boolean): string[] {
   const found: string[] = [];
@@ -163,7 +192,7 @@ function offenders(root: string, isText: (file: string, contents: Buffer) => boo
     }
     for (const [url] of text.matchAll(URL_PATTERN)) {
       const allowed = ALLOWED_URLS.some(
-        (entry) => url.startsWith(entry.url) && entry.files.test(file),
+        (entry) => matchesAllowedUrl(url, entry.url) && entry.files.test(file),
       );
       if (!allowed) found.push(`${file}: ${url}`);
     }

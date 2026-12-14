@@ -28,6 +28,9 @@ the same time, version history, and who may do what.
   screens. Their own folder, pin and archive for it are kept, hidden, and come
   back if the owner shares it again.
 - Notes aren't shared with chosen members.
+- A note has a title of up to 200 characters, once trimmed, and Markdown text
+  of up to 100,000 characters. Either may be empty, never both: text of only
+  spaces counts as empty.
 - A private note shows only for its owner everywhere: search and links.
 - When a member is removed, their private notes and their folders go; their
   shared notes stay under their name marked removed, and their filing of
@@ -92,6 +95,10 @@ the departures in bold ([0005](decisions/0005-edit-and-delete.md)):
 | Delete a note | its owner, a Parent or an admin |
 
 - A private note is seen and changed only by its owner.
+- Every change to a note needs edit, a member's own notes included: with
+  view, their notebook is read-only, and they can't make a note, change,
+  share or delete one, even their own. (The view departures above come with
+  folders, pins and archive.)
 - Deleting a note is final; there is no bin.
 
 ## Later

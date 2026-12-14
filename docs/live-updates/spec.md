@@ -73,6 +73,26 @@ From [0003](decisions/0003-permission-filter.md):
   version and who saved, never the text; the banner reads "Saved by Anna"
   ([0005](decisions/0005-notes-hidden-and-saved-events.md)).
 
+### Notes events
+
+As built, notes publishes five events. Each carries the note's id and nothing
+more, except `note-saved`, which also names who saved it (`savedBy`). Notes
+has no versions yet, so `note-saved` carries none.
+
+| Event | Sent when | Audience |
+|---|---|---|
+| `notes.note-created` | A member makes a note | The owner, as a new note is private |
+| `notes.note-saved` (`savedBy`) | A note's title and text are saved | A private note: the owner. A shared note: everyone with view |
+| `notes.note-shown` | The owner shares a private note | Everyone with view |
+| `notes.note-hidden` | The owner makes a shared note private again | Everyone with view |
+| `notes.note-deleted` | A note is deleted | Whoever saw it: the owner if it was private, everyone with view if it was shared |
+
+- `note-hidden` goes to the whole module audience, the owner included, not
+  only to the members who lose the note. The owner's open note ignores it and
+  stays open; the others' close with "This note is no longer shared." and the
+  note leaves their notes list.
+- Sharing a shared note, or making a private note private, sends nothing.
+
 ## Offline shopping list
 
 From [0007](decisions/0007-shopping-list-offline-queue.md) and
@@ -86,6 +106,11 @@ works offline ([product 0011](../product/decisions/0011-across-modules.md)).
   Deleting, clearing bought items and list changes need a connection.
 - **On reconnect:** the outbox is sent in order through the normal API
   routes, which ignore an id already applied; then the lists are refetched.
+- **Repeats:** an add carries the item's `id`, made on the device; a tick,
+  untick or edit carries an `Idempotency-Key` header. The server keeps the
+  keys it applied in `shopping_applied_changes` for 30 days, so a repeat
+  answers the item as it is now with no second effect, and the device never
+  sends an outbox entry older than 30 days.
 - **Merge:**
   - fields (name, quantity, unit, category, note): the change the server
     receives last wins;

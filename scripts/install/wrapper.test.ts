@@ -1,0 +1,593 @@
+// The CLI wrapper, /usr/local/bin/nothomealone (deploy/bin/nothomealone), run in a fake root with
+// the harness's shims: which commands it runs as the service user, how, and what backup-target and
+// restore change on the host.
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  answer,
+  newSandbox,
+  ownerOf,
+  runScript,
+  type Sandbox,
+  type ScriptRun,
+  shimLog,
+  wrapperScript,
+} from "./harness.ts";
+
+const SERVER_DIR = "/opt/nothomealone/current/server";
+const NODE = "/opt/nothomealone/current/node/bin/node";
+const DATA_DIR = "/var/lib/nothomealone";
+const CREDENTIAL = "/etc/nothomealone/credentials/secret.key";
+const DROP_IN = "/etc/systemd/system/nothomealone.service.d/backup-target.conf";
+const TARGET = "/mnt/backup-disk/nothomealone";
+
+const sandboxes: Sandbox[] = [];
+afterEach(() => {
+  for (const sandbox of sandboxes.splice(0)) sandbox.remove();
+});
+
+interface HostOptions {
+  /** Whether the installer's secret key credential is in place; true when left out. */
+  readonly credential?: boolean;
+}
+
+/** A fake installed host: the release's server folder and stub Node, the data folder, the key. */
+function installedHost(options: HostOptions = {}): Sandbox {
+  const sandbox = newSandbox();
+  sandboxes.push(sandbox);
+  const at = (path: string) => join(sandbox.root, path);
+  mkdirSync(at(`${SERVER_DIR}/dist`), { recursive: true });
+  writeFileSync(at(`${SERVER_DIR}/dist/cli.js`), "// stand-in\n");
+  mkdirSync(at("/opt/nothomealone/current/node/bin"), { recursive: true });
+  writeFileSync(
+    at(NODE),
+    `#!/usr/bin/env bash\nexec "${join(sandbox.shims, "dispatch")}" node "$0" "$@"\n`,
+    { mode: 0o755 },
+  );
+  mkdirSync(at(DATA_DIR), { recursive: true });
+  if (options.credential ?? true) {
+    mkdirSync(at("/etc/nothomealone/credentials"), { recursive: true });
+    writeFileSync(at(CREDENTIAL), "key\n", { mode: 0o600 });
+  }
+  return sandbox;
+}
+
+/** Makes a folder under the fake root, as a mounted disk's would be. */
+function makeFolder(sandbox: Sandbox, path: string): void {
+  mkdirSync(join(sandbox.root, path), { recursive: true });
+}
+
+function wrapper(
+  sandbox: Sandbox,
+  args: readonly string[],
+  env: Readonly<Record<string, string>> = {},
+): ScriptRun {
+  return runScript(sandbox, wrapperScript, args, { env });
+}
+
+/** The env that puts TARGET on a disk of its own, apart from the data folder's. */
+function ownDisk(sandbox: Sandbox, folder = TARGET): Record<string, string> {
+  return { SHIM_DEVICES: `${join(sandbox.root, folder)}=2050` };
+}
+
+function callsOf(sandbox: Sandbox, command: string): string[] {
+  return shimLog(sandbox).filter((line) => line.startsWith(`${command} `));
+}
+
+/** The sandbox's last properties, after the writable folders, as two argv words each. */
+const SANDBOX_TAIL = [
+  "ProtectHome=yes",
+  "PrivateTmp=yes",
+  "PrivateDevices=yes",
+  "NoNewPrivileges=yes",
+].flatMap((property) => ["-p", property]);
+
+/** The systemd-run argv the wrapper must give for a service-user command, as the shim logs it. */
+function serviceUserRun(
+  cliArguments: readonly string[],
+  options: { credential?: boolean; writable?: string } = {},
+): string {
+  return [
+    "systemd-run",
+    "--pipe",
+    "--wait",
+    "--quiet",
+    "--uid=nothomealone",
+    "--gid=nothomealone",
+    "-p",
+    "UMask=0077",
+    `--working-directory=${SERVER_DIR}`,
+    "-p",
+    "EnvironmentFile=-/etc/nothomealone/config.env",
+    "--setenv=NODE_ENV=production",
+    `--setenv=DATA_DIR=${DATA_DIR}`,
+    ...((options.credential ?? true) ? ["-p", `LoadCredential=secret.key:${CREDENTIAL}`] : []),
+    "-p",
+    "ProtectSystem=strict",
+    "-p",
+    `ReadWritePaths=${DATA_DIR}`,
+    ...(options.writable === undefined ? [] : ["-p", `ReadWritePaths=${options.writable}`]),
+    ...SANDBOX_TAIL,
+    NODE,
+    "--disable-proto=delete",
+    "dist/cli.js",
+    ...cliArguments,
+  ].join(" ");
+}
+
+/** The stub Node's log line for a CLI call: the release's node under the fake root. */
+function nodeCall(sandbox: Sandbox, cliArguments: readonly string[]): string {
+  return [
+    "node",
+    join(sandbox.root, NODE),
+    "--disable-proto=delete",
+    "dist/cli.js",
+    ...cliArguments,
+  ].join(" ");
+}
+
+function dropIn(sandbox: Sandbox): string | undefined {
+  const path = join(sandbox.root, DROP_IN);
+  return existsSync(path) ? readFileSync(path, "utf8") : undefined;
+}
+
+/** Makes the stub Node fail for a CLI command, as the server refusing it. */
+function failCli(sandbox: Sandbox, command: string): void {
+  answer(sandbox, "node", `[[ " $* " == *" dist/cli.js ${command} "* ]] && exit 1`);
+}
+
+/** Sets TARGET, a folder on a disk of its own, as the backup target. */
+function setTarget(sandbox: Sandbox, env: Record<string, string> = {}): ScriptRun {
+  makeFolder(sandbox, TARGET);
+  return wrapper(sandbox, ["backup-target", TARGET], { ...ownDisk(sandbox), ...env });
+}
+
+/** An installed host whose unit already has the backup-target drop-in. */
+function withDropIn(): Sandbox {
+  const sandbox = installedHost();
+  mkdirSync(join(sandbox.root, DROP_IN, ".."), { recursive: true });
+  writeFileSync(join(sandbox.root, DROP_IN), `[Service]\nReadWritePaths=${TARGET}\n`);
+  return sandbox;
+}
+
+describe("the CLI wrapper's service-user commands", () => {
+  const commands: string[][] = [
+    ["setup-link"],
+    ["reset-admin", "alice"],
+    ["backup"],
+    ["backup", "--pre-update"],
+    ["backup-target"],
+  ];
+
+  it.each(commands)("runs %s through systemd-run with the service's sandbox and key", (...args) => {
+    const sandbox = installedHost();
+    const ran = wrapper(sandbox, args);
+    expect(ran.status).toBe(0);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([serviceUserRun(args)]);
+    expect(callsOf(sandbox, "node")).toEqual([nodeCall(sandbox, args)]);
+  });
+
+  it.each(commands)("leaves the credential out for %s when there is no key file", (...args) => {
+    const sandbox = installedHost({ credential: false });
+    expect(wrapper(sandbox, args).status).toBe(0);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([serviceUserRun(args, { credential: false })]);
+  });
+
+  it("prints what the server's command prints", () => {
+    const sandbox = installedHost();
+    const ran = wrapper(sandbox, ["setup-link"]);
+    expect(ran.stdout).toBe("https://home.example.org/setup#first-admin-token\n");
+  });
+
+  it("exits with the server command's status", () => {
+    const sandbox = installedHost();
+    answer(sandbox, "node", "exit 3");
+    expect(wrapper(sandbox, ["reset-admin", "alice"]).status).toBe(3);
+  });
+
+  it.each([
+    ["setup-link", "now"],
+    ["reset-admin"],
+    ["reset-admin", "alice", "bob"],
+    ["reset-admin", ""],
+    ["backup", "--full"],
+    ["backup", "--pre-update", "again"],
+    ["backup-target", "--all"],
+    ["backup-target", TARGET, "--clear"],
+    ["restore"],
+    ["restore", "a", "b"],
+  ])("refuses %j with the usage exit code, running nothing", (...args) => {
+    const sandbox = installedHost();
+    const ran = wrapper(sandbox, args);
+    expect(ran.status).toBe(2);
+    expect(ran.stderr).toContain("Usage: sudo nothomealone");
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+});
+
+describe("the CLI wrapper's help and refusals", () => {
+  it.each<string[]>([[], ["help"], ["--help"]])(
+    "prints the usage for %j and exits 2",
+    (...args) => {
+      const sandbox = installedHost();
+      const ran = wrapper(sandbox, args);
+      expect(ran.status).toBe(2);
+      for (const command of [
+        "setup-link",
+        "reset-admin",
+        "backup",
+        "backup-target",
+        "restore",
+        "update-from-ui",
+        "update-recover",
+      ]) {
+        expect(ran.stdout).toContain(`  ${command}`);
+      }
+    },
+  );
+
+  it.each([["drop-database"], ["ROOT_COMMANDS"], ["x[$(touch pwned)]"]])(
+    "refuses the unknown command %s with the usage exit code",
+    (command) => {
+      const sandbox = installedHost();
+      const ran = wrapper(sandbox, [command]);
+      expect(ran.status).toBe(2);
+      expect(ran.stderr).toContain(`unknown command: ${command}`);
+      expect(ran.stderr).toContain("Usage: sudo nothomealone");
+      expect(shimLog(sandbox)).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["setup-link"],
+    ["backup-target", TARGET],
+    ["restore", "/srv/archive.tar"],
+    ["update-recover"],
+  ])("refuses %s to anyone but root, running nothing", (...args) => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, TARGET);
+    const ran = wrapper(sandbox, args, { SHIM_UID: "1000", ...ownDisk(sandbox) });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("run it as root");
+    expect(shimLog(sandbox)).toEqual(["id -u"]);
+  });
+});
+
+describe("backup-target <folder>", () => {
+  it("gives the folder to the service user with mode 0700", () => {
+    const sandbox = installedHost();
+    expect(setTarget(sandbox).status).toBe(0);
+    expect(ownerOf(sandbox, TARGET)).toBe("nothomealone:nothomealone");
+    expect(statSync(join(sandbox.root, TARGET)).mode & 0o777).toBe(0o700);
+  });
+
+  it("has the server check the folder, with the folder writable in the sandbox", () => {
+    const sandbox = installedHost();
+    setTarget(sandbox);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([
+      serviceUserRun(["backup-target", TARGET], { writable: TARGET }),
+    ]);
+  });
+
+  it("writes the drop-in that makes the folder writable to the service", () => {
+    const sandbox = installedHost();
+    setTarget(sandbox);
+    expect(dropIn(sandbox)).toBe(
+      "# Written by nothomealone backup-target; the service writes its backup archives here.\n" +
+        `[Service]\nReadWritePaths=${TARGET}\n`,
+    );
+    expect(statSync(join(sandbox.root, DROP_IN)).mode & 0o777).toBe(0o644);
+    expect(statSync(join(sandbox.root, DROP_IN, "..")).mode & 0o777).toBe(0o755);
+  });
+
+  it("reloads systemd and restarts the running service", () => {
+    const sandbox = installedHost();
+    setTarget(sandbox, { SHIM_ACTIVE_UNITS: "nothomealone.service" });
+    expect(callsOf(sandbox, "systemctl")).toEqual([
+      "systemctl daemon-reload",
+      "systemctl is-active --quiet nothomealone.service",
+      "systemctl restart nothomealone.service",
+    ]);
+  });
+
+  it("leaves a stopped service stopped", () => {
+    const sandbox = installedHost();
+    setTarget(sandbox);
+    expect(callsOf(sandbox, "systemctl")).toEqual([
+      "systemctl daemon-reload",
+      "systemctl is-active --quiet nothomealone.service",
+    ]);
+  });
+
+  it("accepts the folder with a trailing slash, as the same folder", () => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, TARGET);
+    const ran = wrapper(sandbox, ["backup-target", `${TARGET}/`], ownDisk(sandbox));
+    expect(ran.status).toBe(0);
+    expect(dropIn(sandbox)).toContain(`ReadWritePaths=${TARGET}\n`);
+  });
+
+  it("refuses a folder on the data folder's disk, changing nothing", () => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, TARGET);
+    const ran = wrapper(sandbox, ["backup-target", TARGET]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("mount the disk first");
+    expect(callsOf(sandbox, "chown")).toEqual([]);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(dropIn(sandbox)).toBeUndefined();
+  });
+
+  it("names the filesystems without Unix owners when the folder can't be given away", () => {
+    const sandbox = installedHost();
+    answer(
+      sandbox,
+      "chown",
+      'echo "chown: changing ownership: Operation not permitted" >&2; exit 1',
+    );
+    const ran = setTarget(sandbox);
+    expect(ran.status).toBe(1);
+    for (const filesystem of ["vfat", "exfat", "NTFS", "uid=", "gid=", "ext4"]) {
+      expect(ran.stderr).toContain(filesystem);
+    }
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(dropIn(sandbox)).toBeUndefined();
+  });
+
+  it("writes no drop-in when the server refuses the folder", () => {
+    const sandbox = installedHost();
+    failCli(sandbox, "backup-target");
+    const ran = setTarget(sandbox, { SHIM_ACTIVE_UNITS: "nothomealone.service" });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("the unit is unchanged");
+    expect(dropIn(sandbox)).toBeUndefined();
+    expect(callsOf(sandbox, "systemctl")).toEqual([]);
+  });
+
+  // Every refusal of the folder itself exits 1, as any other refusal does; 2 is for a command or
+  // arguments the wrapper doesn't take at all.
+  it.each([
+    ["a relative path", "backup-disk/nothomealone"],
+    ["a path with ..", "/mnt/backup-disk/../backup-disk/nothomealone"],
+    ["a path with .", "/mnt/./backup-disk/nothomealone"],
+    ["a path with a space", "/mnt/backup disk"],
+    ["the root", "/"],
+    ["the data folder", DATA_DIR],
+    ["a folder in the data folder", `${DATA_DIR}/backups`],
+    ["a missing folder", "/mnt/elsewhere"],
+  ])("refuses %s, changing nothing", (_, folder) => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, TARGET);
+    makeFolder(sandbox, `${DATA_DIR}/backups`);
+    const ran = wrapper(sandbox, ["backup-target", folder], ownDisk(sandbox, folder));
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("Nothing changed.");
+    expect(callsOf(sandbox, "chown")).toEqual([]);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(dropIn(sandbox)).toBeUndefined();
+  });
+});
+
+describe("backup-target --clear", () => {
+  it("clears the target in the server, removes the drop-in and restarts the running service", () => {
+    const sandbox = withDropIn();
+    const ran = wrapper(sandbox, ["backup-target", "--clear"], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status).toBe(0);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([serviceUserRun(["backup-target", "--clear"])]);
+    expect(dropIn(sandbox)).toBeUndefined();
+    expect(callsOf(sandbox, "systemctl")).toEqual([
+      "systemctl daemon-reload",
+      "systemctl is-active --quiet nothomealone.service",
+      "systemctl restart nothomealone.service",
+    ]);
+  });
+
+  it("keeps the drop-in when the server can't clear the target", () => {
+    const sandbox = withDropIn();
+    failCli(sandbox, "backup-target");
+    const ran = wrapper(sandbox, ["backup-target", "--clear"]);
+    expect(ran.status).toBe(1);
+    expect(dropIn(sandbox)).toBe(`[Service]\nReadWritePaths=${TARGET}\n`);
+    expect(callsOf(sandbox, "systemctl")).toEqual([]);
+  });
+});
+
+describe("restore", () => {
+  it("runs the release's Node as root in the server folder, with the source's absolute path", () => {
+    const sandbox = installedHost();
+    writeFileSync(join(sandbox.work, "nothomealone-backup.tar"), "tar\n");
+    // Not yet absolute in form: the wrapper resolves it, as the server runs in its own folder.
+    const archive = `${sandbox.work}/root/../nothomealone-backup.tar`;
+    answer(sandbox, "node", 'echo "cwd=$PWD"');
+    const ran = wrapper(sandbox, ["restore", archive]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe(`cwd=${join(sandbox.root, SERVER_DIR)}\n`);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(callsOf(sandbox, "node")).toEqual([
+      nodeCall(sandbox, ["restore", join(sandbox.work, "nothomealone-backup.tar")]),
+    ]);
+  });
+
+  it("passes a snapshot's bare name on, for the server to find in backups/", () => {
+    const sandbox = installedHost();
+    const ran = wrapper(sandbox, ["restore", "daily-20261213T020000000Z"]);
+    expect(ran.status).toBe(0);
+    expect(callsOf(sandbox, "node")).toEqual([
+      nodeCall(sandbox, ["restore", "daily-20261213T020000000Z"]),
+    ]);
+  });
+
+  it("exits with the restore's status", () => {
+    const sandbox = installedHost();
+    answer(sandbox, "node", "exit 1");
+    expect(wrapper(sandbox, ["restore", "daily-20261213T020000000Z"]).status).toBe(1);
+  });
+
+  it("refuses a path that doesn't exist, running nothing", () => {
+    const sandbox = installedHost();
+    const ran = wrapper(sandbox, ["restore", join(sandbox.work, "missing.tar")]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("there is no");
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+});
+
+const MARKER = "/etc/nothomealone/update-from-ui-off";
+const RULE = "/etc/polkit-1/rules.d/50-nothomealone-update.rules";
+const RULE_SOURCE = "/usr/lib/nothomealone/50-nothomealone-update.rules";
+const HELPER_MAIN = "/usr/lib/nothomealone/helper/main.js";
+const RULE_TEXT = "polkit.addRule(function (action, subject) {});\n";
+
+/** An installed host with the helper and its rule, as the installer leaves it. */
+function hostWithHelper(): Sandbox {
+  const sandbox = installedHost();
+  for (const [path, text] of [
+    [RULE_SOURCE, RULE_TEXT],
+    [RULE, RULE_TEXT],
+    [HELPER_MAIN, "// stand-in\n"],
+  ] as const) {
+    mkdirSync(join(sandbox.root, path, ".."), { recursive: true });
+    writeFileSync(join(sandbox.root, path), text);
+  }
+  return sandbox;
+}
+
+function present(sandbox: Sandbox, path: string): boolean {
+  return existsSync(join(sandbox.root, path));
+}
+
+describe("update-from-ui", () => {
+  it("prints on while the rule is in place", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("on\n");
+  });
+
+  it("off writes the marker, root's 0644, and removes the rule", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui", "off"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("Updates from Settings are off.\n");
+    expect(present(sandbox, RULE)).toBe(false);
+    expect(statSync(join(sandbox.root, MARKER)).mode & 0o777).toBe(0o644);
+    expect(ownerOf(sandbox, MARKER)).toBe("root:root");
+    expect(present(sandbox, RULE_SOURCE)).toBe(true);
+    expect(wrapper(sandbox, ["update-from-ui"]).stdout).toBe("off\n");
+  });
+
+  it("off twice leaves it off", () => {
+    const sandbox = hostWithHelper();
+    wrapper(sandbox, ["update-from-ui", "off"]);
+    expect(wrapper(sandbox, ["update-from-ui", "off"]).status).toBe(0);
+    expect(present(sandbox, MARKER)).toBe(true);
+    expect(present(sandbox, RULE)).toBe(false);
+  });
+
+  it("on removes the marker and puts the installer's rule back, root's 0644", () => {
+    const sandbox = hostWithHelper();
+    wrapper(sandbox, ["update-from-ui", "off"]);
+    const ran = wrapper(sandbox, ["update-from-ui", "on"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("Updates from Settings are on.\n");
+    expect(present(sandbox, MARKER)).toBe(false);
+    expect(readFileSync(join(sandbox.root, RULE), "utf8")).toBe(RULE_TEXT);
+    expect(statSync(join(sandbox.root, RULE)).mode & 0o777).toBe(0o644);
+    expect(ownerOf(sandbox, RULE)).toBe("root:root");
+    expect(wrapper(sandbox, ["update-from-ui"]).stdout).toBe("on\n");
+  });
+
+  it("says how to put back a rule that is missing", () => {
+    const sandbox = hostWithHelper();
+    rmSync(join(sandbox.root, RULE));
+    expect(wrapper(sandbox, ["update-from-ui"]).stdout).toContain(
+      "off: the polkit rule /etc/polkit-1/rules.d/50-nothomealone-update.rules is missing",
+    );
+  });
+
+  it("on refuses without the installer's copy of the rule, changing nothing", () => {
+    const sandbox = hostWithHelper();
+    wrapper(sandbox, ["update-from-ui", "off"]);
+    rmSync(join(sandbox.root, RULE_SOURCE));
+    const ran = wrapper(sandbox, ["update-from-ui", "on"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`there is no ${RULE_SOURCE}`);
+    expect(present(sandbox, MARKER)).toBe(true);
+    expect(present(sandbox, RULE)).toBe(false);
+  });
+
+  it.each([[["yes"]], [["on", "off"]]])("refuses %j with the usage exit code", (args) => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui", ...args]);
+    expect(ran.status).toBe(2);
+    expect(ran.stderr).toContain("update-from-ui takes on, off or nothing.");
+    expect(present(sandbox, RULE)).toBe(true);
+  });
+
+  it("refuses anyone but root, changing nothing", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-from-ui", "off"], { SHIM_UID: "1000" });
+    expect(ran.status).toBe(1);
+    expect(present(sandbox, RULE)).toBe(true);
+    expect(present(sandbox, MARKER)).toBe(false);
+  });
+});
+
+describe("update-recover", () => {
+  it("runs the helper's recover with the release's Node, as root", () => {
+    const sandbox = hostWithHelper();
+    answer(sandbox, "node", 'echo "nothing to recover"');
+    const ran = wrapper(sandbox, ["update-recover"]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe("nothing to recover\n");
+    expect(callsOf(sandbox, "systemctl")).toEqual([
+      "systemctl is-active -- nothomealone-update.service",
+      "systemctl is-active -- nothomealone-update-apply.service",
+    ]);
+    expect(callsOf(sandbox, "node")).toEqual([
+      `node ${join(sandbox.root, NODE)} --disable-proto=delete ${HELPER_MAIN} recover`,
+    ]);
+  });
+
+  it("exits with the helper's status", () => {
+    const sandbox = hostWithHelper();
+    answer(sandbox, "node", "exit 1");
+    expect(wrapper(sandbox, ["update-recover"]).status).toBe(1);
+  });
+
+  it.each([
+    ["nothomealone-update.service", "active"],
+    ["nothomealone-update-apply.service", "activating"],
+    ["nothomealone-update-apply.service", "deactivating"],
+  ])("refuses while %s is %s, running nothing", (unit, state) => {
+    const sandbox = hostWithHelper();
+    answer(
+      sandbox,
+      "systemctl",
+      `[[ "\${1:-}" == is-active && "\${3:-}" == ${unit} ]] && { echo ${state}; exit 3; }`,
+    );
+    const ran = wrapper(sandbox, ["update-recover"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`${unit} is ${state}: wait for the update to end`);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
+  it("refuses on a host without the helper", () => {
+    const sandbox = installedHost();
+    const ran = wrapper(sandbox, ["update-recover"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`there is no ${HELPER_MAIN}`);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
+  it("refuses arguments with the usage exit code", () => {
+    const sandbox = hostWithHelper();
+    const ran = wrapper(sandbox, ["update-recover", "--force"]);
+    expect(ran.status).toBe(2);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+});

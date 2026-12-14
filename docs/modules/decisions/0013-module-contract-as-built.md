@@ -156,8 +156,10 @@ failed request's error, stay in `common`.
    One type, such as an item changed on a private list, can then reach the
    list's members or everyone with view. The item-shown and item-hidden
    events ([live-updates 0003](../../live-updates/decisions/0003-permission-filter.md))
-   come with the first private items, the shopping list's private lists in
-   part 6.
+   arrived with the first private items, notes: `notes.note-shown` when an
+   owner shares a note and `notes.note-hidden` when they make it private
+   again, each to everyone with view
+   ([live-updates spec](../../live-updates/spec.md#notes-events)).
 7. **`deleteData` exists, but nothing calls it yet.** The admin's "delete this
    module's data" action is in no part of the build plan yet. The platform's
    `ModuleDataDeletion.delete(moduleKey)` is ready for it: it runs the module's
@@ -170,7 +172,11 @@ failed request's error, stay in `common`.
    transaction, then deletes the member's permissions, notifications and uploads and records
    the files the handlers name for deletion; they are unlinked after the
    commit. Module tables point at `members` with foreign keys, so removal
-   keeps the removed member's row, cleared and marked removed.
+   keeps the removed member's row, cleared and marked removed. The shopping
+   list's handler deletes nothing; notes' is the first that deletes rows: it
+   deletes the removed member's private notes and keeps their shared ones,
+   which show under their name marked removed
+   ([0012](0012-removed-member-handler.md)).
 8. **Switches are audited from the handler, not from the event.** Switching
    publishes a `ModuleSwitched` domain event, but the audit log
    ([accounts 0015](../../accounts-and-access/decisions/0015-audit-log.md))
