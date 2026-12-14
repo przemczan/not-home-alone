@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { apiHeaders } from "./instance.ts";
 
 /** Makes a private note through the API, as the page's member; answers its id. */
@@ -21,4 +21,12 @@ export async function shareNote(page: Page, noteId: string): Promise<void> {
     headers: apiHeaders,
   });
   expect(response.status(), "sharing a note").toBe(200);
+}
+
+/**
+ * A note's card on the notes screen: the box around the link whose name starts with the note's
+ * title, which holds its actions menu and carries its colour's tint.
+ */
+export function noteCard(page: Page, title: string): Locator {
+  return page.getByRole("link", { name: title }).locator("xpath=..");
 }

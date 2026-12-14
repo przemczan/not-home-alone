@@ -77,6 +77,7 @@ describe("migrate", () => {
         "0027_shopping_history",
         "0028_shopping_applied_changes",
         "0029_notes",
+        "0030_note_folders",
       ],
       snapshot: undefined,
     });
@@ -112,6 +113,8 @@ describe("migrate", () => {
         "shopping_favourites",
         "shopping_applied_changes",
         "notes",
+        "note_folders",
+        "note_filings",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -146,6 +149,7 @@ describe("migrate", () => {
       "0027_shopping_history",
       "0028_shopping_applied_changes",
       "0029_notes",
+      "0030_note_folders",
     ]);
     database.sqlite.close();
   });

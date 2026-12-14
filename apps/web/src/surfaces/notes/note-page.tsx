@@ -24,6 +24,7 @@ import { useMembers } from "../../api/members.ts";
 import {
   useDeleteNote,
   useNote,
+  useRecolourNote,
   useSaveNote,
   useShareNote,
   type NoteContent,
@@ -35,6 +36,8 @@ import { useMarkdownEditorLabels } from "../../shell/markdown-editor-labels.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import { BackLink } from "./back-link.tsx";
+import { NoteColourField } from "./colour-field.tsx";
+import { NoteActionsMenu } from "./note-actions-menu.tsx";
 import { notesPath } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
 
@@ -43,7 +46,8 @@ type Gone = "noLongerShared" | "deleted";
 
 /**
  * One note: its title and text, which a member who may edit changes and saves, who saved it last,
- * and, for whoever may, sharing and deleting it. It gives way to a message when the note is made
+ * the member's own pin, archive and folder for it, and, for whoever may, its colour, sharing and
+ * deleting it. It gives way to a message when the note is made
  * private or deleted while open.
  */
 export function NotePage({ noteId }: { readonly noteId: string }) {
@@ -109,9 +113,16 @@ function NoteDetails({ note, viewer }: { readonly note: Note; readonly viewer: S
           <span className="wrap-anywhere">{note.title === "" ? t("untitled") : note.title}</span>
         }
         description={<SavedBy note={note} />}
-        actions={canDelete ? <DeleteNote noteId={note.id} /> : null}
+        actions={
+          <>
+            {canDelete ? <DeleteNote noteId={note.id} /> : null}
+            {/* The colour has its own field below, so the menu leaves it out. */}
+            <NoteActionsMenu note={note} canRecolour={false} />
+          </>
+        }
       />
       {owner && canEdit ? <ShareSwitch note={note} /> : null}
+      {canEdit ? <ColourPicker note={note} /> : null}
       {canEdit ? <NoteForm note={note} /> : <MarkdownView value={note.text} />}
     </div>
   );
@@ -218,6 +229,26 @@ function ShareSwitch({ note }: { readonly note: Note }) {
       />
       {share.isError ? (
         <Alert tone="danger">{t(commonErrorKey(share.error), { ns: "common" })}</Alert>
+      ) : null}
+    </div>
+  );
+}
+
+/** The note's colour, the same for every member, saved as soon as it is picked. */
+function ColourPicker({ note }: { readonly note: Note }) {
+  const { t } = useTranslation("notes");
+  const recolour = useRecolourNote(note.id);
+  return (
+    <div className="flex flex-col gap-3">
+      <NoteColourField
+        value={recolour.isPending ? recolour.variables : note.colour}
+        disabled={recolour.isPending}
+        onChange={(colour) => {
+          recolour.mutate(colour);
+        }}
+      />
+      {recolour.isError ? (
+        <Alert tone="danger">{t(commonErrorKey(recolour.error), { ns: "common" })}</Alert>
       ) : null}
     </div>
   );

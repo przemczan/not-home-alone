@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineLiveEvent, type LiveEventPayload } from "../live-updates/events.ts";
-import { noteIdSchema } from "./routes.ts";
+import { folderIdSchema, noteIdSchema } from "./routes.ts";
 
 /** A note was made; only its owner hears it, as a new note is private. */
 export const noteCreatedEvent = defineLiveEvent("notes.note-created", {
@@ -28,6 +28,29 @@ export const noteDeletedEvent = defineLiveEvent("notes.note-deleted", {
   noteId: noteIdSchema,
 });
 
+/** A note's colour changed; its last updated stays, as a colour change isn't a save. */
+export const noteRecolouredEvent = defineLiveEvent("notes.note-recoloured", {
+  noteId: noteIdSchema,
+});
+
+/**
+ * The member filed, pinned, unpinned, archived or unarchived a note; only that member's own
+ * devices hear it, as filing is theirs alone.
+ */
+export const noteFiledEvent = defineLiveEvent("notes.note-filed", {
+  noteId: noteIdSchema,
+});
+
+/** The member made, renamed or recoloured a folder of theirs; only their own devices hear it. */
+export const folderSavedEvent = defineLiveEvent("notes.folder-saved", {
+  folderId: folderIdSchema,
+});
+
+/** The member deleted a folder of theirs, its notes now in No folder; only their own devices hear it. */
+export const folderDeletedEvent = defineLiveEvent("notes.folder-deleted", {
+  folderId: folderIdSchema,
+});
+
 /** Every live event of notes; they carry ids only. */
 export const notesEvents = [
   noteCreatedEvent,
@@ -35,6 +58,10 @@ export const notesEvents = [
   noteShownEvent,
   noteHiddenEvent,
   noteDeletedEvent,
+  noteRecolouredEvent,
+  noteFiledEvent,
+  folderSavedEvent,
+  folderDeletedEvent,
 ] as const;
 
 export type NotesLiveEvent = LiveEventPayload<(typeof notesEvents)[number]>;

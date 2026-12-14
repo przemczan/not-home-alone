@@ -1,12 +1,17 @@
 import {
+  folderDeletedEvent,
+  folderSavedEvent,
   noteCreatedEvent,
   noteDeletedEvent,
+  noteFiledEvent,
   noteHiddenEvent,
+  noteRecolouredEvent,
   noteSavedEvent,
   noteShownEvent,
   type NotesLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
+import type { Folder } from "../../domain/folder.ts";
 import type { Note } from "../../domain/note.ts";
 import type { NoteChanges } from "../../ports/note-changes.ts";
 
@@ -18,7 +23,12 @@ const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
  */
 function audienceOf(note: Note): PublishOptions {
   if (note.shared) return everyoneWithView;
-  return { audience: { kind: "members", memberIds: [note.ownerId] } };
+  return onlyMember(note.ownerId);
+}
+
+/** Only the member's own devices: their folders and filing are theirs alone. */
+function onlyMember(memberId: string): PublishOptions {
+  return { audience: { kind: "members", memberIds: [memberId] } };
 }
 
 /** Sends the module's changes to open screens as its live events. */
@@ -53,5 +63,27 @@ export class LiveNoteChanges implements NoteChanges {
   /** Whoever saw the note before it was deleted. */
   noteDeleted(note: Note): void {
     this.#events.publish({ type: noteDeletedEvent.type, noteId: note.id }, audienceOf(note));
+  }
+
+  noteRecoloured(note: Note): void {
+    this.#events.publish({ type: noteRecolouredEvent.type, noteId: note.id }, audienceOf(note));
+  }
+
+  noteFiled(noteId: string, memberId: string): void {
+    this.#events.publish({ type: noteFiledEvent.type, noteId }, onlyMember(memberId));
+  }
+
+  folderSaved(folder: Folder): void {
+    this.#events.publish(
+      { type: folderSavedEvent.type, folderId: folder.id },
+      onlyMember(folder.memberId),
+    );
+  }
+
+  folderDeleted(folder: Folder): void {
+    this.#events.publish(
+      { type: folderDeletedEvent.type, folderId: folder.id },
+      onlyMember(folder.memberId),
+    );
   }
 }

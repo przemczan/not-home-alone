@@ -11,21 +11,36 @@ import {
   deleteRemovedMembersNotes,
   SqliteNoteRepository,
 } from "./adapters/sqlite/sqlite-note-repository.ts";
+import { SqliteFilingRepository } from "./adapters/sqlite/sqlite-filing-repository.ts";
+import { SqliteFolderRepository } from "./adapters/sqlite/sqlite-folder-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { ArchiveNote } from "./application/archive-note.ts";
+import { ChangeFolder } from "./application/change-folder.ts";
 import { CreateNote } from "./application/create-note.ts";
+import { DeleteFolder } from "./application/delete-folder.ts";
 import { DeleteNote } from "./application/delete-note.ts";
+import { FileNote } from "./application/file-note.ts";
 import { GetNote } from "./application/get-note.ts";
+import { ListFolders } from "./application/list-folders.ts";
 import { ListNotes } from "./application/list-notes.ts";
+import { MakeFolder } from "./application/make-folder.ts";
 import { MakeNotePrivate } from "./application/make-note-private.ts";
+import { PinNote } from "./application/pin-note.ts";
+import { RecolourNote } from "./application/recolour-note.ts";
 import { SaveNote } from "./application/save-note.ts";
 import { ShareNote } from "./application/share-note.ts";
 
-/** The composition root of notes: private and shared Markdown notes (docs/notes/spec.md). */
+/**
+ * The composition root of notes: private and shared Markdown notes, with each member's own folders,
+ * pins and archive (docs/notes/spec.md).
+ */
 export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
   const notes = new SqliteNoteRepository(platform.database.db);
+  const folders = new SqliteFolderRepository(platform.database.db);
+  const filings = new SqliteFilingRepository(platform.database.db);
   const transactions = new SqliteTransactionRunner(platform.database.sqlite);
   const changes = new LiveNoteChanges(platform.liveEvents);
-  const changing = { notes, transactions, changes };
+  const changing = { notes, folders, filings, transactions, changes };
   const writing = { ...changing, clock: platform.clock };
 
   return {
@@ -34,16 +49,25 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
     // docs/notes/spec.md, Who may do what: a Parent and a Child both start with edit.
     roleDefaults: { parent: "edit", child: "edit" },
     routes: notesRouteHandlers({
-      listNotes: new ListNotes(notes),
-      getNote: new GetNote(notes),
+      listNotes: new ListNotes({ notes, folders }),
+      getNote: new GetNote({ notes, filings }),
       createNote: new CreateNote(writing),
       saveNote: new SaveNote(writing),
       shareNote: new ShareNote(changing),
       makeNotePrivate: new MakeNotePrivate(changing),
       deleteNote: new DeleteNote(changing),
+      recolourNote: new RecolourNote(changing),
+      fileNote: new FileNote(writing),
+      pinNote: new PinNote(writing),
+      archiveNote: new ArchiveNote(writing),
+      listFolders: new ListFolders(folders),
+      makeFolder: new MakeFolder(writing),
+      changeFolder: new ChangeFolder(writing),
+      deleteFolder: new DeleteFolder(writing),
     }),
     eventTypes: notesEvents,
-    // A removed member's private notes go; their shared notes stay under their name marked removed
+    // A removed member's private notes, folders and filing go, with other members' filing of their
+    // private notes; their shared notes stay under their name marked removed
     // (docs/modules/decisions/0012-removed-member-handler.md). Those rows keep pointing at the
     // member, so removal must keep the member's row (marked removed) rather than delete it.
     memberRemoved: ({ tx, familyId, memberId }) => {

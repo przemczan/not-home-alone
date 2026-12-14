@@ -83,6 +83,10 @@ has no versions yet, so `note-saved` carries none.
 |---|---|---|
 | `notes.note-created` | A member makes a note | The owner, as a new note is private |
 | `notes.note-saved` (`savedBy`) | A note's title and text are saved | A private note: the owner. A shared note: everyone with view |
+| `notes.note-recoloured` (`noteId`) | A note's colour is changed | A private note: the owner. A shared note: everyone with view |
+| `notes.note-filed` (`noteId`) | A member files, pins or archives a note | Only that member's own devices |
+| `notes.folder-saved` (`folderId`) | A member makes, renames or recolours a folder | Only that member's own devices |
+| `notes.folder-deleted` (`folderId`) | A member deletes a folder | Only that member's own devices |
 | `notes.note-shown` | The owner shares a private note | Everyone with view |
 | `notes.note-hidden` | The owner makes a shared note private again | Everyone with view |
 | `notes.note-deleted` | A note is deleted | Whoever saw it: the owner if it was private, everyone with view if it was shared |

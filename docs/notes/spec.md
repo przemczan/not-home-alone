@@ -41,11 +41,38 @@ the same time, version history, and who may do what.
 
 - Folders belong to one member and are never shared
   ([0002](decisions/0002-own-folders-pins-and-archive.md)).
-- Every member files a shared note in one of their own folders or in "No
+- Folders are each member's own: they make, rename, recolour and delete them,
+  and no other member ever sees them. Another member's folder answers as not
+  found.
+- A folder name is trimmed, 1 to 40 characters, and may repeat. There is no
+  limit on the number of folders. A folder always has a colour.
+- Note and folder colours are the eight member colours, shown as their subtle
+  tint ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
+  A note may also have "No colour".
+- Every member files a note they see in one of their own folders or in "No
   folder", where it sits until they file it.
-- Each member pins, archives and unarchives a shared note for themselves
-  only; it stays as it is for everyone else.
-- A note's colour is the same for everyone.
+- Each member pins, archives and unarchives a note they see for themselves
+  only; it stays as it is for everyone else. Filing, pin and archive cover any
+  note the member sees, their own private notes included, and need view only
+  ([0005](decisions/0005-edit-and-delete.md)). They never change
+  another member's notes page.
+- Archiving a note unpins it. An archived note shows only in Archive. Pinning
+  an archived note takes it out of Archive. Pinning a note that is already
+  pinned keeps its pin time.
+- The notes list shows pinned notes first, the latest pinned first, then the
+  rest by last updated. A folder's note count leaves out archived notes.
+  Listing a folder that isn't the member's own answers not found.
+- Deleting a folder moves its notes to "No folder". It never deletes them, as
+  they may be other members' notes.
+- A note's colour is the same for everyone. It needs edit, like saving the
+  note's content: for a private note its owner, for a shared note anyone with
+  edit. A colour change isn't an update: it doesn't change "last updated" or
+  the list order.
+- When a note is made private, other members' filing, pins and archive for it
+  are kept but hidden, and come back unchanged if it is shared again. Removing
+  a member deletes their folders, their filing, and other members' filing of
+  their private notes. Deleting a note, or the family's data, deletes its
+  filing.
 
 ## Editing at the same time
 

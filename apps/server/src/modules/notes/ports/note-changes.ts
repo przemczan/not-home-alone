@@ -1,3 +1,4 @@
+import type { Folder } from "../domain/folder.ts";
 import type { Note } from "../domain/note.ts";
 
 /**
@@ -12,4 +13,11 @@ export interface NoteChanges {
   noteShown(note: Note): void;
   noteHidden(note: Note): void;
   noteDeleted(note: Note): void;
+  noteRecoloured(note: Note): void;
+  /** The member filed, pinned, unpinned, archived or unarchived the note: only they hear it. */
+  noteFiled(noteId: string, memberId: string): void;
+  /** The folder was made, renamed or recoloured: only its member hears it. */
+  folderSaved(folder: Folder): void;
+  /** The folder was deleted: only its member hears it. */
+  folderDeleted(folder: Folder): void;
 }

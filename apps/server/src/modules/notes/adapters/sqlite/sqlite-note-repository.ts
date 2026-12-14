@@ -1,8 +1,20 @@
-import { and, asc, desc, eq, getTableColumns, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import { NOTE_PREVIEW_LENGTH, type Note, type NoteSummary } from "../../domain/note.ts";
-import type { NoteRepository } from "../../ports/note-repository.ts";
-import { notes } from "./schema.ts";
+import type { NoteRepository, NotesFilter } from "../../ports/note-repository.ts";
+import { noteFilings, noteFolders, notes } from "./schema.ts";
 
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteNoteRepository implements NoteRepository {
@@ -12,20 +24,41 @@ export class SqliteNoteRepository implements NoteRepository {
     this.#db = db;
   }
 
-  listSeenBy(familyId: string, memberId: string): NoteSummary[] {
+  listSeenBy(familyId: string, memberId: string, filter: NotesFilter): NoteSummary[] {
     // The list never reads a note's whole text, only the start the preview shows.
     const { text, ...summaryColumns } = getTableColumns(notes);
-    return this.#db
+    const rows = this.#db
       .select({
         ...summaryColumns,
         preview: sql<string>`substr(${text}, 1, ${NOTE_PREVIEW_LENGTH})`,
+        folderId: noteFilings.folderId,
+        pinnedAt: noteFilings.pinnedAt,
+        archivedAt: noteFilings.archivedAt,
       })
       .from(notes)
-      .where(
-        and(eq(notes.familyId, familyId), or(eq(notes.ownerId, memberId), eq(notes.shared, true))),
+      .leftJoin(
+        noteFilings,
+        and(
+          eq(noteFilings.familyId, notes.familyId),
+          eq(noteFilings.noteId, notes.id),
+          eq(noteFilings.memberId, memberId),
+        ),
       )
-      .orderBy(desc(notes.updatedAt), asc(notes.id))
+      .where(
+        and(
+          eq(notes.familyId, familyId),
+          seenByMember(memberId),
+          filter.archived ? isNotNull(noteFilings.archivedAt) : isNull(noteFilings.archivedAt),
+          folderCondition(filter.folder),
+        ),
+      )
+      // SQLite sorts nulls first, so descending puts the notes not pinned after the pinned ones.
+      .orderBy(desc(noteFilings.pinnedAt), desc(notes.updatedAt), asc(notes.id))
       .all();
+    return rows.map(({ folderId, pinnedAt, archivedAt, ...summary }) => ({
+      ...summary,
+      filing: { folderId, pinnedAt, archivedAt },
+    }));
   }
 
   find(familyId: string, noteId: string): Note | undefined {
@@ -41,10 +74,10 @@ export class SqliteNoteRepository implements NoteRepository {
   }
 
   update(note: Note): void {
-    const { title, text, shared, updatedAt, updatedBy } = note;
+    const { title, text, shared, colour, updatedAt, updatedBy } = note;
     this.#db
       .update(notes)
-      .set({ title, text, shared, updatedAt, updatedBy })
+      .set({ title, text, shared, colour, updatedAt, updatedBy })
       .where(and(eq(notes.familyId, note.familyId), eq(notes.id, note.id)))
       .run();
   }
@@ -58,16 +91,51 @@ export class SqliteNoteRepository implements NoteRepository {
 }
 
 /**
- * Deletes a removed member's private notes through `db`, the platform's open transaction; their
- * shared notes stay under their name (docs/modules/decisions/0012-removed-member-handler.md).
+ * The notes the member sees: their own, and the family's shared ones. Every read of filing joins
+ * through it, so the filing of a note made private stays hidden until it is shared again.
  */
-export function deleteRemovedMembersNotes(db: Db, familyId: string, memberId: string): void {
-  db.delete(notes)
-    .where(and(eq(notes.familyId, familyId), eq(notes.ownerId, memberId), eq(notes.shared, false)))
-    .run();
+export function seenByMember(memberId: string | typeof noteFilings.memberId): SQL {
+  return or(eq(notes.ownerId, memberId), eq(notes.shared, true)) as SQL;
 }
 
-/** Deletes every note of the family through `db`, the platform's open transaction. */
+function folderCondition(folder: NotesFilter["folder"]): SQL | undefined {
+  if (folder === "all") return undefined;
+  if (folder === "none") return isNull(noteFilings.folderId);
+  return eq(noteFilings.folderId, folder.folderId);
+}
+
+/**
+ * Deletes a removed member's folders, their filing, other members' filing of their private notes,
+ * and then those private notes, through `db`, the platform's open transaction. Their shared notes
+ * stay under their name, with their colour
+ * (docs/modules/decisions/0012-removed-member-handler.md).
+ */
+export function deleteRemovedMembersNotes(db: Db, familyId: string, memberId: string): void {
+  const privateNotes = and(
+    eq(notes.familyId, familyId),
+    eq(notes.ownerId, memberId),
+    eq(notes.shared, false),
+  );
+  db.delete(noteFilings)
+    .where(and(eq(noteFilings.familyId, familyId), eq(noteFilings.memberId, memberId)))
+    .run();
+  db.delete(noteFilings)
+    .where(
+      and(
+        eq(noteFilings.familyId, familyId),
+        inArray(noteFilings.noteId, db.select({ id: notes.id }).from(notes).where(privateNotes)),
+      ),
+    )
+    .run();
+  db.delete(noteFolders)
+    .where(and(eq(noteFolders.familyId, familyId), eq(noteFolders.memberId, memberId)))
+    .run();
+  db.delete(notes).where(privateNotes).run();
+}
+
+/** Deletes every note of the family, with its folders and filing, through `db`, the open transaction. */
 export function deleteNotesData(db: Db, familyId: string): void {
+  db.delete(noteFilings).where(eq(noteFilings.familyId, familyId)).run();
+  db.delete(noteFolders).where(eq(noteFolders.familyId, familyId)).run();
   db.delete(notes).where(eq(notes.familyId, familyId)).run();
 }

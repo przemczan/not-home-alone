@@ -46,5 +46,51 @@
     "cancel": "Cancel",
     "close": "Close",
     "failed": "The note couldn't be deleted. Try again."
+  },
+  "folders": {
+    "label": "Folders",
+    "all": "All notes",
+    "new": "New folder",
+    "newTitle": "New folder",
+    "changeTitle": "Rename and colour the folder",
+    "name": "Name",
+    "needsName": "Give the folder a name.",
+    "make": "Make the folder",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "menu": "Folder {{name}}",
+    "change": "Rename and colour",
+    "delete": "Delete the folder",
+    "deleteTitle": "Delete the folder {{name}}?",
+    "deleteBody": "Its notes move to No folder; none of them is deleted.",
+    "deleteConfirm": "Delete",
+    "loadFailed": "Your folders couldn't be loaded. Try again.",
+    "notFound": "This folder no longer exists."
+  },
+  "filing": {
+    "menu": "Note actions",
+    "moveTo": "Move to folder",
+    "move": "Move",
+    "folder": "Folder",
+    "noFolder": "No folder",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archiveView": "Archive",
+    "pinned": "Pinned",
+    "pinnedMark": "Pinned",
+    "other": "Other",
+    "emptyFolder": "There are no notes here yet.",
+    "emptyArchive": "There are no archived notes."
+  },
+  "colour": {
+    "label": "Colour",
+    "none": "No colour",
+    "change": "Colour",
+    "title": "The note's colour",
+    "hint": "Everyone who sees the note sees its colour.",
+    "save": "Save"
   }
 }

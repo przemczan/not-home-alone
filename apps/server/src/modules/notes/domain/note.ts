@@ -1,4 +1,5 @@
 import { InvalidNote, NoteNotFound } from "./errors.ts";
+import type { Filing } from "./filing.ts";
 
 /**
  * docs/notes/spec.md, Private and shared notes. The contracts hold the same numbers for the API's
@@ -9,7 +10,28 @@ export const NOTE_TEXT_MAX_LENGTH = 100_000;
 /** How much of a note's text its summary carries. */
 export const NOTE_PREVIEW_LENGTH = 280;
 
-/** A note, private to its owner or shared with the family; folders and history come later. */
+/**
+ * The colours of notes and folders: the eight member colours (docs/design-system/decisions/
+ * 0007-member-colours.md), shown as their subtle tint.
+ */
+export const NOTE_COLOURS = [
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "teal",
+  "blue",
+  "violet",
+  "pink",
+] as const;
+export type NoteColour = (typeof NOTE_COLOURS)[number];
+
+/** Whether `colour` is one of the colours of notes and folders. */
+export function isNoteColour(colour: string): colour is NoteColour {
+  return (NOTE_COLOURS as readonly string[]).includes(colour);
+}
+
+/** A note, private to its owner or shared with the family; history comes later. */
 export interface Note {
   readonly id: string;
   readonly familyId: string;
@@ -26,11 +48,14 @@ export interface Note {
   readonly updatedAt: Date;
   /** The member who saved the note last. */
   readonly updatedBy: string;
+  /** The same for every member; null for no colour. */
+  readonly colour: NoteColour | null;
 }
 
-/** A note as the list shows it: its text cut to its first characters. */
+/** A note as the list shows it: its text cut to its first characters, with the member's filing. */
 export interface NoteSummary extends Omit<Note, "text"> {
   readonly preview: string;
+  readonly filing: Filing;
 }
 
 /** The member who reads or changes a note, as the note rules need them. */
@@ -63,6 +88,7 @@ export function newNote(details: {
     createdAt: details.at,
     updatedAt: details.at,
     updatedBy: details.ownerId,
+    colour: null,
   };
 }
 
@@ -77,6 +103,17 @@ export function saved(note: Note, content: NoteContent, by: string, at: Date): N
  */
 export function withSharing(note: Note, shared: boolean): Note {
   return { ...note, shared };
+}
+
+/**
+ * The note in another colour, or none. A colour isn't a save: who saved the note last, and when,
+ * stay, so the list's order doesn't change.
+ */
+export function recoloured(note: Note, colour: string | null): Note {
+  if (colour !== null && !isNoteColour(colour)) {
+    throw new InvalidNote("A note's colour is one of the member colours, or none.");
+  }
+  return { ...note, colour };
 }
 
 /** Whether the member sees the note: its owner always, anyone else once it is shared. */

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { newNote, type Note, type NoteContent } from "../domain/note.ts";
+import { unfiled, type FiledNote } from "../domain/filing.ts";
+import { newNote, type NoteContent } from "../domain/note.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { NoteChanges } from "../ports/note-changes.ts";
 import type { NoteRepository } from "../ports/note-repository.ts";
@@ -26,7 +27,7 @@ export class CreateNote {
   }
 
   /** Throws `InvalidNote` for content the rules refuse. */
-  execute(actor: Actor, content: NoteContent): Note {
+  execute(actor: Actor, content: NoteContent): FiledNote {
     const note = newNote({
       id: randomUUID(),
       familyId: actor.familyId,
@@ -36,6 +37,6 @@ export class CreateNote {
     });
     this.#transactions.run(() => this.#notes.add(note));
     this.#changes.noteCreated(note);
-    return note;
+    return { note, filing: unfiled };
   }
 }

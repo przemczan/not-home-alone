@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { toCssLength } from "../../lib/toCssLength.ts";
 import { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
 
@@ -134,6 +134,45 @@ describe("Menu", () => {
     expect(menu().style.getPropertyValue("--nha-menu-w")).toBe(toCssLength(240));
     expect(menu().classList).toContain("left-(--nha-menu-x)");
     expect(menu().classList).not.toContain("-translate-x-full");
+  });
+
+  describe("placed by the room the viewport has", () => {
+    const MENU_HEIGHT = 200;
+
+    function triggerAt(top: number) {
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(MENU_HEIGHT);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+        DOMRect.fromRect({ x: 100, y: top, width: 32, height: 32 }),
+      );
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("opens under its trigger when it fits there", async () => {
+      triggerAt(100);
+      const { trigger } = renderMenu();
+      await userEvent.click(trigger);
+      expect(menu().style.getPropertyValue("--nha-menu-y")).toBe(toCssLength(100 + 32 + 4));
+    });
+
+    it("opens above its trigger near the viewport's bottom", async () => {
+      triggerAt(window.innerHeight - 40);
+      const { trigger } = renderMenu();
+      await userEvent.click(trigger);
+      expect(menu().style.getPropertyValue("--nha-menu-y")).toBe(
+        toCssLength(window.innerHeight - 40 - 4 - MENU_HEIGHT),
+      );
+    });
+
+    it("stays under its trigger when there is no room above either", async () => {
+      vi.spyOn(window, "innerHeight", "get").mockReturnValue(220);
+      triggerAt(100);
+      const { trigger } = renderMenu();
+      await userEvent.click(trigger);
+      expect(menu().style.getPropertyValue("--nha-menu-y")).toBe(toCssLength(100 + 32 + 4));
+    });
   });
 
   it("aligns to the trigger's end by default", () => {

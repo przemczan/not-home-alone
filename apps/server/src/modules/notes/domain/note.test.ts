@@ -5,6 +5,7 @@ import {
   canSee,
   canShare,
   newNote,
+  recoloured,
   saved,
   seenBy,
   withSharing,
@@ -42,6 +43,7 @@ describe("a note", () => {
       createdAt: at,
       updatedAt: at,
       updatedBy: "owner",
+      colour: null,
     });
   });
 
@@ -121,5 +123,23 @@ describe("who deletes a note", () => {
 
   it("is nobody else while it is private", () => {
     for (const other of [child, parent, admin]) expect(canDelete(note(), other)).toBe(false);
+  });
+});
+
+describe("a note's colour", () => {
+  it("starts with none, and changes for everyone without changing last updated", () => {
+    const made = note();
+    expect(made.colour).toBeNull();
+
+    const coloured = recoloured(saved(made, { title: "A", text: "" }, child.memberId, later), "teal");
+
+    expect(coloured.colour).toBe("teal");
+    expect(coloured.updatedAt).toEqual(later);
+    expect(coloured.updatedBy).toBe(child.memberId);
+    expect(recoloured(coloured, null).colour).toBeNull();
+  });
+
+  it("is one of the member colours", () => {
+    expect(() => recoloured(note(), "black")).toThrow(InvalidNote);
   });
 });

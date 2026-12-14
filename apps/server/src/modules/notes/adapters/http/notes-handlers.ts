@@ -1,21 +1,34 @@
 import {
+  NO_FOLDER,
   notesRoutes,
   problemTypes,
   type Note as NoteBody,
+  type NoteFolder as NoteFolderBody,
   type NoteSummary as NoteSummaryBody,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import type { Actor } from "../../application/actor.ts";
+import type { ArchiveNote } from "../../application/archive-note.ts";
+import type { ChangeFolder } from "../../application/change-folder.ts";
 import type { CreateNote } from "../../application/create-note.ts";
+import type { DeleteFolder } from "../../application/delete-folder.ts";
 import type { DeleteNote } from "../../application/delete-note.ts";
+import type { FileNote } from "../../application/file-note.ts";
 import type { GetNote } from "../../application/get-note.ts";
+import type { ListFolders } from "../../application/list-folders.ts";
 import type { ListNotes } from "../../application/list-notes.ts";
+import type { MakeFolder } from "../../application/make-folder.ts";
 import type { MakeNotePrivate } from "../../application/make-note-private.ts";
+import type { PinNote } from "../../application/pin-note.ts";
+import type { RecolourNote } from "../../application/recolour-note.ts";
 import type { SaveNote } from "../../application/save-note.ts";
 import type { ShareNote } from "../../application/share-note.ts";
-import type { Note, NoteSummary } from "../../domain/note.ts";
+import type { Filing, FiledNote } from "../../domain/filing.ts";
+import type { FolderSummary } from "../../domain/folder.ts";
+import type { NoteSummary } from "../../domain/note.ts";
+import type { NotesFilter } from "../../ports/note-repository.ts";
 import { answeringProblems } from "./problems.ts";
 
 export interface NotesServices {
@@ -26,15 +39,31 @@ export interface NotesServices {
   readonly shareNote: ShareNote;
   readonly makeNotePrivate: MakeNotePrivate;
   readonly deleteNote: DeleteNote;
+  readonly recolourNote: RecolourNote;
+  readonly fileNote: FileNote;
+  readonly pinNote: PinNote;
+  readonly archiveNote: ArchiveNote;
+  readonly listFolders: ListFolders;
+  readonly makeFolder: MakeFolder;
+  readonly changeFolder: ChangeFolder;
+  readonly deleteFolder: DeleteFolder;
 }
 
-/** The module's seven routes, each answered by its application service. */
+/** The module's routes, each answered by its application service. */
 export function notesRouteHandlers(services: NotesServices): ModuleRoute[] {
+  return [...noteRoutes(services), ...filingRoutes(services), ...folderRoutes(services)];
+}
+
+function noteRoutes(services: NotesServices): ModuleRoute[] {
   return [
-    moduleRoute(notesRoutes.listNotes, async (_input, context) =>
+    moduleRoute(notesRoutes.listNotes, async ({ query }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: { notes: services.listNotes.execute(actorOf(context)).map(summaryBody) },
+        body: {
+          notes: services.listNotes
+            .execute(actorOf(context), filterOf(query))
+            .map(summaryBody),
+        },
       })),
     ),
     moduleRoute(notesRoutes.createNote, async ({ body }, context) =>
@@ -73,6 +102,78 @@ export function notesRouteHandlers(services: NotesServices): ModuleRoute[] {
         return { status: 204 };
       }),
     ),
+    moduleRoute(notesRoutes.recolourNote, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: noteBody(
+          services.recolourNote.execute(actorOf(context), params.noteId, body.colour),
+        ),
+      })),
+    ),
+  ];
+}
+
+function filingRoutes(services: NotesServices): ModuleRoute[] {
+  return [
+    moduleRoute(notesRoutes.fileNote, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: noteBody(services.fileNote.execute(actorOf(context), params.noteId, body.folderId)),
+      })),
+    ),
+    moduleRoute(notesRoutes.pinNote, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: noteBody(services.pinNote.execute(actorOf(context), params.noteId, true)),
+      })),
+    ),
+    moduleRoute(notesRoutes.unpinNote, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: noteBody(services.pinNote.execute(actorOf(context), params.noteId, false)),
+      })),
+    ),
+    moduleRoute(notesRoutes.archiveNote, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: noteBody(services.archiveNote.execute(actorOf(context), params.noteId, true)),
+      })),
+    ),
+    moduleRoute(notesRoutes.unarchiveNote, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: noteBody(services.archiveNote.execute(actorOf(context), params.noteId, false)),
+      })),
+    ),
+  ];
+}
+
+function folderRoutes(services: NotesServices): ModuleRoute[] {
+  return [
+    moduleRoute(notesRoutes.listNoteFolders, async (_input, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: { folders: services.listFolders.execute(actorOf(context)).map(folderBody) },
+      })),
+    ),
+    moduleRoute(notesRoutes.makeNoteFolder, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 201,
+        body: folderBody(services.makeFolder.execute(actorOf(context), body)),
+      })),
+    ),
+    moduleRoute(notesRoutes.changeNoteFolder, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: folderBody(services.changeFolder.execute(actorOf(context), params.folderId, body)),
+      })),
+    ),
+    moduleRoute(notesRoutes.deleteNoteFolder, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.deleteFolder.execute(actorOf(context), params.folderId);
+        return { status: 204 };
+      }),
+    ),
   ];
 }
 
@@ -86,7 +187,25 @@ function actorOf(context: RequestContext): Actor {
   return { familyId, memberId, role, isAdmin };
 }
 
-function noteBody(note: Note): NoteBody {
+function filterOf(query: {
+  readonly folder?: string | undefined;
+  readonly archived: boolean;
+}): NotesFilter {
+  const { folder, archived } = query;
+  if (folder === undefined) return { folder: "all", archived };
+  if (folder === NO_FOLDER) return { folder: "none", archived };
+  return { folder: { folderId: folder }, archived };
+}
+
+function filingBody(filing: Filing): Pick<NoteBody, "folderId" | "pinned" | "archived"> {
+  return {
+    folderId: filing.folderId,
+    pinned: filing.pinnedAt !== null,
+    archived: filing.archivedAt !== null,
+  };
+}
+
+function noteBody({ note, filing }: FiledNote): NoteBody {
   return {
     id: note.id,
     ownerId: note.ownerId,
@@ -96,6 +215,8 @@ function noteBody(note: Note): NoteBody {
     createdAt: note.createdAt.toISOString(),
     updatedAt: note.updatedAt.toISOString(),
     updatedBy: note.updatedBy,
+    colour: note.colour,
+    ...filingBody(filing),
   };
 }
 
@@ -108,6 +229,12 @@ function summaryBody(summary: NoteSummary): NoteSummaryBody {
     createdAt: summary.createdAt.toISOString(),
     updatedAt: summary.updatedAt.toISOString(),
     updatedBy: summary.updatedBy,
+    colour: summary.colour,
+    ...filingBody(summary.filing),
     preview: summary.preview,
   };
+}
+
+function folderBody(folder: FolderSummary): NoteFolderBody {
+  return { id: folder.id, name: folder.name, colour: folder.colour, noteCount: folder.noteCount };
 }

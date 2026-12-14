@@ -25730,9 +25730,41 @@
     "/api/v1/notes/notes": {
       "get": {
         "operationId": "listNotes",
-        "description": "Lists the caller's own notes and the family's shared notes, last updated first.",
+        "description": "Lists the caller's own notes and the family's shared notes, pinned first (latest pinned first), then last updated first; filtered by the caller's own folder and Archive.",
         "x-module": "notes",
         "x-access": "view",
+        "parameters": [
+          {
+            "name": "folder",
+            "in": "query",
+            "description": "Only the notes the caller filed in this folder of theirs, or `none` for No folder; every folder when left out.",
+            "required": false,
+            "schema": {
+              "description": "Only the notes the caller filed in this folder of theirs, or `none` for No folder; every folder when left out.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "The folder's id."
+                },
+                { "type": "string", "const": "none" }
+              ]
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "description": "`true` for the caller's Archive, `false` (the default) for the notes not archived.",
+            "required": false,
+            "schema": {
+              "description": "`true` for the caller's Archive, `false` (the default) for the notes not archived.",
+              "default": "false",
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The notes the caller sees.",
@@ -25784,6 +25816,45 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "description": "The member who saved the note last."
                           },
+                          "colour": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "red",
+                                  "orange",
+                                  "yellow",
+                                  "green",
+                                  "teal",
+                                  "blue",
+                                  "violet",
+                                  "pink"
+                                ]
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The note's colour, the same for every member; null for no colour."
+                          },
+                          "folderId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The folder's id."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The caller's own folder the note is filed in; null for No folder."
+                          },
+                          "pinned": {
+                            "type": "boolean",
+                            "description": "Whether the caller pinned the note, for themselves only."
+                          },
+                          "archived": {
+                            "type": "boolean",
+                            "description": "Whether the caller archived the note, for themselves only."
+                          },
                           "preview": {
                             "type": "string",
                             "description": "The first 280 characters of the note's text."
@@ -25797,12 +25868,16 @@
                           "createdAt",
                           "updatedAt",
                           "updatedBy",
+                          "colour",
+                          "folderId",
+                          "pinned",
+                          "archived",
                           "preview"
                         ],
                         "additionalProperties": false,
                         "description": "A note as the list shows it, with a preview of its text."
                       },
-                      "description": "The notes the caller sees, last updated first."
+                      "description": "The notes the caller sees, pinned first, then last updated first."
                     }
                   },
                   "required": ["notes"],
@@ -25929,6 +26004,45 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who saved the note last."
                     },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
                     "text": { "type": "string", "description": "The note's text in Markdown." }
                   },
                   "required": [
@@ -25939,6 +26053,10 @@
                     "createdAt",
                     "updatedAt",
                     "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
                     "text"
                   ],
                   "additionalProperties": false,
@@ -26054,6 +26172,45 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who saved the note last."
                     },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
                     "text": { "type": "string", "description": "The note's text in Markdown." }
                   },
                   "required": [
@@ -26064,6 +26221,10 @@
                     "createdAt",
                     "updatedAt",
                     "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
                     "text"
                   ],
                   "additionalProperties": false,
@@ -26266,6 +26427,45 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who saved the note last."
                     },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
                     "text": { "type": "string", "description": "The note's text in Markdown." }
                   },
                   "required": [
@@ -26276,6 +26476,10 @@
                     "createdAt",
                     "updatedAt",
                     "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
                     "text"
                   ],
                   "additionalProperties": false,
@@ -26391,6 +26595,45 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who saved the note last."
                     },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
                     "text": { "type": "string", "description": "The note's text in Markdown." }
                   },
                   "required": [
@@ -26401,6 +26644,10 @@
                     "createdAt",
                     "updatedAt",
                     "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
                     "text"
                   ],
                   "additionalProperties": false,
@@ -26514,6 +26761,45 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who saved the note last."
                     },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
                     "text": { "type": "string", "description": "The note's text in Markdown." }
                   },
                   "required": [
@@ -26524,6 +26810,10 @@
                     "createdAt",
                     "updatedAt",
                     "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
                     "text"
                   ],
                   "additionalProperties": false,
@@ -26532,6 +26822,1482 @@
               }
             }
           },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/notes/{noteId}/colour": {
+      "put": {
+        "operationId": "recolourNote",
+        "description": "Sets a note's colour, the same for every member, or clears it; not a save, so the note's last updated stays.",
+        "x-module": "notes",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The note's new colour.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "colour": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "red",
+                          "orange",
+                          "yellow",
+                          "green",
+                          "teal",
+                          "blue",
+                          "violet",
+                          "pink"
+                        ]
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The note's colour, the same for every member; null for no colour."
+                  }
+                },
+                "required": ["colour"],
+                "additionalProperties": false,
+                "description": "The note's new colour."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The note as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The note's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the note and owns it."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title, empty when it has none."
+                    },
+                    "shared": {
+                      "type": "boolean",
+                      "description": "Whether the family sees the note; false while it is private."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was last saved; sharing it or making it private isn't a save."
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the note last."
+                    },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
+                    "text": { "type": "string", "description": "The note's text in Markdown." }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "shared",
+                    "createdAt",
+                    "updatedAt",
+                    "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The note as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/notes/{noteId}/folder": {
+      "put": {
+        "operationId": "fileNote",
+        "description": "Files a note the caller sees in one of their own folders, or in No folder, for the caller only. Another member's folder is `not-found`.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Where the caller files the note.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "folderId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The folder's id."
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The caller's own folder; null for No folder."
+                  }
+                },
+                "required": ["folderId"],
+                "additionalProperties": false,
+                "description": "Where the caller files the note."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The note as it is now for the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The note's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the note and owns it."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title, empty when it has none."
+                    },
+                    "shared": {
+                      "type": "boolean",
+                      "description": "Whether the family sees the note; false while it is private."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was last saved; sharing it or making it private isn't a save."
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the note last."
+                    },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
+                    "text": { "type": "string", "description": "The note's text in Markdown." }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "shared",
+                    "createdAt",
+                    "updatedAt",
+                    "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The note as it is now for the caller."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/notes/{noteId}/pin": {
+      "put": {
+        "operationId": "pinNote",
+        "description": "Pins a note the caller sees, for the caller only; a pinned note stays as it is, and an archived one leaves the Archive.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The note as it is now for the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The note's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the note and owns it."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title, empty when it has none."
+                    },
+                    "shared": {
+                      "type": "boolean",
+                      "description": "Whether the family sees the note; false while it is private."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was last saved; sharing it or making it private isn't a save."
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the note last."
+                    },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
+                    "text": { "type": "string", "description": "The note's text in Markdown." }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "shared",
+                    "createdAt",
+                    "updatedAt",
+                    "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The note as it is now for the caller."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unpinNote",
+        "description": "Unpins a note the caller sees, for the caller only.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The note as it is now for the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The note's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the note and owns it."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title, empty when it has none."
+                    },
+                    "shared": {
+                      "type": "boolean",
+                      "description": "Whether the family sees the note; false while it is private."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was last saved; sharing it or making it private isn't a save."
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the note last."
+                    },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
+                    "text": { "type": "string", "description": "The note's text in Markdown." }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "shared",
+                    "createdAt",
+                    "updatedAt",
+                    "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The note as it is now for the caller."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/notes/{noteId}/archived": {
+      "put": {
+        "operationId": "archiveNote",
+        "description": "Archives a note the caller sees, for the caller only, and unpins it; it then shows only in their Archive.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The note as it is now for the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The note's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the note and owns it."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title, empty when it has none."
+                    },
+                    "shared": {
+                      "type": "boolean",
+                      "description": "Whether the family sees the note; false while it is private."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was last saved; sharing it or making it private isn't a save."
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the note last."
+                    },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
+                    "text": { "type": "string", "description": "The note's text in Markdown." }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "shared",
+                    "createdAt",
+                    "updatedAt",
+                    "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The note as it is now for the caller."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unarchiveNote",
+        "description": "Brings a note the caller archived back from their Archive.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The note as it is now for the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The note's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the note and owns it."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title, empty when it has none."
+                    },
+                    "shared": {
+                      "type": "boolean",
+                      "description": "Whether the family sees the note; false while it is private."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was last saved; sharing it or making it private isn't a save."
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the note last."
+                    },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
+                    "text": { "type": "string", "description": "The note's text in Markdown." }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "shared",
+                    "createdAt",
+                    "updatedAt",
+                    "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The note as it is now for the caller."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/folders": {
+      "get": {
+        "operationId": "listNoteFolders",
+        "description": "Lists the caller's own folders, by name.",
+        "x-module": "notes",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "The caller's folders.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The folder's id."
+                          },
+                          "name": { "type": "string", "description": "The folder's name." },
+                          "colour": {
+                            "type": "string",
+                            "enum": [
+                              "red",
+                              "orange",
+                              "yellow",
+                              "green",
+                              "teal",
+                              "blue",
+                              "violet",
+                              "pink"
+                            ],
+                            "description": "The folder's colour."
+                          },
+                          "noteCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many notes the caller sees in the folder, not counting archived ones."
+                          }
+                        },
+                        "required": ["id", "name", "colour", "noteCount"],
+                        "additionalProperties": false,
+                        "description": "One of the caller's own folders; no other member sees it."
+                      },
+                      "description": "The caller's folders, by name."
+                    }
+                  },
+                  "required": ["folders"],
+                  "additionalProperties": false,
+                  "description": "The caller's folders."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "makeNoteFolder",
+        "description": "Makes a folder of the caller's own; no other member sees it.",
+        "x-module": "notes",
+        "x-access": "view",
+        "requestBody": {
+          "required": true,
+          "description": "The folder's name and colour.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "description": "The folder's name, 1 to 40 characters once trimmed; names may repeat."
+                  },
+                  "colour": {
+                    "type": "string",
+                    "enum": ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"],
+                    "description": "The folder's colour."
+                  }
+                },
+                "required": ["name", "colour"],
+                "additionalProperties": false,
+                "description": "The folder's name and colour."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The folder made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The folder's id."
+                    },
+                    "name": { "type": "string", "description": "The folder's name." },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The folder's colour."
+                    },
+                    "noteCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many notes the caller sees in the folder, not counting archived ones."
+                    }
+                  },
+                  "required": ["id", "name", "colour", "noteCount"],
+                  "additionalProperties": false,
+                  "description": "The folder made."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/folders/{folderId}": {
+      "put": {
+        "operationId": "changeNoteFolder",
+        "description": "Renames and recolours one of the caller's folders. Another member's folder is `not-found`.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "folderId",
+            "in": "path",
+            "description": "The folder's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The folder's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The folder's name and colour.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "description": "The folder's name, 1 to 40 characters once trimmed; names may repeat."
+                  },
+                  "colour": {
+                    "type": "string",
+                    "enum": ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"],
+                    "description": "The folder's colour."
+                  }
+                },
+                "required": ["name", "colour"],
+                "additionalProperties": false,
+                "description": "The folder's name and colour."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The folder as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The folder's id."
+                    },
+                    "name": { "type": "string", "description": "The folder's name." },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The folder's colour."
+                    },
+                    "noteCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many notes the caller sees in the folder, not counting archived ones."
+                    }
+                  },
+                  "required": ["id", "name", "colour", "noteCount"],
+                  "additionalProperties": false,
+                  "description": "The folder as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteNoteFolder",
+        "description": "Deletes one of the caller's folders; its notes move to No folder, never deleted. Another member's folder is `not-found`.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "folderId",
+            "in": "path",
+            "description": "The folder's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The folder's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The folder is deleted." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

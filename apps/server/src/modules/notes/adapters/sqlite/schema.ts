@@ -1,5 +1,15 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import {
+  type AnySQLiteColumn,
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { families } from "../../../../platform/database/schema.ts";
+import { NOTE_COLOURS } from "../../domain/note.ts";
 
 /**
  * Accounts' `members` table by its name and key alone, for the foreign keys below. Accounts owns
@@ -35,9 +45,78 @@ export const notes = sqliteTable(
     updatedBy: text("updated_by")
       .notNull()
       .references(() => membersTable.id),
+    /** The same for every member; null for no colour. Changing it isn't a save. */
+    colour: text("colour", { enum: NOTE_COLOURS }),
   },
   (table) => [
     index("notes_family_updated_idx").on(table.familyId, table.updatedAt),
     index("notes_family_owner_idx").on(table.familyId, table.ownerId),
+    check("notes_colour_check", sql`${table.colour} IS NULL OR ${colourIn(table.colour)}`),
   ],
 );
+
+/** One member's own folders, which no other member sees. */
+export const noteFolders = sqliteTable(
+  "note_folders",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** Trimmed, 1 to 40 characters; names may repeat. */
+    name: text("name").notNull(),
+    colour: text("colour", { enum: NOTE_COLOURS }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("note_folders_family_member_idx").on(table.familyId, table.memberId),
+    check("note_folders_colour_check", colourIn(table.colour)),
+  ],
+);
+
+/**
+ * Each member's filing of a note: their folder, pin and archive. A row is made the first time the
+ * member files, pins or archives the note; no row means No folder, not pinned, not archived. The
+ * rows of a note made private stay, filtered out of reads, so they come back when it is shared
+ * again.
+ */
+export const noteFilings = sqliteTable(
+  "note_filings",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    noteId: text("note_id")
+      .notNull()
+      .references(() => notes.id),
+    /** The member's own folder; null for No folder. */
+    folderId: text("folder_id").references(() => noteFolders.id),
+    pinnedAt: integer("pinned_at", { mode: "timestamp_ms" }),
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("note_filings_family_member_note_idx").on(
+      table.familyId,
+      table.memberId,
+      table.noteId,
+    ),
+    index("note_filings_family_note_idx").on(table.familyId, table.noteId),
+    // An archived note is never pinned (docs/notes/spec.md, Folders, pins and archive).
+    check(
+      "note_filings_archived_unpinned_check",
+      sql`${table.archivedAt} IS NULL OR ${table.pinnedAt} IS NULL`,
+    ),
+  ],
+);
+
+function colourIn(column: AnySQLiteColumn) {
+  return sql`${column} IN (${sql.raw(NOTE_COLOURS.map((colour) => `'${colour}'`).join(", "))})`;
+}

@@ -211,6 +211,13 @@
       "when": 1797228443859,
       "tag": "0029_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797229626421,
+      "tag": "0030_note_folders",
+      "breakpoints": true
     }
   ]
 }

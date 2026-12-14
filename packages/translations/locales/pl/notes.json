@@ -46,5 +46,51 @@
     "cancel": "Anuluj",
     "close": "Zamknij",
     "failed": "Nie udało się usunąć notatki. Spróbuj ponownie."
+  },
+  "folders": {
+    "label": "Foldery",
+    "all": "Wszystkie notatki",
+    "new": "Nowy folder",
+    "newTitle": "Nowy folder",
+    "changeTitle": "Zmień nazwę i kolor folderu",
+    "name": "Nazwa",
+    "needsName": "Nadaj folderowi nazwę.",
+    "make": "Utwórz folder",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "menu": "Folder {{name}}",
+    "change": "Zmień nazwę i kolor",
+    "delete": "Usuń folder",
+    "deleteTitle": "Usunąć folder {{name}}?",
+    "deleteBody": "Jego notatki trafią do „Bez folderu”; żadna nie zostanie usunięta.",
+    "deleteConfirm": "Usuń",
+    "loadFailed": "Nie udało się wczytać Twoich folderów. Spróbuj ponownie.",
+    "notFound": "Tego folderu już nie ma."
+  },
+  "filing": {
+    "menu": "Działania na notatce",
+    "moveTo": "Przenieś do folderu",
+    "move": "Przenieś",
+    "folder": "Folder",
+    "noFolder": "Bez folderu",
+    "pin": "Przypnij",
+    "unpin": "Odepnij",
+    "archive": "Archiwizuj",
+    "unarchive": "Przywróć z archiwum",
+    "archiveView": "Archiwum",
+    "pinned": "Przypięte",
+    "pinnedMark": "Przypięta",
+    "other": "Pozostałe",
+    "emptyFolder": "Nie ma tu jeszcze notatek.",
+    "emptyArchive": "Nie ma zarchiwizowanych notatek."
+  },
+  "colour": {
+    "label": "Kolor",
+    "none": "Bez koloru",
+    "change": "Kolor",
+    "title": "Kolor notatki",
+    "hint": "Każdy, kto widzi notatkę, widzi jej kolor.",
+    "save": "Zapisz"
   }
 }

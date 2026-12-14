@@ -1,14 +1,19 @@
 import { randomUUID } from "node:crypto";
 import {
+  folderDeletedEvent,
+  folderSavedEvent,
   noteCreatedEvent,
   noteDeletedEvent,
+  noteFiledEvent,
   noteHiddenEvent,
+  noteRecolouredEvent,
   noteSavedEvent,
   noteShownEvent,
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
   type Note,
+  type NoteFolder,
   type NoteSummary,
   type ProblemType,
 } from "@nothomealone/contracts";
@@ -79,7 +84,7 @@ interface Call {
 }
 
 const calls = {
-  listNotes: (): Call => ({ method: "GET", url: "/api/v1/notes/notes" }),
+  listNotes: (query = ""): Call => ({ method: "GET", url: `/api/v1/notes/notes${query}` }),
   createNote: (title: string, text = ""): Call => ({
     method: "POST",
     url: "/api/v1/notes/notes",
@@ -103,9 +108,47 @@ const calls = {
     method: "DELETE",
     url: `/api/v1/notes/notes/${noteId}`,
   }),
+  recolourNote: (noteId: string, colour: string | null): Call => ({
+    method: "PUT",
+    url: `/api/v1/notes/notes/${noteId}/colour`,
+    payload: { colour },
+  }),
+  fileNote: (noteId: string, folderId: string | null): Call => ({
+    method: "PUT",
+    url: `/api/v1/notes/notes/${noteId}/folder`,
+    payload: { folderId },
+  }),
+  pinNote: (noteId: string): Call => ({ method: "PUT", url: `/api/v1/notes/notes/${noteId}/pin` }),
+  unpinNote: (noteId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/notes/notes/${noteId}/pin`,
+  }),
+  archiveNote: (noteId: string): Call => ({
+    method: "PUT",
+    url: `/api/v1/notes/notes/${noteId}/archived`,
+  }),
+  unarchiveNote: (noteId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/notes/notes/${noteId}/archived`,
+  }),
+  listNoteFolders: (): Call => ({ method: "GET", url: "/api/v1/notes/folders" }),
+  makeNoteFolder: (name: string, colour = "blue"): Call => ({
+    method: "POST",
+    url: "/api/v1/notes/folders",
+    payload: { name, colour },
+  }),
+  changeNoteFolder: (folderId: string, name: string, colour = "blue"): Call => ({
+    method: "PUT",
+    url: `/api/v1/notes/folders/${folderId}`,
+    payload: { name, colour },
+  }),
+  deleteNoteFolder: (folderId: string): Call => ({
+    method: "DELETE",
+    url: `/api/v1/notes/folders/${folderId}`,
+  }),
 };
 
-/** The seven routes, each on the given note. */
+/** The routes on notes, each on the given note; `writes` marks those that need edit. */
 function everyRoute(
   noteId: string,
 ): { readonly name: string; readonly call: Call; readonly writes: boolean }[] {
@@ -117,6 +160,23 @@ function everyRoute(
     { name: "shareNote", call: calls.shareNote(noteId), writes: true },
     { name: "makeNotePrivate", call: calls.makeNotePrivate(noteId), writes: true },
     { name: "deleteNote", call: calls.deleteNote(noteId), writes: true },
+    { name: "recolourNote", call: calls.recolourNote(noteId, "teal"), writes: true },
+    // Filing needs view only (docs/notes/decisions/0005-edit-and-delete.md).
+    { name: "fileNote", call: calls.fileNote(noteId, null), writes: false },
+    { name: "pinNote", call: calls.pinNote(noteId), writes: false },
+    { name: "unpinNote", call: calls.unpinNote(noteId), writes: false },
+    { name: "archiveNote", call: calls.archiveNote(noteId), writes: false },
+    { name: "unarchiveNote", call: calls.unarchiveNote(noteId), writes: false },
+  ];
+}
+
+/** The folder routes, on the given folder. */
+function folderRoutes(folderId: string): { readonly name: string; readonly call: Call }[] {
+  return [
+    { name: "listNoteFolders", call: calls.listNoteFolders() },
+    { name: "makeNoteFolder", call: calls.makeNoteFolder("New") },
+    { name: "changeNoteFolder", call: calls.changeNoteFolder(folderId, "Renamed") },
+    { name: "deleteNoteFolder", call: calls.deleteNoteFolder(folderId) },
   ];
 }
 
@@ -199,6 +259,10 @@ describe("the notes routes", () => {
       createdAt: madeAt,
       updatedAt: madeAt,
       updatedBy: owner.member.id,
+      colour: null,
+      folderId: null,
+      pinned: false,
+      archived: false,
     });
     expect(await answered(call(family, owner, calls.getNote(note.id)))).toEqual(note);
 
@@ -412,13 +476,13 @@ describe("permissions", () => {
 });
 
 describe("switched off", () => {
-  it("answers all seven routes module-switched-off, and keeps the notes for when it is on", async () => {
+  it("answers every route module-switched-off, and keeps the notes for when it is on", async () => {
     const family = await notesFamily();
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const note = await makeNote(family, admin, "Mine", { text: "kept" });
 
     await switchModule(family, admin, false);
-    for (const route of everyRoute(note.id)) {
+    for (const route of [...everyRoute(note.id), ...folderRoutes(randomUUID())]) {
       expectProblem(await call(family, admin, route.call), 404, problemTypes.moduleSwitchedOff);
     }
 
@@ -554,5 +618,293 @@ describe("live events", () => {
       problemTypes.notFound,
     );
     expect(family.published).toEqual([]);
+  });
+});
+
+async function makeFolder(
+  family: Family,
+  member: SignedInTestMember,
+  name: string,
+  colour = "blue",
+): Promise<NoteFolder> {
+  return answered<NoteFolder>(call(family, member, calls.makeNoteFolder(name, colour)), 201);
+}
+
+async function listed(
+  family: Family,
+  member: SignedInTestMember,
+  query = "",
+): Promise<NoteSummary[]> {
+  return (await answered<{ notes: NoteSummary[] }>(call(family, member, calls.listNotes(query))))
+    .notes;
+}
+
+async function foldersOf(family: Family, member: SignedInTestMember): Promise<NoteFolder[]> {
+  return (await answered<{ folders: NoteFolder[] }>(call(family, member, calls.listNoteFolders())))
+    .folders;
+}
+
+async function giveView(
+  family: Family,
+  admin: SignedInTestMember,
+  member: SignedInTestMember,
+): Promise<void> {
+  await expectStatus(
+    call(family, admin, {
+      method: "PUT",
+      url: `/api/v1/members/${member.member.id}/permissions`,
+      payload: { permissions: { [NOTES_MODULE_KEY]: "view" } },
+    }),
+    200,
+  );
+}
+
+describe("folders", () => {
+  it("are made, renamed, recoloured and deleted by their member, with their note counts", async () => {
+    const family = await notesFamily();
+    const member = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, member, "Mine");
+
+    const folder = await makeFolder(family, member, "  Recipes ", "green");
+    expect(folder).toEqual({ id: expect.any(String), name: "Recipes", colour: "green", noteCount: 0 });
+    await answered(call(family, member, calls.fileNote(note.id, folder.id)));
+
+    const renamed = await answered<NoteFolder>(
+      call(family, member, calls.changeNoteFolder(folder.id, "Cooking", "pink")),
+    );
+    expect(renamed).toEqual({ ...folder, name: "Cooking", colour: "pink", noteCount: 1 });
+    // Names may repeat; the older folder comes first.
+    family.clock.advance({ minutes: 1 });
+    const second = await makeFolder(family, member, "Cooking");
+    expect(await foldersOf(family, member)).toEqual([renamed, second]);
+
+    await expectStatus(call(family, member, calls.deleteNoteFolder(folder.id)), 204);
+    expect(await foldersOf(family, member)).toEqual([second]);
+    // Its notes move to No folder; they are never deleted.
+    expect(await answered(call(family, member, calls.getNote(note.id)))).toMatchObject({
+      id: note.id,
+      folderId: null,
+    });
+    expect((await listed(family, member, "?folder=none")).map((each) => each.id)).toEqual([
+      note.id,
+    ]);
+  });
+
+  it("refuses a name empty or over 40 characters, and a colour that isn't a member colour", async () => {
+    const family = await notesFamily();
+    const member = await family.makeSignedInMember({ role: "parent" });
+    const folder = await makeFolder(family, member, "Home");
+    for (const refused of [
+      calls.makeNoteFolder("   "),
+      calls.makeNoteFolder("x".repeat(41)),
+      calls.makeNoteFolder("Home", "black"),
+      calls.changeNoteFolder(folder.id, ""),
+    ]) {
+      expectProblem(await call(family, member, refused), 400, problemTypes.validationFailed);
+    }
+  });
+
+  it("are never seen or used by another member, answering not-found", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const folder = await makeFolder(family, owner, "Mine");
+    const shared = await makeNote(family, admin, "Shared", { shared: true });
+
+    expect(await foldersOf(family, admin)).toEqual([]);
+    for (const refused of [
+      calls.changeNoteFolder(folder.id, "Taken"),
+      calls.deleteNoteFolder(folder.id),
+      calls.fileNote(shared.id, folder.id),
+      calls.listNotes(`?folder=${folder.id}`),
+    ]) {
+      expectProblem(await call(family, admin, refused), 404, problemTypes.notFound);
+    }
+    expect(await foldersOf(family, owner)).toEqual([folder]);
+  });
+});
+
+describe("filing, pins and archive", () => {
+  it("lists pinned notes first under the caller's own filing, and archiving unpins", async () => {
+    const family = await notesFamily();
+    const member = await family.makeSignedInMember({ role: "parent" });
+    const folder = await makeFolder(family, member, "Home");
+    const first = await makeNote(family, member, "First");
+    family.clock.advance({ minutes: 1 });
+    const second = await makeNote(family, member, "Second");
+    family.clock.advance({ minutes: 1 });
+    const third = await makeNote(family, member, "Third");
+
+    const pinned = await answered<Note>(call(family, member, calls.pinNote(first.id)));
+    expect(pinned).toEqual({ ...first, pinned: true });
+    await answered(call(family, member, calls.fileNote(second.id, folder.id)));
+    expect((await listed(family, member)).map((note) => note.title)).toEqual([
+      "First",
+      "Third",
+      "Second",
+    ]);
+    expect((await listed(family, member, `?folder=${folder.id}`)).map((note) => note.title)).toEqual(
+      ["Second"],
+    );
+
+    const archivedNote = await answered<Note>(call(family, member, calls.archiveNote(first.id)));
+    expect(archivedNote).toMatchObject({ pinned: false, archived: true });
+    expect((await listed(family, member)).map((note) => note.title)).toEqual(["Third", "Second"]);
+    expect((await listed(family, member, "?archived=true")).map((note) => note.title)).toEqual([
+      "First",
+    ]);
+
+    await answered(call(family, member, calls.unarchiveNote(first.id)));
+    await answered(call(family, member, calls.unpinNote(first.id)));
+    expect(await answered(call(family, member, calls.getNote(first.id)))).toEqual(first);
+  });
+
+  it("never changes another member's notes page", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const other = await family.makeSignedInMember({ role: "child" });
+    const older = await makeNote(family, owner, "Older", { shared: true });
+    family.clock.advance({ minutes: 1 });
+    const newer = await makeNote(family, owner, "Newer", { shared: true });
+    const before = await listed(family, owner);
+    const folder = await makeFolder(family, other, "Theirs");
+
+    await answered(call(family, other, calls.pinNote(older.id)));
+    await answered(call(family, other, calls.fileNote(older.id, folder.id)));
+    await answered(call(family, other, calls.archiveNote(newer.id)));
+
+    expect(await listed(family, owner)).toEqual(before);
+    expect(await answered(call(family, owner, calls.getNote(older.id)))).toEqual(older);
+    expect((await listed(family, other)).map((note) => note.title)).toEqual(["Older"]);
+  });
+
+  it("hides another member's filing of a note made private, and brings it back unchanged when shared again", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const other = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, owner, "Shared", { shared: true });
+    const folder = await makeFolder(family, other, "Theirs");
+    await answered(call(family, other, calls.fileNote(note.id, folder.id)));
+    const filed = await answered<Note>(call(family, other, calls.pinNote(note.id)));
+
+    await answered(call(family, owner, calls.makeNotePrivate(note.id)));
+    expect(await listed(family, other)).toEqual([]);
+    expect(await foldersOf(family, other)).toEqual([{ ...folder, noteCount: 0 }]);
+    for (const refused of [calls.pinNote(note.id), calls.fileNote(note.id, null)]) {
+      expectProblem(await call(family, other, refused), 404, problemTypes.notFound);
+    }
+
+    await answered(call(family, owner, calls.shareNote(note.id)));
+    expect(await answered(call(family, other, calls.getNote(note.id)))).toEqual(filed);
+    expect(await foldersOf(family, other)).toEqual([{ ...folder, noteCount: 1 }]);
+  });
+
+  it("lets a member with view make folders and file, pin and archive, but not set a colour", async () => {
+    const family = await notesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const viewer = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, admin, "Shared", { shared: true });
+    await giveView(family, admin, viewer);
+
+    const folder = await makeFolder(family, viewer, "Mine");
+    await answered(call(family, viewer, calls.changeNoteFolder(folder.id, "Renamed", "red")));
+    await answered(call(family, viewer, calls.fileNote(note.id, folder.id)));
+    await answered(call(family, viewer, calls.pinNote(note.id)));
+    const archivedNote = await answered<Note>(call(family, viewer, calls.archiveNote(note.id)));
+    expect(archivedNote).toMatchObject({ folderId: folder.id, pinned: false, archived: true });
+    await expectStatus(call(family, viewer, calls.deleteNoteFolder(folder.id)), 204);
+
+    expectProblem(
+      await call(family, viewer, calls.recolourNote(note.id, "red")),
+      403,
+      problemTypes.modulePermissionTooLow,
+    );
+    expect(await answered<Note>(call(family, admin, calls.getNote(note.id)))).toMatchObject({
+      colour: null,
+    });
+  });
+});
+
+describe("a note's colour", () => {
+  it("is the same for everyone and isn't a save", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const other = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, owner, "Shared", { shared: true });
+    family.clock.advance({ minutes: 5 });
+
+    const coloured = await answered<Note>(call(family, other, calls.recolourNote(note.id, "teal")));
+    expect(coloured).toEqual({ ...note, colour: "teal" });
+    expect(await answered<Note>(call(family, owner, calls.getNote(note.id)))).toEqual(coloured);
+    expect((await listed(family, owner))[0]).toMatchObject({ colour: "teal", updatedAt: note.updatedAt });
+
+    const cleared = await answered<Note>(call(family, owner, calls.recolourNote(note.id, null)));
+    expect(cleared.colour).toBeNull();
+    expectProblem(
+      await call(family, owner, calls.recolourNote(note.id, "black")),
+      400,
+      problemTypes.validationFailed,
+    );
+  });
+});
+
+describe("a removed member's folders and filing", () => {
+  it("go, with other members' filing of their private notes", async () => {
+    const family = await notesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const parentsNote = await makeNote(family, admin, "Parent's", { shared: true });
+    const childsNote = await makeNote(family, child, "Child's", { shared: true });
+    const folder = await makeFolder(family, child, "Child's folder");
+    await answered(call(family, child, calls.fileNote(parentsNote.id, folder.id)));
+    await answered(call(family, admin, calls.pinNote(childsNote.id)));
+    await answered(call(family, child, calls.makeNotePrivate(childsNote.id)));
+
+    await expectStatus(
+      call(family, admin, { method: "DELETE", url: `/api/v1/members/${child.member.id}` }),
+      204,
+    );
+
+    const count = (table: string) =>
+      family.database.sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get();
+    expect(count("note_folders")).toEqual({ n: 0 });
+    expect(count("note_filings")).toEqual({ n: 0 });
+  });
+});
+
+describe("filing and folder events", () => {
+  it("go to the member alone, and a colour to the note's audience", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const other = await family.makeSignedInMember({ role: "child" });
+    const toModule = { audience: { kind: "module" } };
+    const toOwner = { audience: { kind: "members", memberIds: [owner.member.id] } };
+    const toOther = { audience: { kind: "members", memberIds: [other.member.id] } };
+    const own = await makeNote(family, owner, "Private");
+    const shared = await makeNote(family, owner, "Shared", { shared: true });
+    family.published.splice(0);
+
+    await answered(call(family, owner, calls.recolourNote(own.id, "red")));
+    await answered(call(family, owner, calls.recolourNote(own.id, "red")));
+    await answered(call(family, other, calls.recolourNote(shared.id, "blue")));
+    const folder = await makeFolder(family, other, "Theirs");
+    await answered(call(family, other, calls.changeNoteFolder(folder.id, "Renamed")));
+    await answered(call(family, other, calls.fileNote(shared.id, folder.id)));
+    await answered(call(family, other, calls.pinNote(shared.id)));
+    await answered(call(family, other, calls.archiveNote(shared.id)));
+    await expectStatus(call(family, other, calls.deleteNoteFolder(folder.id)), 204);
+    await answered(call(family, other, calls.listNoteFolders()));
+
+    const filed = { event: { type: noteFiledEvent.type, noteId: shared.id }, options: toOther };
+    expect(family.published).toEqual([
+      { event: { type: noteRecolouredEvent.type, noteId: own.id }, options: toOwner },
+      { event: { type: noteRecolouredEvent.type, noteId: shared.id }, options: toModule },
+      { event: { type: folderSavedEvent.type, folderId: folder.id }, options: toOther },
+      { event: { type: folderSavedEvent.type, folderId: folder.id }, options: toOther },
+      filed,
+      filed,
+      filed,
+      { event: { type: folderDeletedEvent.type, folderId: folder.id }, options: toOther },
+    ]);
   });
 });

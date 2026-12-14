@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { memberColours } from "../accounts.ts";
 import { defineRoute, noContent } from "../route.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
@@ -10,8 +11,29 @@ export const NOTE_TEXT_MAX_LENGTH = 100_000;
 /** How much of a note's text its summary carries as a preview. */
 export const NOTE_PREVIEW_LENGTH = 280;
 
+/** docs/notes/spec.md, Folders, pins and archive: a folder's name, trimmed. */
+export const FOLDER_NAME_MAX_LENGTH = 40;
+
 export const noteIdSchema = z.uuid().describe("The note's id.");
+export const folderIdSchema = z.uuid().describe("The folder's id.");
 const memberIdSchema = z.uuid();
+
+/** A note's and a folder's colours are the eight member colours, shown as their subtle tint. */
+export const noteColourSchema = z
+  .enum(memberColours)
+  .nullable()
+  .describe("The note's colour, the same for every member; null for no colour.");
+export type NoteColour = z.infer<typeof noteColourSchema>;
+
+export const folderColourSchema = z.enum(memberColours).describe("The folder's colour.");
+export type FolderColour = z.infer<typeof folderColourSchema>;
+
+export const folderNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(FOLDER_NAME_MAX_LENGTH)
+  .describe("The folder's name, 1 to 40 characters once trimmed; names may repeat.");
 
 export const noteTitleSchema = z
   .string()
@@ -40,6 +62,12 @@ const noteFields = {
     .datetime()
     .describe("When the note was last saved; sharing it or making it private isn't a save."),
   updatedBy: memberIdSchema.describe("The member who saved the note last."),
+  colour: noteColourSchema,
+  folderId: folderIdSchema
+    .nullable()
+    .describe("The caller's own folder the note is filed in; null for No folder."),
+  pinned: z.boolean().describe("Whether the caller pinned the note, for themselves only."),
+  archived: z.boolean().describe("Whether the caller archived the note, for themselves only."),
 };
 
 export const noteSchema = z
@@ -61,6 +89,47 @@ export const noteSummarySchema = z
 export type NoteSummary = z.infer<typeof noteSummarySchema>;
 
 const noteParams = z.strictObject({ noteId: noteIdSchema });
+const folderParams = z.strictObject({ folderId: folderIdSchema });
+
+/** The "No folder" place of a member's notebook, as the notes list's `folder` filter names it. */
+export const NO_FOLDER = "none";
+
+export const notesFilterSchema = z
+  .strictObject({
+    folder: z
+      .union([folderIdSchema, z.literal(NO_FOLDER)])
+      .optional()
+      .describe(
+        "Only the notes the caller filed in this folder of theirs, or `none` for No folder; every folder when left out.",
+      ),
+    archived: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((archived) => archived === "true")
+      .describe("`true` for the caller's Archive, `false` (the default) for the notes not archived."),
+  })
+  .describe("Which of the caller's notes to list.");
+
+export const noteFolderSchema = z
+  .strictObject({
+    id: folderIdSchema,
+    name: z.string().describe("The folder's name."),
+    colour: folderColourSchema,
+    noteCount: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe("How many notes the caller sees in the folder, not counting archived ones."),
+  })
+  .describe("One of the caller's own folders; no other member sees it.");
+
+export type NoteFolder = z.infer<typeof noteFolderSchema>;
+
+const folderDetailsSchema = z
+  .strictObject({ name: folderNameSchema, colour: folderColourSchema })
+  .describe("The folder's name and colour.");
+
+const filedNoteResponse = noteSchema.describe("The note as it is now for the caller.");
 
 /** Private and shared notes (docs/notes/spec.md), the core of the notes module. */
 export const notesRoutes = {
@@ -68,15 +137,17 @@ export const notesRoutes = {
     method: "get",
     path: "/api/v1/notes/notes",
     operationId: "listNotes",
-    description: "Lists the caller's own notes and the family's shared notes, last updated first.",
+    description:
+      "Lists the caller's own notes and the family's shared notes, pinned first (latest pinned first), then last updated first; filtered by the caller's own folder and Archive.",
     module: NOTES_MODULE_KEY,
     access: "view",
+    request: { query: notesFilterSchema },
     responses: {
       200: z
         .strictObject({
           notes: z
             .array(noteSummarySchema)
-            .describe("The notes the caller sees, last updated first."),
+            .describe("The notes the caller sees, pinned first, then last updated first."),
         })
         .describe("The notes the caller sees."),
     },
@@ -144,5 +215,126 @@ export const notesRoutes = {
     access: "edit",
     request: { params: noteParams },
     responses: { 204: noContent("The note is deleted.") },
+  }),
+  recolourNote: defineRoute({
+    method: "put",
+    path: "/api/v1/notes/notes/:noteId/colour",
+    operationId: "recolourNote",
+    description:
+      "Sets a note's colour, the same for every member, or clears it; not a save, so the note's last updated stays.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: noteParams,
+      body: z.strictObject({ colour: noteColourSchema }).describe("The note's new colour."),
+    },
+    responses: { 200: noteSchema.describe("The note as it is now.") },
+  }),
+  fileNote: defineRoute({
+    method: "put",
+    path: "/api/v1/notes/notes/:noteId/folder",
+    operationId: "fileNote",
+    description:
+      "Files a note the caller sees in one of their own folders, or in No folder, for the caller only. Another member's folder is `not-found`.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: {
+      params: noteParams,
+      body: z
+        .strictObject({
+          folderId: folderIdSchema.nullable().describe("The caller's own folder; null for No folder."),
+        })
+        .describe("Where the caller files the note."),
+    },
+    responses: { 200: filedNoteResponse },
+  }),
+  pinNote: defineRoute({
+    method: "put",
+    path: "/api/v1/notes/notes/:noteId/pin",
+    operationId: "pinNote",
+    description:
+      "Pins a note the caller sees, for the caller only; a pinned note stays as it is, and an archived one leaves the Archive.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: noteParams },
+    responses: { 200: filedNoteResponse },
+  }),
+  unpinNote: defineRoute({
+    method: "delete",
+    path: "/api/v1/notes/notes/:noteId/pin",
+    operationId: "unpinNote",
+    description: "Unpins a note the caller sees, for the caller only.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: noteParams },
+    responses: { 200: filedNoteResponse },
+  }),
+  archiveNote: defineRoute({
+    method: "put",
+    path: "/api/v1/notes/notes/:noteId/archived",
+    operationId: "archiveNote",
+    description:
+      "Archives a note the caller sees, for the caller only, and unpins it; it then shows only in their Archive.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: noteParams },
+    responses: { 200: filedNoteResponse },
+  }),
+  unarchiveNote: defineRoute({
+    method: "delete",
+    path: "/api/v1/notes/notes/:noteId/archived",
+    operationId: "unarchiveNote",
+    description: "Brings a note the caller archived back from their Archive.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: noteParams },
+    responses: { 200: filedNoteResponse },
+  }),
+  listNoteFolders: defineRoute({
+    method: "get",
+    path: "/api/v1/notes/folders",
+    operationId: "listNoteFolders",
+    description: "Lists the caller's own folders, by name.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    responses: {
+      200: z
+        .strictObject({
+          folders: z.array(noteFolderSchema).describe("The caller's folders, by name."),
+        })
+        .describe("The caller's folders."),
+    },
+  }),
+  makeNoteFolder: defineRoute({
+    method: "post",
+    path: "/api/v1/notes/folders",
+    operationId: "makeNoteFolder",
+    description: "Makes a folder of the caller's own; no other member sees it.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { body: folderDetailsSchema },
+    responses: { 201: noteFolderSchema.describe("The folder made.") },
+  }),
+  changeNoteFolder: defineRoute({
+    method: "put",
+    path: "/api/v1/notes/folders/:folderId",
+    operationId: "changeNoteFolder",
+    description:
+      "Renames and recolours one of the caller's folders. Another member's folder is `not-found`.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: folderParams, body: folderDetailsSchema },
+    responses: { 200: noteFolderSchema.describe("The folder as it is now.") },
+  }),
+  deleteNoteFolder: defineRoute({
+    method: "delete",
+    path: "/api/v1/notes/folders/:folderId",
+    operationId: "deleteNoteFolder",
+    description:
+      "Deletes one of the caller's folders; its notes move to No folder, never deleted. Another member's folder is `not-found`.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: folderParams },
+    responses: { 204: noContent("The folder is deleted.") },
   }),
 } as const;

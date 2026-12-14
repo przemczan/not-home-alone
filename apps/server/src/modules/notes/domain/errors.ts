@@ -32,3 +32,19 @@ export class NoteDeletionRefused extends NotesError {
     super("Only the note's owner, a Parent or an admin deletes a shared note.");
   }
 }
+
+/**
+ * No folder with the id among the caller's own. Another member's folder is not found either, so no
+ * answer tells that it exists (docs/notes/decisions/0002-own-folders-pins-and-archive.md).
+ */
+export class FolderNotFound extends NotesError {
+  override readonly name = "FolderNotFound";
+  constructor() {
+    super("There is no such folder.");
+  }
+}
+
+/** A folder's name or colour breaks the folder rules (docs/notes/spec.md, Folders, pins and archive). */
+export class InvalidFolder extends NotesError {
+  override readonly name = "InvalidFolder";
+}

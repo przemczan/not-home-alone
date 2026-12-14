@@ -3,7 +3,7 @@ import { RadioGroup, cn } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 
 /** Each colour's swatch, its strong tone, spelled out so Tailwind finds every class. */
-const swatches = {
+export const memberColourSwatches = {
   red: "bg-member-red",
   orange: "bg-member-orange",
   yellow: "bg-member-yellow",
@@ -39,7 +39,7 @@ export function ColourField({
             {/* The colour's name names the radio; the swatch shows it. */}
             <span
               aria-hidden="true"
-              className={cn("size-5 flex-none rounded-full", swatches[colour])}
+              className={cn("size-5 flex-none rounded-full", memberColourSwatches[colour])}
             />
             {t(`colours.${colour}`)}
           </span>
