@@ -65,4 +65,13 @@ export interface ModuleNotifications {
   notify(request: NotificationRequest): Promise<void>;
   /** Takes back the item's notifications, which a module calls when the item goes or turns private. */
   withdraw(withdrawal: NotificationWithdrawal): void;
+  /** Marks the member's notifications of the items read, such as once they read them in the module. */
+  markRead(reading: NotificationsRead): void;
+}
+
+/** The notifications a member read in the module itself. */
+export interface NotificationsRead {
+  readonly moduleKey: string;
+  readonly itemIds: readonly string[];
+  readonly memberId: string;
 }

@@ -233,3 +233,33 @@ export const chatMessagePins = sqliteTable(
     ),
   ],
 );
+
+/**
+ * Each member's read position in a conversation: the last message they read, which only moves
+ * forward. Not kept on the membership, as General and family rooms have none. The message's time is
+ * copied, so a position compares with messages on `(created_at, id)` without reading it.
+ */
+export const chatReadPositions = sqliteTable(
+  "chat_read_positions",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => chatMessages.id),
+    messageCreatedAt: integer("message_created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When the position last moved. */
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.conversationId, table.memberId] }),
+    index("chat_read_positions_family_member_idx").on(table.familyId, table.memberId),
+  ],
+);

@@ -69,6 +69,18 @@ export const chatConversationSchema = z
         "Whether it takes no new messages: a direct message whose other member was removed.",
       ),
     pinnedCount: z.int().min(0).describe("How many of its messages are pinned."),
+    unreadCount: z
+      .int()
+      .min(0)
+      .describe(
+        "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none.",
+      ),
+    lastReadMessageId: messageIdSchema
+      .nullable()
+      .describe("The last message the caller read in it; null while they have read none."),
+    firstUnreadMessageId: messageIdSchema
+      .nullable()
+      .describe("The oldest message the caller hasn't read; null when they have read them all."),
     can: z
       .strictObject({
         post: z.boolean().describe("Whether the caller may post in it now."),
@@ -177,6 +189,16 @@ export const chatPinSchema = z
   .describe("A pinned message.");
 
 export type ChatPin = z.infer<typeof chatPinSchema>;
+
+export const chatReadPositionSchema = z
+  .strictObject({
+    memberId: memberIdSchema.describe("The member who read it."),
+    messageId: messageIdSchema.describe("The last message the member read."),
+    readAt: z.iso.datetime().describe("When the member's read position last moved."),
+  })
+  .describe("A member's read position in a conversation.");
+
+export type ChatReadPosition = z.infer<typeof chatReadPositionSchema>;
 
 const memberIdsSchema = z
   .array(memberIdSchema)
@@ -462,5 +484,73 @@ export const chatRoutes = {
     access: "edit",
     request: { params: conversationParams },
     responses: { 204: noContent("The others are told.") },
+  }),
+  markRead: defineRoute({
+    method: "put",
+    path: "/api/v1/chat/conversations/:conversationId/read",
+    operationId: "markChatConversationRead",
+    description:
+      "Moves the caller's read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is `not-found`. Marks the caller's chat notifications of what they read as read.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      params: conversationParams,
+      body: z
+        .strictObject({
+          messageId: messageIdSchema.describe("The newest message the caller read."),
+        })
+        .describe("The message the caller read up to."),
+    },
+    responses: {
+      200: z
+        .strictObject({
+          lastReadMessageId: messageIdSchema.describe(
+            "The caller's read position now: the message given, or a later one they had read.",
+          ),
+          unreadCount: z
+            .int()
+            .min(0)
+            .describe("How many messages the caller hasn't read in the conversation now."),
+        })
+        .describe("The caller's read position in the conversation."),
+    },
+  }),
+  listReadPositions: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/conversations/:conversationId/read-positions",
+    operationId: "listChatReadPositions",
+    description:
+      "Lists the read positions of the conversation's members: every member not removed for General and family rooms, its members for a private room or direct message. A member who read nothing has none.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: { params: conversationParams },
+    responses: {
+      200: z
+        .strictObject({
+          readPositions: z
+            .array(chatReadPositionSchema)
+            .describe("One per member who read something, in no particular order."),
+        })
+        .describe("The conversation's read positions."),
+    },
+  }),
+  unreadCount: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/unread-count",
+    operationId: "getChatUnreadCount",
+    description:
+      "Counts the messages the caller hasn't read, over every conversation they see, as the Chat navigation entry shows it.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    responses: {
+      200: z
+        .strictObject({
+          count: z
+            .int()
+            .min(0)
+            .describe("The caller's unread messages over every conversation they see."),
+        })
+        .describe("The caller's unread chat messages."),
+    },
   }),
 } as const;

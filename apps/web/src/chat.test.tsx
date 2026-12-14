@@ -23,6 +23,8 @@ import {
   conversationsQueryKey,
   messagesQueryKey,
   pinsQueryKey,
+  readPositionsQueryKey,
+  unreadCountQueryKey,
 } from "./api/chat.ts";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { surfaces } from "./surfaces.ts";
@@ -112,6 +114,9 @@ const conversation = (overrides: Partial<ChatConversation> = {}): ChatConversati
   memberIds: [],
   closed: false,
   pinnedCount: 0,
+  unreadCount: 0,
+  lastReadMessageId: null,
+  firstUnreadMessageId: null,
   can: { ...nothing, post: true },
   ...overrides,
 });
@@ -987,10 +992,11 @@ describe("reactions", () => {
     await user.click(within(picker).getByRole("button", { name: "Party popper" }));
 
     await waitFor(() => {
-      expect(calls.filter((call) => call.method === "PUT").map((call) => call.path)).toEqual([
-        reactionPath(thumbsUp),
-        reactionPath(party),
-      ]);
+      expect(
+        calls
+          .filter((call) => call.method === "PUT" && call.path.includes("/reactions/"))
+          .map((call) => call.path),
+      ).toEqual([reactionPath(thumbsUp), reactionPath(party)]);
     });
   });
 
@@ -1287,12 +1293,14 @@ describe("the surface's live queries", () => {
   );
 
   it.each(conversationEventTypes)(
-    "%s makes the conversations and that conversation out of date",
+    "%s makes the conversations, that conversation, the unread count and its read positions out of date",
     (type) => {
       const queriesOf = chatSurface.liveQueries?.[type];
       expect(queriesOf?.({ type, occurredAt: AT, sequence: 4, conversationId: ROOM_ID })).toEqual([
         conversationsQueryKey,
         conversationQueryKey(ROOM_ID),
+        unreadCountQueryKey,
+        readPositionsQueryKey(ROOM_ID),
       ]);
       expect(conversationsQueryKey).toEqual(["chat", "conversations"]);
       expect(conversationQueryKey(ROOM_ID)).toEqual(["chat", "conversation", ROOM_ID]);
@@ -1300,7 +1308,7 @@ describe("the surface's live queries", () => {
   );
 
   it.each(messageEventTypes)(
-    "%s makes the conversations and that conversation's messages out of date",
+    "%s makes the conversations, that conversation's messages, the unread count and its read positions out of date",
     (type) => {
       const queriesOf = chatSurface.liveQueries?.[type];
       expect(
@@ -1311,7 +1319,12 @@ describe("the surface's live queries", () => {
           conversationId: ROOM_ID,
           messageId: MESSAGE_IDS[0],
         }),
-      ).toEqual([conversationsQueryKey, messagesQueryKey(ROOM_ID)]);
+      ).toEqual([
+        conversationsQueryKey,
+        messagesQueryKey(ROOM_ID),
+        unreadCountQueryKey,
+        readPositionsQueryKey(ROOM_ID),
+      ]);
       expect(messagesQueryKey(ROOM_ID)).toEqual(["chat", "messages", ROOM_ID]);
     },
   );
@@ -1374,6 +1387,10 @@ describe("the surface's live queries", () => {
         sequence: 4,
         conversationId: ROOM_ID,
       }),
-    ).toEqual([conversationQueryKey(ROOM_ID), messagesQueryKey(ROOM_ID)]);
+    ).toEqual([
+      conversationQueryKey(ROOM_ID),
+      messagesQueryKey(ROOM_ID),
+      readPositionsQueryKey(ROOM_ID),
+    ]);
   });
 });

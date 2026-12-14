@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { conversationChangedEvent } from "@nothomealone/contracts";
+import { conversationChangedEvent, readPositionChangedEvent } from "@nothomealone/contracts";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
 import type {
@@ -11,6 +11,7 @@ import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import type { Conversation } from "../../domain/conversation.ts";
 import type { Message } from "../../domain/message.ts";
+import type { ReadPosition } from "../../domain/read-position.ts";
 import { chatModule } from "../../index.ts";
 import { SqliteChatRepository } from "./sqlite-chat-repository.ts";
 
@@ -126,6 +127,28 @@ function decorate(
   chats.pin(rows.familyId, conversation.id, posted.id, rows.ben, new Date(3000));
 }
 
+/** The member's read position at the message, moved at `at`. */
+function positionAt(posted: Message, memberId: string, at = 5000): ReadPosition {
+  return {
+    familyId: posted.familyId,
+    conversationId: posted.conversationId,
+    memberId,
+    messageId: posted.id,
+    messageCreatedAt: posted.createdAt,
+    updatedAt: new Date(at),
+  };
+}
+
+/** The member's read positions, by conversation, straight from the table. */
+function positionRows({ sqlite }: Database, memberId: string): string[] {
+  return sqlite
+    .prepare<[string], { conversation_id: string }>(
+      "SELECT conversation_id FROM chat_read_positions WHERE member_id = ? ORDER BY conversation_id",
+    )
+    .all(memberId)
+    .map((row) => row.conversation_id);
+}
+
 const EXTRA_TABLES = ["chat_message_mentions", "chat_message_reactions", "chat_message_pins"];
 
 function countOf({ sqlite }: Database, table: string, familyId: string): number {
@@ -153,7 +176,11 @@ async function definitionOn(
     clock: new FakeClock(),
     liveEvents: { publish: (event, options) => published.push({ event, options }) },
     files: storage.files,
-    notifications: { notify: async () => undefined, withdraw: () => undefined },
+    notifications: {
+      notify: async () => undefined,
+      withdraw: () => undefined,
+      markRead: () => undefined,
+    },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     instanceOrigin: "http://localhost:3000",
@@ -184,6 +211,7 @@ describe("the chat's migration", () => {
     ],
     ["chat_message_reactions", ["chat_message_reactions_family_message_idx"]],
     ["chat_message_pins", ["chat_message_pins_family_conversation_pinned_idx"]],
+    ["chat_read_positions", ["chat_read_positions_family_member_idx"]],
   ])("makes %s on an empty database, each index led by family_id", (table, expected) => {
     const { sqlite } = openDatabase();
     const indexes = sqlite
@@ -616,6 +644,290 @@ describe("a removed member", () => {
   });
 });
 
+describe("read positions", () => {
+  it("are saved one a member and conversation, replaced on the next save, and listed", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    const other = room(rows, "family-room");
+    for (const each of [family, other]) chats.addRoom(each);
+    const first = message(family, rows.ann, 1000);
+    const second = message(family, rows.ann, 1001);
+    const elsewhere = message(other, rows.ann, 1000);
+    for (const each of [first, second, elsewhere]) chats.addMessage(each);
+
+    expect(chats.findReadPosition(rows.familyId, family.id, rows.ben)).toBeUndefined();
+    expect(chats.listReadPositions(rows.familyId, family.id)).toEqual([]);
+
+    chats.saveReadPosition(positionAt(first, rows.ben, 2000));
+    chats.saveReadPosition(positionAt(first, rows.cat, 2001));
+    chats.saveReadPosition(positionAt(elsewhere, rows.ben, 2002));
+    expect(chats.findReadPosition(rows.familyId, family.id, rows.ben)).toEqual(
+      positionAt(first, rows.ben, 2000),
+    );
+
+    // The repository replaces whatever it is given: only the domain keeps it moving forward.
+    chats.saveReadPosition(positionAt(second, rows.ben, 3000));
+    expect(chats.findReadPosition(rows.familyId, family.id, rows.ben)).toEqual(
+      positionAt(second, rows.ben, 3000),
+    );
+    chats.saveReadPosition(positionAt(first, rows.ben, 4000));
+    expect(chats.findReadPosition(rows.familyId, family.id, rows.ben)).toEqual(
+      positionAt(first, rows.ben, 4000),
+    );
+
+    expect(
+      chats
+        .listReadPositions(rows.familyId, family.id)
+        .toSorted((left, right) => left.memberId.localeCompare(right.memberId)),
+    ).toEqual(
+      [positionAt(first, rows.ben, 4000), positionAt(first, rows.cat, 2001)].toSorted(
+        (left, right) => left.memberId.localeCompare(right.memberId),
+      ),
+    );
+    expect(chats.listReadPositions(rows.familyId, other.id)).toEqual([
+      positionAt(elsewhere, rows.ben, 2002),
+    ]);
+    expect(countOf(opened, "chat_read_positions", rows.familyId)).toBe(3);
+  });
+
+  it("count others' messages not deleted after where unread starts, the oldest first", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    const other = room(rows, "family-room");
+    for (const each of [family, other]) chats.addRoom(each);
+    const before = message(family, rows.ann, 1000);
+    const own = message(family, rows.ben, 1001);
+    const deleted = message(family, rows.ann, 1002);
+    const unreadOld = message(family, rows.cat, 1003);
+    const unreadNew = message(family, rows.ann, 1004);
+    for (const each of [before, own, deleted, unreadOld, unreadNew]) chats.addMessage(each);
+    chats.deleteMessage(rows.familyId, deleted.id, rows.ann, new Date(2000));
+    chats.addMessage(message(other, rows.ann, 1005));
+
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ben, {
+        createdAt: before.createdAt,
+        id: before.id,
+      }),
+    ).toEqual({ unreadCount: 2, firstUnreadMessageId: unreadOld.id });
+    // With no position, a message posted at the very moment unread starts is read.
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ben, { createdAt: new Date(1003), id: null }),
+    ).toEqual({ unreadCount: 1, firstUnreadMessageId: unreadNew.id });
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ben, { createdAt: new Date(0), id: null }),
+    ).toEqual({ unreadCount: 3, firstUnreadMessageId: before.id });
+    // Ann's own messages are never unread for her.
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ann, { createdAt: new Date(0), id: null }),
+    ).toEqual({ unreadCount: 2, firstUnreadMessageId: own.id });
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ben, {
+        createdAt: unreadNew.createdAt,
+        id: unreadNew.id,
+      }),
+    ).toEqual({ unreadCount: 0, firstUnreadMessageId: null });
+  });
+
+  it("break a tie in the same millisecond by id", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const [low, middle, high] = Array.from({ length: 3 }, () =>
+      message(family, rows.ann, 1000),
+    ).toSorted((left, right) => left.id.localeCompare(right.id));
+    if (low === undefined || middle === undefined || high === undefined) {
+      throw new Error("Three messages were made");
+    }
+    for (const each of [high, low, middle]) chats.addMessage(each);
+
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ben, {
+        createdAt: middle.createdAt,
+        id: middle.id,
+      }),
+    ).toEqual({ unreadCount: 1, firstUnreadMessageId: high.id });
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ben, { createdAt: low.createdAt, id: low.id }),
+    ).toEqual({ unreadCount: 2, firstUnreadMessageId: middle.id });
+    expect(
+      chats.unreadOf(rows.familyId, family.id, rows.ben, { createdAt: new Date(999), id: null }),
+    ).toEqual({ unreadCount: 3, firstUnreadMessageId: low.id });
+  });
+
+  it("answer when a member was added to a private room or direct message, and nothing for others", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const secret = room(rows, "private-room", [rows.ann], 1000);
+    const family = room(rows, "family-room");
+    for (const each of [secret, family]) chats.addRoom(each);
+    const dm = chats.openDirect(direct(rows, rows.ann, rows.ben)).conversation;
+    chats.addMembers(rows.familyId, secret.id, [rows.ben], rows.ann, new Date(2000));
+
+    expect(chats.addedAtOf(rows.familyId, secret.id, rows.ann)).toEqual(new Date(1000));
+    expect(chats.addedAtOf(rows.familyId, secret.id, rows.ben)).toEqual(new Date(2000));
+    expect(chats.addedAtOf(rows.familyId, secret.id, rows.cat)).toBeUndefined();
+    expect(chats.addedAtOf(rows.familyId, dm.id, rows.ben)).toEqual(new Date(1000));
+    expect(chats.addedAtOf(rows.familyId, family.id, rows.ann)).toBeUndefined();
+  });
+
+  it("list the messages mentioning someone, or one member, up to a message", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    const other = room(rows, "family-room");
+    for (const each of [family, other]) chats.addRoom(each);
+    const toBoth = message(family, rows.ann, 1000);
+    const toCat = message(family, rows.ann, 1001);
+    const plain = message(family, rows.ann, 1002);
+    const toBenLater = message(family, rows.ann, 1003);
+    const elsewhere = message(other, rows.ann, 1000);
+    for (const each of [toBoth, toCat, plain, toBenLater, elsewhere]) chats.addMessage(each);
+    chats.replaceMentions(rows.familyId, family.id, toBoth.id, [rows.ben, rows.cat]);
+    chats.replaceMentions(rows.familyId, family.id, toCat.id, [rows.cat]);
+    chats.replaceMentions(rows.familyId, family.id, toBenLater.id, [rows.ben]);
+    chats.replaceMentions(rows.familyId, other.id, elsewhere.id, [rows.ben]);
+
+    expect(chats.listMentionedMessageIds(rows.familyId, family.id).toSorted()).toEqual(
+      [toBoth.id, toCat.id, toBenLater.id].toSorted(),
+    );
+    expect(
+      chats.listMentionedMessageIds(rows.familyId, family.id, { memberId: rows.ben }).toSorted(),
+    ).toEqual([toBoth.id, toBenLater.id].toSorted());
+    expect(
+      chats.listMentionedMessageIds(rows.familyId, family.id, { memberId: rows.ben, upTo: plain }),
+    ).toEqual([toBoth.id]);
+    expect(
+      chats.listMentionedMessageIds(rows.familyId, family.id, { upTo: toCat }).toSorted(),
+    ).toEqual([toBoth.id, toCat.id].toSorted());
+    expect(chats.listMentionedMessageIds(rows.familyId, family.id, { memberId: rows.ann })).toEqual(
+      [],
+    );
+  });
+
+  it("go with the conversation deleted, and no other's", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const gone = room(rows, "private-room", [rows.ann, rows.ben]);
+    const kept = room(rows, "private-room", [rows.ann, rows.ben]);
+    for (const each of [gone, kept]) chats.addRoom(each);
+    const goneMessage = message(gone, rows.ann, 1000);
+    const keptMessage = message(kept, rows.ann, 1000);
+    for (const each of [goneMessage, keptMessage]) chats.addMessage(each);
+    for (const memberId of [rows.ann, rows.ben]) {
+      chats.saveReadPosition(positionAt(goneMessage, memberId));
+      chats.saveReadPosition(positionAt(keptMessage, memberId));
+    }
+
+    chats.deleteConversation(rows.familyId, gone.id);
+
+    expect(chats.listReadPositions(rows.familyId, gone.id)).toEqual([]);
+    expect(chats.listReadPositions(rows.familyId, kept.id)).toHaveLength(2);
+  });
+
+  it("go with the member leaving the private room, and only theirs there", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const secret = room(rows, "private-room", [rows.ann, rows.ben]);
+    const family = room(rows, "family-room");
+    for (const each of [secret, family]) chats.addRoom(each);
+    const inSecret = message(secret, rows.ann, 1000);
+    const inFamily = message(family, rows.ann, 1000);
+    for (const each of [inSecret, inFamily]) chats.addMessage(each);
+    chats.saveReadPosition(positionAt(inSecret, rows.ann));
+    chats.saveReadPosition(positionAt(inSecret, rows.ben));
+    chats.saveReadPosition(positionAt(inFamily, rows.ben));
+
+    chats.removeMember(rows.familyId, secret.id, rows.ben, new Date(2000));
+
+    expect(chats.findReadPosition(rows.familyId, secret.id, rows.ben)).toBeUndefined();
+    expect(chats.findReadPosition(rows.familyId, secret.id, rows.ann)).toBeDefined();
+    expect(chats.findReadPosition(rows.familyId, family.id, rows.ben)).toBeDefined();
+  });
+
+  it("are all deleted for a member, answering the conversations they were in", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const general = chats.ensureGeneral(rows.familyId, randomUUID(), new Date(1));
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const inGeneral = message(general, rows.ann, 1000);
+    const inFamily = message(family, rows.ann, 1000);
+    for (const each of [inGeneral, inFamily]) chats.addMessage(each);
+    chats.saveReadPosition(positionAt(inGeneral, rows.ben));
+    chats.saveReadPosition(positionAt(inFamily, rows.ben));
+    chats.saveReadPosition(positionAt(inGeneral, rows.cat));
+
+    expect(chats.deleteReadPositionsOf(rows.familyId, rows.ben).toSorted()).toEqual(
+      [general.id, family.id].toSorted(),
+    );
+    expect(positionRows(opened, rows.ben)).toEqual([]);
+    expect(positionRows(opened, rows.cat)).toEqual([general.id]);
+    expect(chats.deleteReadPositionsOf(rows.familyId, rows.ben)).toEqual([]);
+  });
+
+  it("go with a removed member, telling General's and family rooms' audience, after the commit", async () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const published: Published[] = [];
+    const definition = await definitionOn(opened, published);
+    const chats = new SqliteChatRepository(opened.db);
+    const general = chats.ensureGeneral(rows.familyId, randomUUID(), new Date(1));
+    const family = room(rows, "family-room");
+    const unread = room(rows, "family-room");
+    const shared = room(rows, "private-room", [rows.ann, rows.ben]);
+    for (const each of [family, unread, shared]) chats.addRoom(each);
+    const inGeneral = message(general, rows.ben, 1000);
+    const inFamily = message(family, rows.ben, 1000);
+    const inShared = message(shared, rows.ben, 1000);
+    for (const each of [inGeneral, inFamily, inShared]) chats.addMessage(each);
+    chats.addMessage(message(unread, rows.ben, 1000));
+    for (const each of [inGeneral, inFamily, inShared]) {
+      chats.saveReadPosition(positionAt(each, rows.ann));
+    }
+    chats.saveReadPosition(positionAt(inGeneral, rows.ben));
+
+    const removed = opened.db.transaction((tx) =>
+      definition.memberRemoved({ tx, familyId: rows.familyId, memberId: rows.ann }),
+    );
+
+    expect(positionRows(opened, rows.ann)).toEqual([]);
+    expect(positionRows(opened, rows.ben)).toEqual([general.id]);
+    expect(published).toEqual([]);
+
+    removed.afterCommit?.();
+
+    const readChanged = published.filter(
+      (each) => each.event.type === readPositionChangedEvent.type,
+    );
+    expect(readChanged).toHaveLength(2);
+    expect(readChanged).toEqual(
+      expect.arrayContaining(
+        [general.id, family.id].map((conversationId) => ({
+          event: { type: readPositionChangedEvent.type, conversationId, memberId: rows.ann },
+          options: { audience: { kind: "module" } },
+        })),
+      ),
+    );
+    // The private room's members hear it changed instead.
+    expect(published).toContainEqual({
+      event: { type: conversationChangedEvent.type, conversationId: shared.id },
+      options: { audience: { kind: "members", memberIds: [rows.ben] } },
+    });
+  });
+});
+
 describe("deleting the module's data", () => {
   it("deletes every chat row of the family, and none of another's", async () => {
     const opened = openDatabase();
@@ -631,6 +943,7 @@ describe("deleting the module's data", () => {
       chats.addMessage(posted);
       chats.addMessage({ ...message(secret, rows.ben, 1001), replyToId: posted.id });
       decorate(chats, rows, secret, posted);
+      chats.saveReadPosition(positionAt(posted, rows.ben));
       chats.openDirect(direct(rows, rows.ann, rows.cat));
     }
 
@@ -643,6 +956,7 @@ describe("deleting the module's data", () => {
       "chat_conversations",
       "chat_conversation_members",
       "chat_messages",
+      "chat_read_positions",
       ...EXTRA_TABLES,
     ]) {
       expect(countOf(opened, table, ours.familyId), table).toBe(0);
@@ -698,5 +1012,47 @@ describe("another family's chat", () => {
       expect(countOf(opened, table, theirs.familyId), table).toBeGreaterThan(0);
     }
     expect(chats.findMessage(theirs.familyId, theirMessage.id)).toEqual(theirMessage);
+  });
+
+  it("never gives or deletes their read positions, unread messages or mentions", () => {
+    const opened = openDatabase();
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    const chats = new SqliteChatRepository(opened.db);
+    const theirRoom = room(theirs, "private-room", [theirs.ann, theirs.ben]);
+    chats.addRoom(theirRoom);
+    const read = message(theirRoom, theirs.ann, 1000);
+    const unread = message(theirRoom, theirs.ann, 1001);
+    for (const each of [read, unread]) chats.addMessage(each);
+    chats.replaceMentions(theirs.familyId, theirRoom.id, unread.id, [theirs.ben]);
+    chats.saveReadPosition(positionAt(read, theirs.ben));
+    const fromStart = { createdAt: new Date(0), id: null };
+
+    expect(chats.findReadPosition(ours.familyId, theirRoom.id, theirs.ben)).toBeUndefined();
+    expect(chats.listReadPositions(ours.familyId, theirRoom.id)).toEqual([]);
+    expect(chats.unreadOf(ours.familyId, theirRoom.id, theirs.ben, fromStart)).toEqual({
+      unreadCount: 0,
+      firstUnreadMessageId: null,
+    });
+    expect(chats.addedAtOf(ours.familyId, theirRoom.id, theirs.ben)).toBeUndefined();
+    expect(chats.listMentionedMessageIds(ours.familyId, theirRoom.id)).toEqual([]);
+    expect(chats.deleteReadPositionsOf(ours.familyId, theirs.ben)).toEqual([]);
+    chats.removeMember(ours.familyId, theirRoom.id, theirs.ben, new Date(2000));
+    chats.deleteConversation(ours.familyId, theirRoom.id);
+
+    expect(chats.listReadPositions(theirs.familyId, theirRoom.id)).toEqual([
+      positionAt(read, theirs.ben),
+    ]);
+    expect(chats.unreadOf(theirs.familyId, theirRoom.id, theirs.ben, fromStart)).toEqual({
+      unreadCount: 2,
+      firstUnreadMessageId: read.id,
+    });
+    expect(chats.listMentionedMessageIds(theirs.familyId, theirRoom.id)).toEqual([unread.id]);
+    // A member's own family is found by their id, never another's.
+    expect(chats.findForMember(theirs.ben, theirRoom.id)?.id).toBe(theirRoom.id);
+    expect(chats.findForMember(ours.ben, theirRoom.id)).toBeUndefined();
+    expect(chats.findMessageForMember(theirs.ben, unread.id)?.id).toBe(unread.id);
+    expect(chats.findMessageForMember(ours.ben, unread.id)).toBeUndefined();
+    expect(chats.findForMember(randomUUID(), theirRoom.id)).toBeUndefined();
   });
 });

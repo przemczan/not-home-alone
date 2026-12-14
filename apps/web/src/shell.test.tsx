@@ -201,6 +201,18 @@ describe("the bottom bar", () => {
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(await within(nav).findByRole("link", { name: /^Counting\s*3 unread$/ })).toBeVisible();
   });
+
+  it("shows 99+ above 99 in the badge, as the bell does, the whole count to screen readers", async () => {
+    const counting = surfaceOf("shelf-counting", "Counting", {
+      unreadCount: { queryKey: ["shelf-counting", "unread"], queryFn: async () => 120 },
+    });
+    signedInWith([counting]);
+    renderApp("/", [counting]);
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const link = await within(nav).findByRole("link", { name: /^Counting\s*120 unread$/ });
+    expect(link).toHaveTextContent("99+");
+  });
 });
 
 describe("the side bar", () => {
@@ -224,6 +236,19 @@ describe("the side bar", () => {
     });
     expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(1);
+  });
+
+  it("shows a module's unread count, 99+ above 99", async () => {
+    atDesktopWidth();
+    const counting = surfaceOf("shelf-counting", "Counting", {
+      unreadCount: { queryKey: ["shelf-counting", "unread"], queryFn: async () => 100 },
+    });
+    signedInWith([counting]);
+    renderApp("/", [counting]);
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const link = await within(nav).findByRole("link", { name: /^Counting\s*100 unread$/ });
+    expect(link).toHaveTextContent("99+");
   });
 
   it("leaves Settings out for a member who isn't an admin", async () => {

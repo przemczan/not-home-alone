@@ -161,6 +161,13 @@ From [0005](decisions/0005-web-push.md):
 - It deletes the item's notifications, and tells the affected members with
   `notifications-changed`.
 
+### Marking read
+
+- A module calls `markRead` with its key, item ids and one member, when that
+  member has dealt with the items elsewhere than the notification list.
+- It marks that member's unread rows of those items read, and tells the member
+  with `notifications-changed` only when at least one row changed.
+
 ### Keeping and deleting
 
 - A notification is kept 90 days, read or not. An hourly chore, "old
@@ -262,6 +269,12 @@ module's own ([tasks](../tasks/spec.md#reminders),
   `nextReminders` gives the one after it, and their `itemVisibleTo` is the
   calendar's own view rule, a profile birthday always seen
   ([calendar 0011](../calendar/decisions/0011-reminders-as-built.md)).
+- **Chat's types.** `chat.room-message` (General and family rooms) and
+  `chat.private-message` (private rooms and direct messages) are keyed by the
+  conversation, one row per member and conversation, and `chat.mention` by the
+  message. They carry no message text, are in the app and by push only, and are
+  withdrawn and marked read as the member reads
+  ([chat 0012](../chat/decisions/0012-seen-by-unread-and-notifications-as-built.md)).
 - **Time zones.** `ModulePlatform.timeZones.ofMember(tx, memberId)` answers a
   member's own zone, else the family's, through the caller's transaction. A
   module whose reminders depend on a zone declares `memberTimeZonesChanged` on

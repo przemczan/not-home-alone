@@ -45678,6 +45678,36 @@
                             "maximum": 9007199254740991,
                             "description": "How many of its messages are pinned."
                           },
+                          "unreadCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                          },
+                          "lastReadMessageId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The message's id."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last message the caller read in it; null while they have read none."
+                          },
+                          "firstUnreadMessageId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The message's id."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The oldest message the caller hasn't read; null when they have read them all."
+                          },
                           "can": {
                             "type": "object",
                             "properties": {
@@ -45717,6 +45747,9 @@
                           "memberIds",
                           "closed",
                           "pinnedCount",
+                          "unreadCount",
+                          "lastReadMessageId",
+                          "firstUnreadMessageId",
                           "can"
                         ],
                         "additionalProperties": false,
@@ -45863,6 +45896,36 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its messages are pinned."
                     },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                    },
+                    "lastReadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last message the caller read in it; null while they have read none."
+                    },
+                    "firstUnreadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The oldest message the caller hasn't read; null when they have read them all."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -45902,6 +45965,9 @@
                     "memberIds",
                     "closed",
                     "pinnedCount",
+                    "unreadCount",
+                    "lastReadMessageId",
+                    "firstUnreadMessageId",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46061,6 +46127,36 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its messages are pinned."
                     },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                    },
+                    "lastReadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last message the caller read in it; null while they have read none."
+                    },
+                    "firstUnreadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The oldest message the caller hasn't read; null when they have read them all."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46100,6 +46196,9 @@
                     "memberIds",
                     "closed",
                     "pinnedCount",
+                    "unreadCount",
+                    "lastReadMessageId",
+                    "firstUnreadMessageId",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46308,6 +46407,36 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its messages are pinned."
                     },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                    },
+                    "lastReadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last message the caller read in it; null while they have read none."
+                    },
+                    "firstUnreadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The oldest message the caller hasn't read; null when they have read them all."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46347,6 +46476,9 @@
                     "memberIds",
                     "closed",
                     "pinnedCount",
+                    "unreadCount",
+                    "lastReadMessageId",
+                    "firstUnreadMessageId",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46505,6 +46637,36 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its messages are pinned."
                     },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                    },
+                    "lastReadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last message the caller read in it; null while they have read none."
+                    },
+                    "firstUnreadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The oldest message the caller hasn't read; null when they have read them all."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46544,6 +46706,9 @@
                     "memberIds",
                     "closed",
                     "pinnedCount",
+                    "unreadCount",
+                    "lastReadMessageId",
+                    "firstUnreadMessageId",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46691,6 +46856,36 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its messages are pinned."
                     },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                    },
+                    "lastReadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last message the caller read in it; null while they have read none."
+                    },
+                    "firstUnreadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The oldest message the caller hasn't read; null when they have read them all."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46730,6 +46925,9 @@
                     "memberIds",
                     "closed",
                     "pinnedCount",
+                    "unreadCount",
+                    "lastReadMessageId",
+                    "firstUnreadMessageId",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46807,6 +47005,36 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its messages are pinned."
                     },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                    },
+                    "lastReadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last message the caller read in it; null while they have read none."
+                    },
+                    "firstUnreadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The oldest message the caller hasn't read; null when they have read them all."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46846,6 +47074,9 @@
                     "memberIds",
                     "closed",
                     "pinnedCount",
+                    "unreadCount",
+                    "lastReadMessageId",
+                    "firstUnreadMessageId",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -47012,6 +47243,36 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its messages are pinned."
                     },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none."
+                    },
+                    "lastReadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last message the caller read in it; null while they have read none."
+                    },
+                    "firstUnreadMessageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The message's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The oldest message the caller hasn't read; null when they have read them all."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -47051,6 +47312,9 @@
                     "memberIds",
                     "closed",
                     "pinnedCount",
+                    "unreadCount",
+                    "lastReadMessageId",
+                    "firstUnreadMessageId",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -48681,6 +48945,293 @@
         ],
         "responses": {
           "204": { "description": "The others are told." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/conversations/{conversationId}/read": {
+      "put": {
+        "operationId": "markChatConversationRead",
+        "description": "Moves the caller's read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is `not-found`. Marks the caller's chat notifications of what they read as read.",
+        "x-module": "chat",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "description": "The conversation's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The conversation's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The message the caller read up to.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "messageId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The newest message the caller read."
+                  }
+                },
+                "required": ["messageId"],
+                "additionalProperties": false,
+                "description": "The message the caller read up to."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's read position in the conversation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lastReadMessageId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The caller's read position now: the message given, or a later one they had read."
+                    },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many messages the caller hasn't read in the conversation now."
+                    }
+                  },
+                  "required": ["lastReadMessageId", "unreadCount"],
+                  "additionalProperties": false,
+                  "description": "The caller's read position in the conversation."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/conversations/{conversationId}/read-positions": {
+      "get": {
+        "operationId": "listChatReadPositions",
+        "description": "Lists the read positions of the conversation's members: every member not removed for General and family rooms, its members for a private room or direct message. A member who read nothing has none.",
+        "x-module": "chat",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "description": "The conversation's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The conversation's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation's read positions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "readPositions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who read it."
+                          },
+                          "messageId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The last message the member read."
+                          },
+                          "readAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the member's read position last moved."
+                          }
+                        },
+                        "required": ["memberId", "messageId", "readAt"],
+                        "additionalProperties": false,
+                        "description": "A member's read position in a conversation."
+                      },
+                      "description": "One per member who read something, in no particular order."
+                    }
+                  },
+                  "required": ["readPositions"],
+                  "additionalProperties": false,
+                  "description": "The conversation's read positions."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/unread-count": {
+      "get": {
+        "operationId": "getChatUnreadCount",
+        "description": "Counts the messages the caller hasn't read, over every conversation they see, as the Chat navigation entry shows it.",
+        "x-module": "chat",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "The caller's unread chat messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The caller's unread messages over every conversation they see."
+                    }
+                  },
+                  "required": ["count"],
+                  "additionalProperties": false,
+                  "description": "The caller's unread chat messages."
+                }
+              }
+            }
+          },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

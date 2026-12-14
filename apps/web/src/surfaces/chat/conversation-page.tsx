@@ -15,11 +15,13 @@ import { PinnedMessages } from "./pinned-messages.tsx";
 import { useShowMessage } from "./show-message.ts";
 import { TypingLine } from "./typing-line.tsx";
 import { useChatMembers } from "./use-chat-members.ts";
+import { useMarkingRead } from "./use-marking-read.ts";
 
 /**
  * One conversation: its name and actions, its pinned messages, its messages, who is typing, and
  * the box to write one where the member may post. One not found, or hidden from the member while
- * open (deleted, or they left it), gives way to a message leading back to the conversations.
+ * open (deleted, or they left it), gives way to a message leading back to the conversations. The
+ * member reads it as it shows (use-marking-read.ts).
  */
 export function ConversationPage({ conversationId }: { readonly conversationId: string }) {
   const { t } = useTranslation("chat");
@@ -49,10 +51,22 @@ export function ConversationPage({ conversationId }: { readonly conversationId: 
     );
   }
   if (!conversation.isSuccess) return <BackLink />;
-  return <ConversationDetails conversation={conversation.data} />;
+  return (
+    <ConversationDetails
+      conversation={conversation.data}
+      fresh={conversation.isFetchedAfterMount}
+    />
+  );
 }
 
-function ConversationDetails({ conversation }: { readonly conversation: ChatConversation }) {
+function ConversationDetails({
+  conversation,
+  fresh,
+}: {
+  readonly conversation: ChatConversation;
+  /** Whether the conversation was read since the page opened, rather than a cached copy. */
+  readonly fresh: boolean;
+}) {
   const { t } = useTranslation("chat");
   const members = useChatMembers();
   const { conversationName, viewerId, memberOf } = members;
@@ -62,6 +76,13 @@ function ConversationDetails({ conversation }: { readonly conversation: ChatConv
   // Their plain name: the sentence itself says they were removed.
   const other = otherId === undefined ? undefined : memberOf(otherId);
   const end = useRef<HTMLDivElement>(null);
+  // The oldest message unread as the page opened, with "New messages" above it until the member
+  // leaves the page, however much they read meanwhile; undefined until the page has read it.
+  const [newMessagesFrom, setNewMessagesFrom] = useState<string | null | undefined>(undefined);
+  if (fresh && newMessagesFrom === undefined) {
+    setNewMessagesFrom(conversation.firstUnreadMessageId);
+  }
+  useMarkingRead(conversation, newMessagesFrom !== undefined);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -84,6 +105,7 @@ function ConversationDetails({ conversation }: { readonly conversation: ChatConv
         conversation={conversation}
         end={end}
         highlighted={showMessage.highlighted}
+        newMessagesFrom={newMessagesFrom}
         onReply={setReplyTo}
         onShowMessage={showMessage.show}
       />

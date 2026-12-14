@@ -147,6 +147,7 @@ function definitionOn(
     role: "parent" as const,
     disabled: false,
     birthday: null,
+    joinedAt: new Date(0),
   }));
   return temporaryFileStorage(opened).then((storage) => {
     onTestFinished(() => storage.close());
@@ -160,6 +161,7 @@ function definitionOn(
         withdraw: ({ itemId, memberIds }) => {
           options.withdrawn?.push({ itemId, ...(memberIds === undefined ? {} : { memberIds }) });
         },
+        markRead: () => undefined,
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },

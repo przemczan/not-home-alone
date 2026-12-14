@@ -7,6 +7,7 @@ import {
   messagePostedEvent,
   pinsChangedEvent,
   reactionsChangedEvent,
+  readPositionChangedEvent,
   typingEvent,
   type ChatLiveEvent,
 } from "@nothomealone/contracts";
@@ -100,6 +101,13 @@ export class LiveChatChanges implements ChatChanges {
   pinsChanged(conversation: Conversation, messageId: string): void {
     this.#publish(
       { type: pinsChangedEvent.type, conversationId: conversation.id, messageId },
+      optionsFor(conversation),
+    );
+  }
+
+  readPositionChanged(conversation: Conversation, memberId: string): void {
+    this.#publish(
+      { type: readPositionChangedEvent.type, conversationId: conversation.id, memberId },
       optionsFor(conversation),
     );
   }

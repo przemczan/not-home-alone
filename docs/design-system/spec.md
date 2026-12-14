@@ -131,7 +131,7 @@ colour is not-unreachable's, unchanged
   modules on, the bar holds Today and every module, More goes, and Settings
   opens from the avatar menu.
 - Each tab has an icon and a label; the active tab is in the accent; unread
-  counts show as a badge.
+  counts show as a badge, "99+" above 99, as the bell's.
 - **From 768px:** a side bar with every destination.
 
 ## Header
@@ -220,6 +220,14 @@ colour is not-unreachable's, unchanged
   (smileys, hearts, hands, celebration, everyday), drawn by the device's emoji
   font ([0009](decisions/0009-emoji.md)). A popover from 768 px wide, a
   `Drawer` below.
+- **`AvatarStack`:** small overlapping `Avatar`s, at most four, then "+N";
+  read as one image named by its label, such as "Seen by Ola, Jan". Under a
+  message, the members who read up to it.
+- **New messages:** a rule in the accent with "New messages" in its middle,
+  above the first message unread when the conversation opened, which it
+  scrolls to. It stays until the member leaves the conversation.
+- **Unread conversations:** the name in semibold, the others in medium, and an
+  accent `Badge` with the count, "99+" above 99.
 - **`MentionText`** shows text with its mentions as accent-tinted `@Name`
   marks, the viewer's own stronger, never in a member colour.
   **`MentionTextarea`** is the textarea that offers members after `@`;

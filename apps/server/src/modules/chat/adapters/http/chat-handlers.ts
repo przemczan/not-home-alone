@@ -6,12 +6,18 @@ import {
   type ChatConversation,
   type ChatMessage,
   type ChatPin,
+  type ChatReadPosition,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
 import type { AddMembers } from "../../application/add-members.ts";
+import type {
+  ConversationReading,
+  ConversationReadings,
+} from "../../application/conversation-reading.ts";
+import type { CountUnread } from "../../application/count-unread.ts";
 import type { CreatePrivateRoom } from "../../application/create-private-room.ts";
 import type { CreateRoom } from "../../application/create-room.ts";
 import type { DeleteConversation } from "../../application/delete-conversation.ts";
@@ -22,6 +28,8 @@ import type { LeaveConversation } from "../../application/leave-conversation.ts"
 import type { ListConversations } from "../../application/list-conversations.ts";
 import type { ListMessages } from "../../application/list-messages.ts";
 import type { ListPins } from "../../application/list-pins.ts";
+import type { ListReadPositions } from "../../application/list-read-positions.ts";
+import type { MarkRead } from "../../application/mark-read.ts";
 import type { OpenDirectMessage } from "../../application/open-direct-message.ts";
 import type { PinMessage } from "../../application/pin-message.ts";
 import type { PostMessage } from "../../application/post-message.ts";
@@ -32,6 +40,7 @@ import type { ShownMessage, ShownSeenMessage } from "../../application/shown-mes
 import type { SendTyping } from "../../application/typing.ts";
 import { conversationCan, messageCan } from "../../domain/conversation-rules.ts";
 import { UnknownReaction } from "../../domain/errors.ts";
+import type { ReadPosition } from "../../domain/read-position.ts";
 import type { Members } from "../../ports/members.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -53,25 +62,41 @@ export interface ChatServices {
   readonly pinMessage: PinMessage;
   readonly listPins: ListPins;
   readonly sendTyping: SendTyping;
+  readonly markRead: MarkRead;
+  readonly listReadPositions: ListReadPositions;
+  readonly countUnread: CountUnread;
 }
 
 /**
  * The module's routes, each answered by its application service; every answer carries the caller's
- * `can` flags, worked out from the same rules the services enforce.
+ * `can` flags, worked out from the same rules the services enforce, and each conversation how far
+ * the caller read it.
  */
-export function chatRouteHandlers(services: ChatServices, members: Members): ModuleRoute[] {
+export function chatRouteHandlers(
+  services: ChatServices,
+  members: Members,
+  readings: ConversationReadings,
+): ModuleRoute[] {
   const actor = (context: RequestContext): Actor => actorOf(callerOf(context), members);
+  const bodyOf: ConversationBodyOf = (caller, seen) =>
+    conversationBodyWith(caller, seen, readings.of(caller.memberId, seen.conversation));
   return [
-    ...conversationRoutes(services, actor),
-    ...membershipRoutes(services, actor),
+    ...conversationRoutes(services, actor, bodyOf),
+    ...membershipRoutes(services, actor, bodyOf),
     ...messageRoutes(services, actor),
     ...reactionAndPinRoutes(services, actor),
+    ...readingRoutes(services, actor),
   ];
 }
 
 type ActorOf = (context: RequestContext) => Actor;
+type ConversationBodyOf = (actor: Actor, seen: SeenConversation) => ChatConversation;
 
-function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+function conversationRoutes(
+  services: ChatServices,
+  actor: ActorOf,
+  bodyOf: ConversationBodyOf,
+): ModuleRoute[] {
   return [
     moduleRoute(chatRoutes.listConversations, async (_input, context) =>
       answeringProblems(() => {
@@ -81,7 +106,7 @@ function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute
           body: {
             conversations: services.listConversations
               .execute(caller)
-              .map((seen) => conversationBody(caller, seen)),
+              .map((seen) => bodyOf(caller, seen)),
           },
         };
       }),
@@ -91,10 +116,7 @@ function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute
         const caller = actor(context);
         return {
           status: 200,
-          body: conversationBody(
-            caller,
-            services.getConversation.execute(caller, params.conversationId),
-          ),
+          body: bodyOf(caller, services.getConversation.execute(caller, params.conversationId)),
         };
       }),
     ),
@@ -103,7 +125,7 @@ function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute
         const caller = actor(context);
         return {
           status: 201,
-          body: conversationBody(caller, services.createRoom.execute(caller, body.name)),
+          body: bodyOf(caller, services.createRoom.execute(caller, body.name)),
         };
       }),
     ),
@@ -112,7 +134,7 @@ function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute
         const caller = actor(context);
         return {
           status: 201,
-          body: conversationBody(
+          body: bodyOf(
             caller,
             services.createPrivateRoom.execute(caller, body.name, body.memberIds),
           ),
@@ -123,7 +145,7 @@ function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute
       answeringProblems(() => {
         const caller = actor(context);
         const { seen, made } = services.openDirectMessage.execute(caller, body.memberId);
-        return { status: made ? 201 : 200, body: conversationBody(caller, seen) };
+        return { status: made ? 201 : 200, body: bodyOf(caller, seen) };
       }),
     ),
     moduleRoute(chatRoutes.renameConversation, async ({ params, body }, context) =>
@@ -131,7 +153,7 @@ function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute
         const caller = actor(context);
         return {
           status: 200,
-          body: conversationBody(
+          body: bodyOf(
             caller,
             services.renameConversation.execute(caller, params.conversationId, body.name),
           ),
@@ -147,14 +169,18 @@ function conversationRoutes(services: ChatServices, actor: ActorOf): ModuleRoute
   ];
 }
 
-function membershipRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+function membershipRoutes(
+  services: ChatServices,
+  actor: ActorOf,
+  bodyOf: ConversationBodyOf,
+): ModuleRoute[] {
   return [
     moduleRoute(chatRoutes.addMembers, async ({ params, body }, context) =>
       answeringProblems(() => {
         const caller = actor(context);
         return {
           status: 200,
-          body: conversationBody(
+          body: bodyOf(
             caller,
             services.addMembers.execute(caller, params.conversationId, body.memberIds),
           ),
@@ -186,21 +212,16 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
       }),
     ),
     moduleRoute(chatRoutes.postMessage, async ({ params, body }, context) =>
-      answeringProblems(() => {
+      answeringProblems(async () => {
         const caller = actor(context);
-        return {
-          status: 201,
-          body: seenMessageBody(
-            caller,
-            services.postMessage.execute(
-              caller,
-              params.conversationId,
-              body.text,
-              mentionedMemberIds(body.text),
-              body.replyToId,
-            ),
-          ),
-        };
+        const posted = await services.postMessage.execute(
+          caller,
+          params.conversationId,
+          body.text,
+          mentionedMemberIds(body.text),
+          body.replyToId,
+        );
+        return { status: 201, body: seenMessageBody(caller, posted) };
       }),
     ),
     moduleRoute(chatRoutes.editMessage, async ({ params, body }, context) =>
@@ -279,6 +300,33 @@ function reactionAndPinRoutes(services: ChatServices, actor: ActorOf): ModuleRou
   ];
 }
 
+function readingRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+  return [
+    moduleRoute(chatRoutes.markRead, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: services.markRead.execute(actor(context), params.conversationId, body.messageId),
+      })),
+    ),
+    moduleRoute(chatRoutes.listReadPositions, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          readPositions: services.listReadPositions
+            .execute(actor(context), params.conversationId)
+            .map(readPositionBody),
+        },
+      })),
+    ),
+    moduleRoute(chatRoutes.unreadCount, async (_input, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: { count: services.countUnread.execute(actor(context)) },
+      })),
+    ),
+  ];
+}
+
 /** The emoji, if it is one of the contracts' fixed set; any other throws `UnknownReaction`. */
 function reactionEmoji(emoji: string): string {
   if (!isReactionEmoji(emoji)) throw new UnknownReaction();
@@ -291,7 +339,11 @@ function callerOf(context: RequestContext): Omit<Actor, "permission"> {
   return { familyId, memberId, role, isAdmin };
 }
 
-function conversationBody(actor: Actor, seen: SeenConversation): ChatConversation {
+function conversationBodyWith(
+  actor: Actor,
+  seen: SeenConversation,
+  reading: ConversationReading,
+): ChatConversation {
   const { conversation, closed } = seen;
   return {
     id: conversation.id,
@@ -303,7 +355,18 @@ function conversationBody(actor: Actor, seen: SeenConversation): ChatConversatio
     memberIds: [...conversation.memberIds],
     closed,
     pinnedCount: conversation.pinnedCount,
+    unreadCount: reading.unreadCount,
+    lastReadMessageId: reading.lastReadMessageId,
+    firstUnreadMessageId: reading.firstUnreadMessageId,
     can: conversationCan(actor, ruled(seen)),
+  };
+}
+
+function readPositionBody(position: ReadPosition): ChatReadPosition {
+  return {
+    memberId: position.memberId,
+    messageId: position.messageId,
+    readAt: position.updatedAt.toISOString(),
   };
 }
 

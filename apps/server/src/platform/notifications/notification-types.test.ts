@@ -38,7 +38,11 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     clock: new FakeClock(),
     liveEvents: { publish: () => undefined },
     files: storage.files,
-    notifications: { notify: async () => undefined, withdraw: () => undefined },
+    notifications: {
+      notify: async () => undefined,
+      withdraw: () => undefined,
+      markRead: () => undefined,
+    },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     instanceOrigin: "http://localhost:3000",

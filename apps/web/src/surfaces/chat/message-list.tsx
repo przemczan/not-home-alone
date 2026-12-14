@@ -2,10 +2,13 @@ import {
   MESSAGE_TEXT_MAX_LENGTH,
   type ChatConversation,
   type ChatMessage,
+  type ChatReadPosition,
+  type Member,
 } from "@nothomealone/contracts";
 import {
   Alert,
   Avatar,
+  AvatarStack,
   Button,
   Dialog,
   Icon,
@@ -14,6 +17,7 @@ import {
   Menu,
   MessageBubble,
   MessageQuote,
+  cn,
   type MentionValue,
   type MenuItem,
 } from "@nothomealone/design-system";
@@ -25,6 +29,7 @@ import {
   useEditMessage,
   useMessages,
   usePin,
+  useReadPositions,
   useUnpin,
 } from "../../api/chat.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
@@ -69,15 +74,38 @@ function daysOf(messages: readonly ChatMessage[], labelOf: (at: Date) => string)
 }
 
 /**
+ * Who has read up to each message, by its id: the members whose read position it is, but the
+ * viewer, the message's own author and members removed, in the order they read it.
+ */
+function seenByOf(
+  positions: readonly ChatReadPosition[],
+  messages: readonly ChatMessage[],
+  members: ChatMembers,
+): ReadonlyMap<string, readonly Member[]> {
+  const seen = new Map<string, Member[]>();
+  const authors = new Map(messages.map((message) => [message.id, message.authorId]));
+  for (const position of positions.toSorted((a, b) => a.readAt.localeCompare(b.readAt))) {
+    const member = members.memberOf(position.memberId);
+    if (member === undefined || member.state !== "active") continue;
+    if (member.id === members.viewerId || member.id === authors.get(position.messageId)) continue;
+    seen.set(position.messageId, [...(seen.get(position.messageId) ?? []), member]);
+  }
+  return seen;
+}
+
+/**
  * A conversation's messages, oldest at the top, under a heading for each day, with "Load older
- * messages" above them while there are more. It scrolls `end` into view, which the screen puts
- * below the composer, when it opens and after the member's own post, so the newest message and
- * the composer both show; never when another's arrives while they read further up.
+ * messages" above them while there are more, "New messages" above the first the member hadn't read
+ * as the page opened, and who has read up to each message under it. When it opens it scrolls to
+ * "New messages" where that is loaded, otherwise `end`, which the screen puts below the composer,
+ * so the newest message and the composer both show; it scrolls `end` into view again after the
+ * member's own post, never when another's arrives while they read further up.
  */
 export function MessageList({
   conversation,
   end,
   highlighted,
+  newMessagesFrom,
   onReply,
   onShowMessage,
 }: {
@@ -85,27 +113,38 @@ export function MessageList({
   readonly end: RefObject<HTMLElement | null>;
   /** The message brought into view from a quote or a pin, ringed for a moment. */
   readonly highlighted: string | undefined;
+  /**
+   * The message "New messages" goes above: null for none, undefined while the page doesn't know
+   * yet, so it opens at neither.
+   */
+  readonly newMessagesFrom: string | null | undefined;
   readonly onReply: (message: ChatMessage) => void;
   readonly onShowMessage: (messageId: string) => void;
 }) {
   const { t } = useTranslation("chat");
   const conversationId = conversation.id;
   const messages = useMessages(conversationId);
+  const readPositions = useReadPositions(conversationId);
   const members = useChatMembers();
   const dayLabel = useDayLabel();
   const newestSeen = useRef<string | undefined>(undefined);
+  const newMessagesLine = useRef<HTMLDivElement>(null);
   const shown = messagesOf(messages.data);
   const newest = shown.at(-1);
   const ready = messages.isSuccess && members.ready;
+  const seenBy = seenByOf(readPositions.data?.readPositions ?? [], shown, members);
 
   useEffect(() => {
-    if (!ready || newest === undefined || newest.id === newestSeen.current) return;
+    if (!ready || newMessagesFrom === undefined) return;
+    if (newest === undefined || newest.id === newestSeen.current) return;
     const opening = newestSeen.current === undefined;
     newestSeen.current = newest.id;
-    if (opening || newest.authorId === members.viewerId) {
+    if (opening && newMessagesLine.current !== null) {
+      newMessagesLine.current.scrollIntoView({ block: "center" });
+    } else if (opening || newest.authorId === members.viewerId) {
       end.current?.scrollIntoView({ block: "end" });
     }
-  }, [ready, newest, members.viewerId, end, newestSeen]);
+  }, [ready, newMessagesFrom, newest, members.viewerId, end, newestSeen, newMessagesLine]);
 
   if (messages.isError) return <Alert tone="danger">{t("messages.loadFailed")}</Alert>;
   if (!ready) return null;
@@ -133,7 +172,10 @@ export function MessageList({
             <h2 className="m-0 text-center type-label text-fg-3">{day.label}</h2>
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
               {day.messages.map((message) => (
-                <li key={message.id}>
+                <li key={message.id} className="flex flex-col gap-1">
+                  {message.id === newMessagesFrom ? (
+                    <NewMessagesLine lineRef={newMessagesLine} />
+                  ) : null}
                   <Message
                     conversation={conversation}
                     message={message}
@@ -142,12 +184,63 @@ export function MessageList({
                     onReply={onReply}
                     onShowMessage={onShowMessage}
                   />
+                  <SeenBy
+                    own={message.authorId === members.viewerId}
+                    seenBy={seenBy.get(message.id) ?? []}
+                    members={members}
+                  />
                 </li>
               ))}
             </ol>
           </section>
         ))
       )}
+    </div>
+  );
+}
+
+/** "New messages": an accent rule across the list, named for screen readers. */
+function NewMessagesLine({ lineRef }: { readonly lineRef: RefObject<HTMLDivElement | null> }) {
+  const { t } = useTranslation("chat");
+  return (
+    <div
+      ref={lineRef}
+      role="separator"
+      aria-label={t("messages.newMessages")}
+      className="mb-2 flex items-center gap-3 type-label text-accent"
+    >
+      <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+      <span aria-hidden="true">{t("messages.newMessages")}</span>
+      <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+    </div>
+  );
+}
+
+/** Who has read up to a message, under it on its side; nothing when nobody has. */
+function SeenBy({
+  own,
+  seenBy,
+  members,
+}: {
+  readonly own: boolean;
+  readonly seenBy: readonly Member[];
+  readonly members: ChatMembers;
+}) {
+  const { t } = useTranslation("chat");
+  if (seenBy.length === 0) return null;
+  const names = seenBy.map((member) => members.nameOf(member.id));
+  return (
+    // Under another's bubble, past the sender's avatar (32px) and the gap beside it.
+    <div className={cn("flex", own ? "justify-end" : "pl-10")}>
+      <AvatarStack
+        label={t("messages.seenBy", { names: names.join(", ") })}
+        members={seenBy.map((member) => ({
+          id: member.id,
+          name: member.displayName,
+          color: member.colour,
+          ...(member.avatarUrl === null ? {} : { src: member.avatarUrl }),
+        }))}
+      />
     </div>
   );
 }

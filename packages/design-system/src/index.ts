@@ -1,6 +1,7 @@
 export * from "./brand/index.ts";
 export * from "./components/Alert/index.ts";
 export * from "./components/Avatar/index.ts";
+export * from "./components/AvatarStack/index.ts";
 export * from "./components/Badge/index.ts";
 export * from "./components/Breadcrumbs/index.ts";
 export * from "./components/Button/index.ts";

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { activeDestination, type Destination } from "./navigation.ts";
 import { isPlainClick } from "./plain-click.ts";
+import { shownCount } from "./shown-count.ts";
 import type { UnreadCounts } from "./unread-counts.tsx";
 
 interface SideBarProps {
@@ -23,7 +24,17 @@ export function SideBar({ destinations, unreadCounts }: SideBarProps) {
       label: t(destination.labelKey),
       icon: destination.icon,
       href: destination.path,
-      ...(count === undefined ? {} : { badge: count }),
+      // "99+" above 99, as the bottom bar's badge; screen readers hear the whole count.
+      ...(count === undefined
+        ? {}
+        : {
+            badge: (
+              <>
+                <span aria-hidden="true">{shownCount(count)}</span>
+                <span className="sr-only">{t("nav.unread", { count })}</span>
+              </>
+            ),
+          }),
     };
   });
 

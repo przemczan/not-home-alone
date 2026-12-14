@@ -104,6 +104,10 @@ export function createNotificationsPlatform(
         const memberIds = store.withdraw(withdrawal);
         if (memberIds.length > 0) publishChanged(memberIds);
       },
+      markRead: ({ moduleKey, itemIds, memberId }) => {
+        const changed = store.markItemsRead(memberId, moduleKey, itemIds, clock.now());
+        if (changed > 0) publishChanged([memberId]);
+      },
     },
     handlers: {
       ...createNotificationHandlers({

@@ -6,6 +6,7 @@ import {
   conversationShownEvent,
   pinsChangedEvent,
   reactionsChangedEvent,
+  readPositionChangedEvent,
   typingEvent,
   type LiveEvent,
 } from "@nothomealone/contracts";
@@ -15,8 +16,11 @@ import type { ReactNode } from "react";
 import {
   conversationQueryKey,
   conversationsQueryKey,
+  fetchUnreadCount,
   messagesQueryKey,
   pinsQueryKey,
+  readPositionsQueryKey,
+  unreadCountQueryKey,
 } from "../../api/chat.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { ConversationPage } from "./conversation-page.tsx";
@@ -48,7 +52,10 @@ function isConversationEvent(
  * conversations, whose list it changes, and that conversation, whose refetch finds a hidden one
  * gone (conversation-page.tsx). A message's refetches the conversations, which it moves up by
  * their last activity, and its messages. A reaction changes the message alone; a pin its
- * messages' pin marks, the pins and the conversation's pinned count. The conversation's id is read
+ * messages' pin marks, the pins and the conversation's pinned count. A conversation's or a
+ * message's event also refetches the unread count and the read positions, which a new or deleted
+ * message, or a member added or removed, can change; a read position's moving refetches them, and
+ * the conversation and the list, whose unread counts it changes. The conversation's id is read
  * through the event's own schema, so a malformed event refetches the conversations alone rather
  * than a made-up key.
  */
@@ -58,7 +65,12 @@ function queriesOf(definition: ChatEventDefinition) {
     if (!parsed.success) return [conversationsQueryKey];
     const { conversationId } = parsed.data;
     if (isConversationEvent(definition)) {
-      return [conversationsQueryKey, conversationQueryKey(conversationId)];
+      return [
+        conversationsQueryKey,
+        conversationQueryKey(conversationId),
+        unreadCountQueryKey,
+        readPositionsQueryKey(conversationId),
+      ];
     }
     if (definition === reactionsChangedEvent) return [messagesQueryKey(conversationId)];
     if (definition === pinsChangedEvent) {
@@ -68,7 +80,20 @@ function queriesOf(definition: ChatEventDefinition) {
         conversationQueryKey(conversationId),
       ];
     }
-    return [conversationsQueryKey, messagesQueryKey(conversationId)];
+    if (definition === readPositionChangedEvent) {
+      return [
+        readPositionsQueryKey(conversationId),
+        conversationQueryKey(conversationId),
+        conversationsQueryKey,
+        unreadCountQueryKey,
+      ];
+    }
+    return [
+      conversationsQueryKey,
+      messagesQueryKey(conversationId),
+      unreadCountQueryKey,
+      readPositionsQueryKey(conversationId),
+    ];
   };
 }
 
@@ -79,6 +104,7 @@ function hiddenConversationQueries(event: LiveEvent): readonly QueryKey[] {
     ? [
         conversationQueryKey(parsed.data.conversationId),
         messagesQueryKey(parsed.data.conversationId),
+        readPositionsQueryKey(parsed.data.conversationId),
       ]
     : [];
 }
@@ -88,6 +114,7 @@ export const chatSurface: WebSurface = {
   key: CHAT_MODULE_KEY,
   navLabelKey: `${CHAT_MODULE_KEY}:name`,
   navIcon: "message-circle",
+  unreadCount: { queryKey: unreadCountQueryKey, queryFn: fetchUnreadCount },
   routes: (parent) => {
     const conversationsRoute = createRoute({
       getParentRoute: () => parent,

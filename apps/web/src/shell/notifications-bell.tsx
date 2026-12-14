@@ -2,9 +2,7 @@ import { Badge, Icon } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useUnreadNotificationCount } from "../api/notifications.ts";
 import { RouterIconButtonLink } from "./router-button-link.tsx";
-
-/** Above this many, the badge shows "99+", so it stays the size of the bell. */
-const MOST_SHOWN = 99;
+import { shownCount } from "./shown-count.ts";
 
 /** The header's bell: it opens the member's notifications and shows how many are unread. */
 export function NotificationsBell() {
@@ -23,7 +21,7 @@ export function NotificationsBell() {
           {count === 0 ? null : (
             <span aria-hidden="true" className="absolute -top-3 left-3">
               <Badge tone="accent" size="sm" mono>
-                {count > MOST_SHOWN ? `${String(MOST_SHOWN)}+` : count}
+                {shownCount(count)}
               </Badge>
             </span>
           )}

@@ -302,6 +302,13 @@
       "when": 1797257867644,
       "tag": "0042_chat_replies_reactions_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1797260863115,
+      "tag": "0043_chat_read_positions",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@ import {
   problemMediaType,
   problemTypes,
   reactionsChangedEvent,
+  readPositionChangedEvent,
   REPLY_EXCERPT_MAX_LENGTH,
   serverMessageSchema,
   typingEvent,
@@ -382,6 +383,9 @@ describe("the chat routes", () => {
       memberIds: [],
       closed: false,
       pinnedCount: 0,
+      unreadCount: 0,
+      lastReadMessageId: null,
+      firstUnreadMessageId: null,
       can: POST_ONLY,
     });
     expect(await listed(family, parent)).toEqual([first]);
@@ -1151,7 +1155,8 @@ describe("a removed member", () => {
     expect(await messagesOf(family, ben, generalId)).toEqual([
       { ...theirs, can: { edit: false, delete: false, ...ON_MESSAGE } },
     ]);
-    expect(family.published).toHaveLength(2);
+    // Her post in General had moved her read position there, which went with her.
+    expect(family.published).toHaveLength(3);
     expect(family.published).toEqual(
       expect.arrayContaining([
         {
@@ -1161,6 +1166,14 @@ describe("a removed member", () => {
         {
           event: { type: conversationChangedEvent.type, conversationId: direct.id },
           options: toMembers(ben),
+        },
+        {
+          event: {
+            type: readPositionChangedEvent.type,
+            conversationId: generalId,
+            memberId: ann.member.id,
+          },
+          options: toModule,
         },
       ]),
     );

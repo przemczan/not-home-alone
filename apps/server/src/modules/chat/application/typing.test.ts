@@ -41,7 +41,12 @@ function typingIn() {
   const told: [conversationId: string, memberId: string][] = [];
   const typing = new SendTyping({
     chats: { find: (_familyId, id) => conversations.find((each) => each.id === id) },
-    members: { find: (memberId) => (memberId === REMOVED ? undefined : { memberId }) },
+    members: {
+      find: (memberId) =>
+        memberId === REMOVED
+          ? undefined
+          : { memberId, displayName: memberId, joinedAt: new Date(0) },
+    },
     changes: { typing: (typedIn, memberId) => told.push([typedIn.id, memberId]) },
     clock,
   });

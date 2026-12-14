@@ -6,7 +6,9 @@
     "title": "Chat",
     "loadFailed": "The conversations couldn't be loaded. Try again.",
     "empty": "There is only General so far. Start a room for a topic, a private room for a few of you, or a direct message.",
-    "emptyViewOnly": "There is only General so far."
+    "emptyViewOnly": "There is only General so far.",
+    "unread_one": "{{count}} unread",
+    "unread_other": "{{count}} unread"
   },
   "kind": {
     "general": "Everyone in the family",
@@ -92,7 +94,9 @@
     "reply": "Reply",
     "pin": "Pin",
     "unpin": "Unpin",
-    "pinned": "Pinned"
+    "pinned": "Pinned",
+    "newMessages": "New messages",
+    "seenBy": "Seen by {{names}}"
   },
   "composer": {
     "label": "Message",
@@ -187,5 +191,32 @@
     "one": "{{name}} is typing…",
     "two": "{{first}} and {{second}} are typing…",
     "several": "Several people are typing…"
+  },
+  "notifications": {
+    "roomMessage": {
+      "title_general": "General",
+      "title_room": "{{conversation}}",
+      "body_general_one": "{{count}} new message, the latest from {{author}}",
+      "body_general_other": "{{count}} new messages, the latest from {{author}}",
+      "body_room_one": "{{count}} new message, the latest from {{author}}",
+      "body_room_other": "{{count}} new messages, the latest from {{author}}",
+      "settingsLabel": "New messages in General and family rooms"
+    },
+    "privateMessage": {
+      "title_room": "{{conversation}}",
+      "title_direct": "{{author}}",
+      "body_room_one": "{{count}} new message, the latest from {{author}}",
+      "body_room_other": "{{count}} new messages, the latest from {{author}}",
+      "body_direct_one": "{{count}} new message",
+      "body_direct_other": "{{count}} new messages",
+      "settingsLabel": "New messages in private rooms and direct messages"
+    },
+    "mention": {
+      "title": "{{author}} mentioned you",
+      "body_general": "in General",
+      "body_room": "in {{conversation}}",
+      "body_direct": "in a direct message",
+      "settingsLabel": "Someone mentioned you in chat"
+    }
   }
 }

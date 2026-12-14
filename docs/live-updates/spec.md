@@ -121,6 +121,7 @@ An event that would reach nobody isn't sent.
 | `chat.message-deleted` | A message is deleted | Its audience |
 | `chat.reactions-changed` | A reaction is given or taken off | Its audience |
 | `chat.pins-changed` | A message is pinned or unpinned; a pinned message is deleted | Its audience |
+| `chat.read-position-changed` | A member's read position moves (`conversationId`, `memberId`); a member is removed who had a position in General or a family room | Its audience |
 | `chat.typing` | A member is typing (`conversationId`, `memberId`) | Its audience; ephemeral |
 
 - Deleting a message already deleted sends nothing. Pinning a pinned message,
@@ -130,6 +131,11 @@ An event that would reach nobody isn't sent.
   replayed. Clients send it over REST, as the socket only takes `subscribe`,
   and the server publishes it at once, at most one per member per conversation
   every 2 seconds ([chat 0011](../chat/decisions/0011-replies-reactions-pins-and-typing-as-built.md)).
+- `chat.read-position-changed` is a normal sequenced event, sent after the
+  commit. It isn't sent when posting moves the author's own position: the web
+  refetches read positions on `chat.message-posted`. On a member's removal it
+  is sent for each General or family room where they had a position
+  ([chat 0012](../chat/decisions/0012-seen-by-unread-and-notifications-as-built.md)).
 - The last member to leave a private room deletes it: they get
   `conversation-hidden`, and no `conversation-changed` goes out.
 - A private room left empty by a member's removal is deleted with no event,

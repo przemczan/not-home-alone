@@ -6,7 +6,11 @@
     "title": "Czat",
     "loadFailed": "Nie udało się wczytać rozmów. Spróbuj ponownie.",
     "empty": "Na razie jest tylko Ogólny. Załóż pokój na jakiś temat, prywatny pokój dla kilku osób albo napisz wiadomość prywatną.",
-    "emptyViewOnly": "Na razie jest tylko Ogólny."
+    "emptyViewOnly": "Na razie jest tylko Ogólny.",
+    "unread_one": "{{count}} nieprzeczytana wiadomość",
+    "unread_few": "{{count}} nieprzeczytane wiadomości",
+    "unread_many": "{{count}} nieprzeczytanych wiadomości",
+    "unread_other": "{{count}} nieprzeczytanej wiadomości"
   },
   "kind": {
     "general": "Cała rodzina",
@@ -94,7 +98,9 @@
     "reply": "Odpowiedz",
     "pin": "Przypnij",
     "unpin": "Odepnij",
-    "pinned": "Przypięta"
+    "pinned": "Przypięta",
+    "newMessages": "Nowe wiadomości",
+    "seenBy": "Widziane przez: {{names}}"
   },
   "composer": {
     "label": "Wiadomość",
@@ -191,5 +197,40 @@
     "one": "{{name}} pisze…",
     "two": "{{first}} i {{second}} piszą…",
     "several": "Kilka osób pisze…"
+  },
+  "notifications": {
+    "roomMessage": {
+      "title_general": "Ogólny",
+      "title_room": "{{conversation}}",
+      "body_general_one": "{{count}} nowa wiadomość, ostatnia od {{author}}",
+      "body_general_few": "{{count}} nowe wiadomości, ostatnia od {{author}}",
+      "body_general_many": "{{count}} nowych wiadomości, ostatnia od {{author}}",
+      "body_general_other": "{{count}} nowej wiadomości, ostatnia od {{author}}",
+      "body_room_one": "{{count}} nowa wiadomość, ostatnia od {{author}}",
+      "body_room_few": "{{count}} nowe wiadomości, ostatnia od {{author}}",
+      "body_room_many": "{{count}} nowych wiadomości, ostatnia od {{author}}",
+      "body_room_other": "{{count}} nowej wiadomości, ostatnia od {{author}}",
+      "settingsLabel": "Nowe wiadomości w Ogólnym i pokojach rodziny"
+    },
+    "privateMessage": {
+      "title_room": "{{conversation}}",
+      "title_direct": "{{author}}",
+      "body_room_one": "{{count}} nowa wiadomość, ostatnia od {{author}}",
+      "body_room_few": "{{count}} nowe wiadomości, ostatnia od {{author}}",
+      "body_room_many": "{{count}} nowych wiadomości, ostatnia od {{author}}",
+      "body_room_other": "{{count}} nowej wiadomości, ostatnia od {{author}}",
+      "body_direct_one": "{{count}} nowa wiadomość",
+      "body_direct_few": "{{count}} nowe wiadomości",
+      "body_direct_many": "{{count}} nowych wiadomości",
+      "body_direct_other": "{{count}} nowej wiadomości",
+      "settingsLabel": "Nowe wiadomości prywatne i w pokojach prywatnych"
+    },
+    "mention": {
+      "title": "{{author}} wspomina o tobie",
+      "body_general": "w Ogólnym",
+      "body_room": "w pokoju {{conversation}}",
+      "body_direct": "w wiadomości prywatnej",
+      "settingsLabel": "Ktoś wspomina o tobie na czacie"
+    }
   }
 }

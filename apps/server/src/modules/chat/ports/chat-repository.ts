@@ -1,6 +1,12 @@
 import type { Conversation } from "../domain/conversation.ts";
 import type { Message } from "../domain/message.ts";
 import type { GivenReaction } from "../domain/reactions.ts";
+import type {
+  MessagePlace,
+  ReadPosition,
+  UnreadStart,
+  UnreadSummary,
+} from "../domain/read-position.ts";
 
 /** Where a page of messages starts: the message just older than the last one shown. */
 export interface MessageCursor {
@@ -58,10 +64,11 @@ export interface ChatRepository {
     addedBy: string,
     at: Date,
   ): void;
+  /** Takes the member out, with their read position in it. */
   removeMember(familyId: string, conversationId: string, memberId: string, at: Date): void;
   /**
-   * Deletes the conversation for good, with its messages and memberships, and their mentions,
-   * reactions and pins.
+   * Deletes the conversation for good, with its messages, memberships and read positions, and the
+   * messages' mentions, reactions and pins.
    */
   deleteConversation(familyId: string, conversationId: string): void;
   /**
@@ -114,4 +121,43 @@ export interface ChatRepository {
   listPinned(familyId: string, conversationId: string): Message[];
   /** The mentions, reactions, pins and messages replied to of the messages given. */
   detailsOf(familyId: string, messages: readonly Message[]): MessageDetailRows;
+  /**
+   * The ids of the conversation's messages that mention someone, or only `memberId` when given,
+   * and only those at or before `upTo` when given.
+   */
+  listMentionedMessageIds(
+    familyId: string,
+    conversationId: string,
+    filter?: { readonly memberId?: string; readonly upTo?: MessagePlace },
+  ): string[];
+  /**
+   * The conversation as the member's family has it, for whoever names the member but not the
+   * family, such as a notification's delivery.
+   */
+  findForMember(memberId: string, conversationId: string): Conversation | undefined;
+  /** The message as the member's family has it, as `findForMember`. */
+  findMessageForMember(memberId: string, messageId: string): Message | undefined;
+  /** When the member was added to the private room or direct message; undefined if not in it. */
+  addedAtOf(familyId: string, conversationId: string, memberId: string): Date | undefined;
+  findReadPosition(
+    familyId: string,
+    conversationId: string,
+    memberId: string,
+  ): ReadPosition | undefined;
+  /** The conversation's read positions, one a member who read something. */
+  listReadPositions(familyId: string, conversationId: string): ReadPosition[];
+  /** Adds the member's read position, or replaces theirs: whether it moves forward is the domain's. */
+  saveReadPosition(position: ReadPosition): void;
+  /** Deletes every read position of the member; answers the conversations they had one in. */
+  deleteReadPositionsOf(familyId: string, memberId: string): string[];
+  /**
+   * The member's unread messages in the conversation: others', not deleted, after `start`. The
+   * rule is the domain's (`unreadStartOf`); this counts by it.
+   */
+  unreadOf(
+    familyId: string,
+    conversationId: string,
+    memberId: string,
+    start: UnreadStart,
+  ): UnreadSummary;
 }

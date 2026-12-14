@@ -423,4 +423,33 @@ describe("notifications-changed", () => {
     ]).toEqual([0, 1, 0]);
     expect(await listOf(family, child)).toEqual([]);
   });
+
+  it("goes out when a module marks the member's items read, and only when one changed", async () => {
+    const context = await setup();
+    const { family, fixture, parent, child } = context;
+    await family.app.listen({ host: "127.0.0.1", port: 0 });
+    const address = family.app.server.address();
+    if (address === null || typeof address === "string") throw new Error("Not listening on a port");
+    const url = `ws://127.0.0.1:${String(address.port)}`;
+    const parentSocket = await connect(url, parent);
+    const childSocket = await connect(url, child);
+    await notify(context, [parent, child]);
+    expect([await parentSocket.drain(), await childSocket.drain()]).toEqual([1, 1]);
+    const markRead = (itemIds: readonly string[]) => {
+      fixture
+        .notifications()
+        .markRead({ moduleKey: FIXTURE_MODULE_KEY, itemIds, memberId: parent.member.id });
+    };
+
+    markRead(["note-1"]);
+    expect([await parentSocket.drain(), await childSocket.drain()]).toEqual([1, 0]);
+    expect(await countOf(family, parent)).toBe(0);
+    expect(await countOf(family, child)).toBe(1);
+
+    // Already read, no such item, or none at all: nothing changed, so nothing goes out.
+    markRead(["note-1"]);
+    markRead(["note-2"]);
+    markRead([]);
+    expect([await parentSocket.drain(), await childSocket.drain()]).toEqual([0, 0]);
+  });
 });

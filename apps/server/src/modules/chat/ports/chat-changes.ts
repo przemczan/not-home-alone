@@ -20,6 +20,11 @@ export interface ChatChanges {
   /** The message was pinned or unpinned, or deleted while pinned. */
   pinsChanged(conversation: Conversation, messageId: string): void;
   /**
+   * The member's read position moved, or went with their removal. Never for a post moving its
+   * author's own, as screens read the positions again on the message posted.
+   */
+  readPositionChanged(conversation: Conversation, memberId: string): void;
+  /**
    * The member is typing: sent at once, as it changes nothing, and never kept for replay, so a
    * screen that missed it never hears of it.
    */

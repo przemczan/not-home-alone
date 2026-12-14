@@ -20,6 +20,7 @@ export function accountMembers(
         role: member.role,
         disabled: member.disabledAt !== null,
         birthday: member.birthday,
+        joinedAt: member.createdAt,
       }));
   return {
     find: (memberId) => current().find((member) => member.memberId === memberId),

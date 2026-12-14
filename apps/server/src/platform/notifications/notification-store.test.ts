@@ -320,6 +320,44 @@ describe("NotificationStore", () => {
     );
   });
 
+  describe("markItemsRead", () => {
+    it("marks only the member's unread notifications of those items and module, and answers how many", () => {
+      const context = setup();
+      const first = context.add(parent, { itemId: "item-1" });
+      const second = context.add(parent, { itemId: "item-2" });
+      const alreadyRead = context.add(parent, { itemId: "item-1" });
+      context.store.markRead(parent.memberId, alreadyRead, context.clock.now());
+      const otherItem = context.add(parent, { itemId: "item-3" });
+      const otherModule = context.add(parent, { itemId: "item-1", type: moduleType(NOTES) });
+      const childs = context.add(child, { itemId: "item-1" });
+      const firstReadAt = context.clock.now();
+      context.clock.advance({ minutes: 1 });
+      const at = context.clock.now();
+
+      expect(context.store.markItemsRead(parent.memberId, CHORES, ["item-1", "item-2"], at)).toBe(
+        2,
+      );
+
+      const readAt = new Map(
+        context.store
+          .page(parent.memberId, SHOWN)
+          .notifications.map((notification) => [notification.id, notification.readAt]),
+      );
+      expect(readAt.get(first)).toBe(at.toISOString());
+      expect(readAt.get(second)).toBe(at.toISOString());
+      expect(readAt.get(alreadyRead)).toBe(firstReadAt.toISOString());
+      expect(readAt.get(otherItem)).toBeNull();
+      expect(readAt.get(otherModule)).toBeNull();
+      expect(context.store.page(child.memberId, SHOWN).notifications).toEqual([
+        expect.objectContaining({ id: childs, readAt: null }),
+      ]);
+      expect(context.store.markItemsRead(parent.memberId, CHORES, ["item-1", "item-2"], at)).toBe(
+        0,
+      );
+      expect(context.store.markItemsRead(parent.memberId, CHORES, [], at)).toBe(0);
+    });
+  });
+
   describe("withdraw", () => {
     it("deletes the item's notifications of every member, and answers who had any", () => {
       const context = setup();

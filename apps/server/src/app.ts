@@ -234,6 +234,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       withdraw: (withdrawal) => {
         startedNotifications().modulePort.withdraw(withdrawal);
       },
+      markRead: (reading) => {
+        startedNotifications().modulePort.markRead(reading);
+      },
     },
     reminders: {
       replaceForItem: (tx, replacement) => {

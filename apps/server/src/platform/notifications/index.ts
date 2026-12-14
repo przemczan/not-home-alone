@@ -21,6 +21,7 @@ export type {
   NotificationRecipients,
   NotificationRequest,
   NotificationWithdrawal,
+  NotificationsRead,
 } from "./notification-recipients.ts";
 export { NotificationStore } from "./notification-store.ts";
 export {

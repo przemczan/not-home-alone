@@ -16,6 +16,7 @@ import {
   AppShell,
   AuthLayout,
   Avatar,
+  AvatarStack,
   Badge,
   Breadcrumbs,
   Button,
@@ -182,6 +183,18 @@ const cases: Readonly<Record<string, Case>> = {
   Logo: { element: <Logo /> },
   Wordmark: { element: <Wordmark /> },
   Avatar: { element: <Avatar name="Ada Lovelace" src="/avatar.png" /> },
+  AvatarStack: {
+    element: (
+      <AvatarStack
+        label="Seen by Ada, Ben"
+        members={[
+          { id: "1", name: "Ada", src: "/avatar.png", color: "teal" },
+          { id: "2", name: "Ben" },
+        ]}
+        max={1}
+      />
+    ),
+  },
   Badge: { element: <Badge dot>Active</Badge> },
   Breadcrumbs: {
     element: <Breadcrumbs items={[{ label: "Admin", href: "/admin" }, { label: "Users" }]} />,

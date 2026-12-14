@@ -131,6 +131,26 @@ export class NotificationStore {
       .run().changes;
   }
 
+  /**
+   * Marks read the member's unread notifications of the module's items, such as once they read
+   * them in the module itself; answers how many.
+   */
+  markItemsRead(memberId: string, moduleKey: string, itemIds: readonly string[], at: Date): number {
+    if (itemIds.length === 0) return 0;
+    return this.#db
+      .update(notifications)
+      .set({ readAt: at })
+      .where(
+        and(
+          this.#ofMember(memberId),
+          eq(notifications.moduleKey, moduleKey),
+          inArray(notifications.itemId, [...itemIds]),
+          isNull(notifications.readAt),
+        ),
+      )
+      .run().changes;
+  }
+
   /** Deletes an item's notifications; answers the members who had any. */
   withdraw(withdrawal: NotificationWithdrawal): readonly string[] {
     const conditions = [

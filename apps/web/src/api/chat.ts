@@ -1,4 +1,4 @@
-import { chatRoutes, type ChatMessage } from "@nothomealone/contracts";
+import { chatRoutes, type ChatConversation, type ChatMessage } from "@nothomealone/contracts";
 import {
   useInfiniteQuery,
   useMutation,
@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { callRoute } from "./client.ts";
+import { notificationsQueryKey } from "./notifications.ts";
 
 // Every query of chat starts with the module's key, so the live-updates provider refetches them
 // all when the module is switched or the member's permission on it changes.
@@ -28,6 +29,14 @@ export function messagesQueryKey(conversationId: string) {
 /** A conversation's pinned messages, the latest pinned first. */
 export function pinsQueryKey(conversationId: string) {
   return ["chat", "pins", conversationId] as const;
+}
+
+/** The member's unread messages over every conversation, which the Chat navigation entry shows. */
+export const unreadCountQueryKey = ["chat", "unread-count"] as const;
+
+/** The read positions of a conversation's members, which its messages' Seen by shows. */
+export function readPositionsQueryKey(conversationId: string) {
+  return ["chat", "read-positions", conversationId] as const;
 }
 
 /** One page of a conversation's messages, as the server answers it. */
@@ -69,6 +78,65 @@ export function useMessages(conversationId: string, enabled = true) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     enabled,
+  });
+}
+
+/** Reads the member's unread messages over every conversation they see. */
+export async function fetchUnreadCount(): Promise<number> {
+  const { count } = await callRoute(chatRoutes.unreadCount);
+  return count;
+}
+
+/** The member's unread messages over every conversation they see. */
+export function useUnreadCount() {
+  return useQuery({ queryKey: unreadCountQueryKey, queryFn: fetchUnreadCount });
+}
+
+/** The read positions of a conversation's members; one who read nothing has none. */
+export function useReadPositions(conversationId: string) {
+  return useQuery({
+    queryKey: readPositionsQueryKey(conversationId),
+    queryFn: () => callRoute(chatRoutes.listReadPositions, { params: { conversationId } }),
+  });
+}
+
+/**
+ * Moves the member's read position in a conversation to a message. The answer goes into the
+ * conversation and the list at once, so neither offers it as unread again before a refetch; the
+ * unread count over all conversations is the server's to tell, as are the notifications, which
+ * reading marks read.
+ */
+export function useMarkRead(conversationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) =>
+      callRoute(chatRoutes.markRead, { params: { conversationId }, body: { messageId } }),
+    onSuccess: ({ lastReadMessageId, unreadCount }) => {
+      const read = (conversation: ChatConversation): ChatConversation => ({
+        ...conversation,
+        lastReadMessageId,
+        unreadCount,
+        firstUnreadMessageId: unreadCount === 0 ? null : conversation.firstUnreadMessageId,
+      });
+      queryClient.setQueryData<ChatConversation>(conversationQueryKey(conversationId), (cached) =>
+        cached === undefined ? cached : read(cached),
+      );
+      queryClient.setQueryData<{ conversations: ChatConversation[] }>(
+        conversationsQueryKey,
+        (cached) =>
+          cached === undefined
+            ? cached
+            : {
+                conversations: cached.conversations.map((conversation) =>
+                  conversation.id === conversationId ? read(conversation) : conversation,
+                ),
+              },
+      );
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: unreadCountQueryKey }),
+        queryClient.invalidateQueries({ queryKey: notificationsQueryKey }),
+      ]);
+    },
   });
 }
 
@@ -163,7 +231,10 @@ export interface NewMessage {
   readonly replyToId?: string;
 }
 
-/** Posts a message as the member; the conversation's messages and its last activity refetch. */
+/**
+ * Posts a message as the member; the conversation's messages and its last activity refetch. The
+ * server moves the member's read position to their post, so the conversation knows it read.
+ */
 export function usePostMessage(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -172,7 +243,12 @@ export function usePostMessage(conversationId: string) {
         params: { conversationId },
         body: replyToId === undefined ? { text } : { text, replyToId },
       }),
-    onSuccess: () => refreshMessages(queryClient, conversationId),
+    onSuccess: (posted) => {
+      queryClient.setQueryData<ChatConversation>(conversationQueryKey(conversationId), (cached) =>
+        cached === undefined ? cached : { ...cached, lastReadMessageId: posted.id },
+      );
+      return refreshMessages(queryClient, conversationId);
+    },
   });
 }
 

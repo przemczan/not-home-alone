@@ -48,6 +48,15 @@ export const typingEvent = defineLiveEvent("chat.typing", {
 });
 
 /**
+ * A member's read position in the conversation moved, or went with their removal; a post moving its
+ * author's own position sends none, as `chat.message-posted` already has screens read them again.
+ */
+export const readPositionChangedEvent = defineLiveEvent("chat.read-position-changed", {
+  ...conversationFields,
+  memberId: z.uuid().describe("The member whose read position changed."),
+});
+
+/**
  * Every live event of chat; they carry ids only, and reach only the conversation's audience
  * (docs/live-updates/spec.md#who-gets-an-event).
  */
@@ -61,6 +70,7 @@ export const chatEvents = [
   reactionsChangedEvent,
   pinsChangedEvent,
   typingEvent,
+  readPositionChangedEvent,
 ] as const;
 
 export type ChatLiveEvent = LiveEventPayload<(typeof chatEvents)[number]>;

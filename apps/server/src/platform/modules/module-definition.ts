@@ -224,6 +224,8 @@ export interface ModuleMember {
    * the member wants their age shown (docs/accounts-and-access/decisions/0020-profile-birthday.md).
    */
   readonly birthday: ModuleMemberBirthday | null;
+  /** When the member joined the family, such as where chat's unread messages start for them. */
+  readonly joinedAt: Date;
 }
 
 /** A profile birthday as a module sees it. */

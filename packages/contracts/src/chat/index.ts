@@ -8,6 +8,7 @@ export {
   messagePostedEvent,
   pinsChangedEvent,
   reactionsChangedEvent,
+  readPositionChangedEvent,
   typingEvent,
   type ChatLiveEvent,
 } from "./events.ts";
@@ -26,6 +27,7 @@ export {
   chatConversationSchema,
   chatMessageSchema,
   chatPinSchema,
+  chatReadPositionSchema,
   chatRoutes,
   conversationIdSchema,
   conversationKinds,
@@ -40,5 +42,6 @@ export {
   type ChatConversation,
   type ChatMessage,
   type ChatPin,
+  type ChatReadPosition,
   type ConversationKind,
 } from "./routes.ts";

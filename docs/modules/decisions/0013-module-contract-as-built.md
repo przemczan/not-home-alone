@@ -47,9 +47,12 @@ The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
 `navLabelKey`, `routes` and `liveQueries`. `todayCard` and `settingsScreen`
 stay empty until part 11 and the first module with settings.
 
-**Notifications.** `ModulePlatform.notifications` has two calls: `notify`, which
-sends a notification of a declared type to chosen members, and `withdraw`,
-which takes back an item's notifications. A type's full name is
+**Notifications.** `ModulePlatform.notifications` has three calls: `notify`, which
+sends a notification of a declared type to chosen members, `withdraw`,
+which takes back an item's notifications, and `markRead({ moduleKey, itemIds,
+memberId })`, which marks one member's unread rows of those items read and
+tells them only when a row changed (chat marks mentions and conversations read
+as the member reads). A type's full name is
 `<moduleKey>.<name>`, its texts are keys in the module's namespace, and only
 the platform may declare an `admins` type. A module never touches notification
 rows ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md)).
@@ -79,7 +82,10 @@ a task waiting for approval ([tasks 0011](../../tasks/decisions/0011-approval-an
 and rewards reuses it. Like the others it takes no transaction, and the
 platform already drops members whose permission on the module is none, so a
 module need not filter them. A member (`ModuleMember`) carries
-`birthday: { day, month, year? } | null`, taken from the profile
+`displayName`, which a module may keep as it was at the time, as chat's
+notifications do for the author, and `joinedAt`, when the member joined the
+family (from `members.created_at`), where chat's unread starts for a member who
+never read a conversation. It also carries `birthday: { day, month, year? } | null`, taken from the profile
 ([accounts 0020](../../accounts-and-access/decisions/0020-profile-birthday.md)):
 `null` when unset, and `year` only when the member gave it. It is a date with
 no time zone, and the calendar's birthdays read it

@@ -1,8 +1,29 @@
-import { and, asc, count, desc, eq, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
 import type { Message } from "../../domain/message.ts";
 import type { GivenReaction } from "../../domain/reactions.ts";
+import type {
+  MessagePlace,
+  ReadPosition,
+  UnreadStart,
+  UnreadSummary,
+} from "../../domain/read-position.ts";
 import type {
   ChatRepository,
   MessageCursor,
@@ -15,6 +36,7 @@ import {
   chatMessagePins,
   chatMessageReactions,
   chatMessages,
+  chatReadPositions,
 } from "./schema.ts";
 
 type ConversationRow = typeof chatConversations.$inferSelect;
@@ -139,12 +161,27 @@ export class SqliteChatRepository implements ChatRepository {
         ),
       )
       .run();
+    this.#db
+      .delete(chatReadPositions)
+      .where(
+        and(
+          eq(chatReadPositions.familyId, familyId),
+          eq(chatReadPositions.conversationId, conversationId),
+          eq(chatReadPositions.memberId, memberId),
+        ),
+      )
+      .run();
     this.#touch(familyId, conversationId, at);
   }
 
   deleteConversation(familyId: string, conversationId: string): void {
-    // A message's mentions, reactions and pin first, for their foreign keys.
-    for (const table of [chatMessageMentions, chatMessageReactions, chatMessagePins]) {
+    // A message's mentions, reactions, pin and read positions first, for their foreign keys.
+    for (const table of [
+      chatMessageMentions,
+      chatMessageReactions,
+      chatMessagePins,
+      chatReadPositions,
+    ]) {
       this.#db
         .delete(table)
         .where(and(eq(table.familyId, familyId), eq(table.conversationId, conversationId)))
@@ -396,6 +433,143 @@ export class SqliteChatRepository implements ChatRepository {
     };
   }
 
+  listMentionedMessageIds(
+    familyId: string,
+    conversationId: string,
+    filter: { readonly memberId?: string; readonly upTo?: MessagePlace } = {},
+  ): string[] {
+    const { memberId, upTo } = filter;
+    return this.#db
+      .selectDistinct({ messageId: chatMessageMentions.messageId })
+      .from(chatMessageMentions)
+      .innerJoin(
+        chatMessages,
+        and(
+          eq(chatMessages.familyId, chatMessageMentions.familyId),
+          eq(chatMessages.id, chatMessageMentions.messageId),
+        ),
+      )
+      .where(
+        and(
+          eq(chatMessageMentions.familyId, familyId),
+          eq(chatMessageMentions.conversationId, conversationId),
+          memberId === undefined ? undefined : eq(chatMessageMentions.memberId, memberId),
+          upTo === undefined ? undefined : atOrBefore(upTo),
+        ),
+      )
+      .all()
+      .map((row) => row.messageId);
+  }
+
+  findForMember(memberId: string, conversationId: string): Conversation | undefined {
+    const familyId = this.#familyOf(memberId);
+    return familyId === undefined ? undefined : this.find(familyId, conversationId);
+  }
+
+  findMessageForMember(memberId: string, messageId: string): Message | undefined {
+    const familyId = this.#familyOf(memberId);
+    return familyId === undefined ? undefined : this.findMessage(familyId, messageId);
+  }
+
+  addedAtOf(familyId: string, conversationId: string, memberId: string): Date | undefined {
+    return this.#db
+      .select({ addedAt: chatConversationMembers.addedAt })
+      .from(chatConversationMembers)
+      .where(
+        and(
+          eq(chatConversationMembers.familyId, familyId),
+          eq(chatConversationMembers.conversationId, conversationId),
+          eq(chatConversationMembers.memberId, memberId),
+        ),
+      )
+      .get()?.addedAt;
+  }
+
+  findReadPosition(
+    familyId: string,
+    conversationId: string,
+    memberId: string,
+  ): ReadPosition | undefined {
+    return this.#db
+      .select()
+      .from(chatReadPositions)
+      .where(
+        and(
+          eq(chatReadPositions.familyId, familyId),
+          eq(chatReadPositions.conversationId, conversationId),
+          eq(chatReadPositions.memberId, memberId),
+        ),
+      )
+      .get();
+  }
+
+  listReadPositions(familyId: string, conversationId: string): ReadPosition[] {
+    return this.#db
+      .select()
+      .from(chatReadPositions)
+      .where(
+        and(
+          eq(chatReadPositions.familyId, familyId),
+          eq(chatReadPositions.conversationId, conversationId),
+        ),
+      )
+      .all();
+  }
+
+  saveReadPosition(position: ReadPosition): void {
+    const { messageId, messageCreatedAt, updatedAt } = position;
+    this.#db
+      .insert(chatReadPositions)
+      .values(position)
+      .onConflictDoUpdate({
+        target: [chatReadPositions.conversationId, chatReadPositions.memberId],
+        set: { messageId, messageCreatedAt, updatedAt },
+      })
+      .run();
+  }
+
+  deleteReadPositionsOf(familyId: string, memberId: string): string[] {
+    return this.#db
+      .delete(chatReadPositions)
+      .where(
+        and(eq(chatReadPositions.familyId, familyId), eq(chatReadPositions.memberId, memberId)),
+      )
+      .returning({ conversationId: chatReadPositions.conversationId })
+      .all()
+      .map((row) => row.conversationId);
+  }
+
+  unreadOf(
+    familyId: string,
+    conversationId: string,
+    memberId: string,
+    start: UnreadStart,
+  ): UnreadSummary {
+    const unread = and(
+      eq(chatMessages.familyId, familyId),
+      eq(chatMessages.conversationId, conversationId),
+      ne(chatMessages.authorId, memberId),
+      isNull(chatMessages.deletedAt),
+      afterStart(start),
+    );
+    const counted = this.#db.select({ unread: count() }).from(chatMessages).where(unread).get();
+    const first = this.#db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(unread)
+      .orderBy(asc(chatMessages.createdAt), asc(chatMessages.id))
+      .limit(1)
+      .get();
+    return { unreadCount: counted?.unread ?? 0, firstUnreadMessageId: first?.id ?? null };
+  }
+
+  /** The member's family, from accounts' members table, which notification delivery asks by. */
+  #familyOf(memberId: string): string | undefined {
+    return this.#db.get<{ family_id: string } | undefined>(
+      sql`SELECT family_id FROM members WHERE id = ${memberId}`,
+    )?.family_id;
+  }
+
   /** The family's conversations matching `condition`, each with its members. */
   #conversations(familyId: string, condition: SQL | undefined): Conversation[] {
     const rows = this.#db
@@ -491,6 +665,26 @@ export class SqliteChatRepository implements ChatRepository {
   }
 }
 
+/** Messages at or before the place: earlier, or as early with an id no higher. */
+function atOrBefore(place: MessagePlace): SQL | undefined {
+  return or(
+    lt(chatMessages.createdAt, place.createdAt),
+    and(eq(chatMessages.createdAt, place.createdAt), lte(chatMessages.id, place.id)),
+  );
+}
+
+/**
+ * Messages after where unread starts: later, or, after a position's message, as early with a
+ * higher id; a start with no message counts every message of its moment as read.
+ */
+function afterStart(start: UnreadStart): SQL | undefined {
+  if (start.id === null) return gt(chatMessages.createdAt, start.createdAt);
+  return or(
+    gt(chatMessages.createdAt, start.createdAt),
+    and(eq(chatMessages.createdAt, start.createdAt), gt(chatMessages.id, start.id)),
+  );
+}
+
 /** Messages older than the cursor: earlier, or as early with a lower id. */
 function olderThan(before: MessageCursor): SQL | undefined {
   return or(
@@ -514,10 +708,11 @@ function conversationOf(
 }
 
 /**
- * Deletes every chat row of the family through `db`, the platform's open transaction: mentions,
- * reactions and pins, then messages and memberships, for their foreign keys.
+ * Deletes every chat row of the family through `db`, the platform's open transaction: read
+ * positions, mentions, reactions and pins, then messages and memberships, for their foreign keys.
  */
 export function deleteChatData(db: Db, familyId: string): void {
+  db.delete(chatReadPositions).where(eq(chatReadPositions.familyId, familyId)).run();
   db.delete(chatMessageMentions).where(eq(chatMessageMentions.familyId, familyId)).run();
   db.delete(chatMessageReactions).where(eq(chatMessageReactions.familyId, familyId)).run();
   db.delete(chatMessagePins).where(eq(chatMessagePins.familyId, familyId)).run();

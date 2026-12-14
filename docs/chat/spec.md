@@ -55,7 +55,7 @@ in the [README](README.md#open-questions).
 
 - @mentions, replies, reactions, pins, a typing line, and "Send to chat" from
   other modules ([product 0008](../product/decisions/0008-chat-scope.md)).
-  "Send to chat" and the notifications for mentions come in later Tasks.
+  "Send to chat" comes in a later Task.
 - **Text:** plain text, 1 to 4,000 characters, trimmed.
 - **Pages:** 50 messages a page, newest first, deleted ones included.
 - **Replies:** a message may answer one other message in the same
@@ -69,8 +69,8 @@ in the [README](README.md#open-questions).
   "Name (removed)" ([design-system 0014](../design-system/decisions/0014-comments-and-mentions.md)).
   The server keeps a mention only for an active member who is in the
   conversation's audience and isn't the author. Any other token stays in the
-  text and is never an error. Editing a message rebuilds its mentions. Mention
-  notifications come in a later Task.
+  text and is never an error. Editing a message rebuilds its mentions. A mention
+  notifies the member (see Notifications below).
 - **Reactions** are a fixed set of emoji: six quick ones (👍 ❤️ 😂 😮 😢 🙏)
   plus a fuller set in groups (smileys, hearts, hands, celebration, everyday),
   drawn by the device's emoji font. A member may give several emoji to one
@@ -98,13 +98,61 @@ in the [README](README.md#open-questions).
   ([installation 0007](../installation/decisions/0007-backups.md)).
   It also drops the message's mentions, reactions and pin. Replies to it keep
   their quote, which reads "Message deleted".
+- **Read position:** each member has one position per conversation, the last
+  message they read. Only that member sets it, with view, even in a closed
+  direct message. It only moves forward: setting it to a message at or before
+  the current one changes nothing. The message must be in the conversation,
+  else 404; a deleted message may be read. Posting a message moves the
+  author's own position to it, in the same transaction. A conversation the
+  caller can't see answers 404 for every read route, Parents and admins too.
+- **Unread messages** are other members' messages, not deleted, after the
+  member's position. With no position, they start after the member's starting
+  point: the later of when they joined the family and, in private rooms and
+  direct messages, when they were added. A member added later sees the
+  history, but not as unread, and a new family member doesn't find General full
+  of unread messages. The conversation shows the count, the last read message
+  and the first unread message. The conversations list shows the name in bold
+  with a count badge ("99+" above 99), and the Chat navigation entry shows the
+  total over every conversation the member sees.
 - **Seen by:** each member's avatar shows under the last message they read, in
-  every conversation. The same read position gives each member their unread
-  count and a "New messages" line ([0005](decisions/0005-seen-by.md)).
+  every conversation ([0005](decisions/0005-seen-by.md)), for the
+  conversation's current audience: the active members of General and family
+  rooms, the members of a private room or direct message. The web hides the
+  viewer, the author under their own message and removed members, shows up to
+  4 avatars then "+N", and labels them "Seen by Ola, Jan". A "New messages"
+  line sits above the first unread message, fixed when the conversation is
+  opened and kept while the page stays open. The web marks messages read while
+  the page is visible: on opening, on each live message and when the tab
+  becomes visible again.
 - **Notifications:** in the app and by web push only, never by email
   ([0006](decisions/0006-no-email.md),
   [notifications](../notifications/spec.md),
-  [product 0011](../product/decisions/0011-across-modules.md)).
+  [product 0011](../product/decisions/0011-across-modules.md)). Three types,
+  all on by default and each switchable on Account › Notifications:
+  - `chat.room-message`: a message in General or a family room;
+  - `chat.private-message`: a message in a private room or direct message;
+  - `chat.mention`: a message that mentions the member, sent instead of the
+    message type to that member.
+
+  The recipients are the conversation's audience minus the author; the platform
+  then drops members with chat off, permission none or the type off, and
+  applies quiet hours. A notification never carries message text: it says how
+  many new messages there are and who sent the latest, or, for a mention, who
+  mentioned the member and where. There is one message notification per
+  conversation: a new message replaces the earlier one, and its count is the
+  member's unread count. It opens the conversation.
+- **Withdrawing:** deleting a message withdraws its mention notifications, and
+  a member's message notification once their unread count there is 0. Deleting
+  a conversation withdraws all its notifications for everyone. Leaving a
+  private room withdraws the leaver's. Reading marks them read: moving the
+  position marks read the mentions at or before it, and the conversation's
+  notification once the unread count reaches 0.
+- **Known gap:** a member reading on one device can still get a push on
+  another, as the server doesn't track what is on screen.
+- **Deleting data:** read positions are deleted with their conversation, on
+  leaving a private room (the leaver's), when a member is removed, and by
+  deleting the family's data
+  ([0012](decisions/0012-seen-by-unread-and-notifications-as-built.md)).
 
 ## Files
 

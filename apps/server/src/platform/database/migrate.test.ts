@@ -90,6 +90,7 @@ describe("migrate", () => {
         "0040_calendar_feed_links",
         "0041_chat",
         "0042_chat_replies_reactions_pins",
+        "0043_chat_read_positions",
       ],
       snapshot: undefined,
     });
@@ -148,6 +149,7 @@ describe("migrate", () => {
         "chat_message_mentions",
         "chat_message_reactions",
         "chat_message_pins",
+        "chat_read_positions",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -195,6 +197,7 @@ describe("migrate", () => {
       "0040_calendar_feed_links",
       "0041_chat",
       "0042_chat_replies_reactions_pins",
+      "0043_chat_read_positions",
     ]);
     database.sqlite.close();
   });

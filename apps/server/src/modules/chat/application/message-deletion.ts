@@ -1,21 +1,37 @@
-import type { Conversation } from "../domain/conversation.ts";
+import { isFamilyWide, type Conversation } from "../domain/conversation.ts";
 import { isDeleted, type Message } from "../domain/message.ts";
 import type { ChatChanges } from "../ports/chat-changes.ts";
+import type { ChatNotifications } from "../ports/chat-notifications.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
+import type { Members } from "../ports/members.ts";
 import { nothingAfterCommit, type AfterCommit } from "./after-commit.ts";
+import type { ConversationReadings } from "./conversation-reading.ts";
 
 /**
  * The one place a message is deleted: its text goes and it shows as Message deleted
  * (docs/chat/decisions/0007-edit-and-delete.md), with its mentions, reactions and pin. A reply to it
- * keeps pointing at it, and quotes it as deleted.
+ * keeps pointing at it, and quotes it as deleted. Its mentions' notifications go with it, and so
+ * does the conversation's message notification of each member left with nothing unread there.
  */
 export class MessageDeletion {
   readonly #chats: ChatRepository;
+  readonly #members: Pick<Members, "find" | "list">;
   readonly #changes: ChatChanges;
+  readonly #notifications: ChatNotifications;
+  readonly #readings: ConversationReadings;
 
-  constructor(dependencies: { readonly chats: ChatRepository; readonly changes: ChatChanges }) {
+  constructor(dependencies: {
+    readonly chats: ChatRepository;
+    readonly members: Pick<Members, "find" | "list">;
+    readonly changes: ChatChanges;
+    readonly notifications: ChatNotifications;
+    readonly readings: ConversationReadings;
+  }) {
     this.#chats = dependencies.chats;
+    this.#members = dependencies.members;
     this.#changes = dependencies.changes;
+    this.#notifications = dependencies.notifications;
+    this.#readings = dependencies.readings;
   }
 
   /**
@@ -25,9 +41,19 @@ export class MessageDeletion {
   delete(conversation: Conversation, message: Message, deletedBy: string, at: Date): AfterCommit {
     if (isDeleted(message)) return nothingAfterCommit;
     const { unpinned } = this.#chats.deleteMessage(message.familyId, message.id, deletedBy, at);
+    const readUpMemberIds = this.#audienceIds(conversation).filter(
+      (memberId) => this.#readings.unreadCountOf(memberId, conversation) === 0,
+    );
     return () => {
       this.#changes.messageDeleted(conversation, message.id);
       if (unpinned) this.#changes.pinsChanged(conversation, message.id);
+      this.#notifications.messageDeleted(conversation.id, message.id, readUpMemberIds);
     };
+  }
+
+  /** The members who may have a message notification of the conversation: its audience now. */
+  #audienceIds(conversation: Conversation): string[] {
+    if (isFamilyWide(conversation)) return this.#members.list().map((member) => member.memberId);
+    return conversation.memberIds.filter((memberId) => this.#members.find(memberId) !== undefined);
   }
 }

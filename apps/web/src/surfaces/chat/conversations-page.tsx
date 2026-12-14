@@ -1,18 +1,21 @@
 import type { ChatConversation, ConversationKind } from "@nothomealone/contracts";
 import {
   Alert,
+  Badge,
   Button,
   Card,
   EmptyState,
   Icon,
   Menu,
   PageHeader,
+  cn,
   type IconName,
 } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConversations } from "../../api/chat.ts";
+import { shownCount } from "../../shell/shown-count.ts";
 import {
   NewDirectMessageDialog,
   NewPrivateRoomDialog,
@@ -117,10 +120,14 @@ function NewConversationMenu() {
   );
 }
 
-/** A conversation as a card: its kind's icon and its name, leading to it. */
+/**
+ * A conversation as a card: its kind's icon and its name, leading to it; with unread messages, the
+ * name in bold and their count in the accent, "99+" above 99.
+ */
 function ConversationCard({ conversation }: { readonly conversation: ChatConversation }) {
   const { t } = useTranslation("chat");
   const { conversationName } = useChatMembers();
+  const unread = conversation.unreadCount;
   return (
     <Link
       to={conversationPath(conversation.id)}
@@ -130,9 +137,21 @@ function ConversationCard({ conversation }: { readonly conversation: ChatConvers
         <Icon name={conversationIcons[conversation.kind]} size={16} />
         <span className="sr-only">{t(`kind.${conversation.kind}`)}</span>
       </span>
-      <span className="min-w-0 flex-1 type-body font-semibold wrap-anywhere">
+      <span
+        className={cn(
+          "min-w-0 flex-1 type-body wrap-anywhere",
+          // Semibold is the scale's heaviest weight, so the others step down to medium.
+          unread > 0 ? "font-semibold" : "font-medium",
+        )}
+      >
         {conversationName(conversation)}
       </span>
+      {unread > 0 ? (
+        <Badge tone="accent" size="sm" mono>
+          <span aria-hidden="true">{shownCount(unread)}</span>
+          <span className="sr-only">{t("list.unread", { count: unread })}</span>
+        </Badge>
+      ) : null}
     </Link>
   );
 }
