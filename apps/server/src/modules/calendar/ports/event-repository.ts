@@ -21,6 +21,11 @@ export interface EventRepository {
    */
   inRange(familyId: string, viewerId: string, range: StoredRangeQuery): EventSeries[];
   /**
+   * The events the member sees that may still have an occurrence ending at or after `from`, in no
+   * particular order: what their reminders are worked out of.
+   */
+  seenFrom(familyId: string, viewerId: string, from: Date): EventSeries[];
+  /**
    * Saves the event as it is now, made or changed: its row, its changed occurrences (moved to it
    * from another series too), the keys deleted alone and who takes part, with the stored range
    * columns worked out again. A changed occurrence or a key it no longer holds is deleted.

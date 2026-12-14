@@ -117,6 +117,30 @@ From [0005](decisions/0005-reminders.md):
   ([notifications 0002](../notifications/decisions/0002-reminder-scheduling.md),
   [0003](../notifications/decisions/0003-quiet-hours-and-settings.md)).
 
+As built in [0011](decisions/0011-reminders-as-built.md):
+
+- **Settings.** The Calendar card of Account › Notifications has three rows:
+  timed events (minutes before, or None), all-day events and birthdays (days
+  before at a time, or None). The times follow the member's own time zone. A
+  time not offered answers 400.
+- **On the event page.** "My reminders" shows what the member gets, such as
+  "Default: 1 hour before". Change sets up to 3 from the times offered for the
+  occurrence's kind; "Turn off" and "Use my default" go with it. On a
+  repeating event they apply to every repeat. Only the member's own row
+  changes, and an event they can't see answers 404.
+- **Who is reminded of an occurrence:** a member with their own reminders gets
+  those, or none when they turned them off; otherwise, on a Birthday event,
+  every member who sees it gets the birthday default; otherwise a member who
+  takes part gets the timed or all-day default; otherwise nobody.
+- **Moments.** Timed: the real start less real minutes. All-day and
+  birthdays: the chosen time on the day, that many days before the first day,
+  on the member's own wall clock.
+- **Kept in step.** Making, editing in any scope, splitting, sharing,
+  changing who takes part or the category, and deleting an event re-time its
+  reminders in the same transaction; so do a member's settings, their time
+  zone, a profile birthday and a member joining. A removed member's settings,
+  own reminders and the reminders of their birthday go.
+
 ## The iCal feed
 
 From [0002](decisions/0002-ical-feed.md) and

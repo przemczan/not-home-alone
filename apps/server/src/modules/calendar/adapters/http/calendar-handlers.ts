@@ -1,11 +1,18 @@
 import {
   calendarRoutes,
+  dayReminderDaysChoices,
   problemTypes,
+  timedReminderMinutesChoices,
   type CalendarEvent as CalendarEventBody,
   type CalendarEventChanges,
   type CalendarOccurrenceItem,
   type CalendarParticipant,
+  type CalendarReminderSettings as ReminderSettingsBody,
+  type DayReminderChoice as DayReminderChoiceBody,
+  type EventReminderChoice,
+  type OwnReminders as OwnRemindersBody,
   type Repeat as RepeatBody,
+  type TimedReminderChoice as TimedReminderChoiceBody,
   type UpcomingBirthday,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
@@ -19,11 +26,26 @@ import type { DeleteEvent } from "../../application/delete-event.ts";
 import type { FieldChanges } from "../../application/field-changes.ts";
 import type { GetEvent } from "../../application/get-event.ts";
 import type { CalendarItem, ListOccurrences } from "../../application/list-occurrences.ts";
+import type { OwnReminders, OwnRemindersView } from "../../application/own-reminders.ts";
 import type { ListParticipants } from "../../application/participants.ts";
+import type {
+  GetReminderSettings,
+  SetReminderSettings,
+} from "../../application/reminder-settings.ts";
 import type { ShareEvent } from "../../application/share-event.ts";
 import type { ShownEvent } from "../../application/shown-event.ts";
 import type { Repeat } from "../../domain/event.ts";
 import type { Occurrence } from "../../domain/recurrence.ts";
+import {
+  dayChoice,
+  isTimedChoice,
+  timedChoice,
+  timeOfMinute,
+  type DayReminderChoice,
+  type ReminderChoice,
+  type ReminderSettings,
+  type TimedReminderChoice,
+} from "../../domain/reminder-choices.ts";
 import type { Member, Members } from "../../ports/members.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -36,10 +58,13 @@ export interface CalendarServices {
   readonly changeEvent: ChangeEvent;
   readonly deleteEvent: DeleteEvent;
   readonly shareEvent: ShareEvent;
+  readonly getReminderSettings: GetReminderSettings;
+  readonly setReminderSettings: SetReminderSettings;
+  readonly ownReminders: OwnReminders;
 }
 
 /**
- * The module's eight routes, each answered by its application service. The contract names an
+ * The module's routes, each answered by its application service. The contract names an
  * event's times `start` and `end`; the domain `startLocal` and `endLocal`, mapped here.
  */
 export function calendarRouteHandlers(
@@ -125,6 +150,53 @@ export function calendarRouteHandlers(
       answeringProblems(() => ({
         status: 200,
         body: eventBody(services.shareEvent.execute(actor(context), params.eventId)),
+      })),
+    ),
+    moduleRoute(calendarRoutes.getCalendarReminderSettings, async (_request, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: settingsBody(services.getReminderSettings.execute(actor(context))),
+      })),
+    ),
+    moduleRoute(calendarRoutes.setCalendarReminderSettings, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: settingsBody(
+          services.setReminderSettings.execute(actor(context), {
+            timed: body.timed === null ? null : timedChoice(body.timed.minutesBefore),
+            allDay: body.allDay === null ? null : dayChoiceOf(body.allDay),
+            birthdays: body.birthdays === null ? null : dayChoiceOf(body.birthdays),
+          }),
+        ),
+      })),
+    ),
+    moduleRoute(calendarRoutes.getMyEventReminders, async ({ params, query }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: ownRemindersBody(
+          services.ownReminders.get(actor(context), params.eventId, query.occurrence),
+        ),
+      })),
+    ),
+    moduleRoute(calendarRoutes.setMyEventReminders, async ({ params, query, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: ownRemindersBody(
+          services.ownReminders.set(
+            actor(context),
+            params.eventId,
+            body.choices.map(reminderChoiceOf),
+            query.occurrence,
+          ),
+        ),
+      })),
+    ),
+    moduleRoute(calendarRoutes.resetMyEventReminders, async ({ params, query }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: ownRemindersBody(
+          services.ownReminders.reset(actor(context), params.eventId, query.occurrence),
+        ),
       })),
     ),
   ];
@@ -269,5 +341,57 @@ function repeatBody(repeat: Repeat): RepeatBody {
     interval: repeat.interval,
     dayOfMonth: repeat.dayOfMonth,
     ends: repeat.ends,
+  };
+}
+
+function dayChoiceOf(body: {
+  readonly daysBefore: number;
+  readonly time: string;
+}): DayReminderChoice {
+  return dayChoice(body.daysBefore, body.time);
+}
+
+function reminderChoiceOf(body: EventReminderChoice): ReminderChoice {
+  return "minutesBefore" in body ? timedChoice(body.minutesBefore) : dayChoiceOf(body);
+}
+
+/** The contract's literal for `value`; the domain only ever holds offered choices. */
+function offeredChoice<Choice extends number>(choices: readonly Choice[], value: number): Choice {
+  const offered = choices.find((choice) => choice === value);
+  if (offered === undefined) throw new Error(`${value} isn't an offered reminder choice`);
+  return offered;
+}
+
+function timedChoiceBody(choice: TimedReminderChoice): TimedReminderChoiceBody {
+  return { minutesBefore: offeredChoice(timedReminderMinutesChoices, choice.minutesBefore) };
+}
+
+function dayChoiceBody(choice: DayReminderChoice): DayReminderChoiceBody {
+  return {
+    daysBefore: offeredChoice(dayReminderDaysChoices, choice.daysBefore),
+    time: timeOfMinute(choice.minute),
+  };
+}
+
+function reminderChoiceBody(choice: ReminderChoice): EventReminderChoice {
+  return isTimedChoice(choice) ? timedChoiceBody(choice) : dayChoiceBody(choice);
+}
+
+function settingsBody(settings: ReminderSettings): ReminderSettingsBody {
+  return {
+    timed: settings.timed === null ? null : timedChoiceBody(settings.timed),
+    allDay: settings.allDay === null ? null : dayChoiceBody(settings.allDay),
+    birthdays: settings.birthdays === null ? null : dayChoiceBody(settings.birthdays),
+  };
+}
+
+function ownRemindersBody(view: OwnRemindersView): OwnRemindersBody {
+  return {
+    own: view.own === undefined ? null : view.own.map(reminderChoiceBody),
+    kind: view.allDay ? "allDay" : "timed",
+    effective: {
+      source: view.effective.source,
+      choices: view.effective.choices.map(reminderChoiceBody),
+    },
   };
 }

@@ -47,6 +47,13 @@ with their own
 [tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)).
 Both calls run in the change's transaction.
 
+2026-12-14, in [Calendar: default, per-event and birthday reminders](/tasks/08259232-d2d4-43c5-99aa-61b4b8e7e3f2):
+a change of a member's time zone re-times the reminders worked out from it,
+calendar's as well as tasks', through `memberTimeZonesChanged`
+([calendar 0011](../../calendar/decisions/0011-reminders-as-built.md),
+[tasks 0012](../../tasks/decisions/0012-reminders-as-built.md),
+[modules 0014](../../modules/decisions/0014-member-change-hooks.md)).
+
 ## Reasons
 
 - A member who travels or lives in another zone gets quiet hours and reminders

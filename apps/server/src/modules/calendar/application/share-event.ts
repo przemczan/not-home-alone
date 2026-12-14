@@ -21,7 +21,7 @@ export class ShareEvent {
    * unless it is theirs, with edit, and `EventAlreadyShared` for a shared one.
    */
   execute(actor: Actor, eventId: string): ShownEvent {
-    const { events, transactions, changes, members, clock } = this.#writing;
+    const { events, transactions, changes, members, clock, reminders } = this.#writing;
     const shown = transactions.run(() => {
       const series = visibleEvent(events, actor, eventId);
       requireAllowed(mayShare(actor, series.event), "share");
@@ -31,6 +31,7 @@ export class ShareEvent {
         event: { ...series.event, private: false, updatedAt: clock.now() },
       };
       events.save(shared);
+      reminders.syncEvent(actor.familyId, eventId);
       return shownAt(members, shared, firstOccurrence(shared));
     });
     changes.eventShown(shown.event);

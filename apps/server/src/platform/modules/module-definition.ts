@@ -53,6 +53,11 @@ export interface MemberTimeZonesChangedContext extends ModuleDataContext {
   readonly memberIds: readonly string[];
 }
 
+export interface MemberProfilesChangedContext extends ModuleDataContext {
+  /** The members whose profile may have changed: one who joined, or whose birthday changed. */
+  readonly memberIds: readonly string[];
+}
+
 /**
  * What a data handler leaves for the platform: files on disk can't roll back with the database, so
  * the platform removes them through the storage port once the transaction commits
@@ -164,6 +169,15 @@ export interface ModuleDefinition {
    * changed, so a module re-syncs from the zones it reads now.
    */
   memberTimeZonesChanged?(context: MemberTimeZonesChangedContext): void;
+  /**
+   * Re-syncs what the module works out from these members' profiles, such as birthday reminders,
+   * called for every module, on or off, in the transaction of the change: when a member is added
+   * to the family, and when a member's profile birthday changes
+   * (docs/modules/decisions/0014-member-change-hooks.md). It promises nothing about what changed,
+   * so a module re-syncs from the profiles it reads now, the same call twice doing nothing more;
+   * never a diff. Apart from `memberTimeZonesChanged`, as a module may care for one and not the other.
+   */
+  memberProfilesChanged?(context: MemberProfilesChangedContext): void;
   readonly notificationTypes?: readonly ModuleNotificationType[];
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;

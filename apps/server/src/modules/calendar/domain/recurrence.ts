@@ -278,7 +278,8 @@ function scheduleKeysNear(event: CalendarEvent, range: OccurrenceRange): string[
   const lasts = durationMs(durationOf(event));
   // A zone is at most 14 hours from the wall clock; a day either way covers it and daylight saving.
   const from = new Date(range.from.getTime() - DAY_MS - lasts);
-  const to = new Date(range.to.getTime() + DAY_MS);
+  const to = new Date(Math.min(range.to.getTime() + DAY_MS, endsByDateBound(repeat)));
+  if (from > to) return [];
   return ruleOf(event, repeat)
     .between(from, to, true)
     .map((date) => keyOf(date, event.allDay))
@@ -287,6 +288,15 @@ function scheduleKeysNear(event: CalendarEvent, range: OccurrenceRange): string[
 
 function durationMs(duration: WallClockDuration): number {
   return (duration.days + 1) * DAY_MS + duration.minutes * 60_000;
+}
+
+/**
+ * The wall-clock moment after which an end by date has no occurrence, or no bound for any other
+ * end. The rule itself carries no UNTIL, so a range far past the end would walk it for nothing.
+ */
+function endsByDateBound(repeat: Repeat): number {
+  if (repeat.ends.kind !== "on") return Number.POSITIVE_INFINITY;
+  return onWallClock(`${addDays(repeat.ends.date, 1)}T00:00`).epochMilliseconds;
 }
 
 /** An end by date lets no occurrence start after its day. */

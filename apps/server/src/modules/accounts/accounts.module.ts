@@ -112,6 +112,7 @@ import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { MemberDataRemover } from "./ports/member-data-remover.ts";
+import type { MemberProfilesChanged } from "./ports/member-profiles-changed.ts";
 import type { MemberTimeZonesChanged } from "./ports/member-time-zones-changed.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasskeyVerifier } from "./ports/passkey-verifier.ts";
@@ -151,6 +152,11 @@ export interface AccountsModuleDependencies {
   readonly memberData: MemberDataRemover;
   /** Tells the modules a member's own time zone changed, in the change's transaction. */
   readonly memberTimeZones: MemberTimeZonesChanged;
+  /**
+   * Tells the modules a member joined the family or their profile birthday changed, in the
+   * change's transaction.
+   */
+  readonly memberProfiles: MemberProfilesChanged;
   /** Alerts the other admins when an admin is reset, through the platform's notifications. */
   readonly adminResetAlert: AdminResetAlert;
   /**
@@ -304,7 +310,13 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     }),
     audit,
   );
-  const joining = new InvitationJoining({ invitations, members, clock, audit });
+  const joining = new InvitationJoining({
+    invitations,
+    members,
+    clock,
+    audit,
+    profilesChanged: dependencies.memberProfiles,
+  });
   const ssoFlowDependencies: SsoFlowDependencies = {
     flows: ssoFlowRepository,
     providers: ssoProviderRepository,
@@ -375,6 +387,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       enrolments,
       keeper,
       passkeys: passkeyCeremonies,
+      profilesChanged: dependencies.memberProfiles,
     }),
     startSetupSecondFactor: new StartSetupSecondFactor({
       inspect: inspectSetupLink,
@@ -384,7 +397,14 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     checkSetupSecondFactor: new CheckSetupSecondFactor({ inspect: inspectSetupLink, enrolments }),
     familyProfile,
     listMembers,
-    addMember: new AddMember({ members, setupLinks, transactions, clock, audit }),
+    addMember: new AddMember({
+      members,
+      setupLinks,
+      transactions,
+      clock,
+      audit,
+      profilesChanged: dependencies.memberProfiles,
+    }),
     createInvitation: new CreateInvitation({
       invitations,
       tokens,
@@ -443,6 +463,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       audit,
       family: familyProfile,
       timeZonesChanged: dependencies.memberTimeZones,
+      profilesChanged: dependencies.memberProfiles,
     }),
     changeEmail: new ChangeEmail({ members, transactions, clock, audit }),
     setAvatar: new SetAvatar({

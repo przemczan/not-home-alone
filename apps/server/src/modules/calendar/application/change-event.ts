@@ -65,25 +65,33 @@ export class ChangeEvent {
    * errors for an event the rules refuse.
    */
   execute(actor: Actor, eventId: string, request: EventChangeRequest): ShownEvent {
-    const { events, transactions, changes } = this.#writing;
+    const { transactions, changes, reminders } = this.#writing;
     const outcome = transactions.run((): ChangeOutcome => {
-      const series = visibleEvent(events, actor, eventId);
-      requireAllowed(mayEdit(actor, series.event), "change");
-      const { event } = series;
-      const scope = request.scope ?? "series";
-      if (event.repeat === null || (scope === "series" && request.occurrence === undefined)) {
-        return this.#changeSeries(series, request.changes);
-      }
-      const key = requiredOccurrence(series, request.occurrence);
-      if (scope === "this") return this.#changeOccurrence(series, key, request.changes);
-      if (scope === "series" || key === event.startLocal) {
-        return this.#changeSeries(series, request.changes, key);
-      }
-      return this.#changeFollowing(series, key, request.changes);
+      const changed = this.#change(actor, eventId, request);
+      if (changed.created === null) reminders.syncEvent(actor.familyId, changed.changed.id);
+      else reminders.seriesSplit(actor.familyId, changed.changed.id, changed.created.id);
+      return changed;
     });
     changes.eventChanged(outcome.changed);
     if (outcome.created !== null) changes.eventCreated(outcome.created);
     return outcome.shown;
+  }
+
+  #change(actor: Actor, eventId: string, request: EventChangeRequest): ChangeOutcome {
+    const { events } = this.#writing;
+    const series = visibleEvent(events, actor, eventId);
+    requireAllowed(mayEdit(actor, series.event), "change");
+    const { event } = series;
+    const scope = request.scope ?? "series";
+    if (event.repeat === null || (scope === "series" && request.occurrence === undefined)) {
+      return this.#changeSeries(series, request.changes);
+    }
+    const key = requiredOccurrence(series, request.occurrence);
+    if (scope === "this") return this.#changeOccurrence(series, key, request.changes);
+    if (scope === "series" || key === event.startLocal) {
+      return this.#changeSeries(series, request.changes, key);
+    }
+    return this.#changeFollowing(series, key, request.changes);
   }
 
   /**

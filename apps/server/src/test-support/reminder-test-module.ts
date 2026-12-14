@@ -26,7 +26,11 @@ import type { ReminderEntry, StoredReminder } from "../platform/notifications/re
 import { FakeClock } from "./fake-clock.ts";
 import { migratedDatabase, silentLogger } from "./test-app.ts";
 
-/** The test module, which stands in for Tasks and Calendar until they store reminders. */
+/**
+ * The test module, whose notes the platform's reminder tests drive directly. Tasks and Calendar
+ * store their own reminders and declare their own `nextReminders` and `itemVisibleTo`, tested in
+ * their modules.
+ */
 export const NOTES = "test-notes";
 export const NOTE_REMINDER = `${NOTES}.note-reminder`;
 export const NOTE_ADDED = `${NOTES}.note-added`;

@@ -110,6 +110,14 @@ Notifications renders at the top of that module's card; the platform owns none
 of its rules, and `settings` and `settingsScreen` stay for family-level
 settings.
 
+**Update, 2026-12-14** ([0014](0014-member-change-hooks.md)): next to
+`memberTimeZonesChanged`, `ModuleDefinition.memberProfilesChanged?` takes the
+`ModuleDataContext` and `memberIds` and re-syncs what a module works out from
+these members' profiles. Accounts calls it, in the change's transaction, when
+a member is added to the family and when a member's profile birthday changes.
+It promises nothing about what changed, and re-syncing is idempotent.
+Calendar re-times birthday reminders with it.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only

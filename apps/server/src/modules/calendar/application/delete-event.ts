@@ -29,49 +29,62 @@ export class DeleteEvent {
    * and `OccurrenceNotFound` for a key that isn't one.
    */
   execute(actor: Actor, eventId: string, scope: EventScope = "series", key?: string): void {
-    const { events, transactions, changes, clock } = this.#writing;
+    const { transactions, changes, reminders } = this.#writing;
     const deleted = transactions.run((): CalendarEvent => {
-      const series = visibleEvent(events, actor, eventId);
-      const { event } = series;
-      requireAllowed(mayDelete(actor, event), "delete");
-      if (event.repeat === null || scope === "series") {
-        events.delete(actor.familyId, [event.id]);
-        return event;
-      }
-      const occurrence = requiredOccurrence(series, key);
-      if (scope === "this") {
-        const left = {
-          event,
-          changedOccurrences: series.changedOccurrences.filter(
-            (changed) => changed.originalStart !== occurrence,
-          ),
-          exclusions: [...series.exclusions, occurrence],
-        };
-        // A series whose every occurrence was deleted alone is gone, not kept empty.
-        if (hasOccurrencesLeft(left)) events.save(left);
-        else events.delete(actor.familyId, [event.id]);
-        return event;
-      }
-      if (occurrence === event.startLocal) {
-        events.delete(actor.familyId, [event.id]);
-        return event;
-      }
-      // The series ends the day before, or after the occurrences before it.
-      const ended = {
-        event: {
-          ...event,
-          repeat: splitSeries(series, occurrence, {}).ended,
-          updatedAt: clock.now(),
-        },
-        changedOccurrences: series.changedOccurrences.filter(
-          (changed) => changed.originalStart < occurrence,
-        ),
-        exclusions: series.exclusions.filter((excluded) => excluded < occurrence),
-      };
-      if (hasOccurrencesLeft(ended)) events.save(ended);
-      else events.delete(actor.familyId, [event.id]);
-      return ended.event;
+      const left = this.#delete(actor, eventId, scope, key);
+      // Re-timed from what is left, or removed with the series, own reminders going by cascade.
+      reminders.syncEvent(actor.familyId, eventId);
+      return left;
     });
     changes.eventDeleted(deleted);
+  }
+
+  #delete(
+    actor: Actor,
+    eventId: string,
+    scope: EventScope,
+    key: string | undefined,
+  ): CalendarEvent {
+    const { events, clock } = this.#writing;
+    const series = visibleEvent(events, actor, eventId);
+    const { event } = series;
+    requireAllowed(mayDelete(actor, event), "delete");
+    if (event.repeat === null || scope === "series") {
+      events.delete(actor.familyId, [event.id]);
+      return event;
+    }
+    const occurrence = requiredOccurrence(series, key);
+    if (scope === "this") {
+      const left = {
+        event,
+        changedOccurrences: series.changedOccurrences.filter(
+          (changed) => changed.originalStart !== occurrence,
+        ),
+        exclusions: [...series.exclusions, occurrence],
+      };
+      // A series whose every occurrence was deleted alone is gone, not kept empty.
+      if (hasOccurrencesLeft(left)) events.save(left);
+      else events.delete(actor.familyId, [event.id]);
+      return event;
+    }
+    if (occurrence === event.startLocal) {
+      events.delete(actor.familyId, [event.id]);
+      return event;
+    }
+    // The series ends the day before, or after the occurrences before it.
+    const ended = {
+      event: {
+        ...event,
+        repeat: splitSeries(series, occurrence, {}).ended,
+        updatedAt: clock.now(),
+      },
+      changedOccurrences: series.changedOccurrences.filter(
+        (changed) => changed.originalStart < occurrence,
+      ),
+      exclusions: series.exclusions.filter((excluded) => excluded < occurrence),
+    };
+    if (hasOccurrencesLeft(ended)) events.save(ended);
+    else events.delete(actor.familyId, [event.id]);
+    return ended.event;
   }
 }

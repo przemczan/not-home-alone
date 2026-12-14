@@ -10,10 +10,19 @@ import {
 } from "../../domain/event.ts";
 import { storedRangeOf } from "../../domain/recurrence.ts";
 import type { EventRepository, StoredRangeQuery } from "../../ports/event-repository.ts";
-import { calendarEventExclusions, calendarEventParticipants, calendarEvents } from "./schema.ts";
+import {
+  calendarEventExclusions,
+  calendarEventMemberReminders,
+  calendarEventParticipants,
+  calendarEvents,
+  calendarReminderSettings,
+} from "./schema.ts";
 
 type EventRow = typeof calendarEvents.$inferSelect;
 type EventInsert = typeof calendarEvents.$inferInsert;
+
+/** The latest moment a `Date` holds. */
+const LATEST_MOMENT = new Date(8.64e15);
 
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteEventRepository implements EventRepository {
@@ -184,6 +193,11 @@ export class SqliteEventRepository implements EventRepository {
     deleteEvents(this.#db, familyId, eventIds);
   }
 
+  // A range with no end, so a series whose changed occurrence was moved past its own end is kept.
+  seenFrom(familyId: string, viewerId: string, from: Date): EventSeries[] {
+    return this.inRange(familyId, viewerId, { from, to: LATEST_MOMENT });
+  }
+
   visibleTo(eventId: string, memberId: string): boolean {
     const row = this.#db
       .select({ id: calendarEvents.id })
@@ -288,10 +302,14 @@ export function deleteMemberPrivateEvents(db: Db, familyId: string, memberId: st
 }
 
 /**
- * Deletes every event, changed occurrence, deleted key and participant of the family through
+ * Deletes every event, changed occurrence, deleted key, participant and reminder setting of the family through
  * `db`, the platform's open transaction; the rows pointing at an event first.
  */
 export function deleteCalendarData(db: Db, familyId: string): void {
+  db.delete(calendarEventMemberReminders)
+    .where(eq(calendarEventMemberReminders.familyId, familyId))
+    .run();
+  db.delete(calendarReminderSettings).where(eq(calendarReminderSettings.familyId, familyId)).run();
   db.delete(calendarEventParticipants)
     .where(eq(calendarEventParticipants.familyId, familyId))
     .run();

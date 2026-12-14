@@ -43,7 +43,7 @@ export class CreateEvent {
    * `InvalidEvent` for fields the rules refuse.
    */
   execute(actor: Actor, request: NewEventRequest): ShownEvent {
-    const { events, transactions, changes, members, timeZones, clock } = this.#writing;
+    const { events, transactions, changes, members, timeZones, clock, reminders } = this.#writing;
     requireAllowed(mayMake(actor), "make");
     const shown = transactions.run(() => {
       const at = clock.now();
@@ -70,6 +70,7 @@ export class CreateEvent {
       checkParticipants(members, event.participantIds);
       const series = { event, changedOccurrences: [], exclusions: [] };
       events.save(series);
+      reminders.syncEvent(actor.familyId, event.id);
       return shownAt(members, series, firstOccurrence(series));
     });
     changes.eventCreated(shown.event);

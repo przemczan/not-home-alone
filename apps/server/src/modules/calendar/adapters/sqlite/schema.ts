@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { families } from "../../../../platform/database/schema.ts";
 import type { Repeat } from "../../domain/event.ts";
+import type { ReminderChoice as StoredReminderChoice } from "../../domain/reminder-choices.ts";
 
 /**
  * Accounts' `members` table by its name and key alone, for the foreign keys below. Accounts owns
@@ -127,4 +128,77 @@ export const calendarEventParticipants = sqliteTable(
       .references(() => families.id),
   },
   (table) => [primaryKey({ columns: [table.eventId, table.memberId] })],
+);
+
+/**
+ * A member's default reminders, a row only while they differ from the defaults
+ * (docs/calendar/decisions/0011-reminders-as-built.md). A null `*_before` is None; its minute then
+ * keeps the default's, so turning it back on starts from there.
+ */
+export const calendarReminderSettings = sqliteTable(
+  "calendar_reminder_settings",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** How many minutes before a timed event's start; null for none. */
+    timedMinutesBefore: integer("timed_minutes_before"),
+    /** How many days before an all-day event's first day; null for none. */
+    allDayDaysBefore: integer("all_day_days_before"),
+    /** At what minute past midnight on the member's wall clock an all-day reminder fires. */
+    allDayMinute: integer("all_day_minute").notNull(),
+    /** How many days before a birthday; null for none. */
+    birthdayDaysBefore: integer("birthday_days_before"),
+    /** At what minute past midnight on the member's wall clock a birthday reminder fires. */
+    birthdayMinute: integer("birthday_minute").notNull(),
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.memberId] }),
+    check(
+      "calendar_reminder_settings_timed_check",
+      sql`${table.timedMinutesBefore} IS NULL OR ${table.timedMinutesBefore} IN (0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080)`,
+    ),
+    check(
+      "calendar_reminder_settings_all_day_check",
+      sql`${table.allDayDaysBefore} IS NULL OR ${table.allDayDaysBefore} IN (0, 1, 2, 7)`,
+    ),
+    check(
+      "calendar_reminder_settings_birthday_check",
+      sql`${table.birthdayDaysBefore} IS NULL OR ${table.birthdayDaysBefore} IN (0, 1, 2, 7)`,
+    ),
+    check(
+      "calendar_reminder_settings_minutes_check",
+      sql`${table.allDayMinute} BETWEEN 0 AND 1439 AND ${table.birthdayMinute} BETWEEN 0 AND 1439`,
+    ),
+  ],
+);
+
+/**
+ * A member's own reminders on a series, for every occurrence of it; an empty list turns them off.
+ * No row means the member's defaults. Only the member ever writes their row.
+ */
+export const calendarEventMemberReminders = sqliteTable(
+  "calendar_event_member_reminders",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => calendarEvents.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** Up to 3 choices: `{ minutesBefore }` or `{ daysBefore, minute }`. */
+    choices: text("choices", { mode: "json" }).$type<StoredReminderChoice[]>().notNull(),
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.memberId] }),
+    index("calendar_event_member_reminders_member_idx").on(table.familyId, table.memberId),
+  ],
 );

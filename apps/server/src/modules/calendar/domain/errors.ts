@@ -74,3 +74,8 @@ export class EventAlreadyShared extends CalendarError {
 export class InvalidEvent extends CalendarError {
   override readonly name = "InvalidEvent";
 }
+
+/** A reminder choice the rules refuse: a time not offered, more than 3, or one twice. */
+export class InvalidReminderChoice extends CalendarError {
+  override readonly name = "InvalidReminderChoice";
+}

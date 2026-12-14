@@ -29478,6 +29478,970 @@
         }
       }
     },
+    "/api/v1/calendar/reminder-settings": {
+      "get": {
+        "operationId": "getCalendarReminderSettings",
+        "description": "Gives the caller's default calendar reminders; until they change them, 1 hour before a timed event, the day before at 18:00 for an all-day one, and on the day at 08:00 for a birthday.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "The caller's default calendar reminders.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timed": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "minutesBefore": {
+                              "type": "number",
+                              "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                              "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                            }
+                          },
+                          "required": ["minutesBefore"],
+                          "additionalProperties": false,
+                          "description": "A reminder of a timed event, real minutes before its start."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The default for timed events the member takes part in; null for none."
+                    },
+                    "allDay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "daysBefore": {
+                              "type": "number",
+                              "enum": [0, 1, 2, 7],
+                              "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                              "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                            }
+                          },
+                          "required": ["daysBefore", "time"],
+                          "additionalProperties": false,
+                          "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The default for all-day events the member takes part in; null for none."
+                    },
+                    "birthdays": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "daysBefore": {
+                              "type": "number",
+                              "enum": [0, 1, 2, 7],
+                              "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                              "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                            }
+                          },
+                          "required": ["daysBefore", "time"],
+                          "additionalProperties": false,
+                          "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The default for every birthday the member sees; null for none."
+                    }
+                  },
+                  "required": ["timed", "allDay", "birthdays"],
+                  "additionalProperties": false,
+                  "description": "The caller's default calendar reminders."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setCalendarReminderSettings",
+        "description": "Saves the caller's default calendar reminders and re-times their reminders of every event and birthday. A time not offered is `validation-failed`. Not audited.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "requestBody": {
+          "required": true,
+          "description": "The caller's default calendar reminders.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "timed": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "minutesBefore": {
+                            "type": "number",
+                            "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                            "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                          }
+                        },
+                        "required": ["minutesBefore"],
+                        "additionalProperties": false,
+                        "description": "A reminder of a timed event, real minutes before its start."
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The default for timed events the member takes part in; null for none."
+                  },
+                  "allDay": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "daysBefore": {
+                            "type": "number",
+                            "enum": [0, 1, 2, 7],
+                            "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                          },
+                          "time": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                          }
+                        },
+                        "required": ["daysBefore", "time"],
+                        "additionalProperties": false,
+                        "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The default for all-day events the member takes part in; null for none."
+                  },
+                  "birthdays": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "daysBefore": {
+                            "type": "number",
+                            "enum": [0, 1, 2, 7],
+                            "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                          },
+                          "time": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                          }
+                        },
+                        "required": ["daysBefore", "time"],
+                        "additionalProperties": false,
+                        "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The default for every birthday the member sees; null for none."
+                  }
+                },
+                "required": ["timed", "allDay", "birthdays"],
+                "additionalProperties": false,
+                "description": "The caller's default calendar reminders."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timed": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "minutesBefore": {
+                              "type": "number",
+                              "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                              "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                            }
+                          },
+                          "required": ["minutesBefore"],
+                          "additionalProperties": false,
+                          "description": "A reminder of a timed event, real minutes before its start."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The default for timed events the member takes part in; null for none."
+                    },
+                    "allDay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "daysBefore": {
+                              "type": "number",
+                              "enum": [0, 1, 2, 7],
+                              "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                              "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                            }
+                          },
+                          "required": ["daysBefore", "time"],
+                          "additionalProperties": false,
+                          "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The default for all-day events the member takes part in; null for none."
+                    },
+                    "birthdays": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "daysBefore": {
+                              "type": "number",
+                              "enum": [0, 1, 2, 7],
+                              "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                              "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                            }
+                          },
+                          "required": ["daysBefore", "time"],
+                          "additionalProperties": false,
+                          "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The default for every birthday the member sees; null for none."
+                    }
+                  },
+                  "required": ["timed", "allDay", "birthdays"],
+                  "additionalProperties": false,
+                  "description": "The settings as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events/{eventId}/my-reminders": {
+      "get": {
+        "operationId": "getMyEventReminders",
+        "description": "Gives the caller's own reminders on an event and the reminders they get at one occurrence; another member's private event is `not-found`.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "An occurrence of a repeating event, by its original start on the event's wall clock.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's reminders on an event, at one occurrence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "own": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "minutesBefore": {
+                                    "type": "number",
+                                    "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                                    "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                                  }
+                                },
+                                "required": ["minutesBefore"],
+                                "additionalProperties": false,
+                                "description": "A reminder of a timed event, real minutes before its start."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "daysBefore": {
+                                    "type": "number",
+                                    "enum": [0, 1, 2, 7],
+                                    "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                                  },
+                                  "time": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                                  }
+                                },
+                                "required": ["daysBefore", "time"],
+                                "additionalProperties": false,
+                                "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                              }
+                            ],
+                            "description": "One reminder: minutes before a timed event, or a day and time for an all-day one."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own reminders on the event; empty when off, null for their default."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["timed", "allDay"],
+                      "description": "Whether the occurrence shown is timed or all day, which reminders it offers."
+                    },
+                    "effective": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": ["own", "default", "birthday", "none"],
+                          "description": "Where they come from: the caller's own, their default for events they take part in, their birthday default, or none."
+                        },
+                        "choices": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "minutesBefore": {
+                                    "type": "number",
+                                    "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                                    "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                                  }
+                                },
+                                "required": ["minutesBefore"],
+                                "additionalProperties": false,
+                                "description": "A reminder of a timed event, real minutes before its start."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "daysBefore": {
+                                    "type": "number",
+                                    "enum": [0, 1, 2, 7],
+                                    "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                                  },
+                                  "time": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                                  }
+                                },
+                                "required": ["daysBefore", "time"],
+                                "additionalProperties": false,
+                                "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                              }
+                            ],
+                            "description": "One reminder: minutes before a timed event, or a day and time for an all-day one."
+                          },
+                          "description": "The reminders the occurrence shown gives the caller."
+                        }
+                      },
+                      "required": ["source", "choices"],
+                      "additionalProperties": false,
+                      "description": "The reminders the caller gets for the occurrence shown."
+                    }
+                  },
+                  "required": ["own", "kind", "effective"],
+                  "additionalProperties": false,
+                  "description": "The caller's reminders on an event, at one occurrence."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setMyEventReminders",
+        "description": "Sets the caller's own reminders on an event, for every repeat of it: up to 3, or none to turn them off. Only the caller's own are changed. Not audited.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "An occurrence of a repeating event, by its original start on the event's wall clock.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The caller's own reminders on an event, for every repeat of it.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "choices": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "minutesBefore": {
+                              "type": "number",
+                              "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                              "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                            }
+                          },
+                          "required": ["minutesBefore"],
+                          "additionalProperties": false,
+                          "description": "A reminder of a timed event, real minutes before its start."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "daysBefore": {
+                              "type": "number",
+                              "enum": [0, 1, 2, 7],
+                              "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                              "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                            }
+                          },
+                          "required": ["daysBefore", "time"],
+                          "additionalProperties": false,
+                          "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                        }
+                      ],
+                      "description": "One reminder: minutes before a timed event, or a day and time for an all-day one."
+                    },
+                    "description": "Up to 3 reminders, each different; none turns the event's reminders off."
+                  }
+                },
+                "required": ["choices"],
+                "additionalProperties": false,
+                "description": "The caller's own reminders on an event, for every repeat of it."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's reminders as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "own": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "minutesBefore": {
+                                    "type": "number",
+                                    "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                                    "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                                  }
+                                },
+                                "required": ["minutesBefore"],
+                                "additionalProperties": false,
+                                "description": "A reminder of a timed event, real minutes before its start."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "daysBefore": {
+                                    "type": "number",
+                                    "enum": [0, 1, 2, 7],
+                                    "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                                  },
+                                  "time": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                                  }
+                                },
+                                "required": ["daysBefore", "time"],
+                                "additionalProperties": false,
+                                "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                              }
+                            ],
+                            "description": "One reminder: minutes before a timed event, or a day and time for an all-day one."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own reminders on the event; empty when off, null for their default."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["timed", "allDay"],
+                      "description": "Whether the occurrence shown is timed or all day, which reminders it offers."
+                    },
+                    "effective": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": ["own", "default", "birthday", "none"],
+                          "description": "Where they come from: the caller's own, their default for events they take part in, their birthday default, or none."
+                        },
+                        "choices": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "minutesBefore": {
+                                    "type": "number",
+                                    "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                                    "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                                  }
+                                },
+                                "required": ["minutesBefore"],
+                                "additionalProperties": false,
+                                "description": "A reminder of a timed event, real minutes before its start."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "daysBefore": {
+                                    "type": "number",
+                                    "enum": [0, 1, 2, 7],
+                                    "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                                  },
+                                  "time": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                                  }
+                                },
+                                "required": ["daysBefore", "time"],
+                                "additionalProperties": false,
+                                "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                              }
+                            ],
+                            "description": "One reminder: minutes before a timed event, or a day and time for an all-day one."
+                          },
+                          "description": "The reminders the occurrence shown gives the caller."
+                        }
+                      },
+                      "required": ["source", "choices"],
+                      "additionalProperties": false,
+                      "description": "The reminders the caller gets for the occurrence shown."
+                    }
+                  },
+                  "required": ["own", "kind", "effective"],
+                  "additionalProperties": false,
+                  "description": "The caller's reminders as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resetMyEventReminders",
+        "description": "Takes the caller back to their default reminders on an event. Not audited.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "description": "The event's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The event's id."
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "An occurrence of a repeating event, by its original start on the event's wall clock.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "An occurrence of a repeating event, by its original start on the event's wall clock."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's reminders as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "own": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "minutesBefore": {
+                                    "type": "number",
+                                    "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                                    "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                                  }
+                                },
+                                "required": ["minutesBefore"],
+                                "additionalProperties": false,
+                                "description": "A reminder of a timed event, real minutes before its start."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "daysBefore": {
+                                    "type": "number",
+                                    "enum": [0, 1, 2, 7],
+                                    "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                                  },
+                                  "time": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                                  }
+                                },
+                                "required": ["daysBefore", "time"],
+                                "additionalProperties": false,
+                                "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                              }
+                            ],
+                            "description": "One reminder: minutes before a timed event, or a day and time for an all-day one."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own reminders on the event; empty when off, null for their default."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["timed", "allDay"],
+                      "description": "Whether the occurrence shown is timed or all day, which reminders it offers."
+                    },
+                    "effective": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": ["own", "default", "birthday", "none"],
+                          "description": "Where they come from: the caller's own, their default for events they take part in, their birthday default, or none."
+                        },
+                        "choices": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "minutesBefore": {
+                                    "type": "number",
+                                    "enum": [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+                                    "description": "How many minutes before the event's start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080."
+                                  }
+                                },
+                                "required": ["minutesBefore"],
+                                "additionalProperties": false,
+                                "description": "A reminder of a timed event, real minutes before its start."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "daysBefore": {
+                                    "type": "number",
+                                    "enum": [0, 1, 2, 7],
+                                    "description": "How many days before the day: 0 (on the day), 1, 2 or 7."
+                                  },
+                                  "time": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "`HH:MM` on the member's own wall clock, wherever they are."
+                                  }
+                                },
+                                "required": ["daysBefore", "time"],
+                                "additionalProperties": false,
+                                "description": "A reminder of an all-day event or a birthday, at a time on a day before it."
+                              }
+                            ],
+                            "description": "One reminder: minutes before a timed event, or a day and time for an all-day one."
+                          },
+                          "description": "The reminders the occurrence shown gives the caller."
+                        }
+                      },
+                      "required": ["source", "choices"],
+                      "additionalProperties": false,
+                      "description": "The reminders the caller gets for the occurrence shown."
+                    }
+                  },
+                  "required": ["own", "kind", "effective"],
+                  "additionalProperties": false,
+                  "description": "The caller's reminders as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tasks": {
       "get": {
         "operationId": "listTasks",

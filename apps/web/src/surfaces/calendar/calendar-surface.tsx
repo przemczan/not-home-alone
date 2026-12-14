@@ -14,6 +14,7 @@ import { validateCalendarSearch } from "./calendar-search.ts";
 import { EventPage } from "./event-page.tsx";
 import { NewEventPage } from "./new-event-page.tsx";
 import { validateEventSearch, validateNewEventSearch } from "./paths.ts";
+import { ReminderSettingsSection } from "./reminder-settings-section.tsx";
 
 /**
  * The queries an event of the module makes out of date, each naming the calendar event it touched:
@@ -83,6 +84,7 @@ export const calendarSurface: WebSurface = {
     }
     return [calendarRoute, newEventRoute, birthdaysRoute, eventRoute];
   },
+  notificationSettings: ReminderSettingsSection,
   liveQueries: Object.fromEntries(
     calendarEvents.map((definition) => [definition.type, eventQueries(definition)]),
   ),

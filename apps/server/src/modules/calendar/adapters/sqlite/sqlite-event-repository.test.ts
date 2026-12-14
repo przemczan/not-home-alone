@@ -306,6 +306,37 @@ describe("SqliteEventRepository", () => {
     expect(found?.changedOccurrences).toHaveLength(1);
   });
 
+  it("finds the events a member sees from a moment on, a series with an occurrence moved past its end too", () => {
+    const opened = openDatabase();
+    const repository = new SqliteEventRepository(opened.db);
+    const family = familyWithMembers(opened, "ours");
+    const [me, other] = family.memberIds;
+    const past = event(family, { startLocal: "2026-02-10T17:00", endLocal: "2026-02-10T18:00" });
+    const later = event(family, { startLocal: "2030-04-10T17:00", endLocal: "2030-04-10T18:00" });
+    const theirs = event(family, { private: true, ownerId: other });
+    // A series of February with one occurrence moved into March.
+    const february = event(family, {
+      startLocal: "2026-02-10T17:00",
+      endLocal: "2026-02-10T18:00",
+      repeat: { unit: "day", interval: 1, ends: { kind: "after", times: 3 } },
+    });
+    for (const one of [past, later, theirs]) repository.save(alone(one));
+    repository.save({
+      event: february,
+      changedOccurrences: [
+        changedAt(february, "2026-02-11T17:00", {
+          startLocal: "2026-03-20T17:00",
+          endLocal: "2026-03-20T18:00",
+        }),
+      ],
+      exclusions: [],
+    });
+
+    expect(idsOf(repository.seenFrom(family.familyId, me, march.from))).toEqual(
+      [later.id, february.id].toSorted(),
+    );
+  });
+
   it("moves a changed occurrence to another series and drops the ones a series no longer holds", () => {
     const opened = openDatabase();
     const repository = new SqliteEventRepository(opened.db);

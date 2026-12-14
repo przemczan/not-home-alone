@@ -22,6 +22,15 @@ a Child's profile ([0012](0012-parent-manages-child.md)).
 - **A Child's birthday** is set and changed by the Child, or by any Parent,
   in the Child's profile. Admins set anyone's, as for any profile field.
 
+## Update
+
+2026-12-14, in [Calendar: default, per-event and birthday reminders](/tasks/08259232-d2d4-43c5-99aa-61b4b8e7e3f2):
+a change of a member's profile birthday, set, changed or removed, re-times
+the reminders worked out from it, through `memberProfilesChanged`, called in
+the change's transaction; a member added to the family calls it too
+([calendar 0011](../../calendar/decisions/0011-reminders-as-built.md),
+[modules 0014](../../modules/decisions/0014-member-change-hooks.md)).
+
 ## Reasons
 
 - One rule and no extra switch, since the year is already optional.

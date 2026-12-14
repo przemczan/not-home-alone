@@ -2,9 +2,12 @@ import {
   CALENDAR_MODULE_KEY,
   calendarRoutes,
   type CalendarEvent,
+  type CalendarReminderSettings,
   type ChangeCalendarEvent,
   type CreateCalendarEvent,
+  type EventReminderChoice,
   type EventScope,
+  type OwnReminders,
 } from "@nothomealone/contracts";
 import {
   keepPreviousData,
@@ -56,6 +59,19 @@ export function calendarEventQueryKey(eventId: string) {
 export function calendarOccurrenceQueryKey(eventId: string, occurrence: string | undefined) {
   return [...calendarEventQueryKey(eventId), occurrence ?? "first"] as const;
 }
+
+/** The member's own reminders on an event, at any of its occurrences. */
+export function myEventRemindersQueryKey(eventId: string) {
+  return [...calendarEventQueryKey(eventId), "my-reminders"] as const;
+}
+
+/** The member's own reminders on an event, and the ones they get at one occurrence. */
+export function myOccurrenceRemindersQueryKey(eventId: string, occurrence: string | undefined) {
+  return [...myEventRemindersQueryKey(eventId), occurrence ?? "first"] as const;
+}
+
+/** The member's default calendar reminders. */
+export const calendarReminderSettingsQueryKey = [...calendarQueryKey, "reminder-settings"] as const;
 
 /** Every list of birthdays, whatever its range. */
 export const birthdaysQueryKey = [...calendarQueryKey, "birthdays"] as const;
@@ -196,6 +212,93 @@ export function useShareCalendarEvent(eventId: string) {
       return rememberEvent(queryClient, event);
     },
   });
+}
+
+/**
+ * The member's default reminders: 1 hour before a timed event, the day before at 18:00 for an
+ * all-day one and on the day at 08:00 for a birthday, until they change them.
+ */
+export function useCalendarReminderSettings() {
+  return useQuery({
+    queryKey: calendarReminderSettingsQueryKey,
+    queryFn: () => callRoute(calendarRoutes.getCalendarReminderSettings),
+  });
+}
+
+/** Saves the member's default reminders; the server re-times their reminders of every event. */
+export function useSetCalendarReminderSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: CalendarReminderSettings) =>
+      callRoute(calendarRoutes.setCalendarReminderSettings, { body: settings }),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(calendarReminderSettingsQueryKey, settings);
+      // Every event's reminders may follow the defaults, so each is read again when next shown.
+      return queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[3] === "my-reminders",
+        refetchType: "none",
+      });
+    },
+  });
+}
+
+/** The member's own reminders on an event and the ones they get at an occurrence; its first without one. */
+export function useMyEventReminders(eventId: string, occurrence: string | undefined) {
+  return useQuery({
+    queryKey: myOccurrenceRemindersQueryKey(eventId, occurrence),
+    queryFn: () =>
+      callRoute(calendarRoutes.getMyEventReminders, {
+        params: { eventId },
+        query: occurrence === undefined ? {} : { occurrence },
+      }),
+  });
+}
+
+/**
+ * Sets the member's own reminders on an event, for every repeat of it; none turns them off.
+ * Answers their reminders at the occurrence shown.
+ */
+export function useSetMyEventReminders(eventId: string, occurrence: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (choices: readonly EventReminderChoice[]) =>
+      callRoute(calendarRoutes.setMyEventReminders, {
+        params: { eventId },
+        query: occurrence === undefined ? {} : { occurrence },
+        body: { choices: [...choices] },
+      }),
+    onSuccess: (reminders) => rememberMyReminders(queryClient, eventId, occurrence, reminders),
+  });
+}
+
+/** Takes the member back to their default reminders on an event. */
+export function useResetMyEventReminders(eventId: string, occurrence: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      callRoute(calendarRoutes.resetMyEventReminders, {
+        params: { eventId },
+        query: occurrence === undefined ? {} : { occurrence },
+      }),
+    onSuccess: (reminders) => rememberMyReminders(queryClient, eventId, occurrence, reminders),
+  });
+}
+
+/**
+ * Keeps the member's reminders as the server answered them at the occurrence shown; their own
+ * apply to every repeat, so the other occurrences' are read again when next shown.
+ */
+async function rememberMyReminders(
+  queryClient: QueryClient,
+  eventId: string,
+  occurrence: string | undefined,
+  reminders: OwnReminders,
+) {
+  await queryClient.invalidateQueries({
+    queryKey: myEventRemindersQueryKey(eventId),
+    refetchType: "none",
+  });
+  queryClient.setQueryData(myOccurrenceRemindersQueryKey(eventId, occurrence), reminders);
 }
 
 /**

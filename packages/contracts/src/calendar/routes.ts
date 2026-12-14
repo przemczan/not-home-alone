@@ -2,6 +2,11 @@ import { z } from "zod";
 import { timeZoneSchema } from "../family-settings.ts";
 import { repeatSchema } from "../repeat.ts";
 import { defineRoute, noContent } from "../route.ts";
+import {
+  calendarReminderSettingsSchema,
+  ownRemindersSchema,
+  setOwnRemindersSchema,
+} from "./reminders.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
 export const CALENDAR_MODULE_KEY = "calendar";
@@ -470,5 +475,58 @@ export const calendarRoutes = {
     access: "edit",
     request: { params: eventParams },
     responses: { 200: calendarEventSchema.describe("The event as it is now.") },
+  }),
+  getCalendarReminderSettings: defineRoute({
+    method: "get",
+    path: "/api/v1/calendar/reminder-settings",
+    operationId: "getCalendarReminderSettings",
+    description:
+      "Gives the caller's default calendar reminders; until they change them, 1 hour before a timed event, the day before at 18:00 for an all-day one, and on the day at 08:00 for a birthday.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    responses: { 200: calendarReminderSettingsSchema },
+  }),
+  setCalendarReminderSettings: defineRoute({
+    method: "put",
+    path: "/api/v1/calendar/reminder-settings",
+    operationId: "setCalendarReminderSettings",
+    description:
+      "Saves the caller's default calendar reminders and re-times their reminders of every event and birthday. A time not offered is `validation-failed`. Not audited.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: { body: calendarReminderSettingsSchema },
+    responses: { 200: calendarReminderSettingsSchema.describe("The settings as they are now.") },
+  }),
+  getMyEventReminders: defineRoute({
+    method: "get",
+    path: "/api/v1/calendar/events/:eventId/my-reminders",
+    operationId: "getMyEventReminders",
+    description:
+      "Gives the caller's own reminders on an event and the reminders they get at one occurrence; another member's private event is `not-found`.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: { params: eventParams, query: occurrenceQuery },
+    responses: { 200: ownRemindersSchema },
+  }),
+  setMyEventReminders: defineRoute({
+    method: "put",
+    path: "/api/v1/calendar/events/:eventId/my-reminders",
+    operationId: "setMyEventReminders",
+    description:
+      "Sets the caller's own reminders on an event, for every repeat of it: up to 3, or none to turn them off. Only the caller's own are changed. Not audited.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: { params: eventParams, query: occurrenceQuery, body: setOwnRemindersSchema },
+    responses: { 200: ownRemindersSchema.describe("The caller's reminders as they are now.") },
+  }),
+  resetMyEventReminders: defineRoute({
+    method: "delete",
+    path: "/api/v1/calendar/events/:eventId/my-reminders",
+    operationId: "resetMyEventReminders",
+    description: "Takes the caller back to their default reminders on an event. Not audited.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: { params: eventParams, query: occurrenceQuery },
+    responses: { 200: ownRemindersSchema.describe("The caller's reminders as they are now.") },
   }),
 } as const;

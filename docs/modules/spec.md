@@ -57,6 +57,9 @@ platform's ports, and its web surface; it never imports a module's internals.
 - [ ] **Part switches**, declared when the module has parts; switching them
   comes later ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)).
 - [ ] **Member-removed handler** ([0012](decisions/0012-removed-member-handler.md)).
+- [ ] **Member change hooks**, when the module works something out from a
+  member: `memberTimeZonesChanged` and `memberProfilesChanged`
+  ([0014](decisions/0014-member-change-hooks.md)).
 - [ ] **Delete-data handler** ([0006](decisions/0006-data-of-a-switched-off-module.md)).
 
 **Web surface (registered under the same key)**
@@ -102,6 +105,11 @@ platform's ports, and its web surface; it never imports a module's internals.
   items, messages and history stay under the name marked removed. Private
   files are removed after the commit
   ([0012](decisions/0012-removed-member-handler.md)).
+- When a member's time zone or the family's changes, when a member is added
+  to the family, or when a member's profile birthday changes, accounts calls
+  every module's matching hook, switched off or not, in the change's
+  transaction; the module re-syncs from what it reads now
+  ([0014](decisions/0014-member-change-hooks.md)).
 
 ## Switching a module on or off
 

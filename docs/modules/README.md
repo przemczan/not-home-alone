@@ -20,6 +20,7 @@ or off for the whole instance, and the contract every module follows.
 - [0011-edit-and-delete-default.md](decisions/0011-edit-and-delete-default.md): default meaning of edit and delete; modules state departures.
 - [0012-removed-member-handler.md](decisions/0012-removed-member-handler.md): each module handles a removed member's items.
 - [0013-module-contract-as-built.md](decisions/0013-module-contract-as-built.md): the contract as the walking skeleton built it, and where it departs from the spec.
+- [0014-member-change-hooks.md](decisions/0014-member-change-hooks.md): modules hear of member changes through one hook per kind of change.
 
 ## Research
 

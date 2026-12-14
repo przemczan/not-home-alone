@@ -9,6 +9,7 @@ import {
   EventAlreadyShared,
   EventEndsBeforeStart,
   InvalidEvent,
+  InvalidReminderChoice,
   OccurrenceNotFound,
   ParticipantNotAllowed,
   RepeatNotOnStart,
@@ -39,7 +40,11 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(400, problemTypes.eventAlreadyShared, { detail: error.message });
   }
   // The contract's schemas check each field alone; whether they fit together is the domain's.
-  if (error instanceof InvalidEvent || error instanceof InvalidOccurrenceRange) {
+  if (
+    error instanceof InvalidEvent ||
+    error instanceof InvalidOccurrenceRange ||
+    error instanceof InvalidReminderChoice
+  ) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
   return error;

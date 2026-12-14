@@ -118,5 +118,76 @@
     "tomorrow": "Tomorrow",
     "turns_one": "Turns {{count}}",
     "turns_other": "Turns {{count}}"
+  },
+  "reminders": {
+    "none": "None",
+    "noneInline": "none",
+    "atStart": "At start",
+    "atStartInline": "at start",
+    "onTheDay": "On the day",
+    "onTheDayInline": "on the day",
+    "minutes_one": "{{count}} minute before",
+    "minutes_other": "{{count}} minutes before",
+    "hours_one": "{{count}} hour before",
+    "hours_other": "{{count}} hours before",
+    "days_one": "{{count}} day before",
+    "days_other": "{{count}} days before",
+    "weeks_one": "{{count}} week before",
+    "weeks_other": "{{count}} weeks before",
+    "dayAt": "{{day}} at {{time}}",
+    "invalidTime": "Enter a time, such as 08:00.",
+    "settings": {
+      "title": "Reminders",
+      "intro": "Events you take part in remind you at these times, and so does every birthday you see. You can change them on each event.",
+      "timed": "Timed events: remind me",
+      "allDay": "All-day events: remind me",
+      "allDayTime": "All-day events: at",
+      "birthdays": "Birthdays: remind me",
+      "birthdaysTime": "Birthdays: at",
+      "timeZone": "The times of all-day and birthday reminders follow your own time zone.",
+      "changeTimeZone": "Change it on your profile",
+      "save": "Save reminders",
+      "saved": "Reminders saved",
+      "invalid": "Choose when to be reminded.",
+      "loadFailed": "Your calendar reminders couldn't be loaded."
+    },
+    "mine": {
+      "title": "My reminders",
+      "own": "Your reminders: {{list}}",
+      "default": "Default: {{list}}",
+      "birthday": "Birthday default: {{list}}",
+      "off": "Off",
+      "none": "None",
+      "everyRepeat": "Applies to every repeat",
+      "change": "Change",
+      "turnOff": "Turn off",
+      "useDefault": "Use my default",
+      "editorHint_one": "Choose up to {{count}} reminder.",
+      "editorHint_other": "Choose up to {{count}} reminders.",
+      "reminder": "Reminder {{number}}",
+      "reminderTime": "Reminder {{number}}: at",
+      "remove": "Remove reminder {{number}}",
+      "add": "Add a reminder",
+      "same": "Each reminder must be different.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "loadFailed": "Your reminders couldn't be loaded.",
+      "saveFailed": "Your reminders couldn't be saved. Try again."
+    }
+  },
+  "notifications": {
+    "eventReminder": {
+      "title": "Event reminder",
+      "body_timed": "\"{{event}}\" starts {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}} at {{time}}",
+      "body_allDay": "\"{{event}}\" is on {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
+      "settingsLabel": "An event you take part in or set a reminder on is coming up"
+    },
+    "birthdayReminder": {
+      "title": "Birthday reminder",
+      "body_event": "\"{{event}}\" is on {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
+      "body_birthday": "{{name}}'s birthday is on {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
+      "body_birthdayAge": "{{name}} turns {{age}} on {{date, datetime(weekday: long; day: numeric; month: long; timeZone: UTC)}}",
+      "settingsLabel": "A birthday is coming up"
+    }
   }
 }

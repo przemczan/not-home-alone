@@ -97,6 +97,7 @@ import {
 } from "./platform/updates/index.ts";
 import {
   createModulesPlatform,
+  MemberProfilesChange,
   MemberRemoval,
   MemberTimeZonesChange,
   type ModuleFactory,
@@ -311,6 +312,10 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     registry: modules.registry,
     db: deps.db.db,
   });
+  const memberProfilesChange = new MemberProfilesChange({
+    registry: modules.registry,
+    db: deps.db.db,
+  });
   const accounts = createAccountsModule({
     database: deps.db,
     clock,
@@ -322,6 +327,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     files: deps.files,
     modulePermissions: modules.permissions,
     memberTimeZones: memberTimeZonesChange,
+    memberProfiles: memberProfilesChange,
     memberData: new MemberRemoval({
       registry: modules.registry,
       db: deps.db.db,

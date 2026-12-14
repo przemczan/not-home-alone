@@ -16,6 +16,7 @@ The Calendar module: the family's events, what happens when.
 - [0008-events-core-as-built.md](decisions/0008-events-core-as-built.md): the events core as built: storage, the occurrence key, scopes, permissions, problem answers and live events.
 - [0009-calendar-views-as-built.md](decisions/0009-calendar-views-as-built.md): the day, week, month and list views as built: FullCalendar behind CalendarView, member colours and the filter, wall-clock times, the address, and no dragging.
 - [0010-birthdays-as-built.md](decisions/0010-birthdays-as-built.md): birthdays as built: virtual profile birthdays, the year of birth on Birthday events, "Turns N", the upcoming-birthdays route and panel.
+- [0011-reminders-as-built.md](decisions/0011-reminders-as-built.md): reminders as built: default settings, own reminders per series, birthday reminders, only each member's next moment stored, and what re-times them.
 
 ## Research
 
