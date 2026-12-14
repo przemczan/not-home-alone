@@ -19,7 +19,7 @@ void i18n.use(initReactI18next).init({
   fallbackLng: fallbackLanguage,
   supportedLngs: languages,
   defaultNS: "common",
-  ns: ["common", "accounts", "shopping-list"],
+  ns: ["common", "accounts", "notifications", "shopping-list"],
   interpolation: { escapeValue: false },
   initAsync: false,
 });

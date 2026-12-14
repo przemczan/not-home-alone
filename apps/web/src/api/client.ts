@@ -52,11 +52,14 @@ export type RouteOutput<Route extends RouteDefinition> = {
 /** The server answered with an error status. */
 export class ApiProblem extends Error {
   readonly problem: Problem;
+  /** When to try again, by `Date.now()`, as the answer's `Retry-After` says; undefined without one. */
+  readonly retryAt: number | undefined;
 
-  constructor(problem: Problem) {
+  constructor(problem: Problem, retryAt?: number) {
     super(problem.detail ?? problem.title);
     this.name = "ApiProblem";
     this.problem = problem;
+    this.retryAt = retryAt;
   }
 
   get status(): number {
@@ -116,12 +119,21 @@ async function readJson(response: Response): Promise<unknown> {
   return text === "" ? undefined : (JSON.parse(text) as unknown);
 }
 
+/** When a `Retry-After` header says to try again, by `Date.now()`: delay-seconds, or an HTTP date. */
+function retryAtOf(response: Response): number | undefined {
+  const value = response.headers.get("retry-after")?.trim();
+  if (value === undefined || value === "") return undefined;
+  if (/^\d+$/.test(value)) return Date.now() + Number(value) * 1000;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? undefined : at;
+}
+
 /** The problem an error answer holds, or one made from its status when its body isn't one. */
 export async function toProblem(response: Response): Promise<ApiProblem> {
   const mediaType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (mediaType === problemMediaType) {
     const parsed = problemSchema.safeParse(await readJson(response).catch(() => undefined));
-    if (parsed.success) return new ApiProblem(parsed.data);
+    if (parsed.success) return new ApiProblem(parsed.data, retryAtOf(response));
   }
   // Not a problem body (a proxy's error page, say), so the status is all there is to report.
   const status = Math.min(Math.max(response.status, 400), 599);

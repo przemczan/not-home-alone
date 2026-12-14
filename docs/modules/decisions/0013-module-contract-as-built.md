@@ -28,8 +28,8 @@ and the lists and items are as they were (`e2e/shopping-list-switch.spec.ts`).
 
 **The definition** (`apps/server/src/platform/modules/module-definition.ts`).
 A module's `index.ts` exports one `ModuleFactory`: its composition root. The
-platform calls it with its ports, the database, the clock and the live events
-publisher (`ModulePlatform`), and it answers the `ModuleDefinition`.
+platform calls it with its ports, the database, the clock, the live events
+publisher, the file storage, the notifications port and the reminders port (`ModulePlatform`), and it answers the `ModuleDefinition`.
 
 | Field | Part 1 |
 |---|---|
@@ -38,12 +38,32 @@ publisher (`ModulePlatform`), and it answers the `ModuleDefinition`.
 | `roleDefaults`: edit, view or none for Parent and Child | filled |
 | `routes`: each route's contract with its handler, from `moduleRoute` | filled |
 | `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
-| `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` never called yet |
-| `notificationTypes`, `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
+| `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
+| `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; none declared yet ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
+| `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
 `navLabelKey`, `routes` and `liveQueries`. `todayCard` and `settingsScreen`
 stay empty until part 11 and the first module with settings.
+
+**Notifications.** `ModulePlatform.notifications` has two calls: `notify`, which
+sends a notification of a declared type to chosen members, and `withdraw`,
+which takes back an item's notifications. A type's full name is
+`<moduleKey>.<name>`, its texts are keys in the module's namespace, and only
+the platform may declare an `admins` type. A module never touches notification
+rows ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md)).
+
+**Reminders.** `ModulePlatform.reminders` has two calls, each taking the
+module's own transaction so the rows roll back with its change:
+`replaceForItem(tx, { moduleKey, itemId, memberIds?, reminders })`, which
+replaces an item's reminders (each a member, one of the module's own
+`members` types, a moment in UTC, and optional params and link), and
+`removeForItem(tx, { moduleKey, itemId, memberIds? })`. A repeating item
+stores only its next occurrence: the type's `nextReminders({ tx, familyId,
+itemId, memberId, after })` answers the next one's reminders when the
+member's last is used up. The platform deletes a removed member's and a
+deleted module's reminders itself
+([notifications 0006](../../notifications/decisions/0006-reminders-as-built.md)).
 
 **The registries.** There are two lists, one per side:
 
@@ -139,12 +159,15 @@ failed request's error, stay in `common`.
    come with the first private items, the shopping list's private lists in
    part 6.
 7. **`deleteData` exists, but nothing calls it yet.** The admin's "delete this
-   module's data" action is in no part of the build plan yet. `memberRemoved`
+   module's data" action is in no part of the build plan yet. The platform's
+   `ModuleDataDeletion.delete(moduleKey)` is ready for it: it runs the module's
+   `deleteData` and deletes the platform's rows of the module, its
+   notifications, in one transaction, then unlinks the files after the commit. `memberRemoved`
    is called: when a member leaves or is removed
    ([accounts 0014](../../accounts-and-access/decisions/0014-leaving-and-removing.md)),
    `MemberRemoval` (`platform/modules/member-removal.ts`) calls every
    registered module's handler, switched off or not, in the removal's
-   transaction, then deletes the member's permissions and uploads and records
+   transaction, then deletes the member's permissions, notifications and uploads and records
    the files the handlers name for deletion; they are unlinked after the
    commit. Module tables point at `members` with foreign keys, so removal
    keeps the removed member's row, cleared and marked removed.

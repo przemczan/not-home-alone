@@ -1,6 +1,7 @@
 import type { IssuedSetupLink } from "@nothomealone/contracts";
 import { useTranslation } from "react-i18next";
-import { LinkCard, useFormatMoment } from "./link-card.tsx";
+import { useFormatMoment } from "../../shell/format-moment.ts";
+import { LinkCard } from "./link-card.tsx";
 
 interface SetupLinkCardProps {
   readonly displayName: string;

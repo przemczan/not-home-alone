@@ -19,6 +19,9 @@ ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete dist/ma
 Environment=NODE_ENV=production DATA_DIR=/var/lib/nothomealone LISTEN_HOST=127.0.0.1
 # PUBLIC_ORIGIN and any other setting; read after Environment=, so it overrides the defaults.
 EnvironmentFile=-/etc/nothomealone/config.env
+# The one secret, made by the installer (docs/installation/install-script.md, Paths); the server
+# reads it from $CREDENTIALS_DIRECTORY/secret.key.
+LoadCredential=secret.key:/etc/nothomealone/credentials/secret.key
 StateDirectory=nothomealone
 StateDirectoryMode=0700
 RuntimeDirectory=nothomealone

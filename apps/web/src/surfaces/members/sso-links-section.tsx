@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useMemberSsoLinks, useUnlinkMemberSso } from "../../api/sso.ts";
 import { SectionGroup } from "../../shell/action-section.tsx";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { useFormatMoment } from "../../shell/format-moment.ts";
 import { LinkDetails } from "../../shell/sso-link-details.tsx";
-import { useFormatMoment } from "./link-card.tsx";
 import { actionError } from "./member-section-parts.tsx";
 import type { MemberSectionProps } from "./member-sections.tsx";
 

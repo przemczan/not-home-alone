@@ -1,0 +1,16 @@
+# Caddy (2.8 or later) in front of NotHomeAlone (docs/guides/reach-it-with-a-domain-caddy.md). Replace
+# home.example.org with the host in PUBLIC_ORIGIN, and 8470 with LISTEN_PORT if you changed it.
+# `sudo bash install.sh --with-caddy` sets this up for you instead.
+# Caddy gets the certificate and sends X-Forwarded-For and -Proto itself.
+home.example.org {
+	encode zstd gzip
+	# Live updates are server-sent events and uploads stream in tus chunks: nothing is buffered.
+	reverse_proxy 127.0.0.1:8470 {
+		flush_interval -1
+	}
+	# The SSO callback carries the provider's code in its query; set-up and invitation links keep
+	# their token in the fragment, which never reaches the server.
+	@token_in_url path /api/v1/sso/*/callback
+	log_skip @token_in_url
+	log
+}

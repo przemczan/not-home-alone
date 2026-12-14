@@ -115,6 +115,7 @@ import type { MemberDataRemover } from "./ports/member-data-remover.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasskeyVerifier } from "./ports/passkey-verifier.ts";
 import type { PasswordHasher } from "./ports/password-hasher.ts";
+import type { AdminResetAlert } from "./ports/admin-reset-alert.ts";
 import type { SessionEndedNotifier } from "./ports/session-ended-notifier.ts";
 import {
   SsoDiscoveryFailedError,
@@ -147,6 +148,8 @@ export interface AccountsModuleDependencies {
   readonly modulePermissions: ModulePermissionsPort;
   /** Removes a removed member's data the platform and the modules keep, in the removal's transaction. */
   readonly memberData: MemberDataRemover;
+  /** Alerts the other admins when an admin is reset, through the platform's notifications. */
+  readonly adminResetAlert: AdminResetAlert;
   /**
    * The instance's secret key (docs/installation/decisions/0008-secret-key-in-archives.md), which
    * seals second factors' secrets and keys recovery codes' HMACs.
@@ -186,6 +189,8 @@ export interface AccountsModule {
   readonly listMembers: ListMembers;
   /** Sweeps the sessions that ended; the server runs it every hour. */
   readonly removeEndedSessions: RemoveEndedSessions;
+  /** Every session's id, which the platform's sweeps of what a session holds check against. */
+  sessionIds(familyId: string): readonly string[];
   /** Sweeps the sign-ins that waited for a second factor too long; the server runs it every hour. */
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
@@ -428,7 +433,13 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     leaveFamily: new LeaveFamily({ remover: memberRemover, members }),
     removeMember: new RemoveMember({ remover: memberRemover, members }),
     readProfile: new ReadProfile(members),
-    updateProfile: new UpdateProfile({ members, transactions, clock, audit }),
+    updateProfile: new UpdateProfile({
+      members,
+      transactions,
+      clock,
+      audit,
+      family: familyProfile,
+    }),
     changeEmail: new ChangeEmail({ members, transactions, clock, audit }),
     setAvatar: new SetAvatar({
       members,
@@ -585,9 +596,11 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       publicOrigin: origin,
       audit,
+      alert: dependencies.adminResetAlert,
     }),
     listMembers,
     removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),
+    sessionIds: (familyId) => sessions.listIds(familyId),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
     passkeyCeremonies,

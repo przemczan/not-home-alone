@@ -13,7 +13,9 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useInstance } from "../../api/instance.ts";
 import { useUpdateMemberProfile, useUpdateOwnProfile } from "../../api/profile.ts";
+import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../errors.ts";
+import { timeZoneOptions } from "../time-zones.ts";
 import { AvatarField } from "./avatar-field.tsx";
 import {
   BirthdayField,
@@ -28,7 +30,7 @@ import { EmailForm } from "./email-form.tsx";
 /**
  * A member's profile (docs/accounts-and-access/decisions/0013-profile-and-avatar.md): the avatar,
  * then the name, username, colour and birthday, saved together. The member's own has their
- * language and email too, which only they change; a managed member's is theirs by `memberId`.
+ * language, time zone and email too, which only they change; a managed member's is theirs by `memberId`.
  */
 export function ProfileForm({
   profile,
@@ -58,6 +60,9 @@ interface DetailsFormProps {
 /** The language select's value for "the family's default". */
 const DEFAULT_LANGUAGE = "";
 
+/** The time zone select's value for "the family's", which the member then follows. */
+const FAMILY_TIME_ZONE = "";
+
 function DetailsForm({ profile, memberId, colour, onColour }: DetailsFormProps) {
   const { t } = useTranslation("accounts");
   const toast = useToast();
@@ -69,6 +74,7 @@ function DetailsForm({ profile, memberId, colour, onColour }: DetailsFormProps) 
   const [username, setUsername] = useState(profile.username);
   const [birthday, setBirthday] = useState<BirthdayDraft>(() => draftOf(profile.birthday));
   const [language, setLanguage] = useState<string>(profile.language ?? DEFAULT_LANGUAGE);
+  const [timeZone, setTimeZone] = useState<string>(profile.timeZone ?? FAMILY_TIME_ZONE);
   const [checked, setChecked] = useState(false);
   // Read once, so the age shown doesn't change while the form is open.
   const [today] = useState(() => new Date());
@@ -86,6 +92,8 @@ function DetailsForm({ profile, memberId, colour, onColour }: DetailsFormProps) 
     if (!sameBirthday(newBirthday, profile.birthday)) change.birthday = newBirthday;
     const newLanguage = isLanguage(language) ? language : null;
     if (own && newLanguage !== profile.language) change.language = newLanguage;
+    const newTimeZone = timeZone === FAMILY_TIME_ZONE ? null : timeZone;
+    if (own && newTimeZone !== profile.timeZone) change.timeZone = newTimeZone;
     return change;
   }
 
@@ -140,6 +148,7 @@ function DetailsForm({ profile, memberId, colour, onColour }: DetailsFormProps) 
           error={usernameError}
         />
         {own ? <LanguageField value={language} onChange={setLanguage} /> : null}
+        {own ? <TimeZoneField value={timeZone} onChange={setTimeZone} /> : null}
         <ColourField value={colour} onChange={onColour} />
         <BirthdayField draft={birthday} onChange={setBirthday} checked={checked} today={today} />
         {update.error === null || errorType === problemTypes.usernameTaken ? null : (
@@ -187,6 +196,65 @@ function LanguageField({
         })),
       ]}
     />
+  );
+}
+
+/** This device's time zone, as the browser has it; undefined when it gives none. */
+function deviceTimeZone(): string | undefined {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return zone === "" ? undefined : zone;
+}
+
+/**
+ * The member's time zone, which their quiet hours and reminders follow, or the family's. When this
+ * device is in another zone than the one chosen, a button offers it.
+ */
+function TimeZoneField({
+  value,
+  onChange,
+}: {
+  readonly value: string;
+  readonly onChange: (timeZone: string) => void;
+}) {
+  const { t } = useTranslation("accounts");
+  const session = useSession();
+  const familyZone = session.data?.signedIn === true ? session.data.family.timeZone : undefined;
+  // Read once: the device's zone doesn't change while the form is open.
+  const [device] = useState(deviceTimeZone);
+  const effective = value === FAMILY_TIME_ZONE ? familyZone : value;
+  const suggest = device !== undefined && effective !== undefined && device !== effective;
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <Select
+        label={t("profile.timeZone.label")}
+        hint={t("profile.timeZone.hint")}
+        value={value}
+        onChange={onChange}
+        options={[
+          {
+            value: FAMILY_TIME_ZONE,
+            label:
+              familyZone === undefined
+                ? t("profile.timeZone.family")
+                : t("profile.timeZone.familyNamed", { zone: familyZone.replaceAll("_", " ") }),
+          },
+          ...timeZoneOptions(value),
+        ]}
+      />
+      {suggest ? (
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              onChange(device);
+            }}
+          >
+            {t("profile.timeZone.useDevice", { zone: device.replaceAll("_", " ") })}
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

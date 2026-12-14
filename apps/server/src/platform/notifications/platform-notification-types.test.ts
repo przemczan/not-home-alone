@@ -1,0 +1,65 @@
+import { languages, resources } from "@nothomealone/translations";
+import { describe, expect, it } from "vitest";
+import {
+  ADMIN_RESET,
+  BACKUP_FAILED,
+  BACKUPS_WORK_AGAIN,
+  FREE_SPACE_LOW,
+  PLATFORM_NOTIFICATION_NAMESPACE,
+  platformNotificationTypes,
+} from "./platform-notification-types.ts";
+
+/** The `context` values each type's params may give, which pick its texts' variants. */
+const contexts: Readonly<Record<string, readonly string[]>> = {
+  [ADMIN_RESET]: [],
+  [FREE_SPACE_LOW]: ["twiceReserve", "reserve"],
+  [BACKUP_FAILED]: [
+    "target-missing",
+    "not-mounted",
+    "not-writable",
+    "out-of-space",
+    "snapshot-failed",
+  ],
+  [BACKUPS_WORK_AGAIN]: [],
+};
+
+function isTexts(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null;
+}
+
+/** The text i18next shows for the key and context: the context's variant, else the key itself. */
+function textOf(texts: unknown, key: string, context: string | undefined): unknown {
+  const [group = "", name = ""] = key.split(".");
+  const node = isTexts(texts) ? texts[group] : undefined;
+  if (!isTexts(node)) return undefined;
+  return (context === undefined ? undefined : node[`${name}_${context}`]) ?? node[name];
+}
+
+describe("the platform's notification types", () => {
+  it("are the admin alerts, for admins only", () => {
+    expect(platformNotificationTypes.map((type) => type.name)).toEqual(Object.keys(contexts));
+    for (const type of platformNotificationTypes) expect(type.audience).toBe("admins");
+  });
+
+  it("have a title and a body for every context, in every language", () => {
+    const missing = platformNotificationTypes.flatMap((type) =>
+      [type.titleKey, type.bodyKey ?? ""].flatMap((key) => {
+        const typeContexts = contexts[type.name] ?? [];
+        return (typeContexts.length === 0 ? [undefined] : typeContexts).flatMap((context) =>
+          languages
+            .filter(
+              (language) =>
+                typeof textOf(
+                  resources[language][PLATFORM_NOTIFICATION_NAMESPACE],
+                  key,
+                  context,
+                ) !== "string",
+            )
+            .map((language) => `${language}:${key}${context === undefined ? "" : `_${context}`}`),
+        );
+      }),
+    );
+
+    expect(missing).toEqual([]);
+  });
+});

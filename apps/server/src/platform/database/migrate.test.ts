@@ -63,10 +63,19 @@ describe("migrate", () => {
         "0013_sso",
         "0014_passkeys",
         "0015_members_removed_at",
-        "0016_shopping_item_fields",
-        "0017_shopping_list_private_lists",
-        "0018_shopping_history",
-        "0019_shopping_applied_changes",
+        "0016_notifications",
+        "0017_reminders",
+        "0018_free_space_alerts",
+        "0019_push_subscriptions",
+        "0020_notification_settings",
+        "0021_backups",
+        "0022_backup_failure",
+        "0023_update_runs",
+        "0024_release_checks",
+        "0025_shopping_item_fields",
+        "0026_shopping_list_private_lists",
+        "0027_shopping_history",
+        "0028_shopping_applied_changes",
       ],
       snapshot: undefined,
     });
@@ -88,6 +97,14 @@ describe("migrate", () => {
         "sso_links",
         "sso_flows",
         "webauthn_challenges",
+        "notifications",
+        "reminders",
+        "free_space_alerts",
+        "push_subscriptions",
+        "notification_type_settings",
+        "notification_quiet_hours",
+        "update_runs",
+        "release_checks",
         "shopping_category_order",
         "shopping_list_pins",
         "shopping_history",
@@ -113,10 +130,19 @@ describe("migrate", () => {
       "0013_sso",
       "0014_passkeys",
       "0015_members_removed_at",
-      "0016_shopping_item_fields",
-      "0017_shopping_list_private_lists",
-      "0018_shopping_history",
-      "0019_shopping_applied_changes",
+      "0016_notifications",
+      "0017_reminders",
+      "0018_free_space_alerts",
+      "0019_push_subscriptions",
+      "0020_notification_settings",
+      "0021_backups",
+      "0022_backup_failure",
+      "0023_update_runs",
+      "0024_release_checks",
+      "0025_shopping_item_fields",
+      "0026_shopping_list_private_lists",
+      "0027_shopping_history",
+      "0028_shopping_applied_changes",
     ]);
     database.sqlite.close();
   });
@@ -224,7 +250,7 @@ describe("migrate", () => {
     });
 
     it("gives the shopping items there before item fields the defaults, keeping their rows", async () => {
-      const before = "0016_shopping_item_fields";
+      const before = "0025_shopping_item_fields";
       const previousRelease = join(root, "before-shopping-item-fields");
       const previousMigrations: Record<string, string> = {};
       for (const file of await readdir(migrationsFolder)) {
@@ -274,7 +300,7 @@ describe("migrate", () => {
     });
 
     it("makes the shopping lists there before private lists shared and not archived, keeping their items", async () => {
-      const before = "0017_shopping_list_private_lists";
+      const before = "0026_shopping_list_private_lists";
       const previousRelease = join(root, "before-shopping-list-private-lists");
       const previousMigrations: Record<string, string> = {};
       for (const file of await readdir(migrationsFolder)) {

@@ -1,0 +1,225 @@
+import { languages, resources } from "@nothomealone/translations";
+import { afterEach, describe, expect, it } from "vitest";
+import { modules as instanceModules } from "../../modules.ts";
+import { FakeClock } from "../../test-support/fake-clock.ts";
+import {
+  migratedDatabase,
+  temporaryFileStorage,
+  type TestFileStorage,
+} from "../../test-support/test-app.ts";
+import type { ModuleNotificationType, ModulePlatform } from "../modules/module-definition.ts";
+import {
+  NotificationTypeRegistrationError,
+  NotificationTypeRegistry,
+  type RegisteredNotificationType,
+} from "./notification-types.ts";
+import { platformNotificationTypes } from "./platform-notification-types.ts";
+
+function declared(
+  name: string,
+  audience: ModuleNotificationType["audience"] = "members",
+): ModuleNotificationType {
+  return { name, titleKey: `notifications.${name}.title`, audience };
+}
+
+const storages: TestFileStorage[] = [];
+
+afterEach(async () => {
+  await Promise.all(storages.splice(0).map(async (storage) => storage.close()));
+});
+
+/** The instance's modules as app.ts builds them, on ports that do nothing. */
+async function instanceRegistry(): Promise<NotificationTypeRegistry> {
+  const database = migratedDatabase();
+  const storage = await temporaryFileStorage(database);
+  storages.push(storage);
+  const platform: ModulePlatform = {
+    database,
+    clock: new FakeClock(),
+    liveEvents: { publish: () => undefined },
+    files: storage.files,
+    notifications: { notify: async () => undefined, withdraw: () => undefined },
+    reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+  };
+  return new NotificationTypeRegistry(
+    instanceModules.map((createModule) => createModule(platform)),
+    platformNotificationTypes,
+  );
+}
+
+function isTexts(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null;
+}
+
+/**
+ * Whether a language's texts have the key, nested keys joined with dots, a plural or context one
+ * by its variants, such as `_other` or `_reserve`.
+ */
+function hasKey(texts: unknown, key: string): boolean {
+  const parts = key.split(".");
+  const last = parts.pop() ?? "";
+  let node: unknown = texts;
+  for (const part of parts) {
+    if (!isTexts(node)) return false;
+    node = node[part];
+  }
+  return (
+    isTexts(node) &&
+    Object.entries(node).some(
+      ([each, text]) => (each === last || each.startsWith(`${last}_`)) && typeof text === "string",
+    )
+  );
+}
+
+/** Every key a type's texts need that a language's resources lack, as `<language>:<namespace>:<key>`. */
+function missingTexts(
+  types: readonly RegisteredNotificationType[],
+  texts: Readonly<Record<string, Readonly<Record<string, unknown>>>> = resources,
+): readonly string[] {
+  return types.flatMap(({ namespace, declaration }) =>
+    [declaration.titleKey, declaration.bodyKey]
+      .filter((key) => key !== undefined)
+      .flatMap((key) =>
+        languages
+          .filter((language) => !hasKey(texts[language]?.[namespace], key))
+          .map((language) => `${language}:${namespace}:${key}`),
+      ),
+  );
+}
+
+describe("NotificationTypeRegistry", () => {
+  it("names a module's type by its module and a platform type alone, each in its namespace", () => {
+    const choreDone = declared("chore-done");
+    const backupFailed = declared("backup-failed", "admins");
+
+    const registry = new NotificationTypeRegistry(
+      [{ key: "chores", notificationTypes: [choreDone] }, { key: "notes" }],
+      [backupFailed],
+    );
+
+    expect(registry.get("chores.chore-done")).toEqual({
+      type: "chores.chore-done",
+      moduleKey: "chores",
+      namespace: "chores",
+      declaration: choreDone,
+    });
+    expect(registry.get("backup-failed")).toEqual({
+      type: "backup-failed",
+      moduleKey: null,
+      namespace: "notifications",
+      declaration: backupFailed,
+    });
+    expect(registry.get("chore-done")).toBeUndefined();
+    expect(registry.all().map((each) => each.type)).toEqual(["backup-failed", "chores.chore-done"]);
+  });
+
+  it("lets two modules declare the same name, as their full types differ", () => {
+    const registry = new NotificationTypeRegistry(
+      [
+        { key: "chores", notificationTypes: [declared("item-added")] },
+        { key: "notes", notificationTypes: [declared("item-added")] },
+      ],
+      [declared("item-added")],
+    );
+
+    expect(registry.all().map((each) => each.type)).toEqual([
+      "item-added",
+      "chores.item-added",
+      "notes.item-added",
+    ]);
+  });
+
+  it.each(["ItemAdded", "item_added", "item.added", "-item", ""])(
+    "refuses the name %j, which is not kebab-case",
+    (name) => {
+      expect(
+        () =>
+          new NotificationTypeRegistry(
+            [{ key: "chores", notificationTypes: [declared(name)] }],
+            [],
+          ),
+      ).toThrow(NotificationTypeRegistrationError);
+      expect(() => new NotificationTypeRegistry([], [declared(name)])).toThrow(/not kebab-case/);
+    },
+  );
+
+  it("refuses a full type declared twice", () => {
+    expect(
+      () =>
+        new NotificationTypeRegistry(
+          [{ key: "chores", notificationTypes: [declared("chore-done"), declared("chore-done")] }],
+          [],
+        ),
+    ).toThrow(
+      new NotificationTypeRegistrationError(
+        "The notification type chores.chore-done is declared twice",
+      ),
+    );
+    expect(
+      () =>
+        new NotificationTypeRegistry([], [declared("backup-failed"), declared("backup-failed")]),
+    ).toThrow(NotificationTypeRegistrationError);
+  });
+
+  it("refuses an admins type a module declares, as only the platform may", () => {
+    expect(
+      () =>
+        new NotificationTypeRegistry(
+          [{ key: "chores", notificationTypes: [declared("chore-done", "admins")] }],
+          [],
+        ),
+    ).toThrow(/only the platform may/);
+  });
+});
+
+describe("the declared types' texts", () => {
+  it("are in every language, in the type's namespace", async () => {
+    const registry = await instanceRegistry();
+
+    expect(missingTexts(registry.all())).toEqual([]);
+  });
+
+  it("are checked: a key missing from a language is found", () => {
+    const registry = new NotificationTypeRegistry(
+      [
+        {
+          key: "shopping-list",
+          notificationTypes: [
+            { name: "list-shared", titleKey: "name", bodyKey: "missing.body", audience: "members" },
+          ],
+        },
+      ],
+      [
+        {
+          name: "backup-failed",
+          titleKey: "bell.label",
+          bodyKey: "page.title",
+          audience: "admins",
+        },
+      ],
+    );
+    const texts = {
+      pl: { ...resources.pl, notifications: {} },
+      en: resources.en,
+    };
+
+    expect(missingTexts(registry.all(), texts).toSorted()).toEqual(
+      [
+        "pl:shopping-list:missing.body",
+        "en:shopping-list:missing.body",
+        "pl:notifications:bell.label",
+        "pl:notifications:page.title",
+      ].toSorted(),
+    );
+  });
+
+  it("reads a plural or context key by its variants, and a nested key by its path", () => {
+    expect(hasKey(resources.en.notifications, "bell.labelWithUnread")).toBe(true);
+    expect(hasKey(resources.pl.notifications, "bell.labelWithUnread")).toBe(true);
+    expect(hasKey(resources.en.notifications, "free-space-low.body")).toBe(true);
+    expect(hasKey(resources.en.notifications, "free-space-low.bodyText")).toBe(false);
+    expect(hasKey(resources.en.notifications, "bell")).toBe(false);
+    expect(hasKey(resources.en.notifications, "bell.label.more")).toBe(false);
+    expect(hasKey(undefined, "bell.label")).toBe(false);
+  });
+});

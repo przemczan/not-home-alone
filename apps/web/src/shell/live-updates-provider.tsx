@@ -1,5 +1,6 @@
 import {
   moduleSwitchedEvent,
+  notificationsChangedEvent,
   permissionsChangedEvent,
   platformLiveEvents,
   type LiveEvent,
@@ -11,6 +12,7 @@ import {
   type LiveUpdatesClientFactory,
 } from "../api/live-updates-client.ts";
 import { modulesQueryKey } from "../api/modules.ts";
+import { notificationsQueryKey } from "../api/notifications.ts";
 import { wakeOutboxSender } from "../api/offline/outbox-sender.ts";
 import { sessionQueryKey, useSession } from "../api/session.ts";
 import type { WebSurface } from "./surfaces.ts";
@@ -52,6 +54,11 @@ function invalidateFor(
   if (moduleChanged?.success === true) {
     void queryClient.invalidateQueries({ queryKey: modulesQueryKey });
     void queryClient.invalidateQueries({ queryKey: [moduleChanged.data.moduleKey] });
+  }
+  // The list and the unread count leave out a module's notifications while it is off or the
+  // member's permission on it is none, so either change may show or hide some.
+  if (moduleChanged?.success === true || event.type === notificationsChangedEvent.type) {
+    void queryClient.invalidateQueries({ queryKey: notificationsQueryKey });
   }
   for (const surface of surfaces) {
     for (const queryKey of surface.liveRemovedQueries?.[event.type]?.(event) ?? []) {

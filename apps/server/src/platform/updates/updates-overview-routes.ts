@@ -1,0 +1,74 @@
+import {
+  problemTypes,
+  updatesRoutes,
+  type InstallMethod,
+  type UpdatesOverview,
+} from "@nothomealone/contracts";
+import type { Clock } from "../clock.ts";
+import { HttpProblem } from "../http/problems.ts";
+import { RateLimiter, type RateLimitRule } from "../http/rate-limit.ts";
+import { handle, type RouteHandlers } from "../http/routes.ts";
+import type { ReleaseCheck } from "./release-check.ts";
+import type { UpdateService } from "./update-service.ts";
+import { runAnswer } from "./updates-routes.ts";
+
+/**
+ * How often Check now asks GitHub, for the whole instance (docs/installation/decisions/0020-release-check.md):
+ * once a minute and 10 times an hour, well within GitHub's 60 unauthenticated requests an hour.
+ */
+export const CHECK_NOW_LIMITS: readonly RateLimitRule[] = [
+  { limit: 1, windowMs: 60_000 },
+  { limit: 10, windowMs: 3_600_000 },
+];
+
+/** Check now is limited for the instance, whoever presses it. */
+const CHECK_NOW_KEY = "instance";
+
+export interface UpdatesOverviewDependencies {
+  readonly updates: UpdateService;
+  readonly releaseCheck: Pick<ReleaseCheck, "enabled" | "check" | "overview">;
+  readonly installMethod: InstallMethod;
+  readonly clock: Clock;
+}
+
+/**
+ * The handlers of Settings › Updates' overview (docs/installation/decisions/0014-updates-screen.md):
+ * the release running, the latest release the check kept, the check's state and the last run, and
+ * Check now, which answers the overview after the check, even a failed one, as the check keeps it.
+ */
+export function createUpdatesOverviewHandlers(
+  dependencies: UpdatesOverviewDependencies,
+): RouteHandlers {
+  const { updates, releaseCheck, installMethod } = dependencies;
+  const checkNowLimiter = new RateLimiter(CHECK_NOW_LIMITS, dependencies.clock);
+
+  const overview = async (): Promise<UpdatesOverview> => {
+    const { version, architecture } = updates.runningRelease();
+    const [availability, run] = await Promise.all([updates.availability(), updates.status()]);
+    return {
+      installMethod,
+      running: { version, architecture },
+      ...releaseCheck.overview({ version }),
+      availability,
+      run: run === null ? null : runAnswer(run),
+    };
+  };
+
+  return {
+    ...handle(updatesRoutes.getUpdates, async () => ({ status: 200, body: await overview() })),
+    ...handle(updatesRoutes.checkForUpdates, async () => {
+      if (!releaseCheck.enabled) {
+        throw new HttpProblem(409, problemTypes.releaseCheckOff, {
+          detail: "The release check is off on this server (UPDATE_CHECK=false).",
+        });
+      }
+      checkNowLimiter.assertAllowed(
+        CHECK_NOW_KEY,
+        "Check now runs once a minute and 10 times an hour. Try again later.",
+      );
+      checkNowLimiter.record(CHECK_NOW_KEY);
+      await releaseCheck.check();
+      return { status: 200, body: await overview() };
+    }),
+  };
+}

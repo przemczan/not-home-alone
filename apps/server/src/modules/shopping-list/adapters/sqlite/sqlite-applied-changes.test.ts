@@ -98,6 +98,8 @@ describe("the applied changes", () => {
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
+      notifications: { notify: async () => undefined, withdraw: () => undefined },
+      reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     });
 
     opened.db.transaction((tx) => definition.deleteData({ tx, familyId: ours.familyId }));

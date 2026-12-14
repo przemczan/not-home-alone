@@ -1,0 +1,16 @@
+# NotHomeAlone's own Caddy site, written by the installer with --with-caddy as
+# /etc/caddy/sites/nothomealone.caddyfile (docs/installation/decisions/0010-outside-access.md).
+# The installer replaces @@DOMAIN@@ and @@PORT@@ and rewrites the file on each upgrade.
+# Caddy gets the certificate and sends X-Forwarded-For and -Proto itself.
+@@DOMAIN@@ {
+	encode zstd gzip
+	# Live updates are server-sent events and uploads stream in tus chunks: nothing is buffered.
+	reverse_proxy 127.0.0.1:@@PORT@@ {
+		flush_interval -1
+	}
+	# The SSO callback carries the provider's code in its query; set-up and invitation links keep
+	# their token in the fragment, which never reaches the server.
+	@token_in_url path /api/v1/sso/*/callback
+	log_skip @token_in_url
+	log
+}

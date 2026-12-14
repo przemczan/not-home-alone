@@ -10,7 +10,7 @@ import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { vi } from "vitest";
-import type { LiveUpdatesConnection } from "./api/live-updates-client.ts";
+import type { LiveUpdatesClientFactory, LiveUpdatesConnection } from "./api/live-updates-client.ts";
 import { createAppRouter } from "./router.tsx";
 import { i18n } from "./shell/i18n.ts";
 import type { WebSurface } from "./shell/surfaces.ts";
@@ -98,13 +98,18 @@ const quietLiveUpdates = (): LiveUpdatesConnection => ({
 
 /**
  * Renders the whole app at a path, with a fresh cache and the fake server `stubApi` set up, and
- * the given web surfaces instead of the app's own. Its live updates stay quiet.
+ * the given web surfaces instead of the app's own. Its live updates stay quiet unless a test gives
+ * a client of its own, through which it plays the server.
  */
-export function renderApp(path: string, surfaces: readonly WebSurface[] = []) {
+export function renderApp(
+  path: string,
+  surfaces: readonly WebSurface[] = [],
+  createLiveUpdatesClient: LiveUpdatesClientFactory = quietLiveUpdates,
+) {
   const router = createAppRouter({
     surfaces,
     history: createMemoryHistory({ initialEntries: [path] }),
-    createLiveUpdatesClient: quietLiveUpdates,
+    createLiveUpdatesClient,
   });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },

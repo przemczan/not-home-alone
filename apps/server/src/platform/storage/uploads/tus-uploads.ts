@@ -8,6 +8,7 @@ import type { Logger } from "../../logger.ts";
 import type { FileSettings } from "../file-settings.ts";
 import type { FileStorage } from "../file-storage.ts";
 import type { FreeSpace } from "../free-space.ts";
+import type { FreeSpaceWatch } from "../free-space-watch.ts";
 import {
   InvalidUploadMetadataError,
   parseUploadMetadata,
@@ -26,6 +27,8 @@ export interface TusUploadsDependencies {
   readonly records: UploadRecords;
   readonly settings: FileSettings;
   readonly freeSpace: FreeSpace;
+  /** Checked on an upload refused for the reserve, so admins hear at once of low space. */
+  readonly freeSpaceWatch: Pick<FreeSpaceWatch, "check">;
   readonly clock: Clock;
   /** Counts each member's started uploads, by member id. */
   readonly creationLimiter: RateLimiter;
@@ -96,6 +99,7 @@ export class TusUploads {
   readonly #records: UploadRecords;
   readonly #settings: FileSettings;
   readonly #freeSpace: FreeSpace;
+  readonly #freeSpaceWatch: Pick<FreeSpaceWatch, "check">;
   readonly #clock: Clock;
   readonly #creationLimiter: RateLimiter;
   readonly #familyId: string;
@@ -108,6 +112,7 @@ export class TusUploads {
     this.#records = dependencies.records;
     this.#settings = dependencies.settings;
     this.#freeSpace = dependencies.freeSpace;
+    this.#freeSpaceWatch = dependencies.freeSpaceWatch;
     this.#clock = dependencies.clock;
     this.#creationLimiter = dependencies.creationLimiter;
     this.#familyId = dependencies.familyId;
@@ -302,6 +307,10 @@ export class TusUploads {
     // Concurrent uploads each check against the same free space, so together they can go under the
     // reserve by their own sizes; the reserve is large enough to absorb that.
     if ((await this.#freeSpace.availableBytes()) - remainingBytes >= freeSpaceReserveBytes) return;
+    // Not waited for: the refusal answers at once, the alert follows.
+    this.#freeSpaceWatch.check().catch((error: unknown) => {
+      this.#logger.error({ err: error }, "The free space check after a refused upload failed");
+    });
     throw new HttpProblem(507, problemTypes.storageNearlyFull, {
       detail: "The storage is nearly full. Free some space or ask an admin to.",
     });

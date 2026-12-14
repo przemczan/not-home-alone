@@ -563,7 +563,10 @@ interface HandlerCall {
 
 interface ModulesFamily {
   readonly calls: HandlerCall[];
-  /** Whether the database was in a transaction at each call of the storage's `unlinkPending`. */
+  /**
+   * Whether the database was in a transaction at each call of the storage's `unlinkPending` since
+   * the app started.
+   */
   readonly unlinks: boolean[];
   readonly dataDir: string;
   /** What the fixture module's handler names for removal, and whether it throws. */
@@ -632,6 +635,8 @@ async function useModulesFamily(): Promise<ModulesFamily> {
     },
   };
   await useFamily({ modules: [...instanceModules, fixture, other], database, files });
+  // The app's "pending file unlinks" hourly chore calls it once at start; only a removal's count.
+  unlinks.length = 0;
   return { calls, unlinks, dataDir: storage.dataDir, handlers };
 }
 

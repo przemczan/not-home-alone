@@ -69,6 +69,7 @@ export {
   profileFields,
   ssoProviderFields,
   ssoSignInFailureReasons,
+  updateResults,
   type AdminResetPart,
   type AuditActorKind,
   type AuditEntry,
@@ -80,7 +81,23 @@ export {
   type AuditPage,
   type ProfileField,
   type SsoProviderField,
+  type UpdateResult,
 } from "./audit-log.ts";
+export {
+  archiveOutcomes,
+  backupFailedContexts,
+  backupsRoutes,
+  backupStatusSchema,
+  installMethods,
+  snapshotKinds,
+  snapshotSchema,
+  type ArchiveOutcome,
+  type BackupFailedContext,
+  type BackupStatus,
+  type InstallMethod,
+  type Snapshot,
+  type SnapshotKind,
+} from "./backups.ts";
 export {
   FILE_SIZE_LIMIT_MAX_BYTES,
   FILE_SIZE_LIMIT_MIN_BYTES,
@@ -151,6 +168,25 @@ export {
   type ModuleEntry,
   type Permission,
 } from "./modules.ts";
+export {
+  notificationSettingsRoutes,
+  notificationSettingsSchema,
+  notificationTypeSettingChangeSchema,
+  notificationTypeSettingSchema,
+  quietHoursSchema,
+  TIME_OF_DAY_PATTERN,
+  type NotificationSettings,
+  type NotificationTypeSetting,
+  type NotificationTypeSettingChange,
+  type QuietHours,
+} from "./notification-settings.ts";
+export {
+  NOTIFICATIONS_PAGE_SIZE,
+  notificationSchema,
+  notificationsRoutes,
+  type Notification,
+  type NotificationPage,
+} from "./notifications.ts";
 export {
   apiMetaSchema,
   healthSchema,
@@ -293,3 +329,38 @@ export {
   type SsoStarted,
 } from "./sso.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";
+export {
+  installUpdateSchema,
+  RELEASE_NOTES_MAX_LENGTH,
+  releaseCheckFailures,
+  releaseCheckSchema,
+  releaseSchema,
+  releaseVersionSchema,
+  updateAvailabilities,
+  updateRunReasons,
+  updateRunSchema,
+  updateRunStates,
+  updateRunSteps,
+  updatesOverviewSchema,
+  updatesRoutes,
+  updatesSchema,
+  type InstallUpdate,
+  type Release,
+  type ReleaseCheck,
+  type ReleaseCheckFailure,
+  type UpdatesOverview,
+  type UpdateAvailability,
+  type UpdateRun,
+  type UpdateRunReason,
+  type UpdateRunState,
+  type UpdateRunStep,
+  type Updates,
+} from "./updates.ts";
+export {
+  PUSH_ENDPOINT_MAX_LENGTH,
+  pushSubscriptionSchema,
+  webPushRoutes,
+  webPushSchema,
+  type PushSubscriptionJson,
+  type WebPush,
+} from "./web-push.ts";

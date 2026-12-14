@@ -1,0 +1,86 @@
+{
+  "bell": {
+    "label": "Notifications",
+    "labelWithUnread_one": "Notifications, {{count}} unread",
+    "labelWithUnread_other": "Notifications, {{count}} unread"
+  },
+  "page": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "loadMore": "Load more",
+    "empty": "No notifications yet. When something needs your attention, it shows up here.",
+    "loadFailed": "The notifications couldn't be loaded. Try again.",
+    "unread": "Unread",
+    "markReadFailed": "The notification couldn't be marked read. Try again."
+  },
+  "admin-reset": {
+    "title": "An admin was reset",
+    "body": "{{adminName}}'s password and second factor were reset from the server. If you didn't expect this, check the audit log."
+  },
+  "free-space-low": {
+    "title_twiceReserve": "Free space is running low",
+    "title_reserve": "Free space is below the reserve",
+    "body_twiceReserve": "{{free, number}} GB left on the data volume, under twice the free-space reserve of {{reserve, number}} GB. Free up space before uploads stop.",
+    "body_reserve": "{{free, number}} GB left on the data volume, under the free-space reserve of {{reserve, number}} GB. Uploads are refused until more space is free."
+  },
+  "backup-failed": {
+    "title": "A backup failed",
+    "body_target-missing": "The backup of {{day}} wasn't copied off the server: the backup destination wasn't found.",
+    "body_not-mounted": "The backup of {{day}} wasn't copied off the server: the backup destination isn't mounted.",
+    "body_not-writable": "The backup of {{day}} wasn't copied off the server: the backup destination can't be written to.",
+    "body_out-of-space": "The backup of {{day}} wasn't copied off the server: the backup destination is full.",
+    "body_snapshot-failed": "The daily backup of {{day}} failed on the server."
+  },
+  "backups-work-again": {
+    "title": "Backups work again",
+    "body": "The daily backup and its copy off the server succeeded."
+  },
+  "settings": {
+    "title": "Notifications",
+    "intro": "How the app lets you know when something needs your attention.",
+    "push": {
+      "title": "Push on this device",
+      "label": "Push notifications",
+      "on": "You get notifications on this device, even when the app is closed.",
+      "off": "Turn on to get notifications on this device, even when the app is closed.",
+      "unsupported": "This browser can't show push notifications.",
+      "iosNeedsInstall": "On iPhone and iPad, push works only in the app added to the Home Screen. In Safari, tap Share, then Add to Home Screen. Open the app from your Home Screen and turn push on there.",
+      "blocked": "Notifications are blocked for this app. To allow them, open the site settings in your browser (often under the icon next to the address), allow notifications, then come back here.",
+      "sharedDevice": "Push isn't offered on a shared device, because notifications could show on a screen others see.",
+      "notAllowed": "Notifications weren't allowed. Turn the switch on again and choose Allow.",
+      "serviceNotAllowed": "The app can't send notifications through this browser's push service. Try another browser.",
+      "browserFailed": "The browser couldn't turn on push. Try again.",
+      "loadFailed": "Push settings couldn't be loaded. Try again."
+    },
+    "loadFailed": "Notification settings couldn't be loaded. Try again.",
+    "quietHours": {
+      "title": "Quiet hours",
+      "label": "Quiet hours",
+      "on": "Nothing is pushed to you from {{from}} to {{to}}. Notifications still arrive in the app.",
+      "off": "Turn on to pause push notifications at night, or whenever you choose.",
+      "from": "From",
+      "to": "To",
+      "save": "Save quiet hours",
+      "saved": "Quiet hours saved",
+      "sameTimes": "From and To can't be the same time.",
+      "invalidTime": "Enter a time, such as 22:00.",
+      "timeZone": "In your time zone ({{zone}}).",
+      "changeTimeZone": "Change it on your profile"
+    },
+    "types": {
+      "title": "Notification types",
+      "intro": "Choose what shows in the app and what's pushed to your devices.",
+      "adminAlerts": "Admin alerts",
+      "inApp": "In the app",
+      "push": "Push",
+      "empty": "There are no notifications to set up yet.",
+      "notFound": "This notification type is no longer available. Reload the page."
+    }
+  },
+  "types": {
+    "admin-reset": "Admin reset",
+    "free-space-low": "Free space running low",
+    "backup-failed": "Backup failed",
+    "backups-work-again": "Backups work again"
+  }
+}

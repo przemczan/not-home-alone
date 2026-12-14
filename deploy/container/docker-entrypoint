@@ -1,0 +1,22 @@
+#!/bin/sh
+# docker-entrypoint: the image's entrypoint (docs/installation/decisions/0021-restore-in-the-container.md).
+#
+#   (no arguments)           starts the server
+#   <program on PATH> [...]  runs it, such as `nothomealone backup` or `sh`
+#   <command> [...]          runs `nothomealone <command> ...`, such as `restore <path>`
+#
+# NOTHOMEALONE_ROOT, for the tests only, replaces the release folder /opt/nothomealone.
+set -eu
+
+root="${NOTHOMEALONE_ROOT:-/opt/nothomealone}"
+
+if [ "$#" -eq 0 ]; then
+  cd "$root/server"
+  exec "$root/node/bin/node" --disable-proto=delete dist/main.js
+fi
+
+# Only a program found as a file runs as it is: a shell builtin such as `cd` is a command name.
+case "$(command -v -- "$1" 2>/dev/null || true)" in
+  /*) exec "$@" ;;
+esac
+exec nothomealone "$@"

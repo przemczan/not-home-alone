@@ -1,0 +1,67 @@
+# NotHomeAlone with Docker Compose (deploy/container/README.md in the repository).
+#
+# First start, in the folder holding this file:
+#   1. Write .env beside it with at least PUBLIC_ORIGIN=https://home.example.org
+#   2. Make the secret key, readable by the container's user only:
+#        head -c 32 /dev/urandom > secret.key
+#        sudo chown 10001:10001 secret.key && sudo chmod 0400 secret.key
+#   3. docker compose up -d
+#   4. docker compose exec nothomealone nothomealone setup-link
+#
+# Update within this major version (the image tag below follows it):
+#   docker compose pull && docker compose up -d
+#
+# Commands, run in the running container:
+#   docker compose exec nothomealone nothomealone setup-link
+#   docker compose exec nothomealone nothomealone reset-admin <username>
+#   docker compose exec nothomealone nothomealone backup
+#   docker compose exec nothomealone nothomealone backup-target [/backup-target | --clear]
+#
+# Restore a snapshot or an archive, with the app stopped:
+#   docker compose stop nothomealone
+#   docker compose run --rm nothomealone nothomealone restore <snapshot name | path>
+#   docker compose start nothomealone
+#
+# The app listens on 127.0.0.1 only, on the host's network, as a script install does: put a
+# reverse proxy such as Caddy, or `tailscale serve`, in front of it.
+name: nothomealone
+
+services:
+  nothomealone:
+    image: "@IMAGE@"
+    init: true
+    restart: unless-stopped
+    # The host's network keeps each client's own address, which the sign-in and rate limits need,
+    # where a published port would show every client as Docker's gateway.
+    network_mode: host
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN in .env}
+      LISTEN_PORT: ${LISTEN_PORT:-8470}
+      DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE:-}
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      # Asks GitHub every 6 hours whether a newer release is out, sending nothing about this
+      # server. false stops every request to GitHub.
+      UPDATE_CHECK: ${UPDATE_CHECK:-}
+    volumes:
+      - nothomealone-data:/var/lib/nothomealone
+      # Optional: copy each daily snapshot to a folder on a separate disk, owned by uid 10001
+      # (sudo chown 10001:10001 /mnt/backup/nothomealone), then turn it on with
+      #   docker compose exec nothomealone nothomealone backup-target /backup-target
+      # - /mnt/backup/nothomealone:/backup-target
+    secrets:
+      - secret.key
+
+volumes:
+  nothomealone-data:
+
+secrets:
+  secret.key:
+    file: ./secret.key

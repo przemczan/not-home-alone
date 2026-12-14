@@ -13,6 +13,7 @@ import { RootLayout } from "./shell/root-layout.tsx";
 import type { WebSurface } from "./shell/surfaces.ts";
 import { surfaces as registeredSurfaces } from "./surfaces.ts";
 import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
+import { NotificationSettingsPage } from "./surfaces/account/notifications-page.tsx";
 import { ProfilePage } from "./surfaces/account/profile-page.tsx";
 import { SessionsPage } from "./surfaces/account/sessions-page.tsx";
 import { SignInHistoryPage } from "./surfaces/account/sign-in-history-page.tsx";
@@ -21,11 +22,14 @@ import { HomePage } from "./surfaces/home/home-page.tsx";
 import { JoinPage } from "./surfaces/join/join-page.tsx";
 import { MemberPage } from "./surfaces/members/member-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
+import { NotificationsPage } from "./surfaces/notifications/notifications-page.tsx";
 import { AuditLogSettingsPage } from "./surfaces/settings/audit-log-settings-page.tsx";
+import { BackupsSettingsPage } from "./surfaces/settings/backups-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
+import { UpdatesSettingsPage } from "./surfaces/settings/updates-settings-page.tsx";
 import { SetupPage } from "./surfaces/setup/setup-page.tsx";
 import { SignInPage, validateSignInSearch } from "./surfaces/sign-in/sign-in-page.tsx";
 
@@ -76,6 +80,11 @@ function createRouteTree(
     // Keyed by the member, so one member's link or error never shows on another's page.
     return <MemberPage key={memberId} memberId={memberId} surfaces={surfaces} />;
   }
+  const notificationsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/notifications",
+    component: NotificationsPage,
+  });
   const modulesSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/modules",
@@ -90,6 +99,16 @@ function createRouteTree(
     getParentRoute: () => rootRoute,
     path: "/settings/files",
     component: FilesSettingsPage,
+  });
+  const backupsSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/backups",
+    component: BackupsSettingsPage,
+  });
+  const updatesSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/updates",
+    component: UpdatesSettingsPage,
   });
   const signInSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -121,6 +140,11 @@ function createRouteTree(
     path: "/account/sign-in-methods",
     component: SignInMethodsPage,
   });
+  const notificationSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account/notifications",
+    component: () => <NotificationSettingsPage surfaces={surfaces} />,
+  });
   const newPasswordRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/account/new-password",
@@ -143,15 +167,19 @@ function createRouteTree(
     joinRoute,
     membersRoute,
     memberRoute,
+    notificationsRoute,
     modulesSettingsRoute,
     familySettingsRoute,
     filesSettingsRoute,
+    backupsSettingsRoute,
+    updatesSettingsRoute,
     signInSettingsRoute,
     auditLogSettingsRoute,
     profileRoute,
     signInHistoryRoute,
     sessionsRoute,
     signInMethodsRoute,
+    notificationSettingsRoute,
     newPasswordRoute,
   ] as const;
   // The tree is typed by the platform's routes alone, so links to them stay checked at build time;

@@ -56,6 +56,11 @@ From [0003](decisions/0003-permission-filter.md):
   item from its screens and offline copy.
 - A change of a member's permission on a module sends them
   permissions-changed; the client refetches that module.
+- A member's notifications changing sends them notifications-changed, a
+  platform event with no fields and no module. It goes only to the members it
+  changed for, when a notification arrives, is read or marked all read, or is
+  withdrawn, so their other tabs and devices refetch the list and the unread
+  count ([notifications 0004](../notifications/decisions/0004-delivery-as-built.md)).
 
 | Module | Audience | Shown and hidden |
 |---|---|---|

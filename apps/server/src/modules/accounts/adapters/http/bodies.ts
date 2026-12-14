@@ -72,7 +72,12 @@ export function memberBody(member: Member, signInMethods: SignInMethodCount): Me
 
 /** The whole profile, which only the member and whoever manages them see. */
 export function profileBody(member: Member, signInMethods: SignInMethodCount): Profile {
-  return { ...memberBody(member, signInMethods), email: member.email, language: member.language };
+  return {
+    ...memberBody(member, signInMethods),
+    email: member.email,
+    language: member.language,
+    timeZone: member.timeZone,
+  };
 }
 
 /** Where the avatar photo downloads: the files route, which any member of the family may read. */

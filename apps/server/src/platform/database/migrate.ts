@@ -1,6 +1,7 @@
 import { closeSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { fileTimestamp } from "../backups/layout.ts";
 import type { Logger } from "../logger.ts";
 import type { DataPaths } from "../paths.ts";
 import { openDatabase, type Database, type Sqlite } from "./open.ts";
@@ -76,19 +77,24 @@ export function migrate(database: Database, options: MigrateOptions): MigrationR
 }
 
 function pendingMigrations(sqlite: Sqlite, migrationsFolder: string): string[] {
+  const applied = new Set(appliedMigrationTags(sqlite));
+  return migrationTags(migrationsFolder).filter((tag) => !applied.has(tag));
+}
+
+/** The release's migrations, in the order they apply. */
+export function migrationTags(migrationsFolder: string): string[] {
   const journal = journalSchema.parse(
     JSON.parse(readFileSync(join(migrationsFolder, "meta", "_journal.json"), "utf8")),
   );
-  const applied = new Set(
-    sqlite
-      .prepare<[], { tag: string }>("SELECT tag FROM schema_migrations")
-      .all()
-      .map((row) => row.tag),
-  );
-  return journal.entries
-    .toSorted((a, b) => a.idx - b.idx)
-    .map((entry) => entry.tag)
-    .filter((tag) => !applied.has(tag));
+  return journal.entries.toSorted((a, b) => a.idx - b.idx).map((entry) => entry.tag);
+}
+
+/** The migrations the database has recorded; it must have a `schema_migrations` table. */
+export function appliedMigrationTags(sqlite: Sqlite): string[] {
+  return sqlite
+    .prepare<[], { tag: string }>("SELECT tag FROM schema_migrations")
+    .all()
+    .map((row) => row.tag);
 }
 
 function readStatements(migrationsFolder: string, tag: string): string[] {
@@ -151,11 +157,6 @@ function deleteOlderSnapshots(backupsFolder: string, keep: string): void {
     const file = join(backupsFolder, name);
     if (SNAPSHOT_PATTERN.test(name) && file !== keep) rmSync(file, { force: true });
   }
-}
-
-/** `20261212T143500123Z`: UTC, sortable, and safe in a file name. */
-function fileTimestamp(at: Date): string {
-  return at.toISOString().replaceAll(/[-:.]/g, "");
 }
 
 export interface PrepareDatabaseOptions {

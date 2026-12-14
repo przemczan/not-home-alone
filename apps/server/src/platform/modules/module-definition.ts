@@ -7,6 +7,11 @@ import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
 import type { LiveEvents } from "../live-updates/live-events.ts";
+import type {
+  ModuleNotifications,
+  NotificationRecipient,
+} from "../notifications/notification-recipients.ts";
+import type { ModuleReminders, ReminderEntry } from "../notifications/reminders.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 
 export type { Permission };
@@ -53,9 +58,39 @@ export interface DataRemoved {
   readonly filesToRemove: readonly string[];
 }
 
-/** A notification type with its member settings and reminder moments; filled by part 5, Notifications. */
+/**
+ * A kind of notification a module, or the platform, sends (docs/notifications/spec.md#the-domain).
+ * Its texts are translation keys, in the module's own namespace or the platform's `notifications`.
+ */
 export interface ModuleNotificationType {
-  readonly type: string;
+  /** Kebab-case; the full type is `<moduleKey>.<name>`, or the name alone for a platform type. */
+  readonly name: string;
+  readonly titleKey: string;
+  readonly bodyKey?: string;
+  /** The type's name on the member's notification settings page; the title's key when left out. */
+  readonly settingsLabelKey?: string;
+  /** `admins` only for a platform type: a module's notifications go to members. */
+  readonly audience: "members" | "admins";
+  /**
+   * Whether the member may see the item now, such as a private item only its owner sees. Asked at
+   * every delivery, and again when a reminder fires; left out, every member who may see the module
+   * may see the item.
+   */
+  itemVisibleTo?(itemId: string, member: NotificationRecipient): boolean;
+  /**
+   * For a repeating item's reminders: the member's reminders for the item's next occurrence, each
+   * of a moment after `after`. Asked in the timer's transaction once the member's last stored
+   * reminder of the item is used up; a one-off or deleted item answers none.
+   */
+  nextReminders?(context: NextRemindersContext): readonly ReminderEntry[];
+}
+
+/** What a type's `nextReminders` is asked with. */
+export interface NextRemindersContext extends ModuleDataContext {
+  readonly itemId: string;
+  readonly memberId: string;
+  /** Only moments after it count: the used-up reminder's, or 15 minutes ago when that is later. */
+  readonly after: Date;
 }
 
 /** A card on the Today screen; filled by part 11, Today screen and links between modules. */
@@ -133,6 +168,10 @@ export interface ModulePlatform {
   readonly liveEvents: LiveEvents;
   /** The storage port: the module's only way to store, read and delete files. */
   readonly files: FileStorage;
+  /** Sends the module's notifications, and withdraws them when their item goes. */
+  readonly notifications: ModuleNotifications;
+  /** Stores and removes the module's reminders, in the transaction of the change they follow. */
+  readonly reminders: ModuleReminders;
 }
 
 /**

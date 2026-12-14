@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GIB } from "@nothomealone/contracts";
 import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
@@ -18,9 +19,12 @@ import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
 import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
+import type { FreeSpace } from "../platform/storage/free-space.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
+import type { Fetch } from "../platform/updates/index.ts";
 import { createServerCommands } from "../server-commands.ts";
 import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
+import { FakePushSender } from "./fake-push-sender.ts";
 import { FakeSsoProtocol } from "./fake-sso-protocol.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
@@ -68,6 +72,8 @@ export interface TestApp {
   readonly app: FastifyInstance;
   readonly database: Database;
   readonly files: FileStorage;
+  /** The data folder the server keeps its backups in. */
+  readonly dataDir: string;
   /** The instance's family. */
   readonly familyId: string;
   /** Where members reach the instance, which set-up links point to. */
@@ -75,9 +81,17 @@ export interface TestApp {
   /** The first admin's set-up link, as the `setup-link` server command issues it. */
   issueFirstAdminSetupLink(): IssuedSetupLink;
   /** A locked-out admin's link, as the `reset-admin` server command issues it. */
-  resetAdmin(username: string): IssuedSetupLink;
+  resetAdmin(username: string): Promise<IssuedSetupLink>;
+  /** Every push the server and its commands sent; no push service is reached. */
+  readonly pushSender: FakePushSender;
   close(): Promise<void>;
 }
+
+/** Far above any reserve: the free space a test sees unless it passes its own. */
+const ampleFreeSpace: FreeSpace = { availableBytes: () => Promise.resolve(1024 * GIB) };
+
+/** Refuses every request, as tests reach no network. */
+const noNetwork: Fetch = () => Promise.reject(new TypeError("Tests reach no network"));
 
 /** The app on a migrated in-memory database, for `inject()`. */
 export async function buildTestApp(
@@ -93,11 +107,17 @@ export async function buildTestApp(
     | "freeSpace"
     | "apiVersions"
     | "apiRateLimit"
+    | "updates"
+    | "random"
   > & {
+    /** One that refuses every request when left out: no test reaches GitHub. */
+    readonly fetch?: Fetch;
     /** A {@link FakeSsoProtocol} of its own when left out. */
     readonly ssoProtocol?: SsoProtocol;
     /** A {@link FakePasskeyVerifier} of its own when left out: no test has an authenticator. */
     readonly passkeyVerifier?: PasskeyVerifier;
+    /** A {@link FakePushSender} of its own when left out: no test reaches a push service. */
+    readonly pushSender?: FakePushSender;
     /** `0.0.0-test` when left out. */
     readonly release?: string;
     readonly config?: Config;
@@ -115,15 +135,19 @@ export async function buildTestApp(
   } = {},
 ): Promise<TestApp> {
   const database = options.database ?? migratedDatabase();
-  const config = options.config ?? loadConfig({});
   const familyId = ensureInstanceFamily(database.db);
   const storage =
     options.files === undefined
       ? await temporaryFileStorage(database)
       : { files: options.files, close: async () => undefined };
   const { files } = storage;
+  // As in the server, its storage, its backups and its commands share one data folder: the
+  // storage's own, so a backup never reaches the default data folder of the machine running tests.
+  const givenConfig = options.config ?? loadConfig({});
+  const config = "dataDir" in storage ? { ...givenConfig, dataDir: storage.dataDir } : givenConfig;
   // The server and its commands share the instance's secret key, as they do from its file.
   const secretKey = randomBytes(SECRET_KEY_BYTES);
+  const pushSender = options.pushSender ?? new FakePushSender();
   const app = await buildApp(config, {
     logger: silentLogger,
     db: database,
@@ -135,6 +159,7 @@ export async function buildTestApp(
     secretKey,
     ssoProtocol: options.ssoProtocol ?? new FakeSsoProtocol(),
     passkeyVerifier: options.passkeyVerifier ?? new FakePasskeyVerifier(),
+    pushSender,
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),
@@ -145,29 +170,41 @@ export async function buildTestApp(
     ...(options.extraRoutes === undefined ? {} : { extraRoutes: options.extraRoutes }),
     ...(options.clock === undefined ? {} : { clock: options.clock }),
     ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
-    ...(options.freeSpace === undefined ? {} : { freeSpace: options.freeSpace }),
+    ...(options.updates === undefined ? {} : { updates: options.updates }),
+    fetch: options.fetch ?? noNetwork,
+    ...(options.random === undefined ? {} : { random: options.random }),
+    // Ample by default, so the free space check at start never alerts whatever the machine's disk.
+    freeSpace: options.freeSpace ?? ampleFreeSpace,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
     ...(options.avatarProcessor === undefined ? {} : { avatarProcessor: options.avatarProcessor }),
     ...(options.sessionEnded === undefined ? {} : { sessionEnded: options.sessionEnded }),
   });
-  // As the server commands run: their own accounts module on the same database.
+  // As the server commands run: their own accounts module on the same database and data folder.
   const serverCommands = createServerCommands({
     database,
     familyId,
     clock: options.clock ?? systemClock,
     origin: instanceOrigin(config),
     files,
+    dataFolder: config.dataDir,
+    paths: dataPaths(config.dataDir),
+    release: options.release ?? "0.0.0-test",
     secretKey,
+    defaultLanguage: config.defaultLanguage,
+    pushSender,
+    logger: silentLogger,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
   });
   return {
     app,
     database,
     files,
+    dataDir: config.dataDir,
     familyId,
     origin: instanceOrigin(config),
     issueFirstAdminSetupLink: () => serverCommands.setupLink(),
     resetAdmin: (username) => serverCommands.resetAdmin(username),
+    pushSender,
     async close() {
       await app.close();
       await storage.close();

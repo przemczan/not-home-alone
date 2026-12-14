@@ -3,6 +3,7 @@ import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
 import { ssoProviderKinds } from "./sso-link.ts";
+import { releaseVersionSchema, updateRunReasons } from "./updates.ts";
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
@@ -53,6 +54,8 @@ export const auditEventTypes = [
   "module.switched",
   "settings.changed",
   "admin.reset",
+  "update.requested",
+  "update.finished",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 
@@ -78,6 +81,7 @@ export const auditEventAreas = [
   "module",
   "settings",
   "admin",
+  "update",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
 
 /** Whether an event type belongs to an area: its own name, or its part before the dot. */
@@ -156,7 +160,14 @@ const sessionLifetimesValuesSchema = z
   .describe("How long sessions last.");
 
 /** The profile fields a `member.profile-changed` entry names; the email has its own event. */
-export const profileFields = ["displayName", "username", "language", "colour", "birthday"] as const;
+export const profileFields = [
+  "displayName",
+  "username",
+  "language",
+  "timeZone",
+  "colour",
+  "birthday",
+] as const;
 export type ProfileField = (typeof profileFields)[number];
 
 const sessionIdSchema = z.string().describe("The session's id.");
@@ -236,6 +247,15 @@ const settingsChangedDetails = z
     settingChange("family", familyValuesSchema, "The family's name or time zone changed."),
   ])
   .describe("Which settings changed, and their values before and after.");
+
+const updateVersions = {
+  fromVersion: releaseVersionSchema.describe("The version running when the update was asked for."),
+  toVersion: releaseVersionSchema.describe("The version asked for."),
+};
+
+/** How an update run ended, as an `update.finished` entry's `result`. */
+export const updateResults = ["succeeded", "rolled-back", "failed", "interrupted"] as const;
+export type UpdateResult = (typeof updateResults)[number];
 
 /** Each event type's details, as a strict object: a field not listed here is refused. */
 export const auditEventSchemas = {
@@ -515,6 +535,23 @@ export const auditEventSchemas = {
     .describe(
       "A locked-out admin reset from the server: what was reset, and how many sessions ended. Never the link.",
     ),
+  "update.requested": z
+    .strictObject(updateVersions)
+    .describe("An admin asked to install a newer release from Settings."),
+  "update.finished": z
+    .strictObject({
+      ...updateVersions,
+      result: z
+        .enum(updateResults)
+        .describe(
+          "How the run ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted` and never finished.",
+        ),
+      reason: z
+        .enum(updateRunReasons)
+        .nullable()
+        .describe("Why it didn't succeed, as a reason code; null once it succeeded."),
+    })
+    .describe("An update from Settings ended."),
 } as const satisfies Record<AuditEventType, z.ZodType>;
 
 /** An event's type and details, as {@link auditEventSchemas} has them. */

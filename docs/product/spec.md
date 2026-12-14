@@ -151,6 +151,7 @@ domain's spec; this list links there.
 | [**Family name**](decisions/0016-family-name.md) | The family's optional name, such as "Kowalscy", shown in the app. |
 | [**Family settings**](../accounts-and-access/spec.md#family-settings) | Settings › Family: the family name and the family time zone, changed by admins. |
 | [**Family time zone**](../accounts-and-access/decisions/0021-family-time-zone.md) | The family's one time zone, the default for events and tasks' due times. |
+| [**Time zone (member's)**](../accounts-and-access/decisions/0025-member-time-zone.md) | The time zone a member may pick in their profile; without one, the family's. Quiet hours and task reminders use it. |
 | [**Member**](decisions/0004-the-word-member.md) | A person with an account on the instance, in the family. Polish UI: "osoba". Never "user". |
 | [**Role**](../accounts-and-access/decisions/0009-roles.md) | What a member is in the family, Parent or Child, which sets what they may do and their starting module permissions. |
 | [**Parent**](../accounts-and-access/decisions/0009-roles.md) | The role of an adult member; a flatmate or grandparent is a Parent too. Manages Children and approves chores. |

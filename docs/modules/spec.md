@@ -39,7 +39,14 @@ platform's ports, and its web surface; it never imports a module's internals.
   ([live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md),
   [0003](../live-updates/decisions/0003-permission-filter.md)).
 - [ ] **Notification types**, with the member's settings for them, and its
-  reminders' moments ([notifications](../notifications/spec.md)).
+  reminders' moments ([notifications](../notifications/spec.md)). For each
+  type:
+  - a kebab-case `name`, and a `titleKey` and optional `bodyKey` in the
+    module's namespace, in English and Polish;
+  - the `members` audience only; `admins` is the platform's;
+  - `itemVisibleTo` when the module has private items;
+  - a `withdraw` call when an item is deleted or made private
+    ([notifications 0004](../notifications/decisions/0004-delivery-as-built.md)).
 - [ ] **Today cards** ([product 0011](../product/decisions/0011-across-modules.md)).
 - [ ] **Search:** its results in the search across modules
   ([product 0014](../product/decisions/0014-module-contract-needs.md)).

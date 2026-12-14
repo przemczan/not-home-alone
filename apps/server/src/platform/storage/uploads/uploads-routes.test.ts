@@ -299,6 +299,7 @@ describe("resuming an upload", () => {
       records: new UploadRecords(fixture.database.db, familyId),
       settings: fixture.settings,
       freeSpace: fixture.freeSpace,
+      freeSpaceWatch: { check: () => Promise.resolve() },
       clock,
       creationLimiter: new RateLimiter([UPLOAD_CREATION_LIMIT], clock),
       familyId,
@@ -531,6 +532,7 @@ describe("forgetting uploads", () => {
       records: new UploadRecords(fixture.database.db, familyId),
       settings: fixture.settings,
       freeSpace: fixture.freeSpace,
+      freeSpaceWatch: { check: () => Promise.resolve() },
       clock,
       creationLimiter: new RateLimiter([UPLOAD_CREATION_LIMIT], clock),
       familyId,
@@ -575,26 +577,24 @@ describe("memory", () => {
     const length = 256 * MIB;
     const location = await startUpload(fixture, length);
 
-    const samples: { arrayBuffers: number; rss: number }[] = [];
-    const collectGarbage = garbageCollector();
-    const sample = (): void => {
-      // Each socket read is a fresh buffer, and V8 lets about 64 MB of them pile up before it
-      // collects them; collecting first measures what the server holds, not what it threw away.
-      collectGarbage();
-      const { arrayBuffers, rss } = process.memoryUsage();
-      samples.push({ arrayBuffers, rss });
-    };
+    const sampler = new MemorySampler();
     for (let count = 0; count < 9; count += 1) {
-      sample();
+      sampler.sample();
       await sleep(25);
     }
     const baseline = {
-      arrayBuffers: median(samples.map((usage) => usage.arrayBuffers)),
-      rss: median(samples.map((usage) => usage.rss)),
+      arrayBuffers: median(sampler.samples.map((usage) => usage.arrayBuffers)),
+      rss: median(sampler.samples.map((usage) => usage.rss)),
     };
-    const sampler = setInterval(sample, 25);
+    sampler.start();
 
     const request = realPatch(fixture, port, location, 0, length);
+    // A test that fails or times out mid-upload leaves the sampler collecting and the request
+    // open, which the app's close would wait for; ending both first lets the cleanup finish.
+    cleanups.push(async () => {
+      sampler.stop();
+      request.destroy();
+    });
     const answered = new Promise<{ status: number | undefined; fileId: unknown }>(
       (resolve, reject) => {
         request.on("response", (response) => {
@@ -606,18 +606,62 @@ describe("memory", () => {
     );
     await pipeline(repeatedBytes(length), request);
     const { status, fileId } = await answered;
-    clearInterval(sampler);
+    sampler.stop();
 
     expect(status).toBe(204);
     expect(fixture.storage.files.getFile(fixture.family.familyId, String(fileId))?.size).toBe(
       length,
     );
     const peak = (key: "arrayBuffers" | "rss"): number =>
-      Math.max(...samples.map((usage) => usage[key])) - baseline[key];
+      Math.max(...sampler.samples.map((usage) => usage[key])) - baseline[key];
     expect(peak("arrayBuffers")).toBeLessThan(48 * MIB);
     expect(peak("rss")).toBeLessThan(96 * MIB);
   });
 });
+
+interface MemoryUsageSample {
+  readonly arrayBuffers: number;
+  readonly rss: number;
+}
+
+/**
+ * Samples the process's memory, each time after a full garbage collection: each socket read is
+ * a fresh buffer, and V8 lets about 64 MB of them pile up before it collects them, so collecting
+ * first measures what the server holds, not what it threw away.
+ *
+ * A full collection stops the event loop the server shares, and on a busy shared CPU, such as a
+ * CI runner's, it takes far longer than the 25 ms between samples. Sampling on a fixed timer
+ * then leaves the upload almost no time at all, so once started the sampler waits twice as long
+ * as its last sample took before the next: the collections take at most a third of the loop.
+ */
+class MemorySampler {
+  static readonly #shortestGapMs = 25;
+  readonly samples: MemoryUsageSample[] = [];
+  readonly #collectGarbage = garbageCollector();
+  #next: NodeJS.Timeout | undefined;
+
+  /** Takes one sample and answers how long it took, in milliseconds. */
+  sample(): number {
+    const startedAt = performance.now();
+    this.#collectGarbage();
+    const { arrayBuffers, rss } = process.memoryUsage();
+    this.samples.push({ arrayBuffers, rss });
+    return performance.now() - startedAt;
+  }
+
+  start(): void {
+    const sampleAndWait = (): void => {
+      const tookMs = this.sample();
+      this.#next = setTimeout(sampleAndWait, Math.max(MemorySampler.#shortestGapMs, 2 * tookMs));
+    };
+    sampleAndWait();
+  }
+
+  stop(): void {
+    clearTimeout(this.#next);
+    this.#next = undefined;
+  }
+}
 
 /** V8's full garbage collection, which Node hides unless asked for with `--expose-gc`. */
 function garbageCollector(): () => void {

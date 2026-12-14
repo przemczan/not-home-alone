@@ -48,6 +48,16 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.ssoIssuerLocked]: "The provider's issuer can't change while sign-ins are linked",
   [problemTypes.ssoDiscoveryFailed]: "The provider's discovery failed",
   [problemTypes.listArchived]: "The list is archived",
+  [problemTypes.pushNotOnSharedDevice]: "Push isn't offered on a shared device",
+  [problemTypes.pushServiceNotAllowed]: "The push service is not allowed",
+  [problemTypes.notificationTypeNotFound]: "No such notification type",
+  [problemTypes.backupBusy]: "A backup is already running",
+  [problemTypes.backupFailed]: "The backup failed",
+  [problemTypes.updateInProgress]: "An update is already running",
+  [problemTypes.updateNotNewer]: "The release is not newer than the one running",
+  [problemTypes.updatesUnavailable]: "Updates can't be installed from Settings",
+  [problemTypes.releaseCheckOff]: "The release check is off",
+  [problemTypes.updateNotLatest]: "Only the latest release can be installed",
 };
 
 export interface ProblemDetails {

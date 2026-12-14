@@ -10,7 +10,7 @@ import { restoreOfflineCopy, startOfflineCopy } from "./api/offline/offline-copy
 import { router } from "./router.tsx";
 import { i18n } from "./shell/i18n.ts";
 import { queryClient } from "./shell/query-client.ts";
-import { registerServiceWorker } from "./shell/service-worker.ts";
+import { registerServiceWorker, routeLinksFromServiceWorker } from "./shell/service-worker.ts";
 // oxlint-disable-next-line import/no-unassigned-import -- a stylesheet is imported for its effect.
 import "./main.css";
 
@@ -35,6 +35,9 @@ createRoot(root).render(
 
 // Only the build has a service worker; in dev it would cache what Vite serves fresh.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  routeLinksFromServiceWorker((path) => {
+    void router.navigate({ href: path });
+  });
   registerServiceWorker().catch((error: unknown) => {
     // The app works without it, only not offline.
     console.warn("The service worker didn't register.", error);

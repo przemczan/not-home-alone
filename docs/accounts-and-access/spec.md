@@ -134,6 +134,9 @@ integration sessions. Each fact links its ADR.
   IP address. The member ends any one session, or all of them, and that
   device is signed out at its next request. Ending sessions needs no recent
   sign-in.
+- **Web push** ([notifications 0005](../notifications/decisions/0005-web-push.md)):
+  a push subscription belongs to its session and ends with it, however the
+  session ends. Push is not offered on a shared device.
 - Sign-ins, ended sessions and lifetime changes are written to the
   [audit log](#audit-log). Sessions that time out are not.
 - **Recent sign-in** ([0008](decisions/0008-session-lifetimes.md)): within the
@@ -226,6 +229,11 @@ an admin switches a module on or off ([modules 0004](../modules/decisions/0004-w
   username, unique, changeable; optional email; language; **member colour**,
   assigned on joining and changed by the member or their parent
   ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
+- **Time zone** ([0025](decisions/0025-member-time-zone.md)): optional, the
+  member's own on their own profile, like language. Without one, the member
+  has the family's time zone ([0021](decisions/0021-family-time-zone.md)), so
+  a later change to it reaches them at once. Quiet hours and task reminders
+  use it; screens still show the device's zone.
 - **Birthday** ([calendar 0001](../calendar/decisions/0001-birthdays.md),
   [0020](decisions/0020-profile-birthday.md)): optional day and month, shown
   to every member; the year, when given, shows to every member as "Turns N".
@@ -291,7 +299,10 @@ private items. Only admins do this to a Parent.
   `reset-admin` writes an "admin reset" entry by "server command", naming the
   admin, what was reset and that their sessions ended; `setup-link` writes a
   set-up link made by "server command"; using either link is its own entry.
-  Every other admin gets an admin alert after a reset.
+  Every other enabled admin gets an admin alert after a reset, sent from the
+  command's own process and linking to the audit log
+  ([notifications › Admin alerts](../notifications/spec.md#admin-alerts)); a
+  failed alert never stops the reset.
 
 ## Family settings
 
