@@ -11,6 +11,7 @@ import type { AuditOrigin, AuditRecorder, ProfileField } from "../ports/audit-re
 import type { Clock } from "../ports/clock.ts";
 import type { FamilyProfile } from "../ports/family-profile.ts";
 import type { MemberRepository, ProfileUpdate } from "../ports/member-repository.ts";
+import type { MemberTimeZonesChanged } from "../ports/member-time-zones-changed.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { memberToManage, type Actor } from "./actor.ts";
 
@@ -41,7 +42,8 @@ export interface ProfileChange {
  * Changes a profile's display name, username, language, time zone, colour or birthday
  * (docs/accounts-and-access/decisions/0013-profile-and-avatar.md): the member's own, or one they
  * manage (0012), whose language and time zone stay theirs. One audit entry names the fields that
- * changed.
+ * changed. A change of time zone tells the modules in the same transaction, so their reminders
+ * follow it (0025).
  */
 export class UpdateProfile {
   readonly #members: MemberRepository;
@@ -49,6 +51,7 @@ export class UpdateProfile {
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
   readonly #family: Pick<FamilyProfile, "isKnownTimeZone">;
+  readonly #timeZonesChanged: MemberTimeZonesChanged;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -56,12 +59,14 @@ export class UpdateProfile {
     readonly clock: Clock;
     readonly audit: AuditRecorder;
     readonly family: Pick<FamilyProfile, "isKnownTimeZone">;
+    readonly timeZonesChanged: MemberTimeZonesChanged;
   }) {
     this.#members = dependencies.members;
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
     this.#family = dependencies.family;
+    this.#timeZonesChanged = dependencies.timeZonesChanged;
   }
 
   /** Answers the member as they are now; a change to what they have already records nothing. */
@@ -75,6 +80,9 @@ export class UpdateProfile {
       if (fields.length === 0) return member;
 
       this.#members.updateProfile(member.familyId, member.id, update);
+      if (update.timeZone !== undefined) {
+        this.#timeZonesChanged.changed(member.familyId, [member.id]);
+      }
       this.#audit.record({
         type: "member.profile-changed",
         details: {

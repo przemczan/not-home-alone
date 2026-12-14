@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 export interface ReleaseFiles {
   /** The `VERSION` file a release carries at its top folder (scripts/release/stage.ts). */
   readonly versionFile: string;
-  /** The repository's root `package.json`, whose version a release is built as. */
+  /** The repository's root `package.json`, whose version stands in when run from the repository. */
   readonly packageFile: string;
 }
 

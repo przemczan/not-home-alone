@@ -9,11 +9,11 @@
  * the earlier builds' caches and takes over the open pages. There is no "reload" prompt:
  * navigations go to the network first, so the next one gets the new version anyway.
  *
- * The seam for part 6 (offline shopping list, docs/live-updates/decisions/0007-shopping-list-offline-queue.md):
- * the list's offline copy and its outbox of ticks and new items live in the page's IndexedDB, not
- * here, because Safari has no Background Sync. API calls pass through this worker (see
- * routes.ts), and the page sends the outbox when the signal returns. Where Background Sync
- * exists, part 6 may add an optional `sync` listener below, which only wakes the page to send.
+ * The offline shopping list (docs/live-updates/decisions/0007-shopping-list-offline-queue.md) lives
+ * in the page, not here: the page keeps its offline copy of the lists and its outbox of adds, ticks
+ * and edits in IndexedDB (src/api/offline/), and sends the outbox itself when the signal returns,
+ * as Safari has no Background Sync. API calls pass through this worker untouched (see routes.ts);
+ * it never answers /api from a cache.
  *
  * Web push (docs/notifications/decisions/0005-web-push.md): it shows every push, opens a tapped
  * notification's link and marks it read, and subscribes again when the browser renews the
@@ -61,8 +61,9 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Part 6 may add an optional `sync` listener here, for browsers with Background Sync: it would only
-// tell the open pages to send their IndexedDB outbox, never send member data from the worker.
+// No `sync` listener: the page sends its IndexedDB outbox on reconnect, when shown again and when
+// its live-updates socket is back. One could be added for browsers with Background Sync, to only
+// wake the open pages; the worker itself never sends member data.
 
 self.addEventListener("push", (event) => {
   const payload = parsePushPayload(event.data?.text(), self.navigator.language);

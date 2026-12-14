@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInMember } from "./support/family.ts";
 import { ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";

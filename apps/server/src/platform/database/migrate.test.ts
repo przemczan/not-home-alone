@@ -68,6 +68,21 @@ describe("migrate", () => {
         "0018_free_space_alerts",
         "0019_push_subscriptions",
         "0020_notification_settings",
+        "0021_backups",
+        "0022_backup_failure",
+        "0023_update_runs",
+        "0024_release_checks",
+        "0025_shopping_item_fields",
+        "0026_shopping_list_private_lists",
+        "0027_shopping_history",
+        "0028_shopping_applied_changes",
+        "0029_tasks",
+        "0030_recurring_tasks",
+        "0031_task_approval_and_points",
+        "0032_task_rewards",
+        "0033_task_comments",
+        "0034_task_reminder_settings",
+        "0035_notes",
       ],
       snapshot: undefined,
     });
@@ -95,6 +110,26 @@ describe("migrate", () => {
         "push_subscriptions",
         "notification_type_settings",
         "notification_quiet_hours",
+        "update_runs",
+        "release_checks",
+        "shopping_category_order",
+        "shopping_list_pins",
+        "shopping_history",
+        "shopping_favourites",
+        "shopping_applied_changes",
+        "tasks",
+        "task_checklist_steps",
+        "task_series",
+        "task_points_entries",
+        "task_rewards",
+        "task_reward_purchases",
+        "task_comments",
+        "task_reminder_settings",
+        "notes",
+        "note_folders",
+        "note_filings",
+        "note_checklist_items",
+        "note_versions",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -120,6 +155,21 @@ describe("migrate", () => {
       "0018_free_space_alerts",
       "0019_push_subscriptions",
       "0020_notification_settings",
+      "0021_backups",
+      "0022_backup_failure",
+      "0023_update_runs",
+      "0024_release_checks",
+      "0025_shopping_item_fields",
+      "0026_shopping_list_private_lists",
+      "0027_shopping_history",
+      "0028_shopping_applied_changes",
+      "0029_tasks",
+      "0030_recurring_tasks",
+      "0031_task_approval_and_points",
+      "0032_task_rewards",
+      "0033_task_comments",
+      "0034_task_reminder_settings",
+      "0035_notes",
     ]);
     database.sqlite.close();
   });
@@ -223,6 +273,103 @@ describe("migrate", () => {
       expect(upgrade.applied).toEqual([newest]);
       expect(appliedTags(database)).toEqual(tags);
       expect(database.sqlite.prepare("SELECT id FROM families").all()).toEqual([{ id: "family" }]);
+      database.sqlite.close();
+    });
+
+    it("gives the shopping items there before item fields the defaults, keeping their rows", async () => {
+      const before = "0025_shopping_item_fields";
+      const previousRelease = join(root, "before-shopping-item-fields");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 0, 0, 'red');
+        INSERT INTO shopping_lists (id, family_id, name, owner_id, created_at, updated_at)
+          VALUES ('list', 'family', 'Shop', 'member', 0, 0);
+        INSERT INTO shopping_items (id, family_id, list_id, name, added_by, added_at, bought_by,
+          bought_at, updated_at) VALUES ('item', 'family', 'list', 'milk', 'member', 0, 'member', 5, 5);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM shopping_items").all()).toEqual([
+        {
+          id: "item",
+          family_id: "family",
+          list_id: "list",
+          name: "milk",
+          quantity_thousandths: 1000,
+          unit: null,
+          category: "other",
+          note: null,
+          added_by: "member",
+          added_at: 0,
+          bought_by: "member",
+          bought_at: 5,
+          counted_in_history: 0,
+          updated_at: 5,
+        },
+      ]);
+      expect(tables(database)).toContain("shopping_category_order");
+      database.sqlite.close();
+    });
+
+    it("makes the shopping lists there before private lists shared and not archived, keeping their items", async () => {
+      const before = "0026_shopping_list_private_lists";
+      const previousRelease = join(root, "before-shopping-list-private-lists");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 0, 0, 'red');
+        INSERT INTO shopping_lists (id, family_id, name, owner_id, created_at, updated_at)
+          VALUES ('list', 'family', 'Shop', 'member', 1, 2);
+        INSERT INTO shopping_items (id, family_id, list_id, name, added_by, added_at, updated_at)
+          VALUES ('item', 'family', 'list', 'milk', 'member', 0, 0);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM shopping_lists").all()).toEqual([
+        {
+          id: "list",
+          family_id: "family",
+          name: "Shop",
+          owner_id: "member",
+          visibility: "shared",
+          archived_at: null,
+          created_at: 1,
+          updated_at: 2,
+        },
+      ]);
+      expect(database.sqlite.prepare("SELECT id FROM shopping_items").all()).toEqual([
+        { id: "item" },
+      ]);
+      expect(tables(database)).toContain("shopping_list_pins");
       database.sqlite.close();
     });
 
@@ -415,6 +562,275 @@ describe("migrate", () => {
       expect(
         database.sqlite.prepare("SELECT created_by FROM setup_links WHERE id = 'member'").get(),
       ).toEqual({ created_by: null });
+      database.sqlite.close();
+    });
+
+    it("keeps the tasks there are as they were once approval and points come, open or done", async () => {
+      const before = "0031_task_approval_and_points";
+      const previousRelease = join(root, "before-task-approval");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO task_series (id, family_id, owner_id, unit, interval, anchor_date, end_kind,
+          copies_made, created_at, updated_at)
+          VALUES ('series', 'family', 'parent', 'day', 1, '2026-03-01', 'never', 2, 0, 0);
+        INSERT INTO tasks (id, family_id, owner_id, title, description, category, priority,
+          assignee_id, private, due_date, status, done_by, done_at, created_at, updated_at,
+          series_id, next_copy_id)
+          VALUES ('next', 'family', 'parent', 'Dishes', '', 'cooking', 'medium', 'kid', 0,
+                    '2026-03-02', 'open', NULL, NULL, 5, 5, 'series', NULL),
+                 ('done', 'family', 'parent', 'Dishes', '', 'cooking', 'medium', 'kid', 0,
+                    '2026-03-01', 'done', 'kid', 4, 1, 4, 'series', 'next');
+        INSERT INTO task_checklist_steps (id, family_id, task_id, position, text, ticked)
+          VALUES ('step', 'family', 'done', 0, 'Plates', 1);
+      `);
+      const steps = database.sqlite.prepare("SELECT * FROM task_checklist_steps").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT id, status, done_by, done_at, series_id, next_copy_id, points_member_id, approved_by, sent_back_by FROM tasks ORDER BY id",
+          )
+          .all(),
+      ).toEqual([
+        {
+          id: "done",
+          status: "done",
+          done_by: "kid",
+          done_at: 4,
+          series_id: "series",
+          next_copy_id: "next",
+          points_member_id: null,
+          approved_by: null,
+          sent_back_by: null,
+        },
+        {
+          id: "next",
+          status: "open",
+          done_by: null,
+          done_at: null,
+          series_id: "series",
+          next_copy_id: null,
+          points_member_id: null,
+          approved_by: null,
+          sent_back_by: null,
+        },
+      ]);
+      expect(database.sqlite.prepare("SELECT * FROM task_checklist_steps").all()).toEqual(steps);
+      // A task may wait for approval now, and its points entry outlives it.
+      database.sqlite.exec(`
+        UPDATE tasks SET points = 5, status = 'waiting-for-approval', done_by = 'kid',
+          done_at = 6, points_member_id = 'kid' WHERE id = 'next';
+        INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, task_id,
+          task_title, by_member_id, created_at)
+          VALUES ('entry', 'family', 'kid', 'task-approved', 5, 'next', 'Dishes', 'parent', 7);
+        DELETE FROM tasks WHERE id = 'next';
+      `);
+      expect(
+        database.sqlite.prepare("SELECT task_id, task_title FROM task_points_entries").all(),
+      ).toEqual([{ task_id: null, task_title: "Dishes" }]);
+      expect(
+        database.sqlite.prepare("SELECT next_copy_id FROM tasks WHERE id = 'done'").get(),
+      ).toEqual({ next_copy_id: null });
+      expect(() =>
+        database.sqlite.exec("UPDATE tasks SET status = 'waiting-for-approval' WHERE id = 'done'"),
+      ).toThrow(/CHECK constraint failed: tasks_status_done_check/);
+      database.sqlite.close();
+    });
+
+    it("keeps the points entries there are once rewards come, and lets an entry name a purchase", async () => {
+      const before = "0032_task_rewards";
+      const previousRelease = join(root, "before-task-rewards");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO tasks (id, family_id, owner_id, title, description, category, priority,
+          assignee_id, private, points, status, done_by, done_at, points_member_id, approved_by,
+          approved_at, created_at, updated_at)
+          VALUES ('task', 'family', 'parent', 'Dishes', '', 'cooking', 'medium', 'kid', 0, 5,
+                  'done', 'kid', 4, 'kid', 'parent', 5, 1, 5);
+        INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, reason, task_id,
+          task_title, by_member_id, created_at)
+          VALUES ('approved', 'family', 'kid', 'task-approved', 5, NULL, 'task', 'Dishes', 'parent', 5),
+                 ('by-hand', 'family', 'kid', 'by-hand', -2, 'Broke a cup', NULL, NULL, 'parent', 6);
+      `);
+      const entries = database.sqlite
+        .prepare("SELECT * FROM task_points_entries ORDER BY id")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT id, family_id, member_id, kind, amount, reason, task_id, task_title, by_member_id, created_at FROM task_points_entries ORDER BY id",
+          )
+          .all(),
+      ).toEqual(entries);
+      expect(database.sqlite.prepare("SELECT purchase_id FROM task_points_entries").all()).toEqual([
+        { purchase_id: null },
+        { purchase_id: null },
+      ]);
+      // A purchase's entry names it, and the purchase outlives its reward.
+      database.sqlite.exec(`
+        INSERT INTO task_rewards (id, family_id, name, description, cost, active, created_by, created_at)
+          VALUES ('reward', 'family', 'Ice cream', '', 3, 1, 'parent', 7);
+        INSERT INTO task_reward_purchases (id, family_id, reward_id, reward_name, points, member_id,
+          status, bought_at)
+          VALUES ('purchase', 'family', 'reward', 'Ice cream', 3, 'kid', 'waiting', 8);
+        INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, purchase_id,
+          by_member_id, created_at)
+          VALUES ('bought', 'family', 'kid', 'reward-bought', -3, 'purchase', 'kid', 8);
+        DELETE FROM task_rewards WHERE id = 'reward';
+      `);
+      expect(
+        database.sqlite.prepare("SELECT reward_id, reward_name FROM task_reward_purchases").get(),
+      ).toEqual({ reward_id: null, reward_name: "Ice cream" });
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_points_entries (id, family_id, member_id, kind, amount, by_member_id, created_at)
+            VALUES ('unnamed', 'family', 'kid', 'reward-bought', -3, 'kid', 9);
+        `),
+      ).toThrow(/CHECK constraint failed: task_points_entries_purchase_check/);
+      database.sqlite.close();
+    });
+
+    it("keeps the tasks there are once comments come, and deletes a task's comments with it", async () => {
+      const before = "0033_task_comments";
+      const previousRelease = join(root, "before-task-comments");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO tasks (id, family_id, owner_id, title, description, category, priority,
+          assignee_id, private, points, status, created_at, updated_at)
+          VALUES ('dishes', 'family', 'parent', 'Dishes', '', 'cooking', 'medium', 'kid', 0, 5,
+                  'open', 1, 1),
+                 ('bins', 'family', 'parent', 'Bins', '', 'cleaning', 'low', NULL, 0, 0,
+                  'open', 2, 2);
+      `);
+      const tasks = database.sqlite.prepare("SELECT * FROM tasks ORDER BY id").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM tasks ORDER BY id").all()).toEqual(tasks);
+      // A comment names its task and author, and goes with the task; a removed author's stays.
+      database.sqlite.exec(`
+        INSERT INTO task_comments (id, family_id, task_id, author_id, body, created_at)
+          VALUES ('first', 'family', 'dishes', 'kid', 'On it', 3),
+                 ('second', 'family', 'bins', 'kid', 'Me too', 4);
+        UPDATE members SET removed_at = 5 WHERE id = 'kid';
+        DELETE FROM tasks WHERE id = 'dishes';
+      `);
+      expect(database.sqlite.prepare("SELECT id, author_id FROM task_comments").all()).toEqual([
+        { id: "second", author_id: "kid" },
+      ]);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_comments (id, family_id, task_id, author_id, body, created_at)
+            VALUES ('orphan', 'family', 'gone', 'parent', 'Hello', 6);
+        `),
+      ).toThrow(/FOREIGN KEY constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("keeps the members there are once reminder settings come, and holds a setting to its choices", async () => {
+      const before = "0034_task_reminder_settings";
+      const previousRelease = join(root, "before-task-reminder-settings");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+      `);
+      const members = database.sqlite.prepare("SELECT * FROM members ORDER BY id").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(members);
+      // No row means the defaults; a row is one per member, and only the allowed choices fit.
+      expect(database.sqlite.prepare("SELECT * FROM task_reminder_settings").all()).toEqual([]);
+      database.sqlite.exec(`
+        INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+          VALUES ('family', 'kid', 450, 30, 1);
+      `);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+            VALUES ('family', 'kid', 480, 60, 2);
+        `),
+      ).toThrow(/UNIQUE constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+            VALUES ('family', 'parent', 1440, 60, 2);
+        `),
+      ).toThrow(/CHECK constraint failed: task_reminder_settings_day_minute_check/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO task_reminder_settings (family_id, member_id, day_minute, minutes_before, changed_at)
+            VALUES ('family', 'parent', 480, 45, 2);
+        `),
+      ).toThrow(/CHECK constraint failed: task_reminder_settings_minutes_before_check/);
       database.sqlite.close();
     });
 

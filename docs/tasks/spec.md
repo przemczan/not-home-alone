@@ -1,8 +1,8 @@
 # Tasks spec
 
 Tasks is a module for things to do in the family: what a task holds, who sees
-and gets it, recurring tasks, approval, points and rewards, reminders, and who
-may do what. Open questions are in the [README](README.md#open-questions).
+and gets it, recurring tasks, approval, points and rewards, comments,
+reminders, and who may do what. Open questions are in the [README](README.md#open-questions).
 
 ## The module
 
@@ -25,6 +25,26 @@ may do what. Open questions are in the [README](README.md#open-questions).
   its steps ([0001](decisions/0001-checklist.md)).
 - Views: "My tasks", "All" and "Completed"; comments with @mentions; send a
   task to chat ([product 0009](../product/decisions/0009-tasks-scope.md)).
+- **Fields as built** ([0009](decisions/0009-tasks-core-as-built.md)):
+  - category: homework, cleaning, cooking, outdoor, pet-care, self-care,
+    shopping or other, by default other;
+  - priority: low, medium or high, by default medium;
+  - due date and time: optional, wall-clock in the family's time zone; a due
+    time needs a due date;
+  - limits: a title of 1–120 characters, a description of at most 2000, at
+    most 50 steps of 1–200 characters;
+  - points: 0 to 100, 0 by default; a private task always has 0
+    ([0011](decisions/0011-approval-and-points-as-built.md));
+  - status: open, waiting for approval or done.
+- **The views as built** ([0009](decisions/0009-tasks-core-as-built.md),
+  [0011](decisions/0011-approval-and-points-as-built.md)):
+  - **My tasks:** the open and waiting tasks given to me, without "anyone"
+    tasks;
+  - **All:** every open and waiting task I can see; a Parent's All has a
+    "Waiting for approval" filter;
+  - **Completed:** the done tasks I can see, newest done first, 30 a page;
+  - open tasks are ordered by due date (none last), then priority (high
+    first), then when they were made.
 
 ## Who sees a task
 
@@ -43,7 +63,10 @@ may do what. Open questions are in the [README](README.md#open-questions).
 - Any member with edit on tasks may give a shared task to any member with
   view or edit on tasks, themselves included, or to **"anyone"**
   ([0005](decisions/0005-giving-tasks.md)).
-- A member with none on tasks can't be given one.
+- A member with none on tasks can't be given one, nor a removed member.
+- A private task stays given to its owner.
+- A removed member's open shared tasks stay given to them, shown as removed;
+  anyone with edit can give them to someone else.
 
 ## Recurring tasks
 
@@ -61,6 +84,11 @@ From [0002](decisions/0002-recurring-tasks.md):
   that copy yet.
 - Deleting a copy asks: this one only, or the whole series.
 
+As built ([0010](decisions/0010-recurring-as-built.md)): "today" is read in the
+family time zone, a day of the month past the month's end falls on its last
+day, undo keeps a copy someone changed, and deleting the open copy alone makes
+the next one.
+
 ## Doing a task, approval and points
 
 - **Marking done:** the member a task is given to, or for an "anyone" task
@@ -68,19 +96,30 @@ From [0002](decisions/0002-recurring-tasks.md):
   needs edit, the default ([0008](decisions/0008-edit-and-delete.md)).
 - **Whose points:** the member a task is given to gets its points; whoever
   marks an "anyone" task done gets its points.
-- **Approval** ([0003](decisions/0003-approval-and-points.md)):
-  - a Child's finished task with points, given to them or an "anyone" task
-    they marked done, waits for approval; any Parent approves it, and the
-    points are added, or sends it back with a reason, and it is open again;
-  - a Parent's finished task, or any task without points, is done at once.
+- **Approval** ([0003](decisions/0003-approval-and-points.md),
+  [0011](decisions/0011-approval-and-points-as-built.md)):
+  - a task waits for approval when it has points, a Child marks it done and
+    the member who gets the points is not a Parent; any Parent approves it,
+    and the points are added, or sends it back with a reason, and it is open
+    again;
+  - any other finished task is done at once, and its points, if any, are
+    added then; a Parent marking a Child's task done counts as approving it;
+  - a task is open, waiting for approval or done.
+- **Sending back a recurring task:** the next copy it made is removed when
+  nobody changed it. The next copy is made when a copy is marked done, waiting
+  included, never on approval.
 - **Undoing done:** before approval, the member who marked it done or a
-  Parent; after approval, only a Parent, and the points are taken back
-  ([0008](decisions/0008-edit-and-delete.md)).
+  Parent; after the points were added, only a Parent, and the points are taken
+  back ([0008](decisions/0008-edit-and-delete.md)).
 - **Points:** only a Parent sets or changes a task's points, 0 to 100; a task
-  a Child makes has 0. A Parent may add or take away points from a member's
-  total by hand, with a reason.
+  a Child makes has 0. A task's points change only while it is open or
+  waiting. A Parent may add or take away points from a member's total by
+  hand, with a reason.
+- **Who sees points:** each member sees their own total and history; a Parent
+  sees everyone's. A total may go below zero.
 - **Points history:** every change to a member's points is kept: approvals,
-  undone approvals, changes by hand and rewards bought.
+  undone approvals, changes by hand and rewards bought. An entry keeps the
+  task's title and stays when the task is deleted.
 
 ## Rewards
 
@@ -92,6 +131,56 @@ From [0004](decisions/0004-rewards.md):
   are taken at once.
 - A Child's purchase waits until a Parent marks it given, or turns it down
   and the points come back. A Parent's is given at once.
+- **Limits:** a reward's name is 1–80 characters once trimmed, its
+  description up to 500, and its cost a whole number of points from 1 to
+  10,000.
+- **Switched off:** a switched-off reward can't be bought. Members see only
+  active rewards; Parents see switched-off ones too, marked as off.
+- **Can afford:** a member's total is at least the cost. A total may already
+  be below zero after an undo, and then nothing is affordable. Buying checks
+  the total and takes the points in one transaction, so two purchases can't
+  spend the same points.
+- **A purchase keeps** the reward's name and cost from when it was bought.
+  Editing a reward never changes its purchases; deleting it keeps them, no
+  longer linked to it, and one still waiting may still be given or turned
+  down.
+- **Turning down** needs no reason; the purchase's own points go back.
+  Deciding a purchase already given or turned down is refused.
+- **Who sees purchases:** a member sees their own; a Parent sees everyone's.
+- **Points history:** buying writes a `reward-bought` entry taking the cost,
+  and turning down a `reward-refunded` entry giving it back, each naming the
+  purchase.
+- **Removed members:** their purchases stay in the history. A waiting one
+  leaves the Parents' waiting list, and the Parents' notifications about it
+  are withdrawn.
+
+## Comments
+
+- **Who comments:** any member with view on tasks who sees the task. On
+  another member's private task, listing, adding and deleting comments all
+  answer `not-found`, as the task does.
+- **A comment** is plain text, 1–2000 characters once trimmed; an empty or
+  longer one is refused with `validation-failed` (422), as the server checks
+  it after trimming. It can't be changed, only deleted.
+- **Mentions** are stored in the text as the token `<@memberId>`, never as
+  the name, so a renamed member shows their new name
+  ([design-system 0014](../design-system/decisions/0014-comments-and-mentions.md)).
+  Every member mentioned must be of the family, a removed member too;
+  otherwise the comment is refused with `unknown-mention` (422) and nothing is
+  saved.
+- **Mention candidates** in the app are the members the task can be given to,
+  without the author. A private task has none, as only its owner sees it.
+- **Deleting** a comment is for its author, a Parent or an admin.
+- **Listed** oldest first, all at once, with no paging.
+- **Live:** adding and deleting a comment send `tasks.comment-added` and
+  `tasks.comment-deleted` to everyone who sees the task.
+- **Recurring tasks:** a comment stays on the copy it was written on; the
+  next copy starts with none. A comment doesn't count as changing a copy, so
+  undoing done still takes back an unchanged next copy, with its comments.
+- **Notifications:** only the members mentioned are told, never the author.
+- **Deleting a task** deletes its comments.
+- **Removed members:** their comments on shared tasks stay, under their name
+  marked as removed; those on their private tasks go with the tasks.
 
 ## Reminders
 
@@ -105,11 +194,88 @@ From [0006](decisions/0006-reminders.md):
 - "Anyone" tasks remind nobody; they show on the Today screen
   ([product 0011](../product/decisions/0011-across-modules.md)).
 - No reminders are set per task.
-- Delivery: worked out in the member's own time zone and stored in UTC, sent
+- Delivery: worked out in time zones as below and stored in UTC, sent
   by the [notifications](../notifications/spec.md#reminders) domain, checked
   again when sent, and held back from push in quiet hours
   ([notifications 0002](../notifications/decisions/0002-reminder-scheduling.md),
   [0003](../notifications/decisions/0003-quiet-hours-and-settings.md)).
+
+As built ([0012](decisions/0012-reminders-as-built.md)):
+
+- The setting is a time on the due day (default 08:00) for date-only tasks and
+  minutes before the due time (0, 5, 10, 15, 30, 60, 120, 180 or 1440; default
+  60) for timed tasks. There is no "off" in it: the member switches the
+  `task-reminder` notification off in Account › Notifications.
+- A date-only task is reminded at that time in the member's time zone (their
+  own, else the family's). A timed task is reminded that many real minutes
+  before its due moment, read in the family time zone.
+- Only the assignee of an open task with a due date is reminded, once. Done
+  tasks, tasks waiting for approval, moments already past and overdue tasks
+  get none.
+- A change of the member's or the family's time zone re-times the reminders
+  stored.
+
+## Notifications
+
+- **`tasks.task-reminder`**, "A task given to you is due": sent to the assignee at their
+  reminder moment, with the task's title and, for a timed task, the due time.
+  Its `itemVisibleTo` is the same as for `task-given`, and it links to the
+  task.
+- **`tasks.task-given`**, "A task was given to you": sent to the member a
+  task is given to, when it is made or given. Never when they gave it to
+  themselves, and never for "anyone" ([0009](decisions/0009-tasks-core-as-built.md)).
+- Its `itemVisibleTo`: the task still exists and is shared, or is the
+  member's own.
+- **Withdrawn** from the previous assignee when the task is given to someone
+  else or to "anyone", and from everyone when the task is deleted.
+- **`tasks.task-waiting-for-approval`**, sent to every Parent when a task
+  starts waiting for approval.
+- **`tasks.task-approved`**, sent to the member who gets the points, with the
+  points, unless they approved it themselves.
+- **`tasks.task-sent-back`**, sent to the member who gets the points, with the
+  reason.
+- Each of the three is visible only while the member may see the task, and is
+  withdrawn when the task is deleted. Approving or sending back withdraws
+  nothing ([0011](decisions/0011-approval-and-points-as-built.md)).
+- **`tasks.reward-purchase-waiting`**, "A Child's reward purchase is
+  waiting": sent to every Parent when a Child buys a reward, with the
+  Child's name, the reward and its points. Withdrawn once the purchase is
+  given or turned down, or its buyer is removed. A Parent's own purchase,
+  given at once, sends nothing.
+- **`tasks.purchase-given`**, "Your purchase was given": sent to the Child
+  when a Parent marks their purchase given.
+- **`tasks.purchase-turned-down`**, "Your purchase was turned down": sent to
+  the Child, with the points given back.
+- The three rewards notifications link to the Rewards screen and are visible
+  only to the buyer and Parents.
+- **`tasks.mentioned`**, "Someone mentioned you in a comment": sent to each
+  member a comment mentions, once however often they are mentioned, never to
+  its author, with the author's name and the task's title, never the
+  comment's text. It links to the task, and its item is the comment's id.
+  Visible only while the comment is there and the member sees its task, so a
+  mention on a private task tells nobody. Withdrawn when the comment or its
+  task is deleted.
+- Each member may switch each off in their notification settings
+  ([notifications](../notifications/spec.md)).
+
+## Live updates
+
+- Events, ids only: `tasks.task-created`, `task-changed` (fields, checklist,
+  giving, ticking a step), `task-done`, `task-undone`, `task-deleted`,
+  `task-shown`, `task-status-changed` (approve and send back),
+  `points-changed`, `reward-changed` (a reward made, changed, switched off or
+  on, or deleted), `purchase-changed` (bought, given or turned down), and
+  `comment-added` and `comment-deleted`, each with the task's and the
+  comment's ids ([live-updates](../live-updates/spec.md)).
+- **Audiences:** a private task's events, its comments' too, reach only its
+  owner; a shared task's reach every member with view. `points-changed` reaches the member
+  whose points changed and every Parent
+  ([0011](decisions/0011-approval-and-points-as-built.md)). `reward-changed`
+  reaches every member with view; `purchase-changed` reaches the buyer and
+  every Parent.
+- Sharing a private task sends `task-shown` to every member with view. A
+  shared task never turns private, so no event hides one.
+- A repeated done, tick or share changes nothing and sends nothing.
 
 ## Who may do what
 

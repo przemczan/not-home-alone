@@ -8,6 +8,10 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import type { ReleaseCheckFailure } from "@nothomealone/contracts";
+import type { UpdateReason, UpdateState, UpdateStep } from "@nothomealone/update-helper";
+import { BACKUP_FAILED_CONTEXTS } from "../backups/backup-types.ts";
+import { SNAPSHOT_KINDS } from "../backups/layout.ts";
 
 /**
  * The families of the instance, which every module table points to with its `family_id`
@@ -418,3 +422,131 @@ export const notificationQuietHours = sqliteTable(
     ),
   ],
 );
+
+/**
+ * The folder off the server that the daily backup copies an archive to
+ * (docs/installation/updates-and-backups.md#backups), set by the `backup-target` command. One row
+ * for the instance; no row means not set.
+ */
+export const backupTarget = sqliteTable(
+  "backup_target",
+  {
+    /** Always 1: the instance has one target. */
+    id: integer("id").primaryKey(),
+    /** An absolute path. */
+    folder: text("folder").notNull(),
+    /** The folder's `st_dev` when it was set, so a later unmounted disk reads as not mounted. */
+    device: integer("device").notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [check("backup_target_single_row_check", sql`${table.id} = 1`)],
+);
+
+/**
+ * The backups' last results, which the daily alerts and Settings › Backups read
+ * (docs/installation/decisions/0016-backup-alerts.md). One row for the instance; no row means no
+ * backup ran yet.
+ */
+export const backupStatus = sqliteTable(
+  "backup_status",
+  {
+    /** Always 1: the instance has one status. */
+    id: integer("id").primaryKey(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    lastSnapshotAt: integer("last_snapshot_at", { mode: "timestamp_ms" }),
+    lastSnapshotKind: text("last_snapshot_kind", { enum: SNAPSHOT_KINDS }),
+    lastSnapshotOutcome: text("last_snapshot_outcome", { enum: ["ok", "failed"] }),
+    /** Why the last snapshot failed, for the admin; null when it succeeded. */
+    lastSnapshotReason: text("last_snapshot_reason"),
+    /** The last snapshot's size: the database copy and the files it links. */
+    lastSnapshotBytes: integer("last_snapshot_bytes"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    lastArchiveAt: integer("last_archive_at", { mode: "timestamp_ms" }),
+    lastArchiveOutcome: text("last_archive_outcome", { enum: ["ok", "failed", "skipped"] }),
+    /** A `backup-failed` context, or another reason, when the last archive failed or was skipped. */
+    lastArchiveReason: text("last_archive_reason"),
+    /** The last day the daily backup ran, `YYYY-MM-DD` in the family's time zone. */
+    lastDailyDay: text("last_daily_day"),
+    /**
+     * Why the last daily backup failed, as the `backup-failed` alert's context names it, for
+     * Settings › Backups; null when it succeeded. A failing day makes the next success send
+     * `backups-work-again`.
+     */
+    dailyFailure: text("daily_failure", { enum: BACKUP_FAILED_CONTEXTS }),
+    /** The last day `backup-failed` was sent for, so a day alerts once. */
+    alertedDay: text("alerted_day"),
+  },
+  (table) => [check("backup_status_single_row_check", sql`${table.id} = 1`)],
+);
+
+/**
+ * The lock a backup runs under, across the server and the `backup` command
+ * (docs/architecture/decisions/0017-write-once-storage-port.md): one run at a time, and while its
+ * phase is `snapshot`, the storage port unlinks nothing. A lock past `held_until` is a dead run's.
+ */
+export const backupLock = sqliteTable(
+  "backup_lock",
+  {
+    /** Always 1: one backup at a time. */
+    id: integer("id").primaryKey(),
+    /** Who holds it, such as `server:1234` or `command:5678`, for the log. */
+    holder: text("holder").notNull(),
+    phase: text("phase", { enum: ["snapshot", "copy"] }).notNull(),
+    /** Milliseconds since the epoch, read as a `Date`; the holder renews it while it runs. */
+    heldUntil: integer("held_until", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("backup_lock_single_row_check", sql`${table.id} = 1`),
+    check("backup_lock_phase_check", sql`${table.phase} IN ('snapshot', 'copy')`),
+  ],
+);
+
+/**
+ * Each update from Settings (docs/installation/updates-and-backups.md#the-helper-service): what the
+ * app last knew of it, and whether its result is audited. A row is written before the helper's
+ * pre-update snapshot, so a rollback that restores the database still has it to audit the result.
+ */
+export const updateRuns = sqliteTable(
+  "update_runs",
+  {
+    /** A random UUID, the request file's `requestId`. */
+    requestId: text("request_id").primaryKey(),
+    /** The admin who asked; no foreign key, as the platform sits below accounts. */
+    requestedByMemberId: text("requested_by_member_id").notNull(),
+    fromVersion: text("from_version").notNull(),
+    toVersion: text("to_version").notNull(),
+    state: text("state").$type<UpdateState>().notNull(),
+    step: text("step").$type<UpdateStep>().notNull(),
+    reason: text("reason").$type<UpdateReason>(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    /** When the app last changed the row; a run that stays quiet for long is interrupted. */
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    /** When `update.finished` was recorded; null until then, so it is recorded once. */
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("update_runs_started_at_idx").on(table.startedAt)],
+);
+
+/**
+ * The release check's last answer (docs/installation/decisions/0020-release-check.md): the latest
+ * release GitHub named, kept through failed checks, and when the last check failed and why.
+ */
+export const releaseChecks = sqliteTable("release_checks", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  /** The latest release's `X.Y.Z`; null while GitHub has no release. */
+  latestVersion: text("latest_version"),
+  /** Its page on GitHub, under `https://github.com/<repository>/releases/`. */
+  latestUrl: text("latest_url"),
+  /** Its notes as plain text, cut to `RELEASE_NOTES_MAX_LENGTH`. */
+  latestNotes: text("latest_notes"),
+  latestPublishedAt: integer("latest_published_at", { mode: "timestamp_ms" }),
+  /** When the last good answer came; null before the first. */
+  checkedAt: integer("checked_at", { mode: "timestamp_ms" }),
+  /** When the last check failed, if it failed after the last good answer; else null. */
+  failedAt: integer("failed_at", { mode: "timestamp_ms" }),
+  failure: text("failure").$type<ReleaseCheckFailure>(),
+});

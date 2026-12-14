@@ -85,6 +85,7 @@ describe("lint/fixtures/bad-screen.tsx under adherence.oxlintrc.json", () => {
   it.each([
     ["internals", "@nothomealone/design-system/src/components/button/Button.tsx"],
     ["other kits", "react-icons/fa"],
+    ["the Markdown editor's internals", "@tiptap/react"],
     ["CSS", "./file-list.css"],
   ])("trips no-restricted-imports: %s", (_group, specifier) => {
     const restricted = diagnostics.filter(

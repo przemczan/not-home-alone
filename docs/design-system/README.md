@@ -4,7 +4,7 @@ NotHomeAlone's look: the design system, a one-time copy of not-unreachable's
 with a family's tone, sizes and navigation, and the logo, as SVG in dark and
 light variants.
 
-- [spec.md](spec.md): the design system's colours, themes, tone, layout, sizes, member colours, navigation, libraries and logo.
+- [spec.md](spec.md): the design system's colours, themes, tone, layout, sizes, member colours, navigation, libraries, comments and logo.
 
 ## Decisions
 
@@ -21,6 +21,7 @@ light variants.
 - [0011-fullcalendar-views.md](decisions/0011-fullcalendar-views.md): FullCalendar 7 for the calendar views, restyled to the tokens.
 - [0012-tiptap-markdown-editor.md](decisions/0012-tiptap-markdown-editor.md): Tiptap 3 with its Markdown extension for notes.
 - [0013-not-alone-logo.md](decisions/0013-not-alone-logo.md): the "Not alone" logo, a roof over two dots, in light and dark.
+- [0014-comments-and-mentions.md](decisions/0014-comments-and-mentions.md): comments as plain text, @mentions stored as `<@memberId>` tokens, neutral segments in the design system.
 
 ## Logo
 

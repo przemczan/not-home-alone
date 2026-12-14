@@ -1,0 +1,14 @@
+{
+  "keys": [
+    {
+      "id": "3a0d045e631ec2cd",
+      "role": "active",
+      "file": "3a0d045e631ec2cd.pem"
+    },
+    {
+      "id": "0bc9e856477386d8",
+      "role": "backup",
+      "file": "0bc9e856477386d8.pem"
+    }
+  ]
+}

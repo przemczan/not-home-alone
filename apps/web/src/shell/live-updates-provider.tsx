@@ -6,13 +6,22 @@ import {
   type LiveEvent,
 } from "@nothomealone/contracts";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   createBrowserLiveUpdatesClient,
   type LiveUpdatesClientFactory,
 } from "../api/live-updates-client.ts";
 import { modulesQueryKey } from "../api/modules.ts";
 import { notificationsQueryKey } from "../api/notifications.ts";
+import { wakeOutboxSender } from "../api/offline/outbox-sender.ts";
 import { sessionQueryKey, useSession } from "../api/session.ts";
 import type { WebSurface } from "./surfaces.ts";
 
@@ -34,8 +43,9 @@ export function liveEventTypes(surfaces: readonly WebSurface[]): readonly string
 }
 
 /**
- * Marks the queries an event makes out of date, so the screens showing them refetch. Data is never
- * patched from an event: it carries ids only (docs/live-updates/spec.md).
+ * Marks the queries an event makes out of date, so the screens showing them refetch, and drops
+ * those of something gone for good that no screen shows. Data is never patched from an event: it
+ * carries ids only (docs/live-updates/spec.md).
  */
 function invalidateFor(
   queryClient: QueryClient,
@@ -59,12 +69,57 @@ function invalidateFor(
     void queryClient.invalidateQueries({ queryKey: notificationsQueryKey });
   }
   for (const surface of surfaces) {
-    const queriesOf = surface.liveQueries?.[event.type];
-    if (queriesOf === undefined) continue;
-    for (const queryKey of queriesOf(event)) {
+    for (const queryKey of surface.liveRemovedQueries?.[event.type]?.(event) ?? []) {
+      queryClient.removeQueries({ queryKey, type: "inactive" });
+    }
+    for (const queryKey of surface.liveQueries?.[event.type]?.(event) ?? []) {
       void queryClient.invalidateQueries({ queryKey });
     }
   }
+}
+
+/** Hears an event the tab received, after the queries it makes out of date are invalidated. */
+export type LiveEventListener = (event: LiveEvent) => void;
+
+/** Starts hearing one event type; the function it returns stops. */
+type Listen = (type: string, listener: LiveEventListener) => () => void;
+
+/** The screens' listeners, by event type: a screen that must act on an event's fields hears it. */
+function liveEventListeners() {
+  const byType = new Map<string, Set<LiveEventListener>>();
+  const listen: Listen = (type, listener) => {
+    const listeners = byType.get(type) ?? new Set();
+    byType.set(type, listeners);
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  function tell(event: LiveEvent): void {
+    // A copy, so a listener that stops hearing, or a screen it unmounts, changes nothing mid-way.
+    for (const listener of new Set(byType.get(event.type))) listener(event);
+  }
+  return { listen, tell };
+}
+
+/** Outside the provider no event arrives, so a listener hears nothing. */
+const LiveEventContext = createContext<Listen>(() => () => undefined);
+
+/**
+ * Calls `listener` with each event of `type` the tab receives while the component is mounted, for a
+ * screen that must act on the event itself, such as a note made private while it is open. The type
+ * must be one a surface's `liveQueries` subscribes to. Queries still refetch through `liveQueries`.
+ */
+export function useLiveEvent(type: string, listener: LiveEventListener): void {
+  const listen = use(LiveEventContext);
+  const onEvent = useEffectEvent(listener);
+  useEffect(
+    () =>
+      listen(type, (event) => {
+        onEvent(event);
+      }),
+    [listen, type],
+  );
 }
 
 /**
@@ -81,12 +136,14 @@ export function LiveUpdatesProvider({
   const session = useSession();
   const signedIn = session.data?.signedIn === true;
 
+  const [listeners] = useState(liveEventListeners);
   // One client for the tab's life, so after a sign-in again it resumes where it stopped. The
   // query client and the surfaces are fixed for the app's life, so the callbacks may keep them.
   const [client] = useState(() =>
     createClient({
       onEvent: (event) => {
         invalidateFor(queryClient, surfaces, event);
+        listeners.tell(event);
       },
       onRefetchAll: () => {
         void queryClient.invalidateQueries();
@@ -94,6 +151,8 @@ export function LiveUpdatesProvider({
       onSessionEnded: () => {
         void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
       },
+      // Back in touch with the server: the shopping list's offline changes go now.
+      onConnected: wakeOutboxSender,
     }),
   );
 
@@ -110,5 +169,5 @@ export function LiveUpdatesProvider({
     };
   }, [client, signedIn]);
 
-  return children;
+  return <LiveEventContext value={listeners.listen}>{children}</LiveEventContext>;
 }

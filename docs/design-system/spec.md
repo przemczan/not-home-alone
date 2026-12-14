@@ -2,7 +2,8 @@
 
 NotHomeAlone's design system: a one-time copy of not-unreachable's, with its
 Ember accent, a warm tone, phone-first layout, touch sizes, member colours and
-a bottom bar, and its own [logo](#logo).
+a bottom bar, plain-text [comments](#comments) with @mentions, and its own
+[logo](#logo).
 
 ## Package
 
@@ -160,13 +161,34 @@ colour is not-unreachable's, unchanged
   `@fullcalendar/react`. It is restyled to the tokens and wrapped in a
   design system component; screens never import it directly
   ([0011](decisions/0011-fullcalendar-views.md)).
-- **Notes editor:** Tiptap 3 with `@tiptap/markdown`. Members see formatted
-  text, notes are stored as Markdown, and only the marks Markdown can store
-  are offered. It is headless and wrapped in a design system component.
-  The extension's licence and stability are checked when notes are built
+- **Markdown editor:** Tiptap 3 with `@tiptap/markdown`, wrapped in
+  `MarkdownEditor` (editing) and `MarkdownView` (reading). Members see
+  formatted text, the value is Markdown, and only what Markdown can store is
+  offered: headings, bold, italic, lists, quotes and links. Screens never
+  import Tiptap, ProseMirror or marked directly
   ([0012](decisions/0012-tiptap-markdown-editor.md)).
+- **Licence and stability check (2026-12-13):** `@tiptap/markdown` 3.35.2 is
+  MIT and a stable release (`latest`, no longer beta), as are the other
+  `@tiptap/*` packages used.
 - The comparison is in
   [calendar-and-editor-libraries.md](research/calendar-and-editor-libraries.md).
+
+## Comments
+
+- **Plain text, not the notes editor:** a comment is typed in a textarea and
+  shown as typed, line breaks kept, with no Markdown and no clickable links
+  ([0014](decisions/0014-comments-and-mentions.md)).
+- **Mentions** are stored as `<@memberId>` tokens, never names, through the
+  helpers in `packages/contracts`. A renamed member shows their new name, a
+  removed one their name marked removed, an unknown id a fallback label.
+- **Components:** `CommentList` (the comments oldest first, each with the
+  author's avatar in their member colour, their name, the time, the text and
+  mentions as `@Name` badges, and a delete button where allowed) and
+  `MentionInput` (a textarea that offers members after `@`, by the
+  Combobox's ARIA pattern, and sends with a button or Ctrl/Cmd+Enter). Both
+  work on neutral `MentionSegment`s; the web app turns them into tokens and
+  back. Tasks use them now, Calendar later.
+- Comments are never edited, only deleted, and are listed with no paging.
 
 ## Logo
 

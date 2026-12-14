@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { newDevice, signedInFamily, signedInMember } from "./support/family.ts";
 import { apiHeaders, ORIGIN, withFirstAdmin } from "./support/instance.ts";
 import {

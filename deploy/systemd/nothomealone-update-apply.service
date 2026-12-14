@@ -1,0 +1,59 @@
+# The update helper's apply step (docs/installation/updates-and-backups.md#the-helper-service),
+# installed as /etc/systemd/system/nothomealone-update-apply.service. nothomealone-update.service
+# starts it once it verified a release (OnSuccess=); no polkit rule names it, so the app can't.
+# It stops the service, takes the pre-update snapshot with the installed release, runs the new
+# release's installer with --apply-update, starts the service and checks its health, and rolls
+# back on any failure.
+#
+# Root with the file capabilities the installer needs, writing only the install's paths, and
+# talking to 127.0.0.1 only (the health check) and to systemd over its socket (systemctl). The
+# installer fails above an exposure of 3.0 (systemd-analyze security).
+[Unit]
+Description=NotHomeAlone update: install the verified release
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete /usr/lib/nothomealone/helper/main.js apply
+StateDirectory=nothomealone-update
+StateDirectoryMode=0755
+UMask=0022
+# The snapshot, the installer, the start and the health check, and a rollback after them.
+TimeoutStartSec=45min
+
+# Hardening
+NoNewPrivileges=yes
+# chown and chmod of the service user's folders, and reading and writing them, as the installer
+# and the restore do.
+CapabilityBoundingSet=CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH
+AmbientCapabilities=
+ProtectSystem=strict
+# What install.sh --apply-update writes, and the data folder the restore writes. A "-" path may be
+# missing, such as the rules folder before polkit is installed.
+ReadWritePaths=/opt/nothomealone /usr/local/bin /usr/lib/nothomealone /etc/systemd/system
+ReadWritePaths=/usr/lib/sysusers.d -/etc/sysusers.d -/etc/polkit-1/rules.d
+ReadWritePaths=/etc/nothomealone /var/lib/nothomealone
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+IPAddressAllow=localhost
+IPAddressDeny=any
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# systemctl talks to systemd over a Unix socket; the health check to 127.0.0.1.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+# @privileged without @chown, which the installer's chown and cp -a need.
+SystemCallFilter=@system-service
+SystemCallFilter=~@clock @cpu-emulation @debug @module @mount @obsolete @raw-io @reboot @swap
+# V8's JIT needs writable and executable memory.
+MemoryDenyWriteExecute=no

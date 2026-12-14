@@ -72,6 +72,11 @@ describe("Drawer", () => {
     expect(drawer().open).toBe(false);
   });
 
+  it("names its close button in the screen's language", () => {
+    render(<Drawer title="Historia" closeLabel="Zamknij" onClose={() => undefined} />);
+    expect(screen.getByRole("button", { name: "Zamknij" })).toBeTruthy();
+  });
+
   it("sets its width only through a custom property", () => {
     render(<Drawer title="Wide" width={560} />);
     expect(drawer().getAttribute("style")).toBe("--nha-drawer-w: 560px;");

@@ -218,7 +218,10 @@ From [0003](decisions/0003-quiet-hours-and-settings.md), as built in
   Each PUT answers the whole settings.
 
 - **The page,** Account › Notifications, has a Quiet hours section and a
-  card per module, with the platform types under "Admin alerts". The push
+  card per module, with the platform types under "Admin alerts". A module's
+  web surface may add `notificationSettings`, a component the card renders at
+  its top for the module's own member settings, such as the task reminder
+  time. The card hosts the slot and owns none of its rules. The push
   switches stay usable on a device without push, as the settings are the
   member's, not the device's.
 - Removing a member deletes their settings and quiet hours.
@@ -249,7 +252,17 @@ module's own ([tasks](../tasks/spec.md#reminders),
 - **Repeats.** Repeating tasks and events, and birthdays, store only the next
   occurrence's reminders. The type's `nextReminders` hook answers them, each
   after a given moment, once the member's last stored reminder of the item
-  fires, is skipped or is dropped.
+  fires, is skipped or is dropped. Tasks deliberately declares none: each
+  recurring copy is its own task, with its reminder written when it is made
+  ([tasks 0012](../tasks/decisions/0012-reminders-as-built.md)).
+- **Time zones.** `ModulePlatform.timeZones.ofMember(tx, memberId)` answers a
+  member's own zone, else the family's, through the caller's transaction. A
+  module whose reminders depend on a zone declares `memberTimeZonesChanged` on
+  its definition, which re-times these members' future reminders; it is
+  called when the member's own zone or the family zone changes. Accounts calls
+  it for the member who changed their zone, and the family-settings change of
+  the family zone calls it for every member, since the family zone is an input
+  to anyone's reminders.
 - When it fires, the reminder goes through the same delivery as every
   notification, so the member's view on the item is checked again: an item
   made private or deleted since is skipped, and so is a switched-off module's

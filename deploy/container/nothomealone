@@ -1,0 +1,12 @@
+#!/bin/sh
+# nothomealone: the server's commands in the image, on PATH as /usr/local/bin/nothomealone. Unlike
+# the script install's wrapper it runs them as the container's own user, with its environment;
+# alone, it prints their usage. It keeps the working folder, so a relative path given to
+# `restore` means what the admin meant.
+#
+# NOTHOMEALONE_ROOT, for the tests only, replaces the release folder /opt/nothomealone.
+set -eu
+
+root="${NOTHOMEALONE_ROOT:-/opt/nothomealone}"
+
+exec "$root/node/bin/node" --disable-proto=delete "$root/server/dist/cli.js" "$@"

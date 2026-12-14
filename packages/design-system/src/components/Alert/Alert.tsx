@@ -39,8 +39,13 @@ export interface AlertProps {
   children?: React.ReactNode;
   /** An inline Button or link on the right, or under the text where it is narrow, such as "Try again". */
   action?: React.ReactNode;
-  /** Shows a "Dismiss" button that calls it. */
+  /** Shows a dismiss button that calls it. */
   onClose?: () => void;
+  /**
+   * The dismiss button's name in the screen's language.
+   * @defaultValue "Dismiss"
+   */
+  closeLabel?: string;
   className?: string;
 }
 
@@ -51,7 +56,15 @@ export interface AlertProps {
  * @example
  * <Alert tone="danger" title="Sign-in failed">The email or password is wrong.</Alert>
  */
-export function Alert({ tone = "info", title, children, action, onClose, className }: AlertProps) {
+export function Alert({
+  tone = "info",
+  title,
+  children,
+  action,
+  onClose,
+  closeLabel = "Dismiss",
+  className,
+}: AlertProps) {
   const icon = toneIcon[tone];
   return (
     <div
@@ -73,8 +86,8 @@ export function Alert({ tone = "info", title, children, action, onClose, classNa
       {onClose && (
         <button
           type="button"
-          aria-label="Dismiss"
-          title="Dismiss"
+          aria-label={closeLabel}
+          title={closeLabel}
           onClick={onClose}
           className="relative hit-area grid flex-none cursor-pointer rounded-badge border-0 bg-transparent p-0.5 text-fg-3 hover:text-fg-1 focus-visible:shadow-focus"
         >

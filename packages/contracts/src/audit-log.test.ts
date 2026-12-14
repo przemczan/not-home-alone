@@ -72,6 +72,13 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     after: { days: 90 },
   },
   "admin.reset": { reset: ["password"], sessionsEnded: 2 },
+  "update.requested": { fromVersion: "1.2.0", toVersion: "1.3.0" },
+  "update.finished": {
+    fromVersion: "1.2.0",
+    toVersion: "1.3.0",
+    result: "rolled-back",
+    reason: "unhealthy",
+  },
 };
 
 function entryOf(type: string, details: unknown): unknown {

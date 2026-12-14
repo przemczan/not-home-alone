@@ -8,7 +8,7 @@ import {
 import { Alert, Button, Card, Input, Switch, useToast } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type ComponentType, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useNotificationSettings,
@@ -170,6 +170,8 @@ interface TypeGroup {
   readonly key: string;
   readonly title: string;
   readonly types: readonly NotificationTypeSetting[];
+  /** The module's own notification settings, shown above its types. */
+  readonly settings?: ComponentType | undefined;
 }
 
 /** The types by module, in the order the server gives them, the platform's (admin alerts) last. */
@@ -192,6 +194,7 @@ function groupTypes(
       key: moduleKey,
       title: surface === undefined ? moduleKey : t(surface.navLabelKey),
       types: moduleTypes,
+      settings: surface?.notificationSettings,
     });
   }
   const platform = byModule.get(null);
@@ -241,6 +244,11 @@ function TypesSection({
       ) : null}
       {groups.map((group) => (
         <Card key={group.key} title={group.title} padding="none">
+          {group.settings === undefined ? null : (
+            <div className="min-w-0 border-b border-solid border-border">
+              <group.settings />
+            </div>
+          )}
           <ul aria-label={group.title} className="m-0 flex list-none flex-col p-0">
             {group.types.map((type) => (
               <TypeRow

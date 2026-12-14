@@ -45,6 +45,10 @@ later; the design only keeps it possible.
 
 - [build-plan.md](build-plan.md): the build in 13 parts, in order, each with its outcome, the docs it cites and what it waits for.
 
+## Guides
+
+- [guides](guides/README.md): step-by-step guides for a family: installing with the script or Compose, backups and restore, and reaching it with Caddy or Tailscale.
+
 ## Domains
 
 - [product](product/README.md): vision, familyhub.pl as the model, the feature list and the glossary.

@@ -124,3 +124,26 @@ if (
     if (top.dispatchEvent(new Event("cancel", { cancelable: true }))) top.close();
   });
 }
+
+/**
+ * jsdom does no layout, and has no `getClientRects()`/`getBoundingClientRect()` on a Range nor
+ * `document.elementFromPoint()`. ProseMirror (MarkdownEditor) calls them to scroll the selection
+ * into view and to map a point to a position. These stubs answer as for an empty layout: no rects,
+ * a zero rect, and no element at any point.
+ */
+if (typeof Range !== "undefined" && typeof Range.prototype.getClientRects !== "function") {
+  Object.defineProperties(Range.prototype, {
+    getClientRects: {
+      configurable: true,
+      value(): DOMRectList {
+        // An empty, read-only list, as the browser returns for a collapsed range off screen.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+        return Object.assign([], { item: () => null }) as unknown as DOMRectList;
+      },
+    },
+    getBoundingClientRect: { configurable: true, value: () => new DOMRect(0, 0, 0, 0) },
+  });
+}
+if (typeof document !== "undefined" && typeof document.elementFromPoint !== "function") {
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => null });
+}

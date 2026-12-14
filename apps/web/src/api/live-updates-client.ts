@@ -39,6 +39,11 @@ export interface LiveUpdatesCallbacks {
   readonly onRefetchAll: () => void;
   /** The server closed the socket because the session ended; the client stays closed. */
   readonly onSessionEnded: () => void;
+  /**
+   * The socket is subscribed again after opening, so the server is reachable: the moment to send
+   * what waited for it, as the shopping list's outbox.
+   */
+  readonly onConnected?: (() => void) | undefined;
 }
 
 export interface LiveUpdatesClientOptions extends LiveUpdatesCallbacks {
@@ -167,6 +172,7 @@ export class LiveUpdatesClient implements LiveUpdatesConnection {
         this.#lastSequence = message.sequence;
         this.#failedAttempts = 0;
         if (message.catchUp === "refetch-all") this.#options.onRefetchAll();
+        this.#options.onConnected?.();
         return;
       }
       case "event": {

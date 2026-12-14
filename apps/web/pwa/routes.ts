@@ -34,9 +34,9 @@ export function routeFor(
   const url = new URL(request.url);
   if (url.origin !== origin) return "pass-through";
   // The API is never answered from a cache: it carries member data, and an answer must be live.
-  // Part 6 owns offline data: the shopping list keeps its offline copy and outbox in the page's
-  // IndexedDB (docs/live-updates/decisions/0007-shopping-list-offline-queue.md), so API calls
-  // pass through the worker untouched even then.
+  // Offline data is the page's: the shopping list keeps its offline copy and outbox in the page's
+  // IndexedDB (src/api/offline/, docs/live-updates/decisions/0007-shopping-list-offline-queue.md),
+  // so API calls pass through the worker untouched even offline.
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return "pass-through";
   if (request.mode === "navigate") return "network-first";
   return precached.has(url.pathname) ? "cache-first" : "pass-through";

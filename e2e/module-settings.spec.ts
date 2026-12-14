@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import { goTo } from "./support/navigation.ts";
@@ -14,6 +14,7 @@ test("Settings › Modules asks for the password when a switch needs it, and Can
   await expect(admin.getByRole("heading", { name: "Moduły" })).toBeVisible();
   const toggle = admin.getByRole("switch", { name: "Lista zakupów" });
   await expect(toggle).toBeChecked();
+  await expect(admin.getByRole("switch", { name: "Notatki" })).toBeChecked();
   await expectTouchFriendly(admin);
 
   await admin.route(

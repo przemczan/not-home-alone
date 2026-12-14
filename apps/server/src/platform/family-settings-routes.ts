@@ -1,6 +1,7 @@
 import { familySettingsRoutes, problemTypes } from "@nothomealone/contracts";
 import type { AuditLog } from "./audit/audit-log.ts";
 import { recordSettingsChange } from "./audit/settings-changes.ts";
+import type { Database } from "./database/open.ts";
 import {
   InvalidFamilySettingError,
   type FamilySettings,
@@ -13,22 +14,39 @@ export interface FamilySettingsHandlersDependencies {
   readonly familySettings: FamilySettings;
   /** Where each change is recorded. */
   readonly auditLog: Pick<AuditLog, "record">;
+  /** The database the change, its audit entry and what follows its time zone run in, as one transaction. */
+  readonly database: Pick<Database, "sqlite">;
+  /**
+   * Tells the modules every member's reminders may need re-timing, as the family's time zone is
+   * an input to each one's, inside the change's transaction
+   * (docs/accounts-and-access/decisions/0025-member-time-zone.md).
+   */
+  familyTimeZoneChanged(): void;
 }
 
-/** The handlers of Settings › Family, the admins' family name and time zone. */
+/**
+ * The handlers of Settings › Family, the admins' family name and time zone. A change of time zone
+ * re-times every member's reminders in the modules, in the same transaction.
+ */
 export function createFamilySettingsHandlers(
   dependencies: FamilySettingsHandlersDependencies,
 ): RouteHandlers {
-  const { familySettings, auditLog } = dependencies;
+  const { familySettings, auditLog, database } = dependencies;
   return {
     ...handle(familySettingsRoutes.getFamilySettings, () => ({
       status: 200,
       body: familySettings.current(),
     })),
     ...handle(familySettingsRoutes.changeFamilySettings, ({ body }, context) => {
-      const before = familySettings.current();
-      const after = changed(familySettings, body);
-      recordSettingsChange(auditLog, context, { setting: "family", before, after });
+      const after = database.sqlite
+        .transaction(() => {
+          const before = familySettings.current();
+          const saved = changed(familySettings, body);
+          if (saved.timeZone !== before.timeZone) dependencies.familyTimeZoneChanged();
+          recordSettingsChange(auditLog, context, { setting: "family", before, after: saved });
+          return saved;
+        })
+        .immediate();
       return { status: 200, body: after };
     }),
   };

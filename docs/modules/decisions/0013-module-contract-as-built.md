@@ -29,7 +29,8 @@ and the lists and items are as they were (`e2e/shopping-list-switch.spec.ts`).
 **The definition** (`apps/server/src/platform/modules/module-definition.ts`).
 A module's `index.ts` exports one `ModuleFactory`: its composition root. The
 platform calls it with its ports, the database, the clock, the live events
-publisher, the file storage, the notifications port and the reminders port (`ModulePlatform`), and it answers the `ModuleDefinition`.
+publisher, the file storage, the notifications port, the reminders port, the
+members port and the time zones port (`ModulePlatform`), and it answers the `ModuleDefinition`.
 
 | Field | Part 1 |
 |---|---|
@@ -39,7 +40,7 @@ publisher, the file storage, the notifications port and the reminders port (`Mod
 | `routes`: each route's contract with its handler, from `moduleRoute` | filled |
 | `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
 | `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
-| `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; none declared yet ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
+| `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; `nextReminders` declared by no module, Tasks deliberately having none ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)) ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
 | `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
@@ -64,6 +65,45 @@ itemId, memberId, after })` answers the next one's reminders when the
 member's last is used up. The platform deletes a removed member's and a
 deleted module's reminders itself
 ([notifications 0006](../../notifications/decisions/0006-reminders-as-built.md)).
+
+**Members.** `ModulePlatform.members` lets a module apply its own rules about
+people, such as who a task may be given to
+([tasks 0009](../../tasks/decisions/0009-tasks-core-as-built.md)). It has four
+calls, read from accounts and `ModulePermissions` at each call:
+`find(memberId)`, a member's id, display name and role, or nothing for a
+removed or unknown member; `list()`, every member not removed;
+`parents()`, the family's Parents who aren't removed; and
+`permissionFor({ memberId, role, isAdmin }, moduleKey)`, the member's
+permission on a module. `parents()` is for "to every Parent" delivery, such as
+a task waiting for approval ([tasks 0011](../../tasks/decisions/0011-approval-and-points-as-built.md)),
+and rewards reuses it. Like the others it takes no transaction, and the
+platform already drops members whose permission on the module is none, so a
+module need not filter them. It stays generic: later parts add what they need. A module still never reads accounts' tables, and
+its handlers check their finer rules after the route gate.
+
+**Time zones.** `ModulePlatform.timeZones` has one call, `family(tx)`, which
+answers the family's IANA time zone: the one set in Settings, otherwise the
+server's. It reads through the caller's transaction, as the reminders port
+writes, so a module that dates something by the family's wall clock reads the
+zone and writes the result in one transaction. Recurring tasks read "today"
+with it ([tasks 0010](../../tasks/decisions/0010-recurring-as-built.md)). A
+member's own zone and a hook for its change come with task reminders, not
+before.
+
+**Update, 2026-12-13** ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)):
+task reminders added three things to the contract.
+`timeZones.ofMember(tx, memberId)` answers the member's own zone, else the
+family's ([accounts 0025](../../accounts-and-access/decisions/0025-member-time-zone.md)),
+through the caller's transaction. `ModuleDefinition.memberTimeZonesChanged?`
+takes the `ModuleDataContext` and `memberIds` and re-times these members'
+future reminders; it is called when the member's own zone or the family zone
+changes. Accounts calls it for the member whose zone changed, and the
+family-settings change of the family zone calls it for every member, since the
+family zone is an input to anyone's reminders. It promises nothing about which
+zone changed, and re-syncing is idempotent. `WebSurface.notificationSettings?` is a component Account ›
+Notifications renders at the top of that module's card; the platform owns none
+of its rules, and `settings` and `settingsScreen` stay for family-level
+settings.
 
 **The registries.** There are two lists, one per side:
 
@@ -156,8 +196,10 @@ failed request's error, stay in `common`.
    One type, such as an item changed on a private list, can then reach the
    list's members or everyone with view. The item-shown and item-hidden
    events ([live-updates 0003](../../live-updates/decisions/0003-permission-filter.md))
-   come with the first private items, the shopping list's private lists in
-   part 6.
+   arrived with the first private items, notes: `notes.note-shown` when an
+   owner shares a note and `notes.note-hidden` when they make it private
+   again, each to everyone with view
+   ([live-updates spec](../../live-updates/spec.md#notes-events)).
 7. **`deleteData` exists, but nothing calls it yet.** The admin's "delete this
    module's data" action is in no part of the build plan yet. The platform's
    `ModuleDataDeletion.delete(moduleKey)` is ready for it: it runs the module's
@@ -170,7 +212,11 @@ failed request's error, stay in `common`.
    transaction, then deletes the member's permissions, notifications and uploads and records
    the files the handlers name for deletion; they are unlinked after the
    commit. Module tables point at `members` with foreign keys, so removal
-   keeps the removed member's row, cleared and marked removed.
+   keeps the removed member's row, cleared and marked removed. The shopping
+   list's handler deletes nothing; notes' is the first that deletes rows: it
+   deletes the removed member's private notes and keeps their shared ones,
+   which show under their name marked removed
+   ([0012](0012-removed-member-handler.md)).
 8. **Switches are audited from the handler, not from the event.** Switching
    publishes a `ModuleSwitched` domain event, but the audit log
    ([accounts 0015](../../accounts-and-access/decisions/0015-audit-log.md))

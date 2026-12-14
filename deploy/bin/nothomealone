@@ -1,0 +1,323 @@
+#!/usr/bin/env bash
+# nothomealone: the CLI wrapper, installed as /usr/local/bin/nothomealone (root, 0755) by the
+# installer (docs/installation/install-script.md, Paths; decision 0011).
+#
+# Only root runs it. setup-link, reset-admin, backup and backup-target run the server's CLI as the
+# service user in a transient unit with the service's sandbox, config and secret key credential
+# (systemd-run), so they see what the service sees. backup-target <folder> and --clear also change
+# the unit's drop-in as root. restore runs the server's own root step directly, as root.
+# update-from-ui switches updates from Settings on or off, and update-recover runs the update
+# helper's recover step as root (docs/installation/updates-and-backups.md#the-helper-service).
+#
+# NOTHOMEALONE_ROOT, for the tests only, prefixes every path this script itself touches; the paths
+# it hands to systemd and to the server's CLI stay the real ones.
+set -euo pipefail
+
+readonly ROOT="${NOTHOMEALONE_ROOT:-}"
+
+# The installed layout; it matches HOST_INSTALL in apps/server/src/platform/backups/host-restore.ts.
+readonly SERVICE_UNIT=nothomealone.service
+readonly SERVICE_USER=nothomealone
+readonly SERVICE_GROUP=nothomealone
+readonly RELEASE_DIR=/opt/nothomealone/current
+readonly SERVER_DIR="$RELEASE_DIR/server"
+readonly NODE="$RELEASE_DIR/node/bin/node"
+readonly CONFIG_FILE=/etc/nothomealone/config.env
+readonly CREDENTIAL_FILE=/etc/nothomealone/credentials/secret.key
+readonly CREDENTIAL_NAME=secret.key
+readonly DATA_DIR=/var/lib/nothomealone
+readonly DROP_IN_DIR=/etc/systemd/system/nothomealone.service.d
+readonly DROP_IN="$DROP_IN_DIR/backup-target.conf"
+readonly NODE_OPTIONS_FIXED=(--disable-proto=delete)
+# The update helper's, as packages/update-helper/src/paths.ts names them.
+readonly HELPER_MAIN=/usr/lib/nothomealone/helper/main.js
+readonly HELPER_UNITS=(nothomealone-update.service nothomealone-update-apply.service)
+readonly SWITCH_MARKER=/etc/nothomealone/update-from-ui-off
+readonly POLKIT_RULE_SOURCE=/usr/lib/nothomealone/50-nothomealone-update.rules
+readonly POLKIT_RULE=/etc/polkit-1/rules.d/50-nothomealone-update.rules
+
+# Every command, by name, and the function that runs it with the command's own arguments. A new
+# command (such as the update helper's) is added here, in the usage below, and nowhere else.
+declare -rA ROOT_COMMANDS=(
+  [setup-link]=command_setup_link
+  [reset-admin]=command_reset_admin
+  [backup]=command_backup
+  [backup-target]=command_backup_target
+  [restore]=command_restore
+  [update-from-ui]=command_update_from_ui
+  [update-recover]=command_update_recover
+)
+
+usage() {
+  cat <<'EOF'
+Usage: sudo nothomealone <command> [arguments]
+
+  setup-link                 Print a new set-up link for the first admin, while no admin exists.
+  reset-admin <username>     Print a one-time link where a locked-out admin sets a new password.
+  backup [--pre-update]      Take a snapshot now and print its folder.
+  backup-target              Print the folder daily snapshots are copied to, or "not set".
+  backup-target <folder>     Copy each daily snapshot to <folder>, on a mounted disk of its own.
+  backup-target --clear      Stop copying snapshots off the server.
+  restore <source>           Restore a snapshot folder, a snapshot's name or an archive.tar.
+  update-from-ui             Print whether admins can update from Settings: on or off.
+  update-from-ui on|off      Let admins update from Settings, or stop them (on by default).
+  update-recover             Start the previous release again, or roll back to it, after an
+                             update from Settings was cut off.
+  help                       Print this help.
+EOF
+}
+
+die() {
+  printf 'nothomealone: %s\n' "$1" >&2
+  exit "${2:-1}"
+}
+
+usage_error() {
+  printf 'nothomealone: %s\n\n' "$1" >&2
+  usage >&2
+  exit 2
+}
+
+# Runs the server's CLI as the service user, in the service's sandbox, and answers its exit status.
+# The first argument is an extra writable folder, or "" for none.
+#
+# The credential matters: the server reads $CREDENTIALS_DIRECTORY/secret.key and, without it,
+# creates <DATA_DIR>/secret.key, a second key the service never uses.
+run_as_service_user() {
+  local extra_writable="$1"
+  shift
+  local arguments=(--pipe --wait --quiet "--uid=$SERVICE_USER" "--gid=$SERVICE_GROUP"
+    -p UMask=0077 "--working-directory=$SERVER_DIR"
+    -p "EnvironmentFile=-$CONFIG_FILE"
+    --setenv=NODE_ENV=production "--setenv=DATA_DIR=$DATA_DIR")
+  if [[ -f "$ROOT$CREDENTIAL_FILE" ]]; then
+    arguments+=(-p "LoadCredential=$CREDENTIAL_NAME:$CREDENTIAL_FILE")
+  fi
+  arguments+=(-p ProtectSystem=strict -p "ReadWritePaths=$DATA_DIR")
+  if [[ -n "$extra_writable" ]]; then
+    arguments+=(-p "ReadWritePaths=$extra_writable")
+  fi
+  arguments+=(-p ProtectHome=yes -p PrivateTmp=yes -p PrivateDevices=yes -p NoNewPrivileges=yes)
+  systemd-run "${arguments[@]}" "$NODE" "${NODE_OPTIONS_FIXED[@]}" dist/cli.js "$@"
+}
+
+command_setup_link() {
+  (($# == 0)) || usage_error "setup-link takes no arguments."
+  run_as_service_user "" setup-link
+}
+
+command_reset_admin() {
+  (($# == 1)) && [[ -n "$1" ]] || usage_error "reset-admin takes one username."
+  run_as_service_user "" reset-admin "$1"
+}
+
+command_backup() {
+  if (($# == 0)); then
+    run_as_service_user "" backup
+  elif (($# == 1)) && [[ "$1" == --pre-update ]]; then
+    run_as_service_user "" backup --pre-update
+  else
+    usage_error "backup takes only --pre-update."
+  fi
+}
+
+command_backup_target() {
+  if (($# == 0)); then
+    run_as_service_user "" backup-target
+  elif (($# == 1)) && [[ "$1" == --clear ]]; then
+    clear_backup_target
+  elif (($# == 1)) && [[ "$1" != -* ]]; then
+    set_backup_target "$1"
+  else
+    usage_error "backup-target takes a folder, --clear or nothing."
+  fi
+}
+
+# The folder as given, without trailing slashes, once it is an absolute, plain path outside the
+# data folder; refused otherwise.
+checked_folder() {
+  local folder="$1"
+  [[ "$folder" =~ ^/[A-Za-z0-9._/-]+$ ]] ||
+    die "give the folder as an absolute path of letters, digits, '.', '_', '-' and '/', such as /mnt/backup-disk/nothomealone. Nothing changed."
+  while [[ "$folder" == */ && "$folder" != / ]]; do folder="${folder%/}"; done
+  [[ "$folder" != / ]] || die "the target can't be /. Nothing changed."
+  [[ "/$folder/" != */../* && "/$folder/" != */./* ]] ||
+    die "give the folder's path without '.' or '..'. Nothing changed."
+  if [[ "$folder" == "$DATA_DIR" || "$folder" == "$DATA_DIR"/* ]]; then
+    die "the target must be off the data folder $DATA_DIR. Nothing changed."
+  fi
+  [[ -d "$ROOT$folder" ]] || die "$folder is not a folder; mount the disk and make the folder first. Nothing changed."
+  local real_root=""
+  [[ -z "$ROOT" ]] || real_root="$(realpath -e -- "$ROOT")"
+  [[ "$(realpath -e -- "$ROOT$folder")" == "$real_root$folder" ]] ||
+    die "$folder goes through a symbolic link; give its real path. Nothing changed."
+  printf '%s\n' "$folder"
+}
+
+device_of() {
+  stat -c %d -- "$ROOT$1" || die "could not read the device of $1. Nothing changed."
+}
+
+refuse_data_disk() {
+  local folder="$1" data_device folder_device
+  [[ -d "$ROOT$DATA_DIR" ]] || die "there is no $DATA_DIR: install NotHomeAlone first. Nothing changed."
+  data_device="$(device_of "$DATA_DIR")"
+  folder_device="$(device_of "$folder")"
+  [[ "$folder_device" != "$data_device" ]] ||
+    die "$folder is on the same disk as the data folder $DATA_DIR; mount the disk first. Nothing changed."
+}
+
+give_to_service_user() {
+  local folder="$1"
+  if ! chown -- "$SERVICE_USER:$SERVICE_GROUP" "$ROOT$folder" || ! chmod 0700 -- "$ROOT$folder"; then
+    die "could not make $folder the service user's with mode 0700. A vfat, exfat or NTFS disk can't hold Unix owners: mount it with uid= and gid= options for $SERVICE_USER, or format it as ext4."
+  fi
+}
+
+# Writes the drop-in atomically: a temp file next to it, renamed over it.
+write_drop_in() {
+  local folder="$1" temporary
+  mkdir -p -- "$ROOT$DROP_IN_DIR"
+  chmod 0755 -- "$ROOT$DROP_IN_DIR"
+  temporary="$(mktemp "$ROOT$DROP_IN_DIR/.backup-target.conf.XXXXXX")"
+  printf '# Written by nothomealone backup-target; the service writes its backup archives here.\n[Service]\nReadWritePaths=%s\n' \
+    "$folder" >"$temporary"
+  chmod 0644 -- "$temporary"
+  mv -f -- "$temporary" "$ROOT$DROP_IN"
+}
+
+reload_service() {
+  systemctl daemon-reload
+  if systemctl is-active --quiet "$SERVICE_UNIT"; then
+    systemctl restart "$SERVICE_UNIT" ||
+      die "$SERVICE_UNIT did not restart; see journalctl -u $SERVICE_UNIT."
+  fi
+}
+
+set_backup_target() {
+  local folder
+  folder="$(checked_folder "$1")"
+  refuse_data_disk "$folder"
+  give_to_service_user "$folder"
+  run_as_service_user "$folder" backup-target "$folder" ||
+    die "the server refused $folder as the backup target; the unit is unchanged."
+  write_drop_in "$folder"
+  reload_service
+}
+
+clear_backup_target() {
+  run_as_service_user "" backup-target --clear ||
+    die "the server could not clear the backup target; the unit is unchanged."
+  rm -f -- "$ROOT$DROP_IN"
+  reload_service
+}
+
+# The server's own root step stops the service, runs the data step as the service user and starts
+# the service again. A path is made absolute here, as the step runs in the server folder; a bare
+# snapshot name is passed on as it is, for the server to find in backups/.
+command_restore() {
+  (($# == 1)) && [[ -n "$1" ]] || usage_error "restore takes one snapshot folder, snapshot name or archive."
+  local source="$1"
+  if [[ "$source" == */* || -e "$source" ]]; then
+    source="$(realpath -e -- "$source" 2>/dev/null)" || die "there is no $1. Nothing changed."
+  fi
+  cd -- "$ROOT$SERVER_DIR" || die "there is no $SERVER_DIR: install NotHomeAlone first. Nothing changed."
+  exec "$ROOT$NODE" "${NODE_OPTIONS_FIXED[@]}" dist/cli.js restore "$source"
+}
+
+command_update_from_ui() {
+  if (($# == 0)); then
+    print_update_switch
+  elif (($# == 1)) && [[ "$1" == on ]]; then
+    switch_updates_on
+  elif (($# == 1)) && [[ "$1" == off ]]; then
+    switch_updates_off
+  else
+    usage_error "update-from-ui takes on, off or nothing."
+  fi
+}
+
+print_update_switch() {
+  if [[ -e "$ROOT$SWITCH_MARKER" ]]; then
+    printf 'off\n'
+  elif [[ -f "$ROOT$POLKIT_RULE" ]]; then
+    printf 'on\n'
+  else
+    printf 'off: the polkit rule %s is missing; sudo nothomealone update-from-ui on puts it back.\n' "$POLKIT_RULE"
+  fi
+}
+
+# The marker goes first, as the helper rechecks it; then the rule, so the app can't start it at all.
+switch_updates_off() {
+  local temporary
+  mkdir -p -- "$(dirname -- "$ROOT$SWITCH_MARKER")"
+  temporary="$(mktemp "$ROOT$SWITCH_MARKER.XXXXXX")"
+  printf '# Updates from Settings are off while this file exists: sudo nothomealone update-from-ui on\n' >"$temporary"
+  chmod 0644 -- "$temporary"
+  chown root:root -- "$temporary"
+  mv -f -- "$temporary" "$ROOT$SWITCH_MARKER"
+  rm -f -- "$ROOT$POLKIT_RULE"
+  printf 'Updates from Settings are off.\n'
+}
+
+# The rule is written beside its name and renamed, so polkit never reads half of it.
+switch_updates_on() {
+  [[ -f "$ROOT$POLKIT_RULE_SOURCE" ]] ||
+    die "there is no $POLKIT_RULE_SOURCE: install NotHomeAlone with its installer first. Nothing changed."
+  local temporary
+  rm -f -- "$ROOT$SWITCH_MARKER"
+  mkdir -p -- "$(dirname -- "$ROOT$POLKIT_RULE")"
+  temporary="$(mktemp "$(dirname -- "$ROOT$POLKIT_RULE")/.50-nothomealone-update.rules.XXXXXX")"
+  cat -- "$ROOT$POLKIT_RULE_SOURCE" >"$temporary"
+  chmod 0644 -- "$temporary"
+  chown root:root -- "$temporary"
+  mv -f -- "$temporary" "$ROOT$POLKIT_RULE"
+  printf 'Updates from Settings are on.\n'
+}
+
+# A helper unit that runs, or is starting or stopping, owns the journal: recovering beside it would
+# race it. A oneshot unit is "activating" while it runs.
+command_update_recover() {
+  (($# == 0)) || usage_error "update-recover takes no arguments."
+  local unit state
+  for unit in "${HELPER_UNITS[@]}"; do
+    state="$(systemctl is-active -- "$unit" 2>/dev/null)" || true
+    case "$state" in
+      active | activating | deactivating | reloading | refreshing)
+        die "$unit is $state: wait for the update to end, then run this again if it was cut off. Nothing changed."
+        ;;
+    esac
+  done
+  [[ -f "$ROOT$HELPER_MAIN" ]] || die "there is no $HELPER_MAIN: install NotHomeAlone with its installer first. Nothing changed."
+  exec "$ROOT$NODE" "${NODE_OPTIONS_FIXED[@]}" "$HELPER_MAIN" recover
+}
+
+# The function that runs a command; fails for a name ROOT_COMMANDS doesn't hold. It compares the
+# keys rather than indexing, so a name such as 'x[$(…)]' is never expanded.
+handler_of() {
+  local name
+  for name in "${!ROOT_COMMANDS[@]}"; do
+    if [[ "$name" == "$1" ]]; then
+      printf '%s\n' "${ROOT_COMMANDS[$name]}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+main() {
+  local command="${1:-}"
+  case "$command" in
+    "" | help | --help | -h)
+      usage
+      exit 2
+      ;;
+  esac
+  local handler
+  handler="$(handler_of "$command")" || usage_error "unknown command: $command"
+  [[ "$(id -u)" == 0 ]] || die "run it as root, such as with sudo. Nothing changed."
+  shift
+  "$handler" "$@"
+}
+
+main "$@"

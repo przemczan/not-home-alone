@@ -563,7 +563,10 @@ interface HandlerCall {
 
 interface ModulesFamily {
   readonly calls: HandlerCall[];
-  /** Whether the database was in a transaction at each call of the storage's `unlinkPending`. */
+  /**
+   * Whether the database was in a transaction at each call of the storage's `unlinkPending` since
+   * the app started.
+   */
   readonly unlinks: boolean[];
   readonly dataDir: string;
   /** What the fixture module's handler names for removal, and whether it throws. */
@@ -632,6 +635,8 @@ async function useModulesFamily(): Promise<ModulesFamily> {
     },
   };
   await useFamily({ modules: [...instanceModules, fixture, other], database, files });
+  // The app's "pending file unlinks" hourly chore calls it once at start; only a removal's count.
+  unlinks.length = 0;
   return { calls, unlinks, dataDir: storage.dataDir, handlers };
 }
 
@@ -771,6 +776,34 @@ describe("the modules' data", () => {
     expect(await family.files.incomingSize(unfinished)).toBeUndefined();
     // A finished upload's file is the module's that uses it to delete.
     expect(family.files.getFile(family.familyId, finishedFile)).toBeDefined();
+  });
+
+  it("deletes the member's private notes and keeps their shared ones for the family", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const kid = await family.makeSignedInMember({ role: "child" });
+    const makeNote = async (title: string): Promise<string> => {
+      const response = await send("POST", "/api/v1/notes/notes", {
+        cookie: kid.cookie,
+        payload: { title, text: "" },
+      });
+      expect(response.statusCode, response.body).toBe(201);
+      return response.json<{ id: string }>().id;
+    };
+    const privateNote = await makeNote("Diary");
+    const sharedNote = await makeNote("Family memo");
+    const shared = await send("PUT", `/api/v1/notes/notes/${sharedNote}/shared`, {
+      cookie: kid.cookie,
+    });
+    expect(shared.statusCode, shared.body).toBe(200);
+
+    expect((await remove(admin, kid.member.id)).statusCode).toBe(204);
+
+    const listed = await get("/api/v1/notes/notes", admin.cookie);
+    expect(listed.statusCode, listed.body).toBe(200);
+    expect(listed.json<{ notes: { id: string; ownerId: string }[] }>().notes).toMatchObject([
+      { id: sharedNote, ownerId: kid.member.id },
+    ]);
+    expect(sqlCount("SELECT count(*) AS n FROM notes WHERE id = ?", privateNote)).toBe(0);
   });
 });
 
