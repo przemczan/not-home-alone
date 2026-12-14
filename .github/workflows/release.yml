@@ -96,18 +96,34 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm format:check
       - run: pnpm build
-      - run: pnpm test
-      - name: Check the pinned release signing keys
-        run: node scripts/release/keys.ts
       # ffmpeg is built in its build container only when its pins, build script or Containerfile
       # changed: the key is theirs (scripts/release/ffmpeg/build.ts, docs/installation/decisions/0023-bundled-ffmpeg.md).
+      # Both architectures are built here, before the tests, and saved at once, so a failing test
+      # never throws a fresh build away; the media tests run against the x64 build the tarballs
+      # ship, and the tarball step finds both in the cache.
       - name: Work out the ffmpeg build's cache key
         id: ffmpeg-cache
         run: echo "key=$(node scripts/release/ffmpeg/build.ts --cache-key)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the ffmpeg build
+        id: ffmpeg-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/release/ffmpeg
           key: release-ffmpeg-${{ steps.ffmpeg-cache.outputs.key }}
+      - name: Build ffmpeg
+        run: node scripts/release/ffmpeg/build.ts --arch x64 --arch arm64
+      - name: Save the ffmpeg build
+        if: steps.ffmpeg-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/release/ffmpeg
+          key: release-ffmpeg-${{ steps.ffmpeg-cache.outputs.key }}
+      - name: Test
+        env:
+          FFMPEG_DIR: ${{ github.workspace }}/.cache/release/ffmpeg/x64-${{ steps.ffmpeg-cache.outputs.key }}/bin
+        run: pnpm test
+      - name: Check the pinned release signing keys
+        run: node scripts/release/keys.ts
       # REPOSITORY in each tarball names where updates from Settings look for releases. The output
       # folder gets ffmpeg's and zlib's source tarballs too, which SHA256SUMS lists and the release ships.
       - name: Build the tarballs

@@ -87,7 +87,9 @@ describe("the release workflow", () => {
     const uses = workflow.split("\n").filter((line) => /^\s*-?\s*uses:/.test(line));
 
     expect(uses.length).toBeGreaterThan(0);
-    for (const line of uses) expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d/);
+    for (const line of uses) {
+      expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+(?:\/[\w.-]+)*@[0-9a-f]{40} # v\d/);
+    }
   });
 
   it("builds, smoke-tests and pushes the image before signing", () => {
@@ -132,19 +134,41 @@ describe("the release workflow", () => {
     );
   });
 
-  it("restores ffmpeg's builds from the cache, keyed as build.ts keys them, before building the tarballs", () => {
+  it("builds ffmpeg once, through the cache keyed as build.ts keys it, before the tests and the tarballs", () => {
     const build = job("build");
+    const cacheStep = (action: "restore" | "save") =>
+      build.search(
+        new RegExp(
+          `uses: actions/cache/${action}@[0-9a-f]{40} # v[\\d.]+\\n {8}with:\\n {10}path: \\.cache/release/ffmpeg\\n {10}key: release-ffmpeg-\\$\\{\\{ steps\\.ffmpeg-cache\\.outputs\\.key \\}\\}\\n`,
+        ),
+      );
     const key = build.indexOf(
       'run: echo "key=$(node scripts/release/ffmpeg/build.ts --cache-key)" >> "$GITHUB_OUTPUT"\n',
     );
-    const cache = build.search(
-      /uses: actions\/cache@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}path: \.cache\/release\/ffmpeg\n {10}key: release-ffmpeg-\$\{\{ steps\.ffmpeg-cache\.outputs\.key \}\}\n/,
+    const restore = cacheStep("restore");
+    const ffmpeg = build.indexOf(
+      "run: node scripts/release/ffmpeg/build.ts --arch x64 --arch arm64\n",
     );
+    const save = cacheStep("save");
+    const tests = build.indexOf("run: pnpm test\n");
     const tarballs = build.indexOf("run: pnpm release:build");
 
     expect(key).toBeGreaterThan(-1);
-    expect(cache).toBeGreaterThan(key);
-    expect(tarballs).toBeGreaterThan(cache);
+    expect(restore).toBeGreaterThan(key);
+    expect(ffmpeg).toBeGreaterThan(restore);
+    expect(save).toBeGreaterThan(ffmpeg);
+    expect(tests).toBeGreaterThan(save);
+    expect(tarballs).toBeGreaterThan(tests);
+    expect(build).toMatch(/^ {8}if: steps\.ffmpeg-restore\.outputs\.cache-hit != 'true'$/m);
+    expect(build).not.toMatch(/uses: actions\/cache@/);
+  });
+
+  it("runs the tests against the minimal x64 ffmpeg build, as FFMPEG_DIR names it", () => {
+    expect(job("build")).toContain(
+      "        env:\n" +
+        "          FFMPEG_DIR: ${{ github.workspace }}/.cache/release/ffmpeg/x64-${{ steps.ffmpeg-cache.outputs.key }}/bin\n" +
+        "        run: pnpm test\n",
+    );
   });
 
   it("signs and verifies without pnpm install, with scripts that import Node's modules only", async () => {

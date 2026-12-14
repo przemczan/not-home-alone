@@ -70,8 +70,12 @@ A build is kept in `.cache/release/ffmpeg/<arch>-<key>/`. The key is a hash
 of the ffmpeg, zlib and build container pins, `build-ffmpeg.sh` and the
 `Containerfile`, so ffmpeg is rebuilt only when one of them changes. The
 release workflow's build job restores that folder with `actions/cache`, keyed
-by `node scripts/release/ffmpeg/build.ts --cache-key`. A build that fails
-halfway is never taken for a cached one.
+by `node scripts/release/ffmpeg/build.ts --cache-key`, builds both
+architectures before `pnpm test` and saves the folder at once, so a failing
+test never throws a fresh build away. The tests run with `FFMPEG_DIR` set to
+the x64 build's `bin/`, so they check the ffmpeg the release ships, and the
+tarball step finds both builds cached. A build that fails halfway is never
+taken for a cached one.
 
 ### The files that ship
 
