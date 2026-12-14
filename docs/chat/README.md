@@ -3,7 +3,7 @@
 The chat module: messages between members in "General", family rooms,
 private rooms and direct messages, with file and image sharing.
 
-- [spec.md](spec.md): conversations, messages, files and limits, images, and who may do what.
+- [spec.md](spec.md): conversations, messages (replies, mentions, reactions, pins, typing), files and limits, images, and who may do what.
 
 ## Decisions
 
@@ -17,6 +17,7 @@ private rooms and direct messages, with file and image sharing.
 - [0008-video-stripped-and-posters-with-ffmpeg.md](decisions/0008-video-stripped-and-posters-with-ffmpeg.md): video is stripped by stream copy and gets a poster frame, with a minimal ffmpeg in every release.
 - [0009-heic-decoded-by-ffmpeg.md](decisions/0009-heic-decoded-by-ffmpeg.md): the shipped sharp can't decode HEIC; ffmpeg does, and the original is stored as a JPEG.
 - [0010-conversations-and-messages-as-built.md](decisions/0010-conversations-and-messages-as-built.md): conversations and messages as built: tables, routes, events and their audiences, the removed-member handler, and the seams for later Tasks.
+- [0011-replies-reactions-pins-and-typing-as-built.md](decisions/0011-replies-reactions-pins-and-typing-as-built.md): replies, @mentions, reactions, pins and the typing line as built: tables, routes, events, typing over REST, `liveHandlers` and the departures from the Plan.
 
 ## Research
 

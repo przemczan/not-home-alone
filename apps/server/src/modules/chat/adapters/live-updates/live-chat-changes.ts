@@ -5,6 +5,9 @@ import {
   messageDeletedEvent,
   messageEditedEvent,
   messagePostedEvent,
+  pinsChangedEvent,
+  reactionsChangedEvent,
+  typingEvent,
   type ChatLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
@@ -84,6 +87,28 @@ export class LiveChatChanges implements ChatChanges {
     this.#publish(
       { type: messageDeletedEvent.type, conversationId: conversation.id, messageId },
       optionsFor(conversation),
+    );
+  }
+
+  reactionsChanged(conversation: Conversation, messageId: string): void {
+    this.#publish(
+      { type: reactionsChangedEvent.type, conversationId: conversation.id, messageId },
+      optionsFor(conversation),
+    );
+  }
+
+  pinsChanged(conversation: Conversation, messageId: string): void {
+    this.#publish(
+      { type: pinsChangedEvent.type, conversationId: conversation.id, messageId },
+      optionsFor(conversation),
+    );
+  }
+
+  typing(conversation: Conversation, memberId: string): void {
+    const options = optionsFor(conversation);
+    this.#publish(
+      { type: typingEvent.type, conversationId: conversation.id, memberId },
+      options === undefined ? undefined : { ...options, ephemeral: true },
     );
   }
 

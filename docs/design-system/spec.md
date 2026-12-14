@@ -189,7 +189,7 @@ colour is not-unreachable's, unchanged
   removed one their name marked removed, an unknown id a fallback label.
 - **Components:** `CommentList` (the comments oldest first, each with the
   author's avatar in their member colour, their name, the time, the text and
-  mentions as `@Name` badges, and a delete button where allowed) and
+  mentions as accent-tinted `@Name` marks, and a delete button where allowed) and
   `MentionInput` (a textarea that offers members after `@`, by the
   Combobox's ARIA pattern, and sends with a button or Ctrl/Cmd+Enter). Both
   work on neutral `MentionSegment`s; the web app turns them into tokens and
@@ -210,6 +210,20 @@ colour is not-unreachable's, unchanged
     with no text and no "edited".
   - An actions slot beside the bubble, usually a `Menu` of the message's
     actions.
+  - Optional `quote` (a `MessageQuote`), `reactions` (`ReactionChips`),
+    `pinned` (a pin mark by the time) and `highlighted` (a ring, briefly, on a message jumped to).
+- **`MessageQuote`:** the message a reply answers: its author and the start of
+  its text, or "Message deleted". Mentions in it show as `@Name`.
+- **`ReactionChips`:** one chip per emoji with its count; the caller's own are
+  marked, and a tap toggles it.
+- **`ReactionPicker`:** the six quick emoji first, then the rest in groups
+  (smileys, hearts, hands, celebration, everyday), drawn by the device's emoji
+  font ([0009](decisions/0009-emoji.md)). A popover from 768 px wide, a
+  `Drawer` below.
+- **`MentionText`** shows text with its mentions as accent-tinted `@Name`
+  marks, the viewer's own stronger, never in a member colour.
+  **`MentionTextarea`** is the textarea that offers members after `@`;
+  `MentionInput` is built on it, and the chat composer uses it.
 - **Composer:** a `Textarea` limited to 4,000 characters and a send
   `IconButton` with the `send` icon. Enter sends; Shift+Enter starts a new
   line. It is hidden for a member who may not post. A closed direct message
@@ -217,8 +231,9 @@ colour is not-unreachable's, unchanged
   Opening a conversation, and the member's own post, scroll the composer
   into view; on a phone `scroll-mb-safe-bottom-bar` keeps it clear of the
   bottom bar.
-- **Icon:** `send`, Lucide's `Send`, added to the curated set for the
-  composer.
+- **Icons:** `send`, Lucide's `Send`, added to the curated set for the
+  composer; `reply` and `smile-plus` for replying and adding a reaction. `pin`
+  and `pin-off` were already there.
 
 ## Logo
 

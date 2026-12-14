@@ -1,9 +1,9 @@
 import { cn } from "../../lib/cn.ts";
 import { Avatar, type MemberColour } from "../Avatar/index.ts";
-import { Badge } from "../Badge/index.ts";
 import { Icon } from "../Icon/index.ts";
 import { IconButton } from "../IconButton/index.ts";
 import type { MentionSegment } from "../MentionInput/index.ts";
+import { MentionText } from "../MentionText/index.ts";
 
 /** One comment, as the list shows it. */
 export interface CommentListItem {
@@ -55,15 +55,11 @@ function CommentBody({
   return (
     // Plain text: line breaks kept, nothing parsed as Markdown or turned into links.
     <p className="m-0 mt-0.5 type-body break-words whitespace-pre-wrap text-fg-1">
-      {segments.map((segment, index) =>
-        segment.kind === "text" ? (
-          segment.text
-        ) : (
-          <Badge key={index} size="sm" className="align-baseline">
-            @{resolveMention(segment.memberId) ?? unknownMentionLabel}
-          </Badge>
-        ),
-      )}
+      <MentionText
+        segments={segments}
+        resolveMention={resolveMention}
+        unknownMentionLabel={unknownMentionLabel}
+      />
     </p>
   );
 }
@@ -71,7 +67,7 @@ function CommentBody({
 /**
  * The comments on a task (and later an event), oldest first: the author's avatar in their member
  * colour, their name in bold, the time in mono, then the comment as plain text with line breaks
- * kept and each mention as an `@Name` badge. A comment the viewer may delete has a delete button;
+ * kept and each mention as an `@Name` mark (MentionText). A comment the viewer may delete has a delete button;
  * comments are never edited (decision 0014).
  *
  * @example

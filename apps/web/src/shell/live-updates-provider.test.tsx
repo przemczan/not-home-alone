@@ -262,6 +262,58 @@ describe("LiveUpdatesProvider", () => {
     expect(heard).toHaveLength(2);
   });
 
+  it("subscribes to a surface's handled types and calls the handler after invalidating", async () => {
+    const handled: string[] = [];
+    let queryClientOfPage: QueryClient | undefined;
+    const typingSurface: WebSurface = {
+      ...notesSurface,
+      liveHandlers: {
+        "notes.note-typing": (event) => {
+          handled.push(`typing ${String(event["noteId"])}`);
+        },
+        "notes.note-changed": (event) => {
+          const queryKey = ["notes", "note", event["noteId"]];
+          const state =
+            queryClientOfPage !== undefined && invalidated(queryClientOfPage, queryKey) === true
+              ? "invalidated"
+              : "stale";
+          handled.push(`changed ${String(event["noteId"])} ${state}`);
+        },
+      },
+    };
+    const { queryClient, record, server } = renderProvider(() => signedInAs(), [typingSurface]);
+    queryClientOfPage = queryClient;
+    await waitFor(() => {
+      expect(record.running).toBe(true);
+    });
+
+    expect(record.subscriptions.at(-1)).toContain("notes.note-typing");
+    act(() => {
+      server().onEvent({ type: "notes.note-typing", occurredAt: OCCURRED_AT, noteId: "n1" });
+      server().onEvent(noteChanged("n2"));
+    });
+
+    expect(handled).toEqual(["typing n1", "changed n2 invalidated"]);
+    expect(invalidated(queryClient, ["notes", "note", "n1"])).toBe(false);
+  });
+
+  it("resets the surfaces' handled state when the member signs out", async () => {
+    let session = signedInAs();
+    const liveReset = vi.fn<() => void>();
+    const { queryClient, record } = renderProvider(() => session, [{ ...notesSurface, liveReset }]);
+    await waitFor(() => {
+      expect(record.running).toBe(true);
+    });
+    expect(liveReset).not.toHaveBeenCalled();
+
+    session = signedOut();
+    await act(() => queryClient.invalidateQueries({ queryKey: sessionQueryKey }));
+    await waitFor(() => {
+      expect(record.running).toBe(false);
+    });
+    expect(liveReset).toHaveBeenCalledTimes(1);
+  });
+
   it("invalidates the notifications and their unread count on notifications-changed", async () => {
     const { queryClient, record, server } = renderProvider(() => signedInAs());
     await waitFor(() => {

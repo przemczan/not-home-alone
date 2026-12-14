@@ -107,7 +107,8 @@ its own and show "Saved by {name}".
 Each chat event carries ids only: `conversationId`, and `messageId` for
 message events. Its audience is `audienceOf(conversation)`: everyone with view
 for General and a family room, its members for a private room or direct
-message ([chat 0010](../chat/decisions/0010-conversations-and-messages-as-built.md)).
+message ([chat 0010](../chat/decisions/0010-conversations-and-messages-as-built.md),
+[0011](../chat/decisions/0011-replies-reactions-pins-and-typing-as-built.md)).
 An event that would reach nobody isn't sent.
 
 | Event | Sent when | Audience |
@@ -118,12 +119,31 @@ An event that would reach nobody isn't sent.
 | `chat.message-posted` | A message is posted | Its audience |
 | `chat.message-edited` | A message is edited | Its audience |
 | `chat.message-deleted` | A message is deleted | Its audience |
+| `chat.reactions-changed` | A reaction is given or taken off | Its audience |
+| `chat.pins-changed` | A message is pinned or unpinned; a pinned message is deleted | Its audience |
+| `chat.typing` | A member is typing (`conversationId`, `memberId`) | Its audience; ephemeral |
 
-- Deleting a message already deleted sends nothing.
+- Deleting a message already deleted sends nothing. Pinning a pinned message,
+  unpinning one that isn't, and giving or removing a reaction already so, send
+  nothing.
+- `chat.typing` is **ephemeral**: no `sequence`, never buffered, never
+  replayed. Clients send it over REST, as the socket only takes `subscribe`,
+  and the server publishes it at once, at most one per member per conversation
+  every 2 seconds ([chat 0011](../chat/decisions/0011-replies-reactions-pins-and-typing-as-built.md)).
 - The last member to leave a private room deletes it: they get
   `conversation-hidden`, and no `conversation-changed` goes out.
 - A private room left empty by a member's removal is deleted with no event,
   as nobody else was in it.
+
+## How the web reacts
+
+- Most events invalidate the queries their module names (`liveQueries`).
+- An event that changes no query, such as `chat.typing`, goes to the web
+  surface's `liveHandlers`, by type. The provider subscribes to those types
+  too.
+- When the provider stops the socket, as on sign-out, it calls each surface's
+  `liveReset`, so a handler's state doesn't outlive the member
+  ([chat 0011](../chat/decisions/0011-replies-reactions-pins-and-typing-as-built.md)).
 
 ## Offline shopping list
 

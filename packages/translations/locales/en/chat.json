@@ -88,7 +88,11 @@
     "deleted": "Message deleted",
     "deleteTitle": "Delete this message?",
     "deleteBody": "It shows as Message deleted for everyone. This can't be undone.",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "reply": "Reply",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinned": "Pinned"
   },
   "composer": {
     "label": "Message",
@@ -96,5 +100,92 @@
     "send": "Send",
     "closed": "{{name}} was removed, so this conversation takes no new messages.",
     "closedNow": "This conversation takes no new messages now."
+  },
+  "mentions": {
+    "listLabel": "Members"
+  },
+  "reply": {
+    "replyingTo": "Replying to {{name}}",
+    "cancel": "Cancel reply",
+    "goTo": "Go to the message from {{name}}"
+  },
+  "reactions": {
+    "label": "Reactions",
+    "add": "Add reaction",
+    "more": "More reactions",
+    "title": "Reactions",
+    "chip": "{{name}}: {{members}}",
+    "you": "you",
+    "groups": {
+      "smileys": "Smileys",
+      "hearts": "Hearts",
+      "hands": "Hands",
+      "celebration": "Celebration",
+      "everyday": "Everyday"
+    },
+    "names": {
+      "tears-of-joy": "Face with tears of joy",
+      "open-mouth": "Face with open mouth",
+      "crying": "Crying face",
+      "grinning": "Grinning face",
+      "smiling": "Smiling face",
+      "heart-eyes": "Smiling face with heart-eyes",
+      "smiling-with-hearts": "Smiling face with hearts",
+      "sunglasses": "Smiling face with sunglasses",
+      "thinking": "Thinking face",
+      "sweat-smile": "Grinning face with sweat",
+      "upside-down": "Upside-down face",
+      "sleeping": "Sleeping face",
+      "hugging": "Hugging face",
+      "angry": "Angry face",
+      "pleading": "Pleading face",
+      "red-heart": "Red heart",
+      "orange-heart": "Orange heart",
+      "yellow-heart": "Yellow heart",
+      "green-heart": "Green heart",
+      "blue-heart": "Blue heart",
+      "purple-heart": "Purple heart",
+      "broken-heart": "Broken heart",
+      "two-hearts": "Two hearts",
+      "thumbs-up": "Thumbs up",
+      "folded-hands": "Folded hands",
+      "thumbs-down": "Thumbs down",
+      "clapping": "Clapping hands",
+      "raised-hands": "Raised hands",
+      "waving": "Waving hand",
+      "flexed-biceps": "Flexed biceps",
+      "handshake": "Handshake",
+      "victory": "Victory hand",
+      "ok-hand": "OK hand",
+      "party-popper": "Party popper",
+      "birthday-cake": "Birthday cake",
+      "gift": "Gift",
+      "partying-face": "Partying face",
+      "sparkles": "Sparkles",
+      "fire": "Fire",
+      "star": "Star",
+      "trophy": "Trophy",
+      "check-mark": "Check mark",
+      "cross-mark": "Cross mark",
+      "question-mark": "Question mark",
+      "eyes": "Eyes",
+      "hundred-points": "Hundred points",
+      "coffee": "Hot beverage",
+      "pizza": "Pizza",
+      "house": "House"
+    }
+  },
+  "pins": {
+    "bar_one": "{{count}} pinned message",
+    "bar_other": "{{count}} pinned messages",
+    "title": "Pinned messages",
+    "empty": "No pinned messages.",
+    "loadFailed": "The pinned messages couldn't be loaded. Try again.",
+    "unpin": "Unpin"
+  },
+  "typing": {
+    "one": "{{name}} is typing…",
+    "two": "{{first}} and {{second}} are typing…",
+    "several": "Several people are typing…"
   }
 }

@@ -3,7 +3,12 @@ import {
   conversationChangedEvent,
   conversationHiddenEvent,
   conversationShownEvent,
+  messageDeletedEvent,
+  messageEditedEvent,
   messagePostedEvent,
+  pinsChangedEvent,
+  reactionsChangedEvent,
+  typingEvent,
   type ChatConversation,
   type ChatMessage,
   type LiveEvent,
@@ -13,11 +18,23 @@ import {
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { conversationQueryKey, conversationsQueryKey, messagesQueryKey } from "./api/chat.ts";
+import {
+  conversationQueryKey,
+  conversationsQueryKey,
+  messagesQueryKey,
+  pinsQueryKey,
+} from "./api/chat.ts";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { surfaces } from "./surfaces.ts";
 import { chatSurface } from "./surfaces/chat/chat-surface.tsx";
-import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+import {
+  problem,
+  renderApp,
+  signedInAs,
+  stubApi,
+  type ApiCall,
+  type ApiRoutes,
+} from "./test-app.tsx";
 
 beforeAll(() => {
   // jsdom lays nothing out, so it has no scrollIntoView; the conversation scrolls to its newest.
@@ -26,6 +43,7 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
@@ -93,6 +111,7 @@ const conversation = (overrides: Partial<ChatConversation> = {}): ChatConversati
   lastMessageAt: null,
   memberIds: [],
   closed: false,
+  pinnedCount: 0,
   can: { ...nothing, post: true },
   ...overrides,
 });
@@ -128,6 +147,16 @@ const privateRoom = () =>
     can: { ...nothing, post: true, leave: true },
   });
 
+/** What the member may do with a message: only what is given. */
+const allowed = (flags: Partial<ChatMessage["can"]> = {}): ChatMessage["can"] => ({
+  edit: false,
+  delete: false,
+  reply: false,
+  react: false,
+  pin: false,
+  ...flags,
+});
+
 const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   id: MESSAGE_IDS[0],
   conversationId: GENERAL_ID,
@@ -136,12 +165,20 @@ const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   createdAt: AT,
   editedAt: null,
   deletedAt: null,
-  can: { edit: false, delete: true },
+  replyTo: null,
+  mentionIds: [],
+  reactions: [],
+  pinned: null,
+  can: allowed({ delete: true }),
   ...overrides,
 });
 
 /** A post's or an edit's body, as the server reads it. */
-const textBody = z.strictObject({ text: z.string() });
+const textBody = z.strictObject({ text: z.string(), replyToId: z.uuid().optional() });
+
+/** The messages posted, leaving out the typing the composer tells. */
+const posts = (calls: readonly ApiCall[]) =>
+  calls.filter((call) => call.method === "POST" && call.path.endsWith("/messages"));
 
 /** The server's answers every screen needs, with the member's permission on the module. */
 function platform(permission: Permission = "edit"): ApiRoutes {
@@ -186,6 +223,15 @@ async function messageItems(): Promise<HTMLElement[]> {
   const day = await screen.findByRole("region", { name: "Saturday, December 12, 2026" });
   return within(day).getAllByRole("listitem");
 }
+
+/** A message's bubble: its text, or Message deleted. */
+function bubbleOf(item: HTMLElement): HTMLElement {
+  const bubble = item.querySelector<HTMLElement>(".rounded-card");
+  if (bubble === null) throw new Error("Expected a message bubble.");
+  return bubble;
+}
+
+const bubbleText = (item: HTMLElement) => bubbleOf(item).textContent;
 
 async function threeMessageItems(): Promise<[HTMLElement, HTMLElement, HTMLElement]> {
   const [first, second, third, ...rest] = await messageItems();
@@ -335,13 +381,13 @@ describe("a conversation", () => {
           authorId: ANNA,
           text: "On my way",
           editedAt: AT,
-          can: { edit: true, delete: true },
+          can: allowed({ edit: true, delete: true }),
         }),
         message({
           id: MESSAGE_IDS[1],
           deletedAt: AT,
           text: "",
-          can: { edit: false, delete: false },
+          can: allowed({ edit: false, delete: false }),
         }),
         message(),
       ]),
@@ -350,7 +396,7 @@ describe("a conversation", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "General" })).toBeVisible();
     const items = await threeMessageItems();
-    expect(items.map((item) => item.querySelector("p")?.textContent)).toEqual([
+    expect(items.map((item) => bubbleText(item))).toEqual([
       "Dinner at seven",
       "Message deleted",
       "On my way",
@@ -371,8 +417,8 @@ describe("a conversation", () => {
     stubApi({
       ...platform(),
       ...opened(general(), () => [
-        message({ id: MESSAGE_IDS[2], authorId: ANNA, can: { edit: true, delete: true } }),
-        message({ id: MESSAGE_IDS[1], can: { edit: false, delete: false } }),
+        message({ id: MESSAGE_IDS[2], authorId: ANNA, can: allowed({ edit: true, delete: true }) }),
+        message({ id: MESSAGE_IDS[1], can: allowed({ edit: false, delete: false }) }),
         message(),
       ]),
     });
@@ -407,17 +453,17 @@ describe("a conversation", () => {
     });
     const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
-    const box = await screen.findByRole("textbox", { name: "Message" });
+    const box = await screen.findByRole("combobox", { name: "Message" });
     expect(box).toHaveAttribute("maxLength", "4000");
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     await user.type(box, "See you{Shift>}{Enter}{/Shift}soon");
     expect(box).toHaveValue("See you\nsoon");
-    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    expect(posts(calls)).toHaveLength(0);
 
     await user.keyboard("{Enter}");
 
     expect(await screen.findByText(/^See you/)).toHaveClass("bg-accent-fill");
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ text: "See you\nsoon" });
+    expect(posts(calls)[0]?.body).toEqual({ text: "See you\nsoon" });
     expect(box).toHaveValue("");
   });
 
@@ -435,7 +481,7 @@ describe("a conversation", () => {
     await user.click(await screen.findByRole("button", { name: "Load older messages" }));
 
     await waitFor(async () => {
-      expect((await messageItems()).map((item) => item.querySelector("p")?.textContent)).toEqual([
+      expect((await messageItems()).map((item) => bubbleText(item))).toEqual([
         "Earlier",
         "Dinner at seven",
       ]);
@@ -445,7 +491,7 @@ describe("a conversation", () => {
   });
 
   it("edits the member's own message in place", async () => {
-    let current = message({ authorId: ANNA, can: { edit: true, delete: true } });
+    let current = message({ authorId: ANNA, can: allowed({ edit: true, delete: true }) });
     const calls = stubApi({
       ...platform(),
       ...opened(general(), () => [current]),
@@ -458,16 +504,16 @@ describe("a conversation", () => {
 
     await user.click(await screen.findByRole("button", { name: "Message actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-    const box = screen.getByRole("textbox", { name: "Edit the message" });
+    const box = screen.getByRole("combobox", { name: "Edit the message" });
     expect(box).toHaveValue("Dinner at seven");
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("textbox", { name: "Edit the message" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Edit the message" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Message actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-    await user.clear(screen.getByRole("textbox", { name: "Edit the message" }));
-    await user.type(screen.getByRole("textbox", { name: "Edit the message" }), "Dinner at eight");
+    await user.clear(screen.getByRole("combobox", { name: "Edit the message" }));
+    await user.type(screen.getByRole("combobox", { name: "Edit the message" }), "Dinner at eight");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Dinner at eight")).toBeVisible();
@@ -651,6 +697,536 @@ describe("a conversation's actions", () => {
   });
 });
 
+/** An empty answer, as a reaction or a pin gets. */
+const noContent = () => new Response(null, { status: 204 });
+
+/** Where the member's reaction with the (encoded) emoji goes on the first message. */
+const reactionPath = (emoji: string) => `${CHAT}/messages/${MESSAGE_IDS[0]}/reactions/${emoji}`;
+
+const CARL = "c725a9da-e8f9-4178-a9ba-c5d6e7f8091a";
+const typing = (memberId: string): LiveEvent => ({
+  type: typingEvent.type,
+  occurredAt: AT,
+  conversationId: GENERAL_ID,
+  memberId,
+});
+
+async function openWithLiveUpdates(messages: () => readonly ChatMessage[] = () => [message()]) {
+  stubApi({ ...platform(), ...opened(general(), messages) });
+  const live = liveServer();
+  renderApp(`/chat/${GENERAL_ID}`, surfaces, live.createClient);
+  await screen.findByText("Dinner at seven");
+  return live;
+}
+
+/** The polite live region above the composer. */
+function typingLine(): HTMLElement {
+  const region = document.querySelector<HTMLElement>('[aria-live="polite"]');
+  if (region === null) throw new Error("Expected the typing line.");
+  return region;
+}
+
+/** A message the member posted, as the server answers it. */
+const posted = (text: string) => message({ id: MESSAGE_IDS[3], authorId: ANNA, text });
+
+describe("replies", () => {
+  it("quotes the message replied to, and brings it into view from the quote", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({
+          id: MESSAGE_IDS[2],
+          text: "Too late",
+          replyTo: { messageId: MESSAGE_IDS[3], authorId: ANNA, text: null, deleted: true },
+        }),
+        message({
+          id: MESSAGE_IDS[1],
+          authorId: ANNA,
+          text: "Yes",
+          replyTo: {
+            messageId: MESSAGE_IDS[0],
+            authorId: BEN,
+            text: `Dinner at seven, <@${ANNA}>?`,
+            deleted: false,
+          },
+        }),
+        message(),
+      ]),
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [bens, reply, toDeleted] = await threeMessageItems();
+    const quote = within(reply).getByRole("button", { name: "Go to the message from Ben" });
+    expect(quote).toHaveTextContent("BenDinner at seven, @Anna?");
+    expect(bubbleText(reply)).toBe("BenDinner at seven, @Anna?Yes");
+    const deletedQuote = within(toDeleted).getByRole("button", {
+      name: "Go to the message from Anna",
+    });
+    expect(deletedQuote).toHaveTextContent("AnnaMessage deleted");
+
+    expect(bubbleOf(bens)).not.toHaveAttribute("data-highlighted");
+    await user.click(quote);
+    expect(bubbleOf(bens)).toHaveAttribute("data-highlighted");
+
+    // The original isn't loaded: nothing else happens.
+    await user.click(deletedQuote);
+    expect(bubbleOf(toDeleted)).not.toHaveAttribute("data-highlighted");
+  });
+
+  it("replies to a message from its menu, cancelled by the X or Escape", async () => {
+    const sent: ChatMessage[] = [];
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => [...sent, message({ can: allowed({ reply: true }) })]),
+      [`POST ${CONVERSATIONS}/${GENERAL_ID}/messages`]: (call) => {
+        const made = posted(textBody.parse(call.body).text);
+        sent.unshift(made);
+        return Response.json(made, { status: 201 });
+      },
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Reply" }));
+    const bar = screen.getByRole("group", { name: "Replying to Ben" });
+    expect(bar).toHaveTextContent("Replying to BenDinner at seven");
+    expect(screen.getByRole("combobox", { name: "Message" })).toHaveFocus();
+
+    await user.click(within(bar).getByRole("button", { name: "Cancel reply" }));
+    expect(screen.queryByRole("group", { name: "Replying to Ben" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Reply" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "Replying to Ben" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Reply" }));
+    await user.keyboard("On it{Enter}");
+
+    expect(await screen.findByText("On it")).toBeVisible();
+    expect(posts(calls)[0]?.body).toEqual({ text: "On it", replyToId: MESSAGE_IDS[0] });
+    expect(screen.queryByRole("group", { name: "Replying to Ben" })).toBeNull();
+  });
+});
+
+describe("mentions", () => {
+  it("shows each mention by name, a removed member marked and one nobody knows as such", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({ text: `<@${ANNA}>, <@${GONE}> and <@${CLEO_DM_ID}> said hi` }),
+      ]),
+    });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    expect(await screen.findByText("@Anna")).toHaveClass("font-semibold");
+    expect(screen.getByText("@Cleo (removed)")).not.toHaveClass("font-semibold");
+    const [item] = await messageItems();
+    expect(bubbleText(item!)).toBe(
+      "@Anna, @Cleo (removed) and @someone no longer in the family said hi",
+    );
+  });
+
+  it("offers those who see the conversation after @, and sends the pick as a token", async () => {
+    const sent: ChatMessage[] = [];
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => sent),
+      [`POST ${CONVERSATIONS}/${GENERAL_ID}/messages`]: (call) => {
+        const made = posted(textBody.parse(call.body).text);
+        sent.unshift(made);
+        return Response.json(made, { status: 201 });
+      },
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const box = await screen.findByRole("combobox", { name: "Message" });
+    await user.type(box, "Hi @");
+    // Neither the member writing nor a removed member.
+    const list = screen.getByRole("listbox", { name: "Members" });
+    expect(within(list).getAllByRole("option")).toEqual([
+      within(list).getByRole("option", { name: "Ben" }),
+    ]);
+    await user.keyboard("{Enter}");
+    expect(box).toHaveValue("Hi @Ben ");
+    await user.keyboard("dinner?{Enter}");
+
+    expect(await screen.findByText("@Ben")).toBeVisible();
+    expect(posts(calls)[0]?.body).toEqual({ text: `Hi <@${BEN}> dinner?` });
+  });
+
+  it("offers a private room's own members only", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(conversation({ ...privateRoom(), memberIds: [ANNA] })),
+    });
+    const { user } = renderApp(`/chat/${PRIVATE_ID}`, surfaces);
+
+    await user.type(await screen.findByRole("combobox", { name: "Message" }), "@");
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+
+  it("edits a message with its mentions as names, saving them as tokens", async () => {
+    let current = message({
+      authorId: ANNA,
+      text: `<@${BEN}> dinner?`,
+      can: allowed({ edit: true }),
+    });
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => [current]),
+      [`PATCH ${CHAT}/messages/${MESSAGE_IDS[0]}`]: (call) => {
+        current = { ...current, text: textBody.parse(call.body).text, editedAt: AT };
+        return current;
+      },
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    const box = screen.getByRole("combobox", { name: "Edit the message" });
+    expect(box).toHaveValue("@Ben dinner?");
+    await user.type(box, " At seven");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("edited")).toBeVisible();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      text: `<@${BEN}> dinner? At seven`,
+    });
+  });
+});
+
+describe("reactions", () => {
+  const thumbsUp = encodeURIComponent("👍");
+  const redHeart = encodeURIComponent("❤️");
+  const party = encodeURIComponent("🎉");
+
+  it("shows a chip per emoji, named by who reacted, and toggles the member's own", async () => {
+    let current = message({
+      reactions: [
+        { emoji: "👍", memberIds: [BEN, ANNA] },
+        { emoji: "❤️", memberIds: [BEN] },
+      ],
+      can: allowed({ react: true }),
+    });
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => [current]),
+      [`DELETE ${reactionPath(thumbsUp)}`]: () => {
+        current = {
+          ...current,
+          reactions: [
+            { emoji: "👍", memberIds: [BEN] },
+            { emoji: "❤️", memberIds: [BEN] },
+          ],
+        };
+        return noContent();
+      },
+      [`PUT ${reactionPath(redHeart)}`]: noContent,
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const chips = await screen.findByRole("group", { name: "Reactions" });
+    const mine = within(chips).getByRole("button", { name: "Thumbs up: Ben and you" });
+    expect(mine).toHaveAttribute("aria-pressed", "true");
+    expect(mine).toHaveTextContent("👍2");
+    const heart = within(chips).getByRole("button", { name: "Red heart: Ben" });
+    expect(heart).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(mine);
+    expect(await within(chips).findByRole("button", { name: "Thumbs up: Ben" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await user.click(heart);
+
+    await waitFor(() => {
+      expect(
+        calls
+          .filter((call) => call.path.includes("/reactions/"))
+          .map((call) => `${call.method} ${call.path}`),
+      ).toEqual([`DELETE ${reactionPath(thumbsUp)}`, `PUT ${reactionPath(redHeart)}`]);
+    });
+  });
+
+  it("adds a reaction from the six quick ones or the fuller set", async () => {
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => [message({ can: allowed({ react: true }) })]),
+      [`PUT ${reactionPath(thumbsUp)}`]: noContent,
+      [`PUT ${reactionPath(party)}`]: noContent,
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Add reaction" }));
+    let picker = screen.getByRole("dialog", { name: "Reactions" });
+    expect(
+      within(picker)
+        .getAllByRole("button", { pressed: false })
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual([
+      "Thumbs up",
+      "Red heart",
+      "Face with tears of joy",
+      "Face with open mouth",
+      "Crying face",
+      "Folded hands",
+    ]);
+    await user.click(within(picker).getByRole("button", { name: "Thumbs up" }));
+    expect(screen.queryByRole("dialog", { name: "Reactions" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Add reaction" }));
+    picker = screen.getByRole("dialog", { name: "Reactions" });
+    await user.click(within(picker).getByRole("button", { name: "More reactions" }));
+    expect(
+      within(picker)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Smileys", "Hearts", "Hands", "Celebration", "Everyday"]);
+    await user.click(within(picker).getByRole("button", { name: "Party popper" }));
+
+    await waitFor(() => {
+      expect(calls.filter((call) => call.method === "PUT").map((call) => call.path)).toEqual([
+        reactionPath(thumbsUp),
+        reactionPath(party),
+      ]);
+    });
+  });
+
+  it("shows the reactions read-only, with nothing to add, to a member who may not react", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [message({ reactions: [{ emoji: "👍", memberIds: [BEN] }] })]),
+    });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const chip = await screen.findByRole("button", { name: "Thumbs up: Ben" });
+    expect(chip).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Add reaction" })).toBeNull();
+  });
+});
+
+describe("pins", () => {
+  it("pins and unpins from a message's menu, and marks a pinned message", async () => {
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({ id: MESSAGE_IDS[1], text: "Bring bread", can: allowed({ pin: true }) }),
+        message({ pinned: { by: BEN, at: AT }, can: allowed({ pin: true }) }),
+      ]),
+      [`PUT ${CHAT}/messages/${MESSAGE_IDS[1]}/pin`]: noContent,
+      [`DELETE ${CHAT}/messages/${MESSAGE_IDS[0]}/pin`]: noContent,
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [pinned, other] = await messageItems();
+    expect(within(pinned!).getByRole("img", { name: "Pinned" })).toBeVisible();
+    expect(within(other!).queryByRole("img", { name: "Pinned" })).toBeNull();
+
+    await user.click(within(other!).getByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Pin" }));
+    await user.click(within(pinned!).getByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Unpin" }));
+
+    await waitFor(() => {
+      expect(calls.filter((call) => call.path.endsWith("/pin")).map((call) => call.method)).toEqual(
+        ["PUT", "DELETE"],
+      );
+    });
+  });
+
+  it("lists the pinned messages in a drawer, unpins one, and goes to another", async () => {
+    let pinned = [
+      message({
+        id: MESSAGE_IDS[1],
+        text: "Bring bread",
+        pinned: { by: ANNA, at: AT },
+        can: allowed({ pin: true }),
+      }),
+      message({ pinned: { by: BEN, at: AT } }),
+    ];
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => pinned),
+      [`GET ${CONVERSATIONS}/${GENERAL_ID}`]: () => conversation({ pinnedCount: pinned.length }),
+      [`GET ${CONVERSATIONS}/${GENERAL_ID}/pins`]: () => ({
+        pins: pinned.map((pinnedMessage) => ({
+          message: pinnedMessage,
+          pinnedBy: pinnedMessage.pinned?.by ?? BEN,
+          pinnedAt: AT,
+        })),
+      }),
+      [`DELETE ${CHAT}/messages/${MESSAGE_IDS[1]}/pin`]: () => {
+        pinned = pinned.slice(1);
+        return noContent();
+      },
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "2 pinned messages" }));
+    const drawer = screen.getByRole("dialog", { name: "Pinned messages" });
+    const items = await within(drawer).findAllByRole("listitem");
+    expect(items.map((item) => within(item).getAllByRole("button")[0]?.textContent)).toEqual([
+      "BenBring bread",
+      "BenDinner at seven",
+    ]);
+    // Only where the member may.
+    expect(within(items[1]!).queryByRole("button", { name: "Unpin" })).toBeNull();
+
+    await user.click(within(items[0]!).getByRole("button", { name: "Unpin" }));
+    expect(await screen.findByRole("button", { name: "1 pinned message" })).toBeVisible();
+    await waitFor(() => {
+      expect(within(drawer).getAllByRole("listitem")).toHaveLength(1);
+    });
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+
+    await user.click(within(drawer).getByRole("button", { name: /Dinner at seven/ }));
+    expect(screen.queryByRole("dialog", { name: "Pinned messages" })).toBeNull();
+    const [shown] = await messageItems();
+    await waitFor(() => {
+      expect(bubbleOf(shown!)).toHaveAttribute("data-highlighted");
+    });
+  });
+
+  it("shows no pinned bar while nothing is pinned", async () => {
+    stubApi({ ...platform(), ...opened(general(), () => [message()]) });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    await screen.findByText("Dinner at seven");
+    expect(screen.queryByRole("button", { name: /pinned message/ })).toBeNull();
+  });
+});
+
+describe("a message's replies, reactions and pins by its flags", () => {
+  it("offers Reply, Pin and Add reaction only where allowed", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({ id: MESSAGE_IDS[1], can: allowed() }),
+        message({ can: allowed({ reply: true, react: true, pin: true }) }),
+      ]),
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [all, none] = await messageItems();
+    expect(within(none!).queryByRole("button", { name: "Message actions" })).toBeNull();
+    expect(within(none!).queryByRole("button", { name: "Add reaction" })).toBeNull();
+    expect(within(all!).getByRole("button", { name: "Add reaction" })).toBeVisible();
+
+    await user.click(within(all!).getByRole("button", { name: "Message actions" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Reply",
+      "Pin",
+    ]);
+  });
+});
+
+describe("the typing line", () => {
+  it("names one or two members typing, and says several for three or more, never the member", async () => {
+    const live = await openWithLiveUpdates();
+    expect(typingLine()).toBeEmptyDOMElement();
+
+    live.send(typing(ANNA));
+    expect(typingLine()).toBeEmptyDOMElement();
+    live.send(typing(BEN));
+    expect(typingLine()).toHaveTextContent("Ben is typing…");
+    live.send(typing(GONE));
+    expect(typingLine()).toHaveTextContent("Ben and Cleo (removed) are typing…");
+    live.send(typing(CARL));
+    expect(typingLine()).toHaveTextContent("Several people are typing…");
+  });
+
+  it("drops a member 5 seconds after their last typing event", async () => {
+    const live = await openWithLiveUpdates();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    live.send(typing(BEN));
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    live.send(typing(BEN));
+    act(() => {
+      vi.advanceTimersByTime(4999);
+    });
+    expect(typingLine()).toHaveTextContent("Ben is typing…");
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(typingLine()).toBeEmptyDOMElement();
+  });
+
+  it("drops a member at once when their message arrives", async () => {
+    let current: ChatMessage[] = [message()];
+    const live = await openWithLiveUpdates(() => current);
+    live.send(typing(BEN));
+    live.send(typing(GONE));
+    expect(typingLine()).toHaveTextContent("Ben and Cleo (removed) are typing…");
+
+    current = [message({ id: MESSAGE_IDS[1], text: "Bring bread" }), ...current];
+    live.send({
+      type: messagePostedEvent.type,
+      occurredAt: AT,
+      sequence: 4,
+      conversationId: GENERAL_ID,
+      messageId: MESSAGE_IDS[1],
+    });
+
+    expect(await screen.findByText("Bring bread")).toBeVisible();
+    await waitFor(() => {
+      expect(typingLine()).toHaveTextContent("Cleo (removed) is typing…");
+    });
+  });
+
+  it("drops a member when their message is the conversation's first", async () => {
+    let current: ChatMessage[] = [];
+    stubApi({ ...platform(), ...opened(general(), () => current) });
+    const live = liveServer();
+    renderApp(`/chat/${GENERAL_ID}`, surfaces, live.createClient);
+    expect(await screen.findByText("No messages yet.")).toBeVisible();
+    live.send(typing(BEN));
+    live.send(typing(GONE));
+    expect(typingLine()).toHaveTextContent("Ben and Cleo (removed) are typing…");
+
+    current = [message({ id: MESSAGE_IDS[1], text: "Bring bread" })];
+    live.send({
+      type: messagePostedEvent.type,
+      occurredAt: AT,
+      sequence: 4,
+      conversationId: GENERAL_ID,
+      messageId: MESSAGE_IDS[1],
+    });
+
+    expect(await screen.findByText("Bring bread")).toBeVisible();
+    await waitFor(() => {
+      expect(typingLine()).toHaveTextContent("Cleo (removed) is typing…");
+    });
+  });
+
+  it("tells the others the member is typing at most every 3 seconds, never for an empty box", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general()),
+      [`POST ${CONVERSATIONS}/${GENERAL_ID}/typing`]: () => new Response(null, { status: 204 }),
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+    const told = () => calls.filter((call) => call.path.endsWith("/typing")).length;
+
+    const box = await screen.findByRole("combobox", { name: "Message" });
+    await user.type(box, " ");
+    expect(told()).toBe(0);
+    await user.type(box, "Hi");
+    expect(told()).toBe(1);
+    vi.setSystemTime(Date.now() + 2999);
+    await user.type(box, "!");
+    expect(told()).toBe(1);
+    vi.setSystemTime(Date.now() + 1);
+    await user.type(box, "!");
+    expect(told()).toBe(2);
+  });
+});
+
 describe("live updates", () => {
   it("shows a message another member posts", async () => {
     let current: ChatMessage[] = [message()];
@@ -706,9 +1282,9 @@ describe("the surface's live queries", () => {
     conversationChangedEvent,
     conversationHiddenEvent,
   ].map((definition) => definition.type);
-  const messageEventTypes = chatEvents
-    .map((definition) => definition.type)
-    .filter((type) => !conversationEventTypes.includes(type));
+  const messageEventTypes = [messagePostedEvent, messageEditedEvent, messageDeletedEvent].map(
+    (definition) => definition.type,
+  );
 
   it.each(conversationEventTypes)(
     "%s makes the conversations and that conversation out of date",
@@ -739,6 +1315,43 @@ describe("the surface's live queries", () => {
       expect(messagesQueryKey(ROOM_ID)).toEqual(["chat", "messages", ROOM_ID]);
     },
   );
+
+  it("covers every event of chat, typing by its handler rather than a query", () => {
+    expect(
+      [
+        ...Object.keys(chatSurface.liveQueries ?? {}),
+        ...Object.keys(chatSurface.liveHandlers ?? {}),
+      ].toSorted(),
+    ).toEqual(chatEvents.map((definition) => definition.type).toSorted());
+    expect(chatSurface.liveQueries?.[typingEvent.type]).toBeUndefined();
+  });
+
+  it("chat.reactions-changed makes that conversation's messages out of date", () => {
+    const queriesOf = chatSurface.liveQueries?.[reactionsChangedEvent.type];
+    expect(
+      queriesOf?.({
+        type: reactionsChangedEvent.type,
+        occurredAt: AT,
+        sequence: 4,
+        conversationId: ROOM_ID,
+        messageId: MESSAGE_IDS[0],
+      }),
+    ).toEqual([messagesQueryKey(ROOM_ID)]);
+  });
+
+  it("chat.pins-changed makes the messages, the pins and that conversation out of date", () => {
+    const queriesOf = chatSurface.liveQueries?.[pinsChangedEvent.type];
+    expect(
+      queriesOf?.({
+        type: pinsChangedEvent.type,
+        occurredAt: AT,
+        sequence: 4,
+        conversationId: ROOM_ID,
+        messageId: MESSAGE_IDS[0],
+      }),
+    ).toEqual([messagesQueryKey(ROOM_ID), pinsQueryKey(ROOM_ID), conversationQueryKey(ROOM_ID)]);
+    expect(pinsQueryKey(ROOM_ID)).toEqual(["chat", "pins", ROOM_ID]);
+  });
 
   it("refetches the conversations alone for an event it can't read", () => {
     const queriesOf = chatSurface.liveQueries?.[messagePostedEvent.type];

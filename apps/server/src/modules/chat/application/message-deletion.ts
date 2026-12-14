@@ -6,7 +6,8 @@ import { nothingAfterCommit, type AfterCommit } from "./after-commit.ts";
 
 /**
  * The one place a message is deleted: its text goes and it shows as Message deleted
- * (docs/chat/decisions/0007-edit-and-delete.md).
+ * (docs/chat/decisions/0007-edit-and-delete.md), with its mentions, reactions and pin. A reply to it
+ * keeps pointing at it, and quotes it as deleted.
  */
 export class MessageDeletion {
   readonly #chats: ChatRepository;
@@ -23,9 +24,10 @@ export class MessageDeletion {
    */
   delete(conversation: Conversation, message: Message, deletedBy: string, at: Date): AfterCommit {
     if (isDeleted(message)) return nothingAfterCommit;
-    this.#chats.deleteMessage(message.familyId, message.id, deletedBy, at);
+    const { unpinned } = this.#chats.deleteMessage(message.familyId, message.id, deletedBy, at);
     return () => {
       this.#changes.messageDeleted(conversation, message.id);
+      if (unpinned) this.#changes.pinsChanged(conversation, message.id);
     };
   }
 }

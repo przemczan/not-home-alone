@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineRoute, noContent } from "../route.ts";
+import { reactions } from "./reactions.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
 export const CHAT_MODULE_KEY = "chat";
@@ -10,6 +11,8 @@ export const ROOM_NAME_MAX_LENGTH = 80;
 export const MESSAGE_TEXT_MAX_LENGTH = 4000;
 /** How many messages one page of a conversation holds. */
 export const MESSAGES_PAGE_SIZE = 50;
+/** How many characters of the message replied to a reply's quote carries, tokens kept. */
+export const REPLY_EXCERPT_MAX_LENGTH = 200;
 
 export const conversationIdSchema = z.uuid().describe("The conversation's id.");
 export const messageIdSchema = z.uuid().describe("The message's id.");
@@ -65,6 +68,7 @@ export const chatConversationSchema = z
       .describe(
         "Whether it takes no new messages: a direct message whose other member was removed.",
       ),
+    pinnedCount: z.int().min(0).describe("How many of its messages are pinned."),
     can: z
       .strictObject({
         post: z.boolean().describe("Whether the caller may post in it now."),
@@ -78,6 +82,40 @@ export const chatConversationSchema = z
   .describe("A conversation the caller sees.");
 
 export type ChatConversation = z.infer<typeof chatConversationSchema>;
+
+const reactionEmojiSchema = z
+  .string()
+  .min(1)
+  .max(32)
+  .describe(
+    `One emoji of the fixed set, URL-encoded in a path: ${reactions.map((reaction) => reaction.emoji).join(" ")}. Any other is \`validation-failed\`, with the reason \`unknown-reaction\`.`,
+  );
+
+const replyToSchema = z
+  .strictObject({
+    messageId: messageIdSchema.describe("The message replied to."),
+    authorId: memberIdSchema.describe("Who posted the message replied to."),
+    text: z
+      .string()
+      .nullable()
+      .describe(
+        "The first 200 characters of its text, mention tokens kept; null once it is deleted.",
+      ),
+    deleted: z
+      .boolean()
+      .describe("Whether the message replied to is deleted, or gone with its data."),
+  })
+  .describe("The quote of the message a reply answers; it never changes once posted.");
+
+const messageReactionSchema = z
+  .strictObject({
+    emoji: reactionEmojiSchema.describe("The emoji, one of the fixed set."),
+    memberIds: z
+      .array(memberIdSchema)
+      .min(1)
+      .describe("Who reacted with it, in the order they did; a removed member's id stays."),
+  })
+  .describe("One emoji given to the message, with who gave it.");
 
 export const chatMessageSchema = z
   .strictObject({
@@ -94,10 +132,31 @@ export const chatMessageSchema = z
       .datetime()
       .nullable()
       .describe("When it was deleted, shown as Message deleted; null while it isn't."),
+    replyTo: replyToSchema
+      .nullable()
+      .describe("The quote of the message it answers; null if none."),
+    mentionIds: z
+      .array(memberIdSchema)
+      .describe(
+        "The members it mentions who are notified of it: active, in its audience, and not its author.",
+      ),
+    reactions: z
+      .array(messageReactionSchema)
+      .describe("Its reactions, one per emoji, in the order each emoji was first given."),
+    pinned: z
+      .strictObject({
+        by: memberIdSchema.describe("Who pinned it."),
+        at: z.iso.datetime().describe("When it was pinned."),
+      })
+      .nullable()
+      .describe("Its pin; null while it isn't pinned."),
     can: z
       .strictObject({
         edit: z.boolean().describe("Whether the caller may edit it."),
         delete: z.boolean().describe("Whether the caller may delete it."),
+        reply: z.boolean().describe("Whether the caller may reply to it."),
+        react: z.boolean().describe("Whether the caller may react to it."),
+        pin: z.boolean().describe("Whether the caller may pin or unpin it."),
       })
       .describe("What the caller may do with the message, worked out on the server."),
   })
@@ -107,6 +166,17 @@ export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 const conversationParams = z.strictObject({ conversationId: conversationIdSchema });
 const messageParams = z.strictObject({ messageId: messageIdSchema });
+const reactionParams = z.strictObject({ messageId: messageIdSchema, emoji: reactionEmojiSchema });
+
+export const chatPinSchema = z
+  .strictObject({
+    message: chatMessageSchema.describe("The message pinned."),
+    pinnedBy: memberIdSchema.describe("Who pinned it."),
+    pinnedAt: z.iso.datetime().describe("When it was pinned."),
+  })
+  .describe("A pinned message.");
+
+export type ChatPin = z.infer<typeof chatPinSchema>;
 
 const memberIdsSchema = z
   .array(memberIdSchema)
@@ -281,12 +351,19 @@ export const chatRoutes = {
     path: "/api/v1/chat/conversations/:conversationId/messages",
     operationId: "postChatMessage",
     description:
-      "Posts a message as the caller. A direct message whose other member was removed is `conversation-closed`.",
+      "Posts a message as the caller, perhaps as a reply. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`.",
     module: CHAT_MODULE_KEY,
     access: "edit",
     request: {
       params: conversationParams,
-      body: z.strictObject({ text: messageTextSchema }).describe("The new message."),
+      body: z
+        .strictObject({
+          text: messageTextSchema,
+          replyToId: messageIdSchema
+            .optional()
+            .describe("The message it replies to, in the same conversation and not deleted."),
+        })
+        .describe("The new message."),
     },
     responses: { 201: chatMessageSchema.describe("The message posted.") },
   }),
@@ -314,5 +391,76 @@ export const chatRoutes = {
     access: "edit",
     request: { params: messageParams },
     responses: { 204: noContent("The message is deleted.") },
+  }),
+  addReaction: defineRoute({
+    method: "put",
+    path: "/api/v1/chat/messages/:messageId/reactions/:emoji",
+    operationId: "addChatReaction",
+    description:
+      "Gives the message the caller's reaction with the emoji; giving it again changes nothing. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: reactionParams },
+    responses: { 204: noContent("The caller's reaction is on the message.") },
+  }),
+  removeReaction: defineRoute({
+    method: "delete",
+    path: "/api/v1/chat/messages/:messageId/reactions/:emoji",
+    operationId: "removeChatReaction",
+    description:
+      "Takes the caller's reaction with the emoji off the message; one that isn't there changes nothing. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: reactionParams },
+    responses: { 204: noContent("The caller's reaction is off the message.") },
+  }),
+  pinMessage: defineRoute({
+    method: "put",
+    path: "/api/v1/chat/messages/:messageId/pin",
+    operationId: "pinChatMessage",
+    description:
+      "Pins the message for everyone in its conversation; one already pinned stays as it is. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: messageParams },
+    responses: { 204: noContent("The message is pinned.") },
+  }),
+  unpinMessage: defineRoute({
+    method: "delete",
+    path: "/api/v1/chat/messages/:messageId/pin",
+    operationId: "unpinChatMessage",
+    description:
+      "Unpins the message, whoever pinned it; one that isn't pinned stays as it is. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: messageParams },
+    responses: { 204: noContent("The message isn't pinned.") },
+  }),
+  listPins: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/conversations/:conversationId/pins",
+    operationId: "listChatPins",
+    description: "Lists a conversation's pinned messages, the latest pinned first.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: { params: conversationParams },
+    responses: {
+      200: z
+        .strictObject({
+          pins: z.array(chatPinSchema).describe("Every pinned message, the latest pinned first."),
+        })
+        .describe("The conversation's pinned messages."),
+    },
+  }),
+  sendTyping: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/conversations/:conversationId/typing",
+    operationId: "sendChatTyping",
+    description:
+      "Tells the conversation's other members the caller is typing, as a live event that is never kept or replayed; a repeat within 2 seconds sends none. A closed direct message is `conversation-closed`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: conversationParams },
+    responses: { 204: noContent("The others are told.") },
   }),
 } as const;

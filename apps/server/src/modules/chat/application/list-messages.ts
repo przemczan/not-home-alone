@@ -1,9 +1,9 @@
-import type { Message } from "../domain/message.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
 import type { Members } from "../ports/members.ts";
 import type { Actor } from "./actor.ts";
 import { cursorOf, parseCursor } from "./message-cursor.ts";
 import { seenBy, type SeenConversation } from "./seen-conversation.ts";
+import { showMessages, type ShownMessage } from "./shown-message.ts";
 
 /** How many messages a page holds; the route tests hold it to the contracts' `MESSAGES_PAGE_SIZE`. */
 export const MESSAGES_PAGE_SIZE = 50;
@@ -11,7 +11,7 @@ export const MESSAGES_PAGE_SIZE = 50;
 /** One page of a conversation's messages, newest first, deleted ones included. */
 export interface MessagesPage {
   readonly seen: SeenConversation;
-  readonly messages: readonly Message[];
+  readonly messages: readonly ShownMessage[];
   /** Where the next, older page starts; null when this is the last. */
   readonly nextCursor: string | null;
 }
@@ -44,6 +44,6 @@ export class ListMessages {
     const last = messages.at(-1);
     const nextCursor =
       found.length > MESSAGES_PAGE_SIZE && last !== undefined ? cursorOf(last) : null;
-    return { seen, messages, nextCursor };
+    return { seen, messages: showMessages(this.#chats, actor.familyId, messages), nextCursor };
   }
 }

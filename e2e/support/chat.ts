@@ -32,9 +32,19 @@ export async function openConversation(page: Page, name: string): Promise<void> 
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
+/** The open conversation's composer: a box with @mentions, so a combobox. */
+export function composerOf(page: Page): Locator {
+  return page.getByRole("combobox", { name: "Wiadomość" });
+}
+
+/** The line above the composer saying who is typing; there, empty, while nobody is. */
+export function typingLine(page: Page): Locator {
+  return page.locator('p[aria-live="polite"]');
+}
+
 /** Writes a message in the open conversation and sends it with Enter, as a member would. */
 export async function postMessage(page: Page, text: string): Promise<void> {
-  const composer = page.getByRole("textbox", { name: "Wiadomość" });
+  const composer = composerOf(page);
   await composer.fill(text);
   await composer.press("Enter");
   await expect(composer).toHaveValue("");
@@ -48,7 +58,7 @@ export async function postMessage(page: Page, text: string): Promise<void> {
 export async function expectComposerInView(page: Page): Promise<void> {
   const viewport = page.viewportSize();
   if (viewport === null) throw new Error("The page has no fixed viewport");
-  const composer = page.getByRole("textbox", { name: "Wiadomość" });
+  const composer = composerOf(page);
   // On a phone the main navigation is the bottom bar; from 768px it is the side bar.
   const bottomBar = page.getByRole("navigation", { name: "Główne" });
   await expect
@@ -69,6 +79,66 @@ export function messageItem(page: Page, text: string): Locator {
 export async function messageAction(page: Page, text: string, action: string): Promise<void> {
   await messageItem(page, text).getByRole("button", { name: "Działania na wiadomości" }).click();
   await page.getByRole("menuitem", { name: action }).click();
+}
+
+/**
+ * Writes `@` and the first letters of a member's name in the composer, after what it holds, and
+ * picks them from the list of members it opens; the box then holds `@Name `.
+ */
+export async function mentionMember(page: Page, letters: string, name: string): Promise<void> {
+  const composer = composerOf(page);
+  await composer.press("End");
+  await composer.pressSequentially(`@${letters}`);
+  const list = page.getByRole("listbox", { name: "Członkowie" });
+  await expect(list).toBeVisible();
+  await list.getByRole("option", { name, exact: true }).click();
+  await expect(list).toBeHidden();
+  await expect(composer).toHaveValue(new RegExp(`@${name} $`));
+}
+
+/**
+ * Reacts to a message with an emoji, by its name, through Add reaction beside it: one of the
+ * quick reactions, or, with `more`, one of the fuller set under More reactions.
+ */
+export async function reactTo(
+  page: Page,
+  text: string,
+  emojiName: string,
+  { more = false }: { readonly more?: boolean } = {},
+): Promise<void> {
+  await messageItem(page, text).getByRole("button", { name: "Dodaj reakcję" }).click();
+  // A popover by the button from 768px, a drawer on a phone.
+  const picker = page.getByRole("dialog", { name: "Reakcje" });
+  await expect(picker).toBeVisible();
+  if (more) {
+    await picker.getByRole("button", { name: "Więcej reakcji" }).click();
+    await expect(picker.getByRole("heading", { name: "Na co dzień" })).toBeVisible();
+  }
+  await picker.getByRole("button", { name: emojiName, exact: true }).click();
+  await expect(picker).toBeHidden();
+}
+
+/**
+ * A message's chip for an emoji, under its bubble, named by the emoji and who reacted with it,
+ * such as "Kciuk w górę: Ben i ty"; it shows the emoji and their count.
+ */
+export function reactionChip(page: Page, text: string, name: string | RegExp): Locator {
+  return messageItem(page, text)
+    .getByRole("group", { name: "Reakcje" })
+    .getByRole("button", { name });
+}
+
+/** The button under the conversation's header, "2 przypięte wiadomości", opening its pins. */
+export function pinnedBar(page: Page): Locator {
+  return page.getByRole("button", { name: /^\d+ przypięt/ });
+}
+
+/** Opens the drawer of the conversation's pinned messages from its bar, and answers it. */
+export async function openPins(page: Page): Promise<Locator> {
+  await pinnedBar(page).click();
+  const drawer = page.getByRole("dialog", { name: "Przypięte wiadomości" });
+  await expect(drawer).toBeVisible();
+  return drawer;
 }
 
 /** Picks one of the open conversation's actions, by its label, from the menu in its header. */

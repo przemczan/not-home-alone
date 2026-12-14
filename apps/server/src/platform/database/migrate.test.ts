@@ -89,6 +89,7 @@ describe("migrate", () => {
         "0039_calendar_comments",
         "0040_calendar_feed_links",
         "0041_chat",
+        "0042_chat_replies_reactions_pins",
       ],
       snapshot: undefined,
     });
@@ -144,6 +145,9 @@ describe("migrate", () => {
         "chat_conversations",
         "chat_conversation_members",
         "chat_messages",
+        "chat_message_mentions",
+        "chat_message_reactions",
+        "chat_message_pins",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -190,6 +194,7 @@ describe("migrate", () => {
       "0039_calendar_comments",
       "0040_calendar_feed_links",
       "0041_chat",
+      "0042_chat_replies_reactions_pins",
     ]);
     database.sqlite.close();
   });
@@ -1034,6 +1039,81 @@ describe("migrate", () => {
       expect(() => insertLink.run("mnopqrstuvwx", "nobody", Buffer.alloc(32, 2))).toThrow(
         /FOREIGN KEY constraint failed/,
       );
+      database.sqlite.close();
+    });
+
+    it("keeps the chat's messages once replies, mentions, reactions and pins come", async () => {
+      const before = "0042_chat_replies_reactions_pins";
+      const previousRelease = join(root, "before-chat-replies");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO chat_conversations (id, family_id, kind, created_at, updated_at)
+          VALUES ('general', 'family', 'general', 0, 0);
+        INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at)
+          VALUES ('hello', 'family', 'general', 'parent', 'Hello', 1);
+      `);
+      const messages = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM chat_messages")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
+        messages.map((message) => ({ ...message, reply_to_id: null })),
+      );
+      database.sqlite.exec(`
+        INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at, reply_to_id)
+          VALUES ('reply', 'family', 'general', 'kid', 'Hi <@parent>', 2, 'hello');
+        INSERT INTO chat_message_mentions (family_id, conversation_id, message_id, member_id)
+          VALUES ('family', 'general', 'reply', 'parent');
+        INSERT INTO chat_message_reactions (family_id, conversation_id, message_id, member_id, emoji, created_at)
+          VALUES ('family', 'general', 'hello', 'kid', '👍', 3), ('family', 'general', 'hello', 'kid', '❤️', 3);
+        INSERT INTO chat_message_pins (family_id, conversation_id, message_id, pinned_by, pinned_at)
+          VALUES ('family', 'general', 'hello', 'kid', 4);
+      `);
+      // A member gives each emoji once, and a message is pinned once.
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO chat_message_reactions (family_id, conversation_id, message_id, member_id, emoji, created_at)
+            VALUES ('family', 'general', 'hello', 'kid', '👍', 5);
+        `),
+      ).toThrow(/UNIQUE constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO chat_message_pins (family_id, conversation_id, message_id, pinned_by, pinned_at)
+            VALUES ('family', 'general', 'hello', 'parent', 5);
+        `),
+      ).toThrow(/UNIQUE constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at, reply_to_id)
+            VALUES ('lost', 'family', 'general', 'kid', 'Hm', 6, 'missing');
+        `),
+      ).toThrow(/FOREIGN KEY constraint failed/);
+      // A message gone for good leaves its replies pointing at nothing.
+      database.sqlite.exec(`
+        DELETE FROM chat_message_reactions; DELETE FROM chat_message_pins;
+        DELETE FROM chat_messages WHERE id = 'hello';
+      `);
+      expect(
+        database.sqlite.prepare("SELECT reply_to_id FROM chat_messages WHERE id = 'reply'").get(),
+      ).toEqual({ reply_to_id: null });
       database.sqlite.close();
     });
 

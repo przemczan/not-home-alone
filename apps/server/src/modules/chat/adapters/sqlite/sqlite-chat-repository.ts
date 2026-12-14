@@ -1,9 +1,21 @@
-import { and, asc, desc, eq, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
 import type { Message } from "../../domain/message.ts";
-import type { ChatRepository, MessageCursor } from "../../ports/chat-repository.ts";
-import { chatConversationMembers, chatConversations, chatMessages } from "./schema.ts";
+import type { GivenReaction } from "../../domain/reactions.ts";
+import type {
+  ChatRepository,
+  MessageCursor,
+  MessageDetailRows,
+} from "../../ports/chat-repository.ts";
+import {
+  chatConversationMembers,
+  chatConversations,
+  chatMessageMentions,
+  chatMessagePins,
+  chatMessageReactions,
+  chatMessages,
+} from "./schema.ts";
 
 type ConversationRow = typeof chatConversations.$inferSelect;
 
@@ -131,6 +143,13 @@ export class SqliteChatRepository implements ChatRepository {
   }
 
   deleteConversation(familyId: string, conversationId: string): void {
+    // A message's mentions, reactions and pin first, for their foreign keys.
+    for (const table of [chatMessageMentions, chatMessageReactions, chatMessagePins]) {
+      this.#db
+        .delete(table)
+        .where(and(eq(table.familyId, familyId), eq(table.conversationId, conversationId)))
+        .run();
+    }
     this.#db
       .delete(chatMessages)
       .where(
@@ -205,12 +224,176 @@ export class SqliteChatRepository implements ChatRepository {
       .run();
   }
 
-  deleteMessage(familyId: string, messageId: string, deletedBy: string, at: Date): void {
+  deleteMessage(
+    familyId: string,
+    messageId: string,
+    deletedBy: string,
+    at: Date,
+  ): { readonly unpinned: boolean } {
     this.#db
       .update(chatMessages)
       .set({ text: "", deletedAt: at, deletedBy })
       .where(and(eq(chatMessages.familyId, familyId), eq(chatMessages.id, messageId)))
       .run();
+    for (const table of [chatMessageMentions, chatMessageReactions]) {
+      this.#db
+        .delete(table)
+        .where(and(eq(table.familyId, familyId), eq(table.messageId, messageId)))
+        .run();
+    }
+    return { unpinned: this.unpin(familyId, messageId) };
+  }
+
+  replaceMentions(
+    familyId: string,
+    conversationId: string,
+    messageId: string,
+    memberIds: readonly string[],
+  ): void {
+    this.#db
+      .delete(chatMessageMentions)
+      .where(
+        and(
+          eq(chatMessageMentions.familyId, familyId),
+          eq(chatMessageMentions.messageId, messageId),
+        ),
+      )
+      .run();
+    if (memberIds.length === 0) return;
+    // Inserted in the order first mentioned, which the rowid keeps for reading them back.
+    this.#db
+      .insert(chatMessageMentions)
+      .values(memberIds.map((memberId) => ({ familyId, conversationId, messageId, memberId })))
+      .run();
+  }
+
+  addReaction(reaction: GivenReaction): boolean {
+    const { changes } = this.#db
+      .insert(chatMessageReactions)
+      .values(reaction)
+      .onConflictDoNothing()
+      .run();
+    return changes > 0;
+  }
+
+  removeReaction(familyId: string, messageId: string, memberId: string, emoji: string): boolean {
+    const { changes } = this.#db
+      .delete(chatMessageReactions)
+      .where(
+        and(
+          eq(chatMessageReactions.familyId, familyId),
+          eq(chatMessageReactions.messageId, messageId),
+          eq(chatMessageReactions.memberId, memberId),
+          eq(chatMessageReactions.emoji, emoji),
+        ),
+      )
+      .run();
+    return changes > 0;
+  }
+
+  pin(
+    familyId: string,
+    conversationId: string,
+    messageId: string,
+    pinnedBy: string,
+    at: Date,
+  ): boolean {
+    const { changes } = this.#db
+      .insert(chatMessagePins)
+      .values({ familyId, conversationId, messageId, pinnedBy, pinnedAt: at })
+      .onConflictDoNothing()
+      .run();
+    return changes > 0;
+  }
+
+  unpin(familyId: string, messageId: string): boolean {
+    const { changes } = this.#db
+      .delete(chatMessagePins)
+      .where(and(eq(chatMessagePins.familyId, familyId), eq(chatMessagePins.messageId, messageId)))
+      .run();
+    return changes > 0;
+  }
+
+  listPinned(familyId: string, conversationId: string): Message[] {
+    return (
+      this.#db
+        .select({ message: chatMessages })
+        .from(chatMessagePins)
+        .innerJoin(
+          chatMessages,
+          and(
+            eq(chatMessages.familyId, chatMessagePins.familyId),
+            eq(chatMessages.id, chatMessagePins.messageId),
+          ),
+        )
+        .where(
+          and(
+            eq(chatMessagePins.familyId, familyId),
+            eq(chatMessagePins.conversationId, conversationId),
+          ),
+        )
+        // Pinned at the same time, the one pinned later is the later row.
+        .orderBy(desc(chatMessagePins.pinnedAt), desc(sql`${chatMessagePins}.rowid`))
+        .all()
+        .map((row) => row.message)
+    );
+  }
+
+  detailsOf(familyId: string, messages: readonly Message[]): MessageDetailRows {
+    const messageIds = messages.map((message) => message.id);
+    const repliedToIds = [...new Set(messages.flatMap((message) => message.replyToId ?? []))];
+    return {
+      mentions: this.#db
+        .select({
+          messageId: chatMessageMentions.messageId,
+          memberId: chatMessageMentions.memberId,
+        })
+        .from(chatMessageMentions)
+        .where(
+          and(
+            eq(chatMessageMentions.familyId, familyId),
+            inArray(chatMessageMentions.messageId, messageIds),
+          ),
+        )
+        .orderBy(asc(sql`rowid`))
+        .all(),
+      reactions: this.#db
+        .select()
+        .from(chatMessageReactions)
+        .where(
+          and(
+            eq(chatMessageReactions.familyId, familyId),
+            inArray(chatMessageReactions.messageId, messageIds),
+          ),
+        )
+        // Given at the same time, the earlier row was given first.
+        .orderBy(asc(chatMessageReactions.createdAt), asc(sql`rowid`))
+        .all(),
+      pins: this.#db
+        .select({
+          messageId: chatMessagePins.messageId,
+          pinnedBy: chatMessagePins.pinnedBy,
+          pinnedAt: chatMessagePins.pinnedAt,
+        })
+        .from(chatMessagePins)
+        .where(
+          and(
+            eq(chatMessagePins.familyId, familyId),
+            inArray(chatMessagePins.messageId, messageIds),
+          ),
+        )
+        .all(),
+      repliedTo:
+        repliedToIds.length === 0
+          ? []
+          : this.#db
+              .select()
+              .from(chatMessages)
+              .where(
+                and(eq(chatMessages.familyId, familyId), inArray(chatMessages.id, repliedToIds)),
+              )
+              .all(),
+    };
   }
 
   /** The family's conversations matching `condition`, each with its members. */
@@ -239,13 +422,30 @@ export class SqliteChatRepository implements ChatRepository {
       // In the order they were added: a room's maker first, then those picked with it.
       .orderBy(asc(chatConversationMembers.addedAt), asc(sql`rowid`))
       .all();
+    const pinCounts = this.#db
+      .select({ conversationId: chatMessagePins.conversationId, pinned: count() })
+      .from(chatMessagePins)
+      .where(
+        and(
+          eq(chatMessagePins.familyId, familyId),
+          inArray(
+            chatMessagePins.conversationId,
+            rows.map((row) => row.id),
+          ),
+        ),
+      )
+      .groupBy(chatMessagePins.conversationId)
+      .all();
+    const pinnedCountOf = new Map(pinCounts.map((row) => [row.conversationId, row.pinned]));
     const membersOf = new Map<string, string[]>();
     for (const { conversationId, memberId } of memberships) {
       const memberIds = membersOf.get(conversationId) ?? [];
       memberIds.push(memberId);
       membersOf.set(conversationId, memberIds);
     }
-    return rows.map((row) => conversationOf(row, membersOf.get(row.id) ?? []));
+    return rows.map((row) =>
+      conversationOf(row, membersOf.get(row.id) ?? [], pinnedCountOf.get(row.id) ?? 0),
+    );
   }
 
   /** The ids of the conversations the member is in, as a subquery. */
@@ -300,20 +500,27 @@ function olderThan(before: MessageCursor): SQL | undefined {
 }
 
 function rowOf(conversation: Conversation, directKey: string | null): ConversationRow {
-  const { memberIds: _memberIds, ...row } = conversation;
+  const { memberIds: _memberIds, pinnedCount: _pinnedCount, ...row } = conversation;
   return { ...row, directKey };
 }
 
-function conversationOf(row: ConversationRow, memberIds: readonly string[]): Conversation {
+function conversationOf(
+  row: ConversationRow,
+  memberIds: readonly string[],
+  pinnedCount: number,
+): Conversation {
   const { directKey: _directKey, ...conversation } = row;
-  return { ...conversation, memberIds };
+  return { ...conversation, memberIds, pinnedCount };
 }
 
 /**
- * Deletes every chat row of the family through `db`, the platform's open transaction: messages and
- * memberships first, for their foreign keys.
+ * Deletes every chat row of the family through `db`, the platform's open transaction: mentions,
+ * reactions and pins, then messages and memberships, for their foreign keys.
  */
 export function deleteChatData(db: Db, familyId: string): void {
+  db.delete(chatMessageMentions).where(eq(chatMessageMentions.familyId, familyId)).run();
+  db.delete(chatMessageReactions).where(eq(chatMessageReactions.familyId, familyId)).run();
+  db.delete(chatMessagePins).where(eq(chatMessagePins.familyId, familyId)).run();
   db.delete(chatMessages).where(eq(chatMessages.familyId, familyId)).run();
   db.delete(chatConversationMembers).where(eq(chatConversationMembers.familyId, familyId)).run();
   db.delete(chatConversations).where(eq(chatConversations.familyId, familyId)).run();

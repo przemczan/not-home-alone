@@ -18,6 +18,8 @@ export interface Conversation {
    * no memberships. A direct message keeps a removed member, which closes it.
    */
   readonly memberIds: readonly string[];
+  /** How many of its messages are pinned, as read; a conversation made now has none. */
+  readonly pinnedCount: number;
 }
 
 /** Whether everyone with view sees the conversation, so it has no memberships. */

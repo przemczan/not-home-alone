@@ -55,6 +55,7 @@ export class OpenDirectMessage {
         updatedAt: at,
         lastMessageAt: null,
         memberIds: [actor.memberId, memberId],
+        pinnedCount: 0,
       }),
     );
     if (made) this.#changes.conversationShown(conversation);

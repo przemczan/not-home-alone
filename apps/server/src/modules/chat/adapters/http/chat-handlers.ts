@@ -1,8 +1,11 @@
 import {
   chatRoutes,
+  isReactionEmoji,
+  mentionedMemberIds,
   problemTypes,
   type ChatConversation,
   type ChatMessage,
+  type ChatPin,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
@@ -18,13 +21,17 @@ import type { GetConversation } from "../../application/get-conversation.ts";
 import type { LeaveConversation } from "../../application/leave-conversation.ts";
 import type { ListConversations } from "../../application/list-conversations.ts";
 import type { ListMessages } from "../../application/list-messages.ts";
+import type { ListPins } from "../../application/list-pins.ts";
 import type { OpenDirectMessage } from "../../application/open-direct-message.ts";
+import type { PinMessage } from "../../application/pin-message.ts";
 import type { PostMessage } from "../../application/post-message.ts";
+import type { ReactToMessage } from "../../application/react-to-message.ts";
 import type { RenameConversation } from "../../application/rename-conversation.ts";
 import { ruled, type SeenConversation } from "../../application/seen-conversation.ts";
-import type { SeenMessage } from "../../application/seen-message.ts";
+import type { ShownMessage, ShownSeenMessage } from "../../application/shown-message.ts";
+import type { SendTyping } from "../../application/typing.ts";
 import { conversationCan, messageCan } from "../../domain/conversation-rules.ts";
-import type { Message } from "../../domain/message.ts";
+import { UnknownReaction } from "../../domain/errors.ts";
 import type { Members } from "../../ports/members.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -42,6 +49,10 @@ export interface ChatServices {
   readonly postMessage: PostMessage;
   readonly editMessage: EditMessage;
   readonly deleteMessage: DeleteMessage;
+  readonly reactToMessage: ReactToMessage;
+  readonly pinMessage: PinMessage;
+  readonly listPins: ListPins;
+  readonly sendTyping: SendTyping;
 }
 
 /**
@@ -54,6 +65,7 @@ export function chatRouteHandlers(services: ChatServices, members: Members): Mod
     ...conversationRoutes(services, actor),
     ...membershipRoutes(services, actor),
     ...messageRoutes(services, actor),
+    ...reactionAndPinRoutes(services, actor),
   ];
 }
 
@@ -180,7 +192,13 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
           status: 201,
           body: seenMessageBody(
             caller,
-            services.postMessage.execute(caller, params.conversationId, body.text),
+            services.postMessage.execute(
+              caller,
+              params.conversationId,
+              body.text,
+              mentionedMemberIds(body.text),
+              body.replyToId,
+            ),
           ),
         };
       }),
@@ -192,7 +210,12 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
           status: 200,
           body: seenMessageBody(
             caller,
-            services.editMessage.execute(caller, params.messageId, body.text),
+            services.editMessage.execute(
+              caller,
+              params.messageId,
+              body.text,
+              mentionedMemberIds(body.text),
+            ),
           ),
         };
       }),
@@ -204,6 +227,62 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
       }),
     ),
   ];
+}
+
+function reactionAndPinRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+  return [
+    // The router hands the emoji over decoded from the path, as the contract asks it encoded.
+    moduleRoute(chatRoutes.addReaction, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.reactToMessage.add(actor(context), params.messageId, reactionEmoji(params.emoji));
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(chatRoutes.removeReaction, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.reactToMessage.remove(
+          actor(context),
+          params.messageId,
+          reactionEmoji(params.emoji),
+        );
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(chatRoutes.pinMessage, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.pinMessage.pin(actor(context), params.messageId);
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(chatRoutes.unpinMessage, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.pinMessage.unpin(actor(context), params.messageId);
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(chatRoutes.listPins, async ({ params }, context) =>
+      answeringProblems(() => {
+        const caller = actor(context);
+        const { seen, messages } = services.listPins.execute(caller, params.conversationId);
+        return {
+          status: 200,
+          body: { pins: messages.map((message) => pinBody(caller, seen, message)) },
+        };
+      }),
+    ),
+    moduleRoute(chatRoutes.sendTyping, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.sendTyping.execute(actor(context), params.conversationId);
+        return { status: 204 };
+      }),
+    ),
+  ];
+}
+
+/** The emoji, if it is one of the contracts' fixed set; any other throws `UnknownReaction`. */
+function reactionEmoji(emoji: string): string {
+  if (!isReactionEmoji(emoji)) throw new UnknownReaction();
+  return emoji;
 }
 
 function callerOf(context: RequestContext): Omit<Actor, "permission"> {
@@ -223,11 +302,12 @@ function conversationBody(actor: Actor, seen: SeenConversation): ChatConversatio
     lastMessageAt: conversation.lastMessageAt?.toISOString() ?? null,
     memberIds: [...conversation.memberIds],
     closed,
+    pinnedCount: conversation.pinnedCount,
     can: conversationCan(actor, ruled(seen)),
   };
 }
 
-function messageBody(actor: Actor, seen: SeenConversation, message: Message): ChatMessage {
+function messageBody(actor: Actor, seen: SeenConversation, message: ShownMessage): ChatMessage {
   return {
     id: message.id,
     conversationId: message.conversationId,
@@ -236,10 +316,29 @@ function messageBody(actor: Actor, seen: SeenConversation, message: Message): Ch
     createdAt: message.createdAt.toISOString(),
     editedAt: message.editedAt?.toISOString() ?? null,
     deletedAt: message.deletedAt?.toISOString() ?? null,
+    replyTo: message.replyTo === null ? null : { ...message.replyTo },
+    mentionIds: [...message.mentionIds],
+    reactions: message.reactions.map(({ emoji, memberIds }) => ({
+      emoji,
+      memberIds: [...memberIds],
+    })),
+    pinned:
+      message.pinned === null
+        ? null
+        : { by: message.pinned.by, at: message.pinned.at.toISOString() },
     can: messageCan(actor, ruled(seen), message),
   };
 }
 
-function seenMessageBody(actor: Actor, { seen, message }: SeenMessage): ChatMessage {
+function seenMessageBody(actor: Actor, { seen, message }: ShownSeenMessage): ChatMessage {
   return messageBody(actor, seen, message);
+}
+
+function pinBody(actor: Actor, seen: SeenConversation, message: ShownMessage): ChatPin {
+  if (message.pinned === null) throw new Error("A pinned message has its pin");
+  return {
+    message: messageBody(actor, seen, message),
+    pinnedBy: message.pinned.by,
+    pinnedAt: message.pinned.at.toISOString(),
+  };
 }

@@ -1,9 +1,10 @@
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { Icon } from "../Icon/index.ts";
 
 const bubbleVariants = cva(
-  "m-0 rounded-card px-3 py-2 type-body break-words whitespace-pre-wrap wrap-anywhere",
+  "m-0 min-w-0 rounded-card px-3 py-2 type-body break-words whitespace-pre-wrap wrap-anywhere transition-shadow duration-slow ease-out",
   {
     variants: {
       tone: {
@@ -12,12 +13,20 @@ const bubbleVariants = cva(
         other: "border border-solid border-border bg-surface text-fg-1",
         deleted: "border border-dashed border-border-strong bg-transparent text-fg-3",
       },
+      // A brief ring when the caller brings the message into view (a quote's original, a pin).
+      highlighted: {
+        true: "ring-2 ring-border-focus ring-offset-2 ring-offset-bg",
+        false: "",
+      },
     },
-    defaultVariants: { tone: "other" },
+    defaultVariants: { tone: "other", highlighted: false },
   },
 );
 
-export interface MessageBubbleProps {
+export interface MessageBubbleProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children" | "className"
+> {
   /** Whose it is: the viewer's own, on the right in the accent; or another's, on the left, neutral. */
   side: "own" | "other";
   /**
@@ -40,17 +49,40 @@ export interface MessageBubbleProps {
   deleted?: string;
   /** Controls beside the bubble, usually a `Menu` of the message's actions. */
   actions?: React.ReactNode;
+  /**
+   * The message it replies to, inside the bubble above the text, usually a `MessageQuote` (with
+   * `tone="on-accent"` on the viewer's own). Left out of a deleted message.
+   */
+  quote?: React.ReactNode;
+  /** Under the bubble, on its side, usually `ReactionChips`. */
+  reactions?: React.ReactNode;
+  /**
+   * The accessible name of a pin mark beside the time, such as "Pinned"; left out for a message
+   * not pinned.
+   */
+  pinned?: string;
+  /**
+   * Rings the bubble, such as briefly after scrolling to it from a quote or a pin; the caller turns
+   * it off again. Never a member colour.
+   * @defaultValue false
+   */
+  highlighted?: boolean;
+  /** Classes for the whole row; other attributes, such as `id`, go on it too. */
   className?: string;
 }
 
 /**
  * One chat message: the viewer's own on the right on the accent fill, another's on the left on a
  * neutral fill with the sender's avatar and name, never in their member colour (decision 0007);
- * the time in mono, "edited" beside it, and a deleted message as a muted outline in its place.
+ * the time in mono, "edited" and a pin mark beside it, and a deleted message as a muted outline in
+ * its place. A reply shows the message it quotes inside the bubble (`quote`, a MessageQuote), and
+ * the reactions go under it (`reactions`, ReactionChips).
  *
  * @example
  * <MessageBubble side="other" sender={{ name: "Ben", avatar: <Avatar name="Ben" /> }}
- *   time="14:02" dateTime="2026-12-13T14:02:00Z" edited="edited">
+ *   time="14:02" dateTime="2026-12-13T14:02:00Z" edited="edited" pinned="Pinned"
+ *   quote={<MessageQuote author="Anna" onClick={showOriginal} label="Go to Anna's message">Who's picking up Ola?</MessageQuote>}
+ *   reactions={<ReactionChips label="Reactions" chips={chips} onToggle={toggle} />}>
  *   On my way
  * </MessageBubble>
  */
@@ -63,12 +95,17 @@ export function MessageBubble({
   edited,
   deleted,
   actions,
+  quote,
+  reactions,
+  pinned,
+  highlighted = false,
   className,
+  ...rest
 }: MessageBubbleProps) {
   const own = side === "own";
   const isDeleted = deleted !== undefined;
   return (
-    <div className={cn("flex items-end gap-2", own && "flex-row-reverse", className)}>
+    <div {...rest} className={cn("flex items-end gap-2", own && "flex-row-reverse", className)}>
       {!own && sender?.avatar !== undefined ? (
         <div className="flex-none">{sender.avatar}</div>
       ) : null}
@@ -83,13 +120,25 @@ export function MessageBubble({
             {time}
           </time>
           {edited !== undefined && !isDeleted ? <span className="text-fg-3">{edited}</span> : null}
+          {pinned === undefined ? null : (
+            <span role="img" aria-label={pinned} title={pinned} className="self-center text-fg-3">
+              <Icon name="pin" size={14} />
+            </span>
+          )}
         </div>
         <div className={cn("flex max-w-full min-w-0 items-start gap-1", own && "flex-row-reverse")}>
-          <p className={bubbleVariants({ tone: isDeleted ? "deleted" : side })}>
+          <div
+            data-highlighted={highlighted ? "" : undefined}
+            className={bubbleVariants({ tone: isDeleted ? "deleted" : side, highlighted })}
+          >
+            {!isDeleted && quote !== undefined ? (
+              <div className="mb-1.5 whitespace-normal">{quote}</div>
+            ) : null}
             {isDeleted ? deleted : children}
-          </p>
+          </div>
           {actions === undefined ? null : <div className="flex-none">{actions}</div>}
         </div>
+        {reactions === undefined ? null : <div className="max-w-full">{reactions}</div>}
       </div>
     </div>
   );

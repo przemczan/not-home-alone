@@ -15,4 +15,13 @@ export interface ChatChanges {
   messagePosted(conversation: Conversation, messageId: string): void;
   messageEdited(conversation: Conversation, messageId: string): void;
   messageDeleted(conversation: Conversation, messageId: string): void;
+  /** A reaction was given to the message or taken off it. */
+  reactionsChanged(conversation: Conversation, messageId: string): void;
+  /** The message was pinned or unpinned, or deleted while pinned. */
+  pinsChanged(conversation: Conversation, messageId: string): void;
+  /**
+   * The member is typing: sent at once, as it changes nothing, and never kept for replay, so a
+   * screen that missed it never hears of it.
+   */
+  typing(conversation: Conversation, memberId: string): void;
 }

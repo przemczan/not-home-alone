@@ -45672,6 +45672,12 @@
                             "type": "boolean",
                             "description": "Whether it takes no new messages: a direct message whose other member was removed."
                           },
+                          "pinnedCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many of its messages are pinned."
+                          },
                           "can": {
                             "type": "object",
                             "properties": {
@@ -45710,6 +45716,7 @@
                           "lastMessageAt",
                           "memberIds",
                           "closed",
+                          "pinnedCount",
                           "can"
                         ],
                         "additionalProperties": false,
@@ -45850,6 +45857,12 @@
                       "type": "boolean",
                       "description": "Whether it takes no new messages: a direct message whose other member was removed."
                     },
+                    "pinnedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its messages are pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -45888,6 +45901,7 @@
                     "lastMessageAt",
                     "memberIds",
                     "closed",
+                    "pinnedCount",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46041,6 +46055,12 @@
                       "type": "boolean",
                       "description": "Whether it takes no new messages: a direct message whose other member was removed."
                     },
+                    "pinnedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its messages are pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46079,6 +46099,7 @@
                     "lastMessageAt",
                     "memberIds",
                     "closed",
+                    "pinnedCount",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46281,6 +46302,12 @@
                       "type": "boolean",
                       "description": "Whether it takes no new messages: a direct message whose other member was removed."
                     },
+                    "pinnedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its messages are pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46319,6 +46346,7 @@
                     "lastMessageAt",
                     "memberIds",
                     "closed",
+                    "pinnedCount",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46471,6 +46499,12 @@
                       "type": "boolean",
                       "description": "Whether it takes no new messages: a direct message whose other member was removed."
                     },
+                    "pinnedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its messages are pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46509,6 +46543,7 @@
                     "lastMessageAt",
                     "memberIds",
                     "closed",
+                    "pinnedCount",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46650,6 +46685,12 @@
                       "type": "boolean",
                       "description": "Whether it takes no new messages: a direct message whose other member was removed."
                     },
+                    "pinnedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its messages are pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46688,6 +46729,7 @@
                     "lastMessageAt",
                     "memberIds",
                     "closed",
+                    "pinnedCount",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46759,6 +46801,12 @@
                       "type": "boolean",
                       "description": "Whether it takes no new messages: a direct message whose other member was removed."
                     },
+                    "pinnedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its messages are pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46797,6 +46845,7 @@
                     "lastMessageAt",
                     "memberIds",
                     "closed",
+                    "pinnedCount",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -46957,6 +47006,12 @@
                       "type": "boolean",
                       "description": "Whether it takes no new messages: a direct message whose other member was removed."
                     },
+                    "pinnedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its messages are pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -46995,6 +47050,7 @@
                     "lastMessageAt",
                     "memberIds",
                     "closed",
+                    "pinnedCount",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -47201,6 +47257,102 @@
                             ],
                             "description": "When it was deleted, shown as Message deleted; null while it isn't."
                           },
+                          "replyTo": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "messageId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The message replied to."
+                                  },
+                                  "authorId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "Who posted the message replied to."
+                                  },
+                                  "text": {
+                                    "description": "The first 200 characters of its text, mention tokens kept; null once it is deleted.",
+                                    "type": ["string", "null"]
+                                  },
+                                  "deleted": {
+                                    "type": "boolean",
+                                    "description": "Whether the message replied to is deleted, or gone with its data."
+                                  }
+                                },
+                                "required": ["messageId", "authorId", "text", "deleted"],
+                                "additionalProperties": false,
+                                "description": "The quote of the message a reply answers; it never changes once posted."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The quote of the message it answers; null if none."
+                          },
+                          "mentionIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "description": "The members it mentions who are notified of it: active, in its audience, and not its author."
+                          },
+                          "reactions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "emoji": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 32,
+                                  "description": "The emoji, one of the fixed set."
+                                },
+                                "memberIds": {
+                                  "minItems": 1,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "description": "Who reacted with it, in the order they did; a removed member's id stays."
+                                }
+                              },
+                              "required": ["emoji", "memberIds"],
+                              "additionalProperties": false,
+                              "description": "One emoji given to the message, with who gave it."
+                            },
+                            "description": "Its reactions, one per emoji, in the order each emoji was first given."
+                          },
+                          "pinned": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "by": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "Who pinned it."
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "description": "When it was pinned."
+                                  }
+                                },
+                                "required": ["by", "at"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Its pin; null while it isn't pinned."
+                          },
                           "can": {
                             "type": "object",
                             "properties": {
@@ -47211,9 +47363,21 @@
                               "delete": {
                                 "type": "boolean",
                                 "description": "Whether the caller may delete it."
+                              },
+                              "reply": {
+                                "type": "boolean",
+                                "description": "Whether the caller may reply to it."
+                              },
+                              "react": {
+                                "type": "boolean",
+                                "description": "Whether the caller may react to it."
+                              },
+                              "pin": {
+                                "type": "boolean",
+                                "description": "Whether the caller may pin or unpin it."
                               }
                             },
-                            "required": ["edit", "delete"],
+                            "required": ["edit", "delete", "reply", "react", "pin"],
                             "additionalProperties": false,
                             "description": "What the caller may do with the message, worked out on the server."
                           }
@@ -47226,6 +47390,10 @@
                           "createdAt",
                           "editedAt",
                           "deletedAt",
+                          "replyTo",
+                          "mentionIds",
+                          "reactions",
+                          "pinned",
                           "can"
                         ],
                         "additionalProperties": false,
@@ -47287,7 +47455,7 @@
       },
       "post": {
         "operationId": "postChatMessage",
-        "description": "Posts a message as the caller. A direct message whose other member was removed is `conversation-closed`.",
+        "description": "Posts a message as the caller, perhaps as a reply. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`.",
         "x-module": "chat",
         "x-access": "edit",
         "parameters": [
@@ -47317,6 +47485,12 @@
                     "minLength": 1,
                     "maxLength": 4000,
                     "description": "The message's plain text, 1 to 4,000 characters once trimmed."
+                  },
+                  "replyToId": {
+                    "description": "The message it replies to, in the same conversation and not deleted.",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": ["text"],
@@ -47384,6 +47558,102 @@
                       ],
                       "description": "When it was deleted, shown as Message deleted; null while it isn't."
                     },
+                    "replyTo": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "messageId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message replied to."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "Who posted the message replied to."
+                            },
+                            "text": {
+                              "description": "The first 200 characters of its text, mention tokens kept; null once it is deleted.",
+                              "type": ["string", "null"]
+                            },
+                            "deleted": {
+                              "type": "boolean",
+                              "description": "Whether the message replied to is deleted, or gone with its data."
+                            }
+                          },
+                          "required": ["messageId", "authorId", "text", "deleted"],
+                          "additionalProperties": false,
+                          "description": "The quote of the message a reply answers; it never changes once posted."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The quote of the message it answers; null if none."
+                    },
+                    "mentionIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members it mentions who are notified of it: active, in its audience, and not its author."
+                    },
+                    "reactions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "emoji": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32,
+                            "description": "The emoji, one of the fixed set."
+                          },
+                          "memberIds": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "description": "Who reacted with it, in the order they did; a removed member's id stays."
+                          }
+                        },
+                        "required": ["emoji", "memberIds"],
+                        "additionalProperties": false,
+                        "description": "One emoji given to the message, with who gave it."
+                      },
+                      "description": "Its reactions, one per emoji, in the order each emoji was first given."
+                    },
+                    "pinned": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "Who pinned it."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was pinned."
+                            }
+                          },
+                          "required": ["by", "at"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its pin; null while it isn't pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -47394,9 +47664,21 @@
                         "delete": {
                           "type": "boolean",
                           "description": "Whether the caller may delete it."
+                        },
+                        "reply": {
+                          "type": "boolean",
+                          "description": "Whether the caller may reply to it."
+                        },
+                        "react": {
+                          "type": "boolean",
+                          "description": "Whether the caller may react to it."
+                        },
+                        "pin": {
+                          "type": "boolean",
+                          "description": "Whether the caller may pin or unpin it."
                         }
                       },
-                      "required": ["edit", "delete"],
+                      "required": ["edit", "delete", "reply", "react", "pin"],
                       "additionalProperties": false,
                       "description": "What the caller may do with the message, worked out on the server."
                     }
@@ -47409,6 +47691,10 @@
                     "createdAt",
                     "editedAt",
                     "deletedAt",
+                    "replyTo",
+                    "mentionIds",
+                    "reactions",
+                    "pinned",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -47558,6 +47844,102 @@
                       ],
                       "description": "When it was deleted, shown as Message deleted; null while it isn't."
                     },
+                    "replyTo": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "messageId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message replied to."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "Who posted the message replied to."
+                            },
+                            "text": {
+                              "description": "The first 200 characters of its text, mention tokens kept; null once it is deleted.",
+                              "type": ["string", "null"]
+                            },
+                            "deleted": {
+                              "type": "boolean",
+                              "description": "Whether the message replied to is deleted, or gone with its data."
+                            }
+                          },
+                          "required": ["messageId", "authorId", "text", "deleted"],
+                          "additionalProperties": false,
+                          "description": "The quote of the message a reply answers; it never changes once posted."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The quote of the message it answers; null if none."
+                    },
+                    "mentionIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members it mentions who are notified of it: active, in its audience, and not its author."
+                    },
+                    "reactions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "emoji": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32,
+                            "description": "The emoji, one of the fixed set."
+                          },
+                          "memberIds": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "description": "Who reacted with it, in the order they did; a removed member's id stays."
+                          }
+                        },
+                        "required": ["emoji", "memberIds"],
+                        "additionalProperties": false,
+                        "description": "One emoji given to the message, with who gave it."
+                      },
+                      "description": "Its reactions, one per emoji, in the order each emoji was first given."
+                    },
+                    "pinned": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "Who pinned it."
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was pinned."
+                            }
+                          },
+                          "required": ["by", "at"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its pin; null while it isn't pinned."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
@@ -47568,9 +47950,21 @@
                         "delete": {
                           "type": "boolean",
                           "description": "Whether the caller may delete it."
+                        },
+                        "reply": {
+                          "type": "boolean",
+                          "description": "Whether the caller may reply to it."
+                        },
+                        "react": {
+                          "type": "boolean",
+                          "description": "Whether the caller may react to it."
+                        },
+                        "pin": {
+                          "type": "boolean",
+                          "description": "Whether the caller may pin or unpin it."
                         }
                       },
-                      "required": ["edit", "delete"],
+                      "required": ["edit", "delete", "reply", "react", "pin"],
                       "additionalProperties": false,
                       "description": "What the caller may do with the message, worked out on the server."
                     }
@@ -47583,6 +47977,10 @@
                     "createdAt",
                     "editedAt",
                     "deletedAt",
+                    "replyTo",
+                    "mentionIds",
+                    "reactions",
+                    "pinned",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -47652,6 +48050,637 @@
         ],
         "responses": {
           "204": { "description": "The message is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/messages/{messageId}/reactions/{emoji}": {
+      "put": {
+        "operationId": "addChatReaction",
+        "description": "Gives the message the caller's reaction with the emoji; giving it again changes nothing. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+        "x-module": "chat",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "description": "The message's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The message's id."
+            }
+          },
+          {
+            "name": "emoji",
+            "in": "path",
+            "description": "One emoji of the fixed set, URL-encoded in a path: 😂 😮 😢 😀 😊 😍 🥰 😎 🤔 😅 🙃 😴 🤗 😡 🥺 ❤️ 🧡 💛 💚 💙 💜 💔 💕 👍 🙏 👎 👏 🙌 👋 💪 🤝 ✌️ 👌 🎉 🎂 🎁 🥳 ✨ 🔥 ⭐ 🏆 ✅ ❌ ❓ 👀 💯 ☕ 🍕 🏠. Any other is `validation-failed`, with the reason `unknown-reaction`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "description": "One emoji of the fixed set, URL-encoded in a path: 😂 😮 😢 😀 😊 😍 🥰 😎 🤔 😅 🙃 😴 🤗 😡 🥺 ❤️ 🧡 💛 💚 💙 💜 💔 💕 👍 🙏 👎 👏 🙌 👋 💪 🤝 ✌️ 👌 🎉 🎂 🎁 🥳 ✨ 🔥 ⭐ 🏆 ✅ ❌ ❓ 👀 💯 ☕ 🍕 🏠. Any other is `validation-failed`, with the reason `unknown-reaction`."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The caller's reaction is on the message." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeChatReaction",
+        "description": "Takes the caller's reaction with the emoji off the message; one that isn't there changes nothing. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+        "x-module": "chat",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "description": "The message's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The message's id."
+            }
+          },
+          {
+            "name": "emoji",
+            "in": "path",
+            "description": "One emoji of the fixed set, URL-encoded in a path: 😂 😮 😢 😀 😊 😍 🥰 😎 🤔 😅 🙃 😴 🤗 😡 🥺 ❤️ 🧡 💛 💚 💙 💜 💔 💕 👍 🙏 👎 👏 🙌 👋 💪 🤝 ✌️ 👌 🎉 🎂 🎁 🥳 ✨ 🔥 ⭐ 🏆 ✅ ❌ ❓ 👀 💯 ☕ 🍕 🏠. Any other is `validation-failed`, with the reason `unknown-reaction`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "description": "One emoji of the fixed set, URL-encoded in a path: 😂 😮 😢 😀 😊 😍 🥰 😎 🤔 😅 🙃 😴 🤗 😡 🥺 ❤️ 🧡 💛 💚 💙 💜 💔 💕 👍 🙏 👎 👏 🙌 👋 💪 🤝 ✌️ 👌 🎉 🎂 🎁 🥳 ✨ 🔥 ⭐ 🏆 ✅ ❌ ❓ 👀 💯 ☕ 🍕 🏠. Any other is `validation-failed`, with the reason `unknown-reaction`."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The caller's reaction is off the message." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/messages/{messageId}/pin": {
+      "put": {
+        "operationId": "pinChatMessage",
+        "description": "Pins the message for everyone in its conversation; one already pinned stays as it is. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+        "x-module": "chat",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "description": "The message's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The message's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The message is pinned." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unpinChatMessage",
+        "description": "Unpins the message, whoever pinned it; one that isn't pinned stays as it is. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
+        "x-module": "chat",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "description": "The message's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The message's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The message isn't pinned." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/conversations/{conversationId}/pins": {
+      "get": {
+        "operationId": "listChatPins",
+        "description": "Lists a conversation's pinned messages, the latest pinned first.",
+        "x-module": "chat",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "description": "The conversation's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The conversation's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation's pinned messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pins": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The message's id."
+                              },
+                              "conversationId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The conversation the message is in."
+                              },
+                              "authorId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The member who posted it; a removed member's id stays."
+                              },
+                              "text": {
+                                "type": "string",
+                                "description": "The message's plain text; empty once it is deleted."
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it was posted."
+                              },
+                              "editedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "When its author last edited it, shown as edited; null if never."
+                              },
+                              "deletedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "When it was deleted, shown as Message deleted; null while it isn't."
+                              },
+                              "replyTo": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "messageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "The message replied to."
+                                      },
+                                      "authorId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "Who posted the message replied to."
+                                      },
+                                      "text": {
+                                        "description": "The first 200 characters of its text, mention tokens kept; null once it is deleted.",
+                                        "type": ["string", "null"]
+                                      },
+                                      "deleted": {
+                                        "type": "boolean",
+                                        "description": "Whether the message replied to is deleted, or gone with its data."
+                                      }
+                                    },
+                                    "required": ["messageId", "authorId", "text", "deleted"],
+                                    "additionalProperties": false,
+                                    "description": "The quote of the message a reply answers; it never changes once posted."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The quote of the message it answers; null if none."
+                              },
+                              "mentionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "description": "The members it mentions who are notified of it: active, in its audience, and not its author."
+                              },
+                              "reactions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "emoji": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 32,
+                                      "description": "The emoji, one of the fixed set."
+                                    },
+                                    "memberIds": {
+                                      "minItems": 1,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "description": "Who reacted with it, in the order they did; a removed member's id stays."
+                                    }
+                                  },
+                                  "required": ["emoji", "memberIds"],
+                                  "additionalProperties": false,
+                                  "description": "One emoji given to the message, with who gave it."
+                                },
+                                "description": "Its reactions, one per emoji, in the order each emoji was first given."
+                              },
+                              "pinned": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "by": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "Who pinned it."
+                                      },
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                        "description": "When it was pinned."
+                                      }
+                                    },
+                                    "required": ["by", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "Its pin; null while it isn't pinned."
+                              },
+                              "can": {
+                                "type": "object",
+                                "properties": {
+                                  "edit": {
+                                    "type": "boolean",
+                                    "description": "Whether the caller may edit it."
+                                  },
+                                  "delete": {
+                                    "type": "boolean",
+                                    "description": "Whether the caller may delete it."
+                                  },
+                                  "reply": {
+                                    "type": "boolean",
+                                    "description": "Whether the caller may reply to it."
+                                  },
+                                  "react": {
+                                    "type": "boolean",
+                                    "description": "Whether the caller may react to it."
+                                  },
+                                  "pin": {
+                                    "type": "boolean",
+                                    "description": "Whether the caller may pin or unpin it."
+                                  }
+                                },
+                                "required": ["edit", "delete", "reply", "react", "pin"],
+                                "additionalProperties": false,
+                                "description": "What the caller may do with the message, worked out on the server."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "conversationId",
+                              "authorId",
+                              "text",
+                              "createdAt",
+                              "editedAt",
+                              "deletedAt",
+                              "replyTo",
+                              "mentionIds",
+                              "reactions",
+                              "pinned",
+                              "can"
+                            ],
+                            "additionalProperties": false,
+                            "description": "The message pinned."
+                          },
+                          "pinnedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "Who pinned it."
+                          },
+                          "pinnedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was pinned."
+                          }
+                        },
+                        "required": ["message", "pinnedBy", "pinnedAt"],
+                        "additionalProperties": false,
+                        "description": "A pinned message."
+                      },
+                      "description": "Every pinned message, the latest pinned first."
+                    }
+                  },
+                  "required": ["pins"],
+                  "additionalProperties": false,
+                  "description": "The conversation's pinned messages."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/conversations/{conversationId}/typing": {
+      "post": {
+        "operationId": "sendChatTyping",
+        "description": "Tells the conversation's other members the caller is typing, as a live event that is never kept or replayed; a repeat within 2 seconds sends none. A closed direct message is `conversation-closed`.",
+        "x-module": "chat",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "description": "The conversation's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The conversation's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The others are told." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

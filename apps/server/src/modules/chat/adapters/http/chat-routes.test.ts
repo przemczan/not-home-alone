@@ -1,19 +1,27 @@
 import { randomUUID } from "node:crypto";
 import {
   CHAT_MODULE_KEY,
+  chatEvents,
   conversationChangedEvent,
   conversationHiddenEvent,
   conversationShownEvent,
   EVENTS_PATH,
+  MESSAGE_TEXT_MAX_LENGTH,
+  mentionToken,
   messageDeletedEvent,
   messageEditedEvent,
   messagePostedEvent,
   MESSAGES_PAGE_SIZE,
+  pinsChangedEvent,
   problemMediaType,
   problemTypes,
+  reactionsChangedEvent,
+  REPLY_EXCERPT_MAX_LENGTH,
   serverMessageSchema,
+  typingEvent,
   type ChatConversation,
   type ChatMessage,
+  type ChatPin,
   type ProblemType,
   type ServerMessage,
 } from "@nothomealone/contracts";
@@ -32,7 +40,9 @@ import type {
 } from "../../../../platform/live-updates/live-events.ts";
 import type { ModuleFactory } from "../../../../platform/modules/index.ts";
 import { apiHeaders } from "../../../../test-support/test-app.ts";
+import { REPLY_EXCERPT_MAX_LENGTH as SERVER_REPLY_EXCERPT_MAX_LENGTH } from "../../domain/replies.ts";
 import { chatModule } from "../../index.ts";
+import { UNKNOWN_REACTION_REASON } from "./problems.ts";
 
 interface Published {
   readonly event: LiveEventFields;
@@ -147,6 +157,24 @@ const calls = {
     payload: { text },
   }),
   deleteMessage: (id: string): Call => ({ method: "DELETE", url: `${BASE}/messages/${id}` }),
+  postReply: (id: string, text: string, replyToId: string): Call => ({
+    method: "POST",
+    url: `${BASE}/conversations/${id}/messages`,
+    payload: { text, replyToId },
+  }),
+  // An emoji goes in the path URL-encoded, as a client sends it.
+  addReaction: (id: string, emoji: string): Call => ({
+    method: "PUT",
+    url: `${BASE}/messages/${id}/reactions/${encodeURIComponent(emoji)}`,
+  }),
+  removeReaction: (id: string, emoji: string): Call => ({
+    method: "DELETE",
+    url: `${BASE}/messages/${id}/reactions/${encodeURIComponent(emoji)}`,
+  }),
+  pinMessage: (id: string): Call => ({ method: "PUT", url: `${BASE}/messages/${id}/pin` }),
+  unpinMessage: (id: string): Call => ({ method: "DELETE", url: `${BASE}/messages/${id}/pin` }),
+  listPins: (id: string): Call => ({ method: "GET", url: `${BASE}/conversations/${id}/pins` }),
+  sendTyping: (id: string): Call => ({ method: "POST", url: `${BASE}/conversations/${id}/typing` }),
 };
 
 /** Every route that names a conversation, on the given one, and the message routes on a message. */
@@ -165,6 +193,13 @@ function namedRoutes(
     { name: "postMessage", call: calls.postMessage(conversationId, "Hello") },
     { name: "editMessage", call: calls.editMessage(messageId, "Changed") },
     { name: "deleteMessage", call: calls.deleteMessage(messageId) },
+    { name: "postReply", call: calls.postReply(conversationId, "Yes", messageId) },
+    { name: "addReaction", call: calls.addReaction(messageId, "👍") },
+    { name: "removeReaction", call: calls.removeReaction(messageId, "👍") },
+    { name: "pinMessage", call: calls.pinMessage(messageId) },
+    { name: "unpinMessage", call: calls.unpinMessage(messageId) },
+    { name: "listPins", call: calls.listPins(conversationId) },
+    { name: "sendTyping", call: calls.sendTyping(conversationId) },
   ];
 }
 
@@ -174,7 +209,7 @@ function everyRoute(
   messageId: string,
   memberId: string,
 ): { readonly name: string; readonly call: Call; readonly writes: boolean }[] {
-  const reads = new Set(["getConversation", "listMessages"]);
+  const reads = new Set(["getConversation", "listMessages", "listPins"]);
   return [
     { name: "listConversations", call: calls.listConversations(), writes: false },
     { name: "createRoom", call: calls.createRoom("New"), writes: true },
@@ -311,6 +346,9 @@ async function setPermission(
 
 const ALL = { post: true, rename: true, delete: true, addMembers: true, leave: true };
 const POST_ONLY = { post: true, rename: false, delete: false, addMembers: false, leave: false };
+/** What any member with edit may do with a message not deleted, in a conversation not closed. */
+const ON_MESSAGE = { reply: true, react: true, pin: true };
+const NONE_ON_MESSAGE = { reply: false, react: false, pin: false };
 
 function toMembers(...members: readonly SignedInTestMember[]): PublishOptions {
   return { audience: { kind: "members", memberIds: members.map((each) => each.member.id) } };
@@ -343,6 +381,7 @@ describe("the chat routes", () => {
       lastMessageAt: null,
       memberIds: [],
       closed: false,
+      pinnedCount: 0,
       can: POST_ONLY,
     });
     expect(await listed(family, parent)).toEqual([first]);
@@ -394,7 +433,11 @@ describe("the chat routes", () => {
       createdAt: postedAt,
       editedAt: null,
       deletedAt: null,
-      can: { edit: true, delete: true },
+      replyTo: null,
+      mentionIds: [],
+      reactions: [],
+      pinned: null,
+      can: { edit: true, delete: true, ...ON_MESSAGE },
     });
     family.clock.advance({ ms: 1000 });
     const edited = await answered<ChatMessage>(
@@ -407,7 +450,7 @@ describe("the chat routes", () => {
     });
     // Another member sees it, and a Parent may delete it in a family room but not edit it.
     expect(await messagesOf(family, parent, room.id)).toEqual([
-      { ...edited, can: { edit: false, delete: true } },
+      { ...edited, can: { edit: false, delete: true, ...ON_MESSAGE } },
     ]);
 
     await expectStatus(call(family, parent, calls.deleteMessage(message.id)), 204);
@@ -416,7 +459,7 @@ describe("the chat routes", () => {
       ...edited,
       text: "",
       deletedAt: family.clock.now().toISOString(),
-      can: { edit: false, delete: false },
+      can: { edit: false, delete: false, ...NONE_ON_MESSAGE },
     });
     expect(
       (await answered<ChatConversation>(call(family, child, calls.getConversation(room.id))))
@@ -510,7 +553,7 @@ describe("the chat routes", () => {
 
     const message = await post(family, ben, made.id);
     expect(await messagesOf(family, ann, made.id)).toEqual([
-      { ...message, can: { edit: false, delete: false } },
+      { ...message, can: { edit: false, delete: false, ...ON_MESSAGE } },
     ]);
   });
 
@@ -820,6 +863,42 @@ describe("a closed direct message", () => {
   });
 });
 
+describe("a closed direct message's messages", () => {
+  it("take no reply, reaction, pin or typing, answering conversation-closed", async () => {
+    const family = await chatFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const direct = await openDirect(family, ann, ben);
+    const message = await post(family, ann, direct.id);
+    await expectStatus(call(family, ann, calls.addReaction(message.id, "👍")), 204);
+    await expectStatus(call(family, ann, calls.pinMessage(message.id)), 204);
+    await removeMember(family, admin, ben);
+    family.published.splice(0);
+
+    for (const request of [
+      calls.postReply(direct.id, "Hello?", message.id),
+      calls.addReaction(message.id, "❤️"),
+      calls.removeReaction(message.id, "👍"),
+      calls.pinMessage(message.id),
+      calls.unpinMessage(message.id),
+      calls.sendTyping(direct.id),
+    ]) {
+      expectProblem(await call(family, ann, request), 409, problemTypes.conversationClosed);
+    }
+    // Its pins are still read, and its messages keep their reactions and pins.
+    expect((await pinsOf(family, ann, direct.id)).map((pin) => pin.message.id)).toEqual([
+      message.id,
+    ]);
+    expect((await messagesOf(family, ann, direct.id))[0]).toMatchObject({
+      reactions: [{ emoji: "👍", memberIds: [ann.member.id] }],
+      pinned: { by: ann.member.id },
+      can: { edit: true, delete: true, ...NONE_ON_MESSAGE },
+    });
+    expect(family.published).toEqual([]);
+  });
+});
+
 describe("switched off and permissions", () => {
   it("answers every route module-switched-off, and keeps the chat for when it is on", async () => {
     const family = await chatFamily();
@@ -1070,7 +1149,7 @@ describe("a removed member", () => {
       createdBy: ann.member.id,
     });
     expect(await messagesOf(family, ben, generalId)).toEqual([
-      { ...theirs, can: { edit: false, delete: false } },
+      { ...theirs, can: { edit: false, delete: false, ...ON_MESSAGE } },
     ]);
     expect(family.published).toHaveLength(2);
     expect(family.published).toEqual(
@@ -1089,30 +1168,427 @@ describe("a removed member", () => {
   });
 });
 
-/** A live-updates socket subscribed to chat's events, keeping every message it gets. */
+async function pinsOf(
+  family: Family,
+  member: SignedInTestMember,
+  conversationId: string,
+): Promise<ChatPin[]> {
+  return (await answered<{ pins: ChatPin[] }>(call(family, member, calls.listPins(conversationId))))
+    .pins;
+}
+
+describe("replies", () => {
+  it("quote the start of the message they answer, which an edit keeps and a delete empties", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const long = `${mentionToken(ben.member.id)} ${"a".repeat(300)}`;
+    const original = await post(family, ann, room.id, long);
+
+    const reply = await answered<ChatMessage>(
+      call(family, ben, calls.postReply(room.id, "Sure", original.id)),
+      201,
+    );
+    const quote = {
+      messageId: original.id,
+      authorId: ann.member.id,
+      // The first 200 characters, the mention token kept as it is.
+      text: long.slice(0, REPLY_EXCERPT_MAX_LENGTH),
+      deleted: false,
+    };
+    expect(reply.replyTo).toEqual(quote);
+    expect(SERVER_REPLY_EXCERPT_MAX_LENGTH).toBe(REPLY_EXCERPT_MAX_LENGTH);
+    expect(original.replyTo).toBeNull();
+
+    const edited = await answered<ChatMessage>(
+      call(family, ben, calls.editMessage(reply.id, "No")),
+    );
+    expect(edited.replyTo).toEqual(quote);
+
+    await expectStatus(call(family, ann, calls.deleteMessage(original.id)), 204);
+    const shown = (await messagesOf(family, ben, room.id)).find((each) => each.id === reply.id);
+    expect(shown?.replyTo).toEqual({ ...quote, text: null, deleted: true });
+  });
+
+  it("answer not-found for a message deleted, unknown or in another conversation", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const other = await makeRoom(family, ann, "Other");
+    const elsewhere = await post(family, ann, other.id);
+    const deleted = await post(family, ann, room.id);
+    await expectStatus(call(family, ann, calls.deleteMessage(deleted.id)), 204);
+    family.published.splice(0);
+
+    for (const target of [elsewhere.id, deleted.id, randomUUID()]) {
+      expectProblem(
+        await call(family, ann, calls.postReply(room.id, "Hm", target)),
+        404,
+        problemTypes.notFound,
+      );
+    }
+    expect(await messagesOf(family, ann, room.id)).toHaveLength(1);
+    expect(family.published).toEqual([]);
+  });
+});
+
+describe("mentions", () => {
+  it("keep only active members of the audience but the author, worked out again on edit", async () => {
+    const family = await chatFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const cat = await family.makeSignedInMember({ role: "child" });
+    const dan = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const secret = await makePrivateRoom(family, ann, [ben]);
+    await removeMember(family, admin, dan);
+    const text = [ann, ben, cat, dan]
+      .map((member) => mentionToken(member.member.id))
+      .concat(mentionToken(randomUUID()))
+      .join(" ");
+
+    const inRoom = await post(family, ann, room.id, text);
+    expect(inRoom.text).toBe(text);
+    expect(inRoom.mentionIds).toEqual([ben.member.id, cat.member.id]);
+    expect((await post(family, ann, secret.id, text)).mentionIds).toEqual([ben.member.id]);
+
+    const edited = await answered<ChatMessage>(
+      call(family, ann, calls.editMessage(inRoom.id, `Only ${mentionToken(cat.member.id)}`)),
+    );
+    expect(edited.mentionIds).toEqual([cat.member.id]);
+    expect((await messagesOf(family, ben, room.id))[0]?.mentionIds).toEqual([cat.member.id]);
+  });
+
+  it("count their tokens in the message's 4,000 characters", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const token = mentionToken(ben.member.id);
+    const fits = `${token}${"x".repeat(MESSAGE_TEXT_MAX_LENGTH - token.length)}`;
+
+    expect((await post(family, ann, room.id, fits)).mentionIds).toEqual([ben.member.id]);
+    expectProblem(
+      await call(family, ann, calls.postMessage(room.id, `${fits}x`)),
+      400,
+      problemTypes.validationFailed,
+    );
+  });
+});
+
+describe("reactions", () => {
+  it("give several emoji a member, each once, listed in the order first given", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "parent" });
+    const room = await makeRoom(family, ann);
+    const message = await post(family, ann, room.id);
+    family.published.splice(0);
+
+    // The red heart carries U+FE0F, and comes URL-encoded like any other.
+    for (const [member, emoji] of [
+      [ben, "❤️"],
+      [ann, "👍"],
+      [ben, "👍"],
+      [ben, "❤️"],
+    ] as const) {
+      await expectStatus(call(family, member, calls.addReaction(message.id, emoji)), 204);
+    }
+    expect((await messagesOf(family, ann, room.id))[0]?.reactions).toEqual([
+      { emoji: "❤️", memberIds: [ben.member.id] },
+      { emoji: "👍", memberIds: [ann.member.id, ben.member.id] },
+    ]);
+
+    await expectStatus(call(family, ben, calls.removeReaction(message.id, "❤️")), 204);
+    await expectStatus(call(family, ben, calls.removeReaction(message.id, "❤️")), 204);
+    expect((await messagesOf(family, ann, room.id))[0]?.reactions).toEqual([
+      { emoji: "👍", memberIds: [ann.member.id, ben.member.id] },
+    ]);
+
+    // Giving one again, or taking off one that isn't there, tells nobody.
+    const changed = {
+      event: messageEvent(reactionsChangedEvent.type, room.id, message.id),
+      options: toModule,
+    };
+    expect(family.published).toEqual([changed, changed, changed, changed]);
+    expect(family.publishedInTransaction).toEqual([]);
+  });
+
+  it("answer validation-failed with unknown-reaction for an emoji outside the set", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const message = await post(family, ann, room.id);
+    family.published.splice(0);
+
+    for (const emoji of ["🦄", "❤", "x"]) {
+      for (const request of [
+        calls.addReaction(message.id, emoji),
+        calls.removeReaction(message.id, emoji),
+      ]) {
+        const response = await call(family, ann, request);
+        expectProblem(response, 422, problemTypes.validationFailed);
+        expect(response.json<{ reasons: string[] }>().reasons).toEqual([UNKNOWN_REACTION_REASON]);
+      }
+    }
+    expect(family.published).toEqual([]);
+  });
+
+  it("answer not-found for a deleted message, and go with it", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const message = await post(family, ann, room.id);
+    await expectStatus(call(family, ann, calls.addReaction(message.id, "👍")), 204);
+    await expectStatus(call(family, ann, calls.deleteMessage(message.id)), 204);
+
+    for (const request of [
+      calls.addReaction(message.id, "👍"),
+      calls.removeReaction(message.id, "👍"),
+    ]) {
+      expectProblem(await call(family, ann, request), 404, problemTypes.notFound);
+    }
+    expect((await messagesOf(family, ann, room.id))[0]).toMatchObject({
+      reactions: [],
+      can: { edit: false, delete: false, ...NONE_ON_MESSAGE },
+    });
+  });
+});
+
+describe("pins", () => {
+  it("pin a message once, list the latest pinned first, and let anyone unpin", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const first = await post(family, ann, room.id, "First");
+    family.clock.advance({ ms: 1 });
+    const second = await post(family, ann, room.id, "Second");
+    family.published.splice(0);
+
+    await expectStatus(call(family, ann, calls.pinMessage(first.id)), 204);
+    const firstPinnedAt = family.clock.now().toISOString();
+    family.clock.advance({ ms: 1000 });
+    await expectStatus(call(family, ben, calls.pinMessage(second.id)), 204);
+    const secondPinnedAt = family.clock.now().toISOString();
+    await expectStatus(call(family, ann, calls.pinMessage(second.id)), 204);
+
+    expect(await pinsOf(family, ann, room.id)).toEqual([
+      {
+        message: { ...second, pinned: { by: ben.member.id, at: secondPinnedAt } },
+        pinnedBy: ben.member.id,
+        pinnedAt: secondPinnedAt,
+      },
+      {
+        message: { ...first, pinned: { by: ann.member.id, at: firstPinnedAt } },
+        pinnedBy: ann.member.id,
+        pinnedAt: firstPinnedAt,
+      },
+    ]);
+    expect(
+      (await answered<ChatConversation>(call(family, ann, calls.getConversation(room.id))))
+        .pinnedCount,
+    ).toBe(2);
+
+    // Ben unpins Ann's pin; unpinning again changes nothing.
+    await expectStatus(call(family, ben, calls.unpinMessage(first.id)), 204);
+    await expectStatus(call(family, ben, calls.unpinMessage(first.id)), 204);
+    expect((await pinsOf(family, ben, room.id)).map((pin) => pin.message.id)).toEqual([second.id]);
+    expect((await messagesOf(family, ben, room.id)).map((each) => each.pinned)).toEqual([
+      { by: ben.member.id, at: secondPinnedAt },
+      null,
+    ]);
+
+    // Deleting a pinned message unpins it, and says so.
+    await expectStatus(call(family, ann, calls.deleteMessage(second.id)), 204);
+    expect(await pinsOf(family, ann, room.id)).toEqual([]);
+    expect((await listed(family, ann)).find((each) => each.id === room.id)?.pinnedCount).toBe(0);
+    expectProblem(await call(family, ann, calls.pinMessage(second.id)), 404, problemTypes.notFound);
+    expectProblem(
+      await call(family, ann, calls.unpinMessage(second.id)),
+      404,
+      problemTypes.notFound,
+    );
+
+    const pinsChanged = (messageId: string) => ({
+      event: messageEvent(pinsChangedEvent.type, room.id, messageId),
+      options: toModule,
+    });
+    expect(family.published).toEqual([
+      pinsChanged(first.id),
+      pinsChanged(second.id),
+      pinsChanged(first.id),
+      {
+        event: messageEvent(messageDeletedEvent.type, room.id, second.id),
+        options: toModule,
+      },
+      pinsChanged(second.id),
+    ]);
+    expect(family.publishedInTransaction).toEqual([]);
+  });
+});
+
+function typing(conversationId: string, member: SignedInTestMember) {
+  return { type: typingEvent.type, conversationId, memberId: member.member.id };
+}
+
+describe("the typing line", () => {
+  it("tells the audience once each 2 seconds, ephemeral, a private room's members only", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann);
+    const secret = await makePrivateRoom(family, ann, [ben]);
+    family.published.splice(0);
+
+    await expectStatus(call(family, ann, calls.sendTyping(room.id)), 204);
+    family.clock.advance({ ms: 1999 });
+    await expectStatus(call(family, ann, calls.sendTyping(room.id)), 204);
+    await expectStatus(call(family, ben, calls.sendTyping(room.id)), 204);
+    family.clock.advance({ ms: 1 });
+    await expectStatus(call(family, ann, calls.sendTyping(room.id)), 204);
+    await expectStatus(call(family, ann, calls.sendTyping(secret.id)), 204);
+
+    expect(family.published).toEqual([
+      { event: typing(room.id, ann), options: { ...toModule, ephemeral: true } },
+      { event: typing(room.id, ben), options: { ...toModule, ephemeral: true } },
+      { event: typing(room.id, ann), options: { ...toModule, ephemeral: true } },
+      { event: typing(secret.id, ann), options: { ...toMembers(ann, ben), ephemeral: true } },
+    ]);
+  });
+});
+
+describe("replies, reactions, pins and typing in a private room", () => {
+  it("send their events to its members only, after the commit", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const secret = await makePrivateRoom(family, ann, [ben]);
+    const message = await post(family, ann, secret.id);
+    family.published.splice(0);
+
+    const reply = await answered<ChatMessage>(
+      call(
+        family,
+        ben,
+        calls.postReply(secret.id, `Yes ${mentionToken(ann.member.id)}`, message.id),
+      ),
+      201,
+    );
+    await expectStatus(call(family, ben, calls.addReaction(message.id, "👍")), 204);
+    await expectStatus(call(family, ben, calls.removeReaction(message.id, "👍")), 204);
+    await expectStatus(call(family, ben, calls.pinMessage(message.id)), 204);
+    await expectStatus(call(family, ann, calls.unpinMessage(message.id)), 204);
+
+    const toUs = toMembers(ann, ben);
+    expect(family.published).toEqual([
+      { event: messageEvent(messagePostedEvent.type, secret.id, reply.id), options: toUs },
+      { event: messageEvent(reactionsChangedEvent.type, secret.id, message.id), options: toUs },
+      { event: messageEvent(reactionsChangedEvent.type, secret.id, message.id), options: toUs },
+      { event: messageEvent(pinsChangedEvent.type, secret.id, message.id), options: toUs },
+      { event: messageEvent(pinsChangedEvent.type, secret.id, message.id), options: toUs },
+    ]);
+    expect(family.publishedInTransaction).toEqual([]);
+  });
+
+  it("reach a member's socket, typing with no sequence and never replayed, and never a non-member's", async () => {
+    const family = await chatFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const cat = await family.makeSignedInMember({ role: "child" });
+    const secret = await makePrivateRoom(family, ann, [ben]);
+    const { id: generalId } = await general(family, ann);
+    const message = await post(family, ann, secret.id);
+    await setPermission(family, parent, cat, "none");
+    const url = await listening(family);
+    const member = await connect(url, ben);
+    const outsider = await connect(url, admin);
+    const withoutChat = await connect(url, cat);
+    const stopped = member.position;
+    if (stopped === undefined) throw new Error("The socket never subscribed");
+
+    await expectStatus(call(family, ann, calls.addReaction(message.id, "👍")), 204);
+    await expectStatus(call(family, ann, calls.pinMessage(message.id)), 204);
+    await expectStatus(call(family, ann, calls.sendTyping(secret.id)), 204);
+    await expectStatus(call(family, ann, calls.sendTyping(generalId)), 204);
+
+    const kept = [
+      {
+        type: reactionsChangedEvent.type,
+        conversationId: secret.id,
+        messageId: message.id,
+        occurredAt: expect.any(String),
+        sequence: expect.any(Number),
+      },
+      {
+        type: pinsChangedEvent.type,
+        conversationId: secret.id,
+        messageId: message.id,
+        occurredAt: expect.any(String),
+        sequence: expect.any(Number),
+      },
+    ];
+    const typingIn = (conversationId: string) => ({
+      type: typingEvent.type,
+      conversationId,
+      memberId: ann.member.id,
+      occurredAt: expect.any(String),
+    });
+    // toEqual holds each typing event to having no sequence at all.
+    expect(await member.drain()).toEqual([...kept, typingIn(secret.id), typingIn(generalId)]);
+    expect(await outsider.drain()).toEqual([typingIn(generalId)]);
+    expect(await withoutChat.drain()).toEqual([]);
+
+    const resumed = await connect(url, ben);
+    expect(await resumed.resume(stopped)).toEqual(kept);
+  });
+});
+
+/** Where a socket stopped, to resume from. */
+interface StreamPosition {
+  readonly streamId: string;
+  readonly sequence: number;
+}
+
+const CHAT_EVENT_TYPES = chatEvents.map((definition) => definition.type);
+
+/** A live-updates socket subscribed to every chat event, keeping every message it gets. */
 class ChatSocket {
   readonly messages: ServerMessage[] = [];
   readonly #socket: WebSocket;
   #waiters: (() => void)[] = [];
+  /** How many subscribes are still unanswered among the messages kept. */
+  #unanswered = 0;
+  /** Where the stream stood at the last `subscribed` reply. */
+  position: StreamPosition | undefined;
 
   constructor(socket: WebSocket) {
     this.#socket = socket;
     socket.on("message", (data: Buffer) => {
-      this.messages.push(serverMessageSchema.parse(JSON.parse(data.toString())));
+      const message = serverMessageSchema.parse(JSON.parse(data.toString()));
+      if (message.type === "subscribed") {
+        this.position = { streamId: message.streamId, sequence: message.sequence };
+      }
+      this.messages.push(message);
       for (const wake of this.#waiters.splice(0)) wake();
     });
   }
 
   /**
    * Subscribes again and answers the chat events that came before the reply: the server answers
-   * after anything it sent before, so nothing else is on its way.
+   * after anything it sent before, a resume's replay too, so nothing else is on its way.
    */
-  async drain(): Promise<unknown[]> {
-    const start = this.messages.length;
-    this.#socket.send(JSON.stringify({ type: "subscribe", events: [messagePostedEvent.type] }));
-    while (!this.messages.slice(start).some((message) => message.type === "subscribed")) {
+  async drain(): Promise<{ [field: string]: unknown }[]> {
+    this.#subscribe();
+    const replies = () => this.messages.filter((message) => message.type === "subscribed").length;
+    while (replies() < this.#unanswered) {
       await new Promise<void>((resolve) => this.#waiters.push(resolve));
     }
+    this.#unanswered = 0;
     return this.messages
       .splice(0)
       .flatMap((message) =>
@@ -1120,6 +1596,27 @@ class ChatSocket {
           ? [message.event]
           : [],
       );
+  }
+
+  /** Subscribes resuming where another socket stopped, and answers the events replayed. */
+  async resume(from: StreamPosition): Promise<{ [field: string]: unknown }[]> {
+    this.#subscribe(from);
+    return this.drain();
+  }
+
+  close(): void {
+    this.#socket.close();
+  }
+
+  #subscribe(resume?: StreamPosition): void {
+    this.#unanswered += 1;
+    this.#socket.send(
+      JSON.stringify({
+        type: "subscribe",
+        events: CHAT_EVENT_TYPES,
+        ...(resume === undefined ? {} : { resume }),
+      }),
+    );
   }
 }
 
@@ -1135,4 +1632,12 @@ async function connect(url: string, member: SignedInTestMember): Promise<ChatSoc
   const changes = new ChatSocket(socket);
   await changes.drain();
   return changes;
+}
+
+/** The family's app listening on a port, as sockets need it; answers its WebSocket address. */
+async function listening(family: Family): Promise<string> {
+  await family.app.listen({ host: "127.0.0.1", port: 0 });
+  const address = family.app.server.address();
+  if (address === null || typeof address === "string") throw new Error("Not listening on a port");
+  return `ws://127.0.0.1:${String(address.port)}`;
 }

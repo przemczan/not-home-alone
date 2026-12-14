@@ -19,17 +19,21 @@ import { GetConversation } from "./application/get-conversation.ts";
 import { LeaveConversation } from "./application/leave-conversation.ts";
 import { ListConversations } from "./application/list-conversations.ts";
 import { ListMessages } from "./application/list-messages.ts";
+import { ListPins } from "./application/list-pins.ts";
 import { MessageDeletion } from "./application/message-deletion.ts";
 import { OpenDirectMessage } from "./application/open-direct-message.ts";
+import { PinMessage } from "./application/pin-message.ts";
 import { PostMessage } from "./application/post-message.ts";
+import { ReactToMessage } from "./application/react-to-message.ts";
 import { RemoveMemberFromChat } from "./application/remove-member.ts";
 import { RenameConversation } from "./application/rename-conversation.ts";
+import { SendTyping } from "./application/typing.ts";
 import type { Members } from "./ports/members.ts";
 
 /**
  * The composition root of chat: General, family rooms, private rooms and direct messages, with
- * plain-text messages its authors may edit and delete (docs/chat/spec.md). Building it touches no
- * table: General is made on first use.
+ * plain-text messages its authors may edit and delete, replies, mentions, reactions, pins and the
+ * typing line (docs/chat/spec.md). Building it touches no table: General is made on first use.
  */
 export function createChatModule(platform: ModulePlatform): ModuleDefinition {
   const chats = new SqliteChatRepository(platform.database.db);
@@ -64,14 +68,19 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
         postMessage: new PostMessage(writing),
         editMessage: new EditMessage(writing),
         deleteMessage: new DeleteMessage({ ...writing, messageDeletion }),
+        reactToMessage: new ReactToMessage(writing),
+        pinMessage: new PinMessage(writing),
+        listPins: new ListPins(reading),
+        sendTyping: new SendTyping({ ...reading, changes, clock: platform.clock }),
       },
       members,
     ),
     eventTypes: chatEvents,
     // A removed member leaves every private room, and one left with nobody goes with its messages;
     // their direct messages keep them, closed, and their messages stay under their name
-    // (docs/modules/decisions/0012-removed-member-handler.md). Those rows keep pointing at the
-    // member, so removal must keep the member's row (marked removed) rather than delete it.
+    // (docs/modules/decisions/0012-removed-member-handler.md), as do their reactions, pins and the
+    // mentions of them. Those rows keep pointing at the member, so removal must keep the member's
+    // row (marked removed) rather than delete it.
     memberRemoved: ({ tx, familyId, memberId }) => {
       const inRemoval = new SqliteChatRepository(tx);
       const afterCommit = new RemoveMemberFromChat({

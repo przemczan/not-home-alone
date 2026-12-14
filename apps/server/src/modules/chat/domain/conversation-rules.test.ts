@@ -4,7 +4,11 @@ import {
   conversationCan,
   mayDeleteMessage,
   mayEditMessage,
+  mayPin,
+  mayReact,
+  mayReply,
   maySee,
+  mayType,
   messageCan,
   type ChatActor,
   type ChatPermission,
@@ -178,5 +182,75 @@ describe("who may edit and delete a message", () => {
       can.edit,
       can.delete,
     ]).toEqual(expected);
+  });
+});
+
+describe("who may reply to, react to and pin a message, and type", () => {
+  it.each<
+    [
+      ConversationKind,
+      Who,
+      {
+        member?: boolean;
+        closed?: boolean;
+        deleted?: boolean;
+        permission?: ChatPermission;
+      },
+      [onMessage: boolean, type: boolean],
+    ]
+  >([
+    ["general", "child", {}, [true, true]],
+    ["general", "parent", {}, [true, true]],
+    ["general", "admin", {}, [true, true]],
+    ["family-room", "child", {}, [true, true]],
+    ["private-room", "child", {}, [true, true]],
+    ["private-room", "admin", {}, [true, true]],
+    ["direct", "child", {}, [true, true]],
+    // Outside a private room or direct message, a Parent or an admin as much as a Child.
+    ["private-room", "child", { member: false }, [false, false]],
+    ["private-room", "parent", { member: false }, [false, false]],
+    ["private-room", "admin", { member: false }, [false, false]],
+    ["direct", "parent", { member: false }, [false, false]],
+    ["direct", "admin", { member: false }, [false, false]],
+    // A closed direct message takes none of it.
+    ["direct", "child", { closed: true }, [false, false]],
+    ["direct", "admin", { closed: true }, [false, false]],
+    // A deleted message takes none of it; typing doesn't name one.
+    ["general", "child", { deleted: true }, [false, true]],
+    ["private-room", "parent", { deleted: true }, [false, true]],
+    ["general", "admin", { permission: "view" }, [false, false]],
+    ["private-room", "child", { permission: "view" }, [false, false]],
+    ["general", "admin", { permission: "none" }, [false, false]],
+  ])("%s, a %s, %o", (kind, who, details, [onMessage, type]) => {
+    const caller = actor(who, details.permission ?? "edit");
+    const ruled = conversation(kind, {
+      creator: false,
+      member: details.member ?? true,
+      closed: details.closed ?? false,
+    });
+    // Another member's message: none of these asks to be its author.
+    const message = { authorId: OTHER, deletedAt: details.deleted === true ? new Date(1) : null };
+    expect([
+      mayReply(caller, ruled, message),
+      mayReact(caller, ruled, message),
+      mayPin(caller, ruled, message),
+    ]).toEqual([onMessage, onMessage, onMessage]);
+    expect(mayType(caller, ruled)).toBe(type);
+    expect(messageCan(caller, ruled, message)).toMatchObject({
+      reply: onMessage,
+      react: onMessage,
+      pin: onMessage,
+    });
+  });
+
+  it("is the same on one's own message as on another's", () => {
+    const ruled = conversation("general", { creator: false, member: true });
+    for (const authorId of [ME, OTHER]) {
+      expect(messageCan(actor("child"), ruled, { authorId, deletedAt: null })).toMatchObject({
+        reply: true,
+        react: true,
+        pin: true,
+      });
+    }
   });
 });

@@ -1,4 +1,8 @@
-import { MESSAGE_TEXT_MAX_LENGTH, type ChatMessage } from "@nothomealone/contracts";
+import {
+  MESSAGE_TEXT_MAX_LENGTH,
+  type ChatConversation,
+  type ChatMessage,
+} from "@nothomealone/contracts";
 import {
   Alert,
   Avatar,
@@ -6,15 +10,28 @@ import {
   Dialog,
   Icon,
   IconButton,
+  MentionTextarea,
   Menu,
   MessageBubble,
-  Textarea,
+  MessageQuote,
+  type MentionValue,
   type MenuItem,
 } from "@nothomealone/design-system";
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { messagesOf, useDeleteMessage, useEditMessage, useMessages } from "../../api/chat.ts";
+import {
+  messagesOf,
+  useDeleteMessage,
+  useEditMessage,
+  useMessages,
+  usePin,
+  useUnpin,
+} from "../../api/chat.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { composerValue, storedText } from "./mention-text.ts";
+import { MessageReactions, ReactionPickerFor } from "./message-reactions.tsx";
+import { MessageText } from "./message-text.tsx";
+import { messageElementId } from "./show-message.ts";
 import { useChatMembers, type ChatMembers } from "./use-chat-members.ts";
 
 /** The messages of one day, under its heading. */
@@ -58,13 +75,21 @@ function daysOf(messages: readonly ChatMessage[], labelOf: (at: Date) => string)
  * the composer both show; never when another's arrives while they read further up.
  */
 export function MessageList({
-  conversationId,
+  conversation,
   end,
+  highlighted,
+  onReply,
+  onShowMessage,
 }: {
-  readonly conversationId: string;
+  readonly conversation: ChatConversation;
   readonly end: RefObject<HTMLElement | null>;
+  /** The message brought into view from a quote or a pin, ringed for a moment. */
+  readonly highlighted: string | undefined;
+  readonly onReply: (message: ChatMessage) => void;
+  readonly onShowMessage: (messageId: string) => void;
 }) {
   const { t } = useTranslation("chat");
+  const conversationId = conversation.id;
   const messages = useMessages(conversationId);
   const members = useChatMembers();
   const dayLabel = useDayLabel();
@@ -109,7 +134,14 @@ export function MessageList({
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
               {day.messages.map((message) => (
                 <li key={message.id}>
-                  <Message conversationId={conversationId} message={message} members={members} />
+                  <Message
+                    conversation={conversation}
+                    message={message}
+                    members={members}
+                    highlighted={message.id === highlighted}
+                    onReply={onReply}
+                    onShowMessage={onShowMessage}
+                  />
                 </li>
               ))}
             </ol>
@@ -120,22 +152,34 @@ export function MessageList({
   );
 }
 
-/** One message: its bubble with its actions, or the form editing it. */
+/**
+ * One message: its bubble, with the message it replies to, its reactions and its actions as its
+ * flags allow, or the form editing it.
+ */
 function Message({
-  conversationId,
+  conversation,
   message,
   members,
+  highlighted,
+  onReply,
+  onShowMessage,
 }: {
-  readonly conversationId: string;
+  readonly conversation: ChatConversation;
   readonly message: ChatMessage;
   readonly members: ChatMembers;
+  readonly highlighted: boolean;
+  readonly onReply: (message: ChatMessage) => void;
+  readonly onShowMessage: (messageId: string) => void;
 }) {
   const { t, i18n } = useTranslation("chat");
   const [open, setOpen] = useState<"edit" | "delete" | undefined>(undefined);
+  const pin = usePin(conversation.id);
+  const unpin = useUnpin(conversation.id);
   const own = message.authorId === members.viewerId;
   const deleted = message.deletedAt !== null;
   const author = members.memberOf(message.authorId);
   const name = members.nameOf(message.authorId);
+  const tone = own ? "on-accent" : "default";
   const time = new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(
     new Date(message.createdAt),
   );
@@ -143,8 +187,9 @@ function Message({
   if (open === "edit" && !deleted) {
     return (
       <EditMessageForm
-        conversationId={conversationId}
+        conversation={conversation}
         message={message}
+        members={members}
         onClose={() => {
           setOpen(undefined);
         }}
@@ -153,6 +198,36 @@ function Message({
   }
 
   const items: MenuItem[] = [
+    ...(message.can.reply
+      ? [
+          {
+            label: t("messages.reply"),
+            icon: <Icon name="reply" size={14} />,
+            onSelect: () => {
+              onReply(message);
+            },
+          },
+        ]
+      : []),
+    ...(message.can.pin
+      ? [
+          message.pinned === null
+            ? {
+                label: t("messages.pin"),
+                icon: <Icon name="pin" size={14} />,
+                onSelect: () => {
+                  pin.mutate(message.id);
+                },
+              }
+            : {
+                label: t("messages.unpin"),
+                icon: <Icon name="pin-off" size={14} />,
+                onSelect: () => {
+                  unpin.mutate(message.id);
+                },
+              },
+        ]
+      : []),
     ...(message.can.edit
       ? [
           {
@@ -177,11 +252,18 @@ function Message({
         ]
       : []),
   ];
+  const picker = message.can.react ? (
+    <ReactionPickerFor conversationId={conversation.id} message={message} members={members} />
+  ) : null;
+  const { replyTo } = message;
+  const replyAuthor = replyTo === null ? "" : members.nameOf(replyTo.authorId);
 
   return (
     <>
       <MessageBubble
+        id={messageElementId(message.id)}
         side={own ? "own" : "other"}
+        highlighted={highlighted}
         {...(own
           ? {}
           : {
@@ -204,30 +286,69 @@ function Message({
         dateTime={message.createdAt}
         {...(message.editedAt === null ? {} : { edited: t("messages.edited") })}
         {...(deleted ? { deleted: t("messages.deleted") } : {})}
-        {...(deleted || items.length === 0
+        {...(message.pinned === null || deleted ? {} : { pinned: t("messages.pinned") })}
+        {...(replyTo === null
           ? {}
           : {
-              actions: (
-                <Menu
-                  align="end"
-                  width={200}
-                  items={items}
-                  trigger={
-                    <IconButton
-                      label={t("messages.menu")}
-                      variant="ghost"
-                      icon={<Icon name="more-horizontal" size={16} />}
-                    />
-                  }
+              quote: (
+                <MessageQuote
+                  author={replyAuthor}
+                  tone={tone}
+                  label={t("reply.goTo", { name: replyAuthor })}
+                  // Brings the original into view when it is loaded; otherwise nothing happens.
+                  onClick={() => {
+                    onShowMessage(replyTo.messageId);
+                  }}
+                  {...(replyTo.deleted || replyTo.text === null
+                    ? { deleted: t("messages.deleted") }
+                    : {})}
+                >
+                  {replyTo.text === null ? null : (
+                    <MessageText text={replyTo.text} members={members} tone={tone} />
+                  )}
+                </MessageQuote>
+              ),
+            })}
+        {...(deleted || message.reactions.length === 0
+          ? {}
+          : {
+              reactions: (
+                <MessageReactions
+                  conversationId={conversation.id}
+                  message={message}
+                  members={members}
                 />
               ),
             })}
+        {...(deleted || (items.length === 0 && picker === null)
+          ? {}
+          : {
+              actions: (
+                <div className="flex items-center">
+                  {picker}
+                  {items.length === 0 ? null : (
+                    <Menu
+                      align="end"
+                      width={200}
+                      items={items}
+                      trigger={
+                        <IconButton
+                          label={t("messages.menu")}
+                          variant="ghost"
+                          icon={<Icon name="more-horizontal" size={16} />}
+                        />
+                      }
+                    />
+                  )}
+                </div>
+              ),
+            })}
       >
-        {message.text}
+        <MessageText text={message.text} members={members} tone={tone} />
       </MessageBubble>
       {open === "delete" ? (
         <DeleteMessageDialog
-          conversationId={conversationId}
+          conversationId={conversation.id}
           messageId={message.id}
           onClose={() => {
             setOpen(undefined);
@@ -238,41 +359,48 @@ function Message({
   );
 }
 
-/** A message's text in place of its bubble, saved or put back as it was. */
+/**
+ * A message's text in place of its bubble, with its mentions as names, saved with them as tokens
+ * or put back as it was.
+ */
 function EditMessageForm({
-  conversationId,
+  conversation,
   message,
+  members,
   onClose,
 }: {
-  readonly conversationId: string;
+  readonly conversation: ChatConversation;
   readonly message: ChatMessage;
+  readonly members: ChatMembers;
   readonly onClose: () => void;
 }) {
   const { t } = useTranslation("chat");
-  const [text, setText] = useState(message.text);
-  const edit = useEditMessage(conversationId);
+  const [value, setValue] = useState<MentionValue>(() =>
+    composerValue(message.text, members.nameOf),
+  );
+  const edit = useEditMessage(conversation.id);
+  const text = storedText(value);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmed = text.trim();
-    if (trimmed === "") return;
-    if (trimmed === message.text) {
+    if (text === "") return;
+    if (text === message.text) {
       onClose();
       return;
     }
-    edit.mutate({ messageId: message.id, text: trimmed }, { onSuccess: onClose });
+    edit.mutate({ messageId: message.id, text }, { onSuccess: onClose });
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-2">
-      <Textarea
+      <MentionTextarea
         aria-label={t("messages.editLabel")}
+        listLabel={t("mentions.listLabel")}
         rows={3}
         maxLength={MESSAGE_TEXT_MAX_LENGTH}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
+        value={value}
+        candidates={members.mentionCandidates(conversation)}
+        onValueChange={setValue}
       />
       {edit.isError ? (
         <Alert tone="danger">{t(commonErrorKey(edit.error), { ns: "common" })}</Alert>
@@ -281,7 +409,7 @@ function EditMessageForm({
         <Button variant="secondary" onClick={onClose}>
           {t("dialog.cancel")}
         </Button>
-        <Button type="submit" loading={edit.isPending} disabled={text.trim() === ""}>
+        <Button type="submit" loading={edit.isPending} disabled={text === ""}>
           {t("messages.save")}
         </Button>
       </div>

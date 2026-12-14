@@ -28,7 +28,8 @@ in the [README](README.md#open-questions).
   ([0010](decisions/0010-conversations-and-messages-as-built.md)).
 - **One direct message per pair:** opening one with a member gives the pair's
   existing one, whoever started it.
-- **Deleting a room** deletes all its messages.
+- **Deleting a room** deletes all its messages, with their mentions,
+  reactions and pins.
 - **A member added later** to a private room sees its whole history.
 - **Leaving** a private room needs edit; view only reads
   ([0007](decisions/0007-edit-and-delete.md)).
@@ -42,7 +43,8 @@ in the [README](README.md#open-questions).
 - **Removed member** ([accounts 0014](../accounts-and-access/decisions/0014-leaving-and-removing.md),
   [modules 0012](../modules/decisions/0012-removed-member-handler.md)):
   chat's member-removed handler takes them out of every private room; their
-  messages and files stay under their name marked removed. A direct message
+  messages and files, and their reactions, pins and mentions, stay under their
+  name marked removed. A direct message
   with them stays readable for the other member but takes no new messages.
   It is **closed**: posting answers 409 `conversation-closed`, and authors may
   still edit and delete their own messages in it.
@@ -53,11 +55,40 @@ in the [README](README.md#open-questions).
 
 - @mentions, replies, reactions, pins, a typing line, and "Send to chat" from
   other modules ([product 0008](../product/decisions/0008-chat-scope.md)).
+  "Send to chat" and the notifications for mentions come in later Tasks.
 - **Text:** plain text, 1 to 4,000 characters, trimmed.
 - **Pages:** 50 messages a page, newest first, deleted ones included.
-- **Reactions** are emoji, six quick ones plus a fuller set, and bubbles
-  carry no member colour ([design-system 0009](../design-system/decisions/0009-emoji.md),
+- **Replies:** a message may answer one other message in the same
+  conversation. It shows a quote of it: the author and the first 200
+  characters of its text. The target must be in the conversation and not
+  deleted, else the post answers 404. What a reply answers never changes, and
+  editing the reply doesn't change it. Once the original is deleted the quote
+  reads "Message deleted".
+- **@mentions:** a mention is the token `<@memberId>` in the text, never the
+  name, so a renamed member shows their new name and a removed one shows
+  "Name (removed)" ([design-system 0014](../design-system/decisions/0014-comments-and-mentions.md)).
+  The server keeps a mention only for an active member who is in the
+  conversation's audience and isn't the author. Any other token stays in the
+  text and is never an error. Editing a message rebuilds its mentions. Mention
+  notifications come in a later Task.
+- **Reactions** are a fixed set of emoji: six quick ones (👍 ❤️ 😂 😮 😢 🙏)
+  plus a fuller set in groups (smileys, hearts, hands, celebration, everyday),
+  drawn by the device's emoji font. A member may give several emoji to one
+  message; each is a toggle. Any other emoji answers 422 `validation-failed`
+  with the reason `unknown-reaction`. Bubbles carry no member colour
+  ([design-system 0009](../design-system/decisions/0009-emoji.md),
   [0007](../design-system/decisions/0007-member-colours.md)).
+- **Pins:** anyone with edit pins and unpins any message in a conversation
+  they see, whoever pinned it. There is no limit, and a message has at most
+  one pin. Pinning a pinned message, or unpinning one that isn't, changes
+  nothing and sends no event. The conversation shows a bar with the pinned
+  messages.
+- **A closed direct message is frozen** for replies, reactions, pins and
+  typing too: each answers 409 `conversation-closed`.
+- **The typing line:** the composer tells the conversation at most every 3
+  seconds while the text isn't blank. Others see "is typing" for 5 seconds
+  after the last sign, or until that member's message arrives. It is never
+  stored.
 - **Editing:** only by its author, at any time; marked "edited"
   ([0007](decisions/0007-edit-and-delete.md)).
 - **Deleting:** shows "Message deleted" and removes its files from the disk at
@@ -65,6 +96,8 @@ in the [README](README.md#open-questions).
   ([architecture 0017](../architecture/decisions/0017-write-once-storage-port.md)).
   They stay in backups until those backups rotate out
   ([installation 0007](../installation/decisions/0007-backups.md)).
+  It also drops the message's mentions, reactions and pin. Replies to it keep
+  their quote, which reads "Message deleted".
 - **Seen by:** each member's avatar shows under the last message they read, in
   every conversation. The same read position gives each member their unread
   count and a "New messages" line ([0005](decisions/0005-seen-by.md)).
@@ -139,9 +172,12 @@ Chat's departures from the default edit and delete
 
 - **`can` flags:** each conversation answers what the caller may do with it
   (`post`, `rename`, `delete`, `addMembers`, `leave`), and each message
-  (`edit`, `delete`). The server works them out from the same rules it
+  (`edit`, `delete`, `reply`, `react`, `pin`). The server works them out from the same rules it
   enforces, so the web shows only what will succeed
-  ([0010](decisions/0010-conversations-and-messages-as-built.md)).
+  ([0010](decisions/0010-conversations-and-messages-as-built.md),
+  [0011](decisions/0011-replies-reactions-pins-and-typing-as-built.md)).
+- A member who can't see a conversation gets 404 for its messages' replies,
+  reactions and pins too, a Parent or an admin included.
 
 Chat needs no other module: "Send to chat" lives in the other modules and
 hides while chat is off ([modules 0007](../modules/decisions/0007-no-module-dependencies.md)).

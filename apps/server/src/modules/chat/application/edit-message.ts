@@ -1,5 +1,6 @@
 import { mayEditMessage } from "../domain/conversation-rules.ts";
 import { ChatActionRefused, MessageNotFound } from "../domain/errors.ts";
+import { mentionIdsOf } from "../domain/mentions.ts";
 import { isDeleted } from "../domain/message.ts";
 import { messageText } from "../domain/message-text.ts";
 import type { ChatChanges } from "../ports/chat-changes.ts";
@@ -9,9 +10,13 @@ import type { Members } from "../ports/members.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import { ruled } from "./seen-conversation.ts";
-import { seenMessage, type SeenMessage } from "./seen-message.ts";
+import { seenMessage } from "./seen-message.ts";
+import { showMessage, type ShownSeenMessage } from "./shown-message.ts";
 
-/** Changes a message's text, which marks it edited: by its author, in a closed conversation too. */
+/**
+ * Changes a message's text, which marks it edited: by its author, in a closed conversation too. Its
+ * mentions are worked out again from the new text; what it replies to stays.
+ */
 export class EditMessage {
   readonly #chats: ChatRepository;
   readonly #members: Members;
@@ -35,19 +40,38 @@ export class EditMessage {
 
   /**
    * Throws `MessageNotFound` for one the member doesn't see or that is deleted, `ChatActionRefused`
-   * for another member's, `InvalidChatInput` for text the rules refuse.
+   * for another member's, `InvalidChatInput` for text the rules refuse. `mentionedIds` are the ids
+   * the new text's tokens name, as for a post.
    */
-  execute(actor: Actor, messageId: string, text: string): SeenMessage {
+  execute(
+    actor: Actor,
+    messageId: string,
+    text: string,
+    mentionedIds: readonly string[],
+  ): ShownSeenMessage {
     const trimmed = messageText(text);
     const at = this.#clock.now();
-    const edited = this.#transactions.run((): SeenMessage => {
+    const edited = this.#transactions.run((): ShownSeenMessage => {
       const { seen, message } = seenMessage(this.#chats, this.#members, actor, messageId);
       if (isDeleted(message)) throw new MessageNotFound();
       if (!mayEditMessage(actor, ruled(seen), message)) {
         throw new ChatActionRefused("Only its author may edit a message.");
       }
       this.#chats.editMessage(actor.familyId, messageId, trimmed, at);
-      return { seen, message: { ...message, text: trimmed, editedAt: at } };
+      const mentionIds = mentionIdsOf(mentionedIds, {
+        authorId: message.authorId,
+        conversation: seen.conversation,
+        isActiveMember: (memberId) => this.#members.find(memberId) !== undefined,
+      });
+      this.#chats.replaceMentions(actor.familyId, message.conversationId, messageId, mentionIds);
+      return {
+        seen,
+        message: showMessage(this.#chats, actor.familyId, {
+          ...message,
+          text: trimmed,
+          editedAt: at,
+        }),
+      };
     });
     this.#changes.messageEdited(edited.seen.conversation, messageId);
     return edited;

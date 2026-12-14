@@ -46,6 +46,17 @@ export interface WebSurface {
    * copy. A screen showing one refetches it through `liveQueries` and finds it gone itself.
    */
   readonly liveRemovedQueries?: Readonly<Record<string, (event: LiveEvent) => readonly QueryKey[]>>;
+  /**
+   * The module's live event types that change no query, each with what to do with an event of it,
+   * such as showing who is typing; the provider subscribes to them too and calls the handler after
+   * any invalidation `liveQueries` asks for. Every key starts with the module's key.
+   */
+  readonly liveHandlers?: Readonly<Record<string, (event: LiveEvent) => void>>;
+  /**
+   * Forgets what its `liveHandlers` kept outside the queries: the provider calls it when the live
+   * updates stop, as the member signs out or their session ends, so nothing of theirs outlives it.
+   */
+  readonly liveReset?: () => void;
 }
 
 /** The query of a module's unread count, which its live queries keep up to date. */

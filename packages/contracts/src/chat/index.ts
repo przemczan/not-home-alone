@@ -6,12 +6,26 @@ export {
   messageDeletedEvent,
   messageEditedEvent,
   messagePostedEvent,
+  pinsChangedEvent,
+  reactionsChangedEvent,
+  typingEvent,
   type ChatLiveEvent,
 } from "./events.ts";
+export {
+  isReactionEmoji,
+  QUICK_REACTIONS,
+  REACTION_EMOJI,
+  reactionGroups,
+  reactionOf,
+  reactions,
+  type Reaction,
+  type ReactionGroup,
+} from "./reactions.ts";
 export {
   CHAT_MODULE_KEY,
   chatConversationSchema,
   chatMessageSchema,
+  chatPinSchema,
   chatRoutes,
   conversationIdSchema,
   conversationKinds,
@@ -20,9 +34,11 @@ export {
   messageIdSchema,
   MESSAGES_PAGE_SIZE,
   messageTextSchema,
+  REPLY_EXCERPT_MAX_LENGTH,
   ROOM_NAME_MAX_LENGTH,
   roomNameSchema,
   type ChatConversation,
   type ChatMessage,
+  type ChatPin,
   type ConversationKind,
 } from "./routes.ts";

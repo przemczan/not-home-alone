@@ -90,7 +90,11 @@
     "deleted": "Wiadomość usunięta",
     "deleteTitle": "Usunąć tę wiadomość?",
     "deleteBody": "Wszyscy zobaczą w jej miejscu „Wiadomość usunięta”. Tego nie da się cofnąć.",
-    "deleteConfirm": "Usuń"
+    "deleteConfirm": "Usuń",
+    "reply": "Odpowiedz",
+    "pin": "Przypnij",
+    "unpin": "Odepnij",
+    "pinned": "Przypięta"
   },
   "composer": {
     "label": "Wiadomość",
@@ -98,5 +102,94 @@
     "send": "Wyślij",
     "closed": "{{name}} nie należy już do rodziny, więc w tej rozmowie nie można pisać nowych wiadomości.",
     "closedNow": "W tej rozmowie nie można już pisać nowych wiadomości."
+  },
+  "mentions": {
+    "listLabel": "Członkowie"
+  },
+  "reply": {
+    "replyingTo": "Odpowiedź do: {{name}}",
+    "cancel": "Anuluj odpowiedź",
+    "goTo": "Przejdź do wiadomości od: {{name}}"
+  },
+  "reactions": {
+    "label": "Reakcje",
+    "add": "Dodaj reakcję",
+    "more": "Więcej reakcji",
+    "title": "Reakcje",
+    "chip": "{{name}}: {{members}}",
+    "you": "ty",
+    "groups": {
+      "smileys": "Buźki",
+      "hearts": "Serca",
+      "hands": "Dłonie",
+      "celebration": "Świętowanie",
+      "everyday": "Na co dzień"
+    },
+    "names": {
+      "tears-of-joy": "Twarz ze łzami radości",
+      "open-mouth": "Twarz z otwartymi ustami",
+      "crying": "Płacząca twarz",
+      "grinning": "Szeroko uśmiechnięta twarz",
+      "smiling": "Uśmiechnięta twarz",
+      "heart-eyes": "Uśmiechnięta twarz z oczami w kształcie serc",
+      "smiling-with-hearts": "Uśmiechnięta twarz z serduszkami",
+      "sunglasses": "Uśmiechnięta twarz w okularach przeciwsłonecznych",
+      "thinking": "Zamyślona twarz",
+      "sweat-smile": "Uśmiechnięta twarz z kroplą potu",
+      "upside-down": "Odwrócona twarz",
+      "sleeping": "Śpiąca twarz",
+      "hugging": "Przytulająca twarz",
+      "angry": "Zła twarz",
+      "pleading": "Błagalna twarz",
+      "red-heart": "Czerwone serce",
+      "orange-heart": "Pomarańczowe serce",
+      "yellow-heart": "Żółte serce",
+      "green-heart": "Zielone serce",
+      "blue-heart": "Niebieskie serce",
+      "purple-heart": "Fioletowe serce",
+      "broken-heart": "Złamane serce",
+      "two-hearts": "Dwa serca",
+      "thumbs-up": "Kciuk w górę",
+      "folded-hands": "Złożone dłonie",
+      "thumbs-down": "Kciuk w dół",
+      "clapping": "Klaszczące dłonie",
+      "raised-hands": "Uniesione dłonie",
+      "waving": "Machająca dłoń",
+      "flexed-biceps": "Napięty biceps",
+      "handshake": "Uścisk dłoni",
+      "victory": "Znak zwycięstwa",
+      "ok-hand": "Dłoń pokazująca OK",
+      "party-popper": "Tuba imprezowa",
+      "birthday-cake": "Tort urodzinowy",
+      "gift": "Prezent",
+      "partying-face": "Imprezowa twarz",
+      "sparkles": "Iskierki",
+      "fire": "Ogień",
+      "star": "Gwiazda",
+      "trophy": "Puchar",
+      "check-mark": "Znak zaznaczenia",
+      "cross-mark": "Znak krzyżyka",
+      "question-mark": "Znak zapytania",
+      "eyes": "Oczy",
+      "hundred-points": "Sto punktów",
+      "coffee": "Gorący napój",
+      "pizza": "Pizza",
+      "house": "Dom"
+    }
+  },
+  "pins": {
+    "bar_one": "{{count}} przypięta wiadomość",
+    "bar_few": "{{count}} przypięte wiadomości",
+    "bar_many": "{{count}} przypiętych wiadomości",
+    "bar_other": "{{count}} przypiętej wiadomości",
+    "title": "Przypięte wiadomości",
+    "empty": "Nie ma przypiętych wiadomości.",
+    "loadFailed": "Nie udało się wczytać przypiętych wiadomości. Spróbuj ponownie.",
+    "unpin": "Odepnij"
+  },
+  "typing": {
+    "one": "{{name}} pisze…",
+    "two": "{{first}} i {{second}} piszą…",
+    "several": "Kilka osób pisze…"
   }
 }

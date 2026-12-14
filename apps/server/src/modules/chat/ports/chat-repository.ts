@@ -1,10 +1,29 @@
 import type { Conversation } from "../domain/conversation.ts";
 import type { Message } from "../domain/message.ts";
+import type { GivenReaction } from "../domain/reactions.ts";
 
 /** Where a page of messages starts: the message just older than the last one shown. */
 export interface MessageCursor {
   readonly createdAt: Date;
   readonly id: string;
+}
+
+/** Who pinned a message, and when. */
+export interface PinRow {
+  readonly messageId: string;
+  readonly pinnedBy: string;
+  readonly pinnedAt: Date;
+}
+
+/** What messages show besides their own fields, as stored. */
+export interface MessageDetailRows {
+  /** Each message's mentions, in the order first mentioned in its text. */
+  readonly mentions: readonly { readonly messageId: string; readonly memberId: string }[];
+  /** Their reactions, in the order they were given. */
+  readonly reactions: readonly GivenReaction[];
+  readonly pins: readonly PinRow[];
+  /** The messages they reply to, deleted ones included. */
+  readonly repliedTo: readonly Message[];
 }
 
 /**
@@ -40,7 +59,10 @@ export interface ChatRepository {
     at: Date,
   ): void;
   removeMember(familyId: string, conversationId: string, memberId: string, at: Date): void;
-  /** Deletes the conversation for good, with its messages and memberships. */
+  /**
+   * Deletes the conversation for good, with its messages and memberships, and their mentions,
+   * reactions and pins.
+   */
   deleteConversation(familyId: string, conversationId: string): void;
   /**
    * A page of the conversation's messages, newest first: at most `limit` of those older than
@@ -57,6 +79,39 @@ export interface ChatRepository {
   /** Adds the message, which becomes its conversation's latest. */
   addMessage(message: Message): void;
   editMessage(familyId: string, messageId: string, text: string, at: Date): void;
-  /** Clears the message's text and marks it deleted, by whom and when. */
-  deleteMessage(familyId: string, messageId: string, deletedBy: string, at: Date): void;
+  /**
+   * Clears the message's text and marks it deleted, by whom and when; its mentions, reactions and
+   * pin go with it. Answers whether it was pinned.
+   */
+  deleteMessage(
+    familyId: string,
+    messageId: string,
+    deletedBy: string,
+    at: Date,
+  ): { readonly unpinned: boolean };
+  /** The message's mentions become exactly the members given, as its text was posted or edited. */
+  replaceMentions(
+    familyId: string,
+    conversationId: string,
+    messageId: string,
+    memberIds: readonly string[],
+  ): void;
+  /** Gives the reaction; answers false when the member had given that emoji already. */
+  addReaction(reaction: GivenReaction): boolean;
+  /** Takes the member's reaction with the emoji off; answers false when there was none. */
+  removeReaction(familyId: string, messageId: string, memberId: string, emoji: string): boolean;
+  /** Pins the message, by whom and when; answers false when it was pinned already. */
+  pin(
+    familyId: string,
+    conversationId: string,
+    messageId: string,
+    pinnedBy: string,
+    at: Date,
+  ): boolean;
+  /** Unpins the message; answers false when it wasn't pinned. */
+  unpin(familyId: string, messageId: string): boolean;
+  /** The conversation's pinned messages, the latest pinned first. */
+  listPinned(familyId: string, conversationId: string): Message[];
+  /** The mentions, reactions, pins and messages replied to of the messages given. */
+  detailsOf(familyId: string, messages: readonly Message[]): MessageDetailRows;
 }

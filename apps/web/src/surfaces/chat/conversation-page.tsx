@@ -1,6 +1,6 @@
-import { problemTypes, type ChatConversation } from "@nothomealone/contracts";
+import { problemTypes, type ChatConversation, type ChatMessage } from "@nothomealone/contracts";
 import { Alert, Icon, PageHeader } from "@nothomealone/design-system";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConversation } from "../../api/chat.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
@@ -11,12 +11,15 @@ import { ConversationActions } from "./conversation-actions.tsx";
 import { conversationIcons } from "./conversations-page.tsx";
 import { MessageList } from "./message-list.tsx";
 import { chatPath } from "./paths.ts";
+import { PinnedMessages } from "./pinned-messages.tsx";
+import { useShowMessage } from "./show-message.ts";
+import { TypingLine } from "./typing-line.tsx";
 import { useChatMembers } from "./use-chat-members.ts";
 
 /**
- * One conversation: its name and actions, its messages, and the box to write one where the member
- * may post. One not found, or hidden from the member while open (deleted, or they left it), gives
- * way to a message leading back to the conversations.
+ * One conversation: its name and actions, its pinned messages, its messages, who is typing, and
+ * the box to write one where the member may post. One not found, or hidden from the member while
+ * open (deleted, or they left it), gives way to a message leading back to the conversations.
  */
 export function ConversationPage({ conversationId }: { readonly conversationId: string }) {
   const { t } = useTranslation("chat");
@@ -51,7 +54,10 @@ export function ConversationPage({ conversationId }: { readonly conversationId: 
 
 function ConversationDetails({ conversation }: { readonly conversation: ChatConversation }) {
   const { t } = useTranslation("chat");
-  const { conversationName, viewerId, memberOf } = useChatMembers();
+  const members = useChatMembers();
+  const { conversationName, viewerId, memberOf } = members;
+  const [replyTo, setReplyTo] = useState<ChatMessage | undefined>(undefined);
+  const showMessage = useShowMessage();
   const otherId = conversation.memberIds.find((memberId) => memberId !== viewerId);
   // Their plain name: the sentence itself says they were removed.
   const other = otherId === undefined ? undefined : memberOf(otherId);
@@ -69,9 +75,21 @@ function ConversationDetails({ conversation }: { readonly conversation: ChatConv
         }
         actions={<ConversationActions conversation={conversation} />}
       />
-      <MessageList conversationId={conversation.id} end={end} />
+      <PinnedMessages
+        conversation={conversation}
+        members={members}
+        onShowMessage={showMessage.show}
+      />
+      <MessageList
+        conversation={conversation}
+        end={end}
+        highlighted={showMessage.highlighted}
+        onReply={setReplyTo}
+        onShowMessage={showMessage.show}
+      />
       {/* What the list scrolls to: on a phone, kept clear of the bottom bar's height. */}
-      <div ref={end} className="scroll-mb-safe-bottom-bar">
+      <div ref={end} className="flex flex-col gap-1 scroll-mb-safe-bottom-bar">
+        <TypingLine conversationId={conversation.id} members={members} />
         {conversation.closed ? (
           <Alert tone="info">
             {t("composer.closed", {
@@ -79,7 +97,13 @@ function ConversationDetails({ conversation }: { readonly conversation: ChatConv
             })}
           </Alert>
         ) : conversation.can.post ? (
-          <Composer conversationId={conversation.id} />
+          <Composer
+            conversation={conversation}
+            replyTo={replyTo}
+            onCancelReply={() => {
+              setReplyTo(undefined);
+            }}
+          />
         ) : null}
       </div>
     </div>

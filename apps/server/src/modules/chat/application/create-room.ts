@@ -40,6 +40,7 @@ export class CreateRoom {
       updatedAt: at,
       lastMessageAt: null,
       memberIds: [],
+      pinnedCount: 0,
     };
     this.#transactions.run(() => {
       this.#chats.addRoom(room);

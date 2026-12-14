@@ -112,6 +112,49 @@ export function mayDeleteMessage(
   return isFamilyWide(conversation) && isParentOrAdmin(actor);
 }
 
+/**
+ * Replying to, reacting to and pinning or unpinning a message all take what posting does: edit, a
+ * conversation seen and not closed. Never a deleted message; any member may unpin any pin.
+ */
+function mayActOnMessage(
+  actor: ChatActor,
+  conversation: RuledConversation,
+  message: RuledMessage,
+): boolean {
+  return mayPost(actor, conversation) && !isDeleted(message);
+}
+
+export function mayReply(
+  actor: ChatActor,
+  conversation: RuledConversation,
+  message: RuledMessage,
+): boolean {
+  return mayActOnMessage(actor, conversation, message);
+}
+
+/** Giving a reaction, or taking one's own off. */
+export function mayReact(
+  actor: ChatActor,
+  conversation: RuledConversation,
+  message: RuledMessage,
+): boolean {
+  return mayActOnMessage(actor, conversation, message);
+}
+
+/** Pinning, or unpinning whoever pinned it. */
+export function mayPin(
+  actor: ChatActor,
+  conversation: RuledConversation,
+  message: RuledMessage,
+): boolean {
+  return mayActOnMessage(actor, conversation, message);
+}
+
+/** Telling the others one is typing takes what posting does. */
+export function mayType(actor: ChatActor, conversation: RuledConversation): boolean {
+  return mayPost(actor, conversation);
+}
+
 export interface ConversationCan {
   readonly post: boolean;
   readonly rename: boolean;
@@ -137,6 +180,9 @@ export function conversationCan(
 export interface MessageCan {
   readonly edit: boolean;
   readonly delete: boolean;
+  readonly reply: boolean;
+  readonly react: boolean;
+  readonly pin: boolean;
 }
 
 /** What the member may do with the message, as its `can` flags show it: nothing once deleted. */
@@ -148,5 +194,8 @@ export function messageCan(
   return {
     edit: mayEditMessage(actor, conversation, message),
     delete: !isDeleted(message) && mayDeleteMessage(actor, conversation, message),
+    reply: mayReply(actor, conversation, message),
+    react: mayReact(actor, conversation, message),
+    pin: mayPin(actor, conversation, message),
   };
 }

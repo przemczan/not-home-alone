@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
+import { useRef } from "react";
 import { callRoute } from "./client.ts";
 
 // Every query of chat starts with the module's key, so the live-updates provider refetches them
@@ -22,6 +23,11 @@ export function conversationQueryKey(conversationId: string) {
 /** A conversation's messages, page by page from the newest. */
 export function messagesQueryKey(conversationId: string) {
   return ["chat", "messages", conversationId] as const;
+}
+
+/** A conversation's pinned messages, the latest pinned first. */
+export function pinsQueryKey(conversationId: string) {
+  return ["chat", "pins", conversationId] as const;
 }
 
 /** One page of a conversation's messages, as the server answers it. */
@@ -151,12 +157,21 @@ export function useLeaveConversation(conversationId: string) {
   });
 }
 
+/** A message to post: its stored text, mention tokens and all, and the message it replies to. */
+export interface NewMessage {
+  readonly text: string;
+  readonly replyToId?: string;
+}
+
 /** Posts a message as the member; the conversation's messages and its last activity refetch. */
 export function usePostMessage(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (text: string) =>
-      callRoute(chatRoutes.postMessage, { params: { conversationId }, body: { text } }),
+    mutationFn: ({ text, replyToId }: NewMessage) =>
+      callRoute(chatRoutes.postMessage, {
+        params: { conversationId },
+        body: replyToId === undefined ? { text } : { text, replyToId },
+      }),
     onSuccess: () => refreshMessages(queryClient, conversationId),
   });
 }
@@ -181,6 +196,81 @@ export function useDeleteMessage(conversationId: string) {
   });
 }
 
+/** One of the member's reactions on a message. */
+export interface MessageReaction {
+  readonly messageId: string;
+  readonly emoji: string;
+}
+
+/** Gives a message the member's reaction; the client encodes the emoji in the path. */
+export function useReact(conversationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, emoji }: MessageReaction) =>
+      callRoute(chatRoutes.addReaction, { params: { messageId, emoji } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),
+  });
+}
+
+/** Takes the member's reaction off a message. */
+export function useUnreact(conversationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, emoji }: MessageReaction) =>
+      callRoute(chatRoutes.removeReaction, { params: { messageId, emoji } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),
+  });
+}
+
+/** A conversation's pinned messages, while `enabled`, as when its pins are open. */
+export function usePins(conversationId: string, enabled = true) {
+  return useQuery({
+    queryKey: pinsQueryKey(conversationId),
+    queryFn: () => callRoute(chatRoutes.listPins, { params: { conversationId } }),
+    enabled,
+  });
+}
+
+/** Pins a message for everyone in the conversation. */
+export function usePin(conversationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) => callRoute(chatRoutes.pinMessage, { params: { messageId } }),
+    onSuccess: () => refreshPins(queryClient, conversationId),
+  });
+}
+
+/** Unpins a message, whoever pinned it. */
+export function useUnpin(conversationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) =>
+      callRoute(chatRoutes.unpinMessage, { params: { messageId } }),
+    onSuccess: () => refreshPins(queryClient, conversationId),
+  });
+}
+
+/** How often, at most, the member's typing is told to the others. */
+export const TYPING_SEND_INTERVAL_MS = 3000;
+
+/**
+ * Tells the conversation's other members the member is typing, at most once every 3 seconds
+ * however often it is called. Nothing waits for it, and a failure is no one's concern: the line
+ * only goes a little early.
+ */
+export function useSendTyping(conversationId: string): () => void {
+  const lastSent = useRef<number | undefined>(undefined);
+  const { mutate } = useMutation({
+    mutationFn: () => callRoute(chatRoutes.sendTyping, { params: { conversationId } }),
+  });
+  return () => {
+    const now = Date.now();
+    if (lastSent.current !== undefined && now - lastSent.current < TYPING_SEND_INTERVAL_MS) return;
+    lastSent.current = now;
+    mutate();
+  };
+}
+
 /** The conversations, whose names, members and order a change to one can make out of date. */
 function refreshConversations(queryClient: ReturnType<typeof useQueryClient>) {
   return queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
@@ -191,5 +281,14 @@ function refreshMessages(queryClient: ReturnType<typeof useQueryClient>, convers
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),
     refreshConversations(queryClient),
+  ]);
+}
+
+/** A conversation's pins, its messages' pin marks, and its pinned count. */
+function refreshPins(queryClient: ReturnType<typeof useQueryClient>, conversationId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: pinsQueryKey(conversationId) }),
+    queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),
+    queryClient.invalidateQueries({ queryKey: conversationQueryKey(conversationId) }),
   ]);
 }

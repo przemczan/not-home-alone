@@ -34,3 +34,10 @@ export class MemberNotFound extends ChatError {
 
 /** A room's name, a message's text, or the members picked break the rules. */
 export class InvalidChatInput extends ChatError {}
+
+/** A reaction with an emoji outside the fixed set the app ships with, which the contracts hold. */
+export class UnknownReaction extends ChatError {
+  constructor() {
+    super("Only an emoji of the reaction set may be given.");
+  }
+}

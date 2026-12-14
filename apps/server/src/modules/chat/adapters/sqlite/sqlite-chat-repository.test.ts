@@ -68,6 +68,7 @@ function room(
     updatedAt: new Date(at),
     lastMessageAt: null,
     memberIds,
+    pinnedCount: 0,
   };
 }
 
@@ -82,6 +83,7 @@ function direct(rows: FamilyRows, from: string, to: string): Conversation {
     updatedAt: new Date(1000),
     lastMessageAt: null,
     memberIds: [from, to],
+    pinnedCount: 0,
   };
 }
 
@@ -96,8 +98,35 @@ function message(conversation: Conversation, authorId: string, at: number, text 
     editedAt: null,
     deletedAt: null,
     deletedBy: null,
+    replyToId: null,
   };
 }
+
+/** Mentions, reactions and a pin on the message, by the family's members. */
+function decorate(
+  chats: SqliteChatRepository,
+  rows: FamilyRows,
+  conversation: Conversation,
+  posted: Message,
+): void {
+  chats.replaceMentions(rows.familyId, conversation.id, posted.id, [rows.ben, rows.cat]);
+  for (const [memberId, emoji, at] of [
+    [rows.ben, "👍", 2000],
+    [rows.cat, "❤️", 2001],
+  ] as const) {
+    chats.addReaction({
+      familyId: rows.familyId,
+      conversationId: conversation.id,
+      messageId: posted.id,
+      memberId,
+      emoji,
+      createdAt: new Date(at),
+    });
+  }
+  chats.pin(rows.familyId, conversation.id, posted.id, rows.ben, new Date(3000));
+}
+
+const EXTRA_TABLES = ["chat_message_mentions", "chat_message_reactions", "chat_message_pins"];
 
 function countOf({ sqlite }: Database, table: string, familyId: string): number {
   return (
@@ -149,6 +178,12 @@ describe("the chat's migration", () => {
     ],
     ["chat_conversation_members", ["chat_conversation_members_family_member_idx"]],
     ["chat_messages", ["chat_messages_family_conversation_created_idx"]],
+    [
+      "chat_message_mentions",
+      ["chat_message_mentions_family_member_idx", "chat_message_mentions_family_message_idx"],
+    ],
+    ["chat_message_reactions", ["chat_message_reactions_family_message_idx"]],
+    ["chat_message_pins", ["chat_message_pins_family_conversation_pinned_idx"]],
   ])("makes %s on an empty database, each index led by family_id", (table, expected) => {
     const { sqlite } = openDatabase();
     const indexes = sqlite
@@ -343,6 +378,150 @@ describe("messages", () => {
   });
 });
 
+describe("replies, mentions, reactions and pins", () => {
+  it("keep a reply's message replied to, which a delete leaves in place", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const original = message(family, rows.ann, 1000, "Original");
+    chats.addMessage(original);
+    const reply = { ...message(family, rows.ben, 1001, "Reply"), replyToId: original.id };
+    chats.addMessage(reply);
+
+    expect(chats.findMessage(rows.familyId, reply.id)).toEqual(reply);
+    expect(chats.detailsOf(rows.familyId, [original, reply]).repliedTo).toEqual([original]);
+    chats.editMessage(rows.familyId, reply.id, "Edited", new Date(2000));
+    chats.deleteMessage(rows.familyId, original.id, rows.ann, new Date(3000));
+    expect(chats.findMessage(rows.familyId, reply.id)?.replyToId).toBe(original.id);
+    expect(chats.detailsOf(rows.familyId, [reply]).repliedTo).toEqual([
+      { ...original, text: "", deletedAt: new Date(3000), deletedBy: rows.ann },
+    ]);
+  });
+
+  it("refuse a reply to no message, past the repository too", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    expect(() =>
+      chats.addMessage({ ...message(family, rows.ann, 1000), replyToId: randomUUID() }),
+    ).toThrow(/FOREIGN KEY constraint failed/);
+  });
+
+  it("rebuild a message's mentions each time, in the order first mentioned", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const posted = message(family, rows.ann, 1000);
+    chats.addMessage(posted);
+    const mentionsOf = () =>
+      chats.detailsOf(rows.familyId, [posted]).mentions.map((mention) => mention.memberId);
+
+    chats.replaceMentions(rows.familyId, family.id, posted.id, [rows.cat, rows.ben]);
+    expect(mentionsOf()).toEqual([rows.cat, rows.ben]);
+    chats.replaceMentions(rows.familyId, family.id, posted.id, [rows.ben]);
+    expect(mentionsOf()).toEqual([rows.ben]);
+    chats.replaceMentions(rows.familyId, family.id, posted.id, []);
+    expect(mentionsOf()).toEqual([]);
+  });
+
+  it("give each member's emoji once, several emoji a member, and take one off", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const posted = message(family, rows.ann, 1000);
+    chats.addMessage(posted);
+    const react = (memberId: string, emoji: string, at: number) =>
+      chats.addReaction({
+        familyId: rows.familyId,
+        conversationId: family.id,
+        messageId: posted.id,
+        memberId,
+        emoji,
+        createdAt: new Date(at),
+      });
+
+    expect(react(rows.ben, "👍", 2000)).toBe(true);
+    expect(react(rows.ben, "👍", 2001)).toBe(false);
+    expect(react(rows.ben, "❤️", 2002)).toBe(true);
+    expect(react(rows.cat, "👍", 2003)).toBe(true);
+    expect(
+      chats
+        .detailsOf(rows.familyId, [posted])
+        .reactions.map(({ memberId, emoji, createdAt }) => [memberId, emoji, createdAt.getTime()]),
+    ).toEqual([
+      [rows.ben, "👍", 2000],
+      [rows.ben, "❤️", 2002],
+      [rows.cat, "👍", 2003],
+    ]);
+
+    expect(chats.removeReaction(rows.familyId, posted.id, rows.ben, "👍")).toBe(true);
+    expect(chats.removeReaction(rows.familyId, posted.id, rows.ben, "👍")).toBe(false);
+    expect(countOf(opened, "chat_message_reactions", rows.familyId)).toBe(2);
+  });
+
+  it("pin a message once, list the latest pinned first, and count them on the conversation", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const first = message(family, rows.ann, 1000);
+    const second = message(family, rows.ann, 1001);
+    for (const each of [first, second]) chats.addMessage(each);
+
+    expect(chats.pin(rows.familyId, family.id, first.id, rows.ben, new Date(2000))).toBe(true);
+    expect(chats.pin(rows.familyId, family.id, first.id, rows.cat, new Date(2500))).toBe(false);
+    expect(chats.pin(rows.familyId, family.id, second.id, rows.cat, new Date(3000))).toBe(true);
+
+    expect(chats.listPinned(rows.familyId, family.id)).toEqual([second, first]);
+    expect(chats.detailsOf(rows.familyId, [first]).pins).toEqual([
+      { messageId: first.id, pinnedBy: rows.ben, pinnedAt: new Date(2000) },
+    ]);
+    expect(chats.find(rows.familyId, family.id)?.pinnedCount).toBe(2);
+    expect(chats.listSeenBy(rows.familyId, rows.ann)).toEqual([
+      expect.objectContaining({ id: family.id, pinnedCount: 2 }),
+    ]);
+
+    expect(chats.unpin(rows.familyId, first.id)).toBe(true);
+    expect(chats.unpin(rows.familyId, first.id)).toBe(false);
+    expect(chats.listPinned(rows.familyId, family.id)).toEqual([second]);
+  });
+
+  it("go with a message deleted, which answers whether it was pinned", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const pinned = message(family, rows.ann, 1000);
+    const kept = message(family, rows.ann, 1001);
+    const plain = message(family, rows.ann, 1002);
+    for (const each of [pinned, kept, plain]) chats.addMessage(each);
+    decorate(chats, rows, family, pinned);
+    decorate(chats, rows, family, kept);
+
+    expect(chats.deleteMessage(rows.familyId, pinned.id, rows.ann, new Date(4000))).toEqual({
+      unpinned: true,
+    });
+    expect(chats.deleteMessage(rows.familyId, plain.id, rows.ann, new Date(4000))).toEqual({
+      unpinned: false,
+    });
+
+    const details = chats.detailsOf(rows.familyId, [pinned, kept]);
+    expect(details.mentions.map((each) => each.messageId)).toEqual([kept.id, kept.id]);
+    expect(details.reactions.map((each) => each.messageId)).toEqual([kept.id, kept.id]);
+    expect(details.pins.map((each) => each.messageId)).toEqual([kept.id]);
+  });
+});
+
 describe("deleting a conversation", () => {
   it("deletes its messages and memberships with it, and nothing else", () => {
     const opened = openDatabase();
@@ -352,9 +531,14 @@ describe("deleting a conversation", () => {
     const kept = room(rows, "private-room", [rows.ann, rows.cat]);
     chats.addRoom(gone);
     chats.addRoom(kept);
-    chats.addMessage(message(gone, rows.ann, 1000));
+    const goneMessage = message(gone, rows.ann, 1000);
+    chats.addMessage(goneMessage);
+    // A reply in it goes with the message it answers.
+    chats.addMessage({ ...message(gone, rows.ben, 1001), replyToId: goneMessage.id });
+    decorate(chats, rows, gone, goneMessage);
     const keptMessage = message(kept, rows.ann, 1000);
     chats.addMessage(keptMessage);
+    decorate(chats, rows, kept, keptMessage);
 
     chats.deleteConversation(rows.familyId, gone.id);
 
@@ -362,6 +546,9 @@ describe("deleting a conversation", () => {
     expect(chats.listMessages(rows.familyId, gone.id, null, 50)).toEqual([]);
     expect(chats.listMessages(rows.familyId, kept.id, null, 50)).toEqual([keptMessage]);
     expect(countOf(opened, "chat_conversation_members", rows.familyId)).toBe(2);
+    expect(countOf(opened, "chat_message_mentions", rows.familyId)).toBe(2);
+    expect(countOf(opened, "chat_message_reactions", rows.familyId)).toBe(2);
+    expect(countOf(opened, "chat_message_pins", rows.familyId)).toBe(1);
   });
 });
 
@@ -380,6 +567,19 @@ describe("a removed member", () => {
     chats.addMessage(message(alone, rows.ann, 1000));
     const theirs = message(family, rows.ann, 1000);
     chats.addMessage(theirs);
+    // Ann reacts to, pins and is mentioned in Ben's message, which keeps all of it.
+    const bens = message(family, rows.ben, 1001, `Hi <@${rows.ann}>`);
+    chats.addMessage(bens);
+    chats.replaceMentions(rows.familyId, family.id, bens.id, [rows.ann]);
+    chats.addReaction({
+      familyId: rows.familyId,
+      conversationId: family.id,
+      messageId: bens.id,
+      memberId: rows.ann,
+      emoji: "👍",
+      createdAt: new Date(2000),
+    });
+    chats.pin(rows.familyId, family.id, bens.id, rows.ann, new Date(2000));
 
     const removed = opened.db.transaction((tx) =>
       definition.memberRemoved({ tx, familyId: rows.familyId, memberId: rows.ann }),
@@ -392,6 +592,11 @@ describe("a removed member", () => {
     expect(chats.find(rows.familyId, dm.id)?.memberIds).toEqual([rows.ben, rows.ann]);
     expect(chats.find(rows.familyId, family.id)?.createdBy).toBe(rows.ann);
     expect(chats.findMessage(rows.familyId, theirs.id)).toEqual(theirs);
+    expect(chats.detailsOf(rows.familyId, [bens])).toMatchObject({
+      mentions: [{ messageId: bens.id, memberId: rows.ann }],
+      reactions: [{ memberId: rows.ann, emoji: "👍" }],
+      pins: [{ messageId: bens.id, pinnedBy: rows.ann }],
+    });
     // Nothing is told until the platform runs it after the commit.
     expect(published).toEqual([]);
 
@@ -422,7 +627,10 @@ describe("deleting the module's data", () => {
       chats.ensureGeneral(rows.familyId, randomUUID(), new Date(1));
       const secret = room(rows, "private-room", [rows.ann, rows.ben]);
       chats.addRoom(secret);
-      chats.addMessage(message(secret, rows.ann, 1000));
+      const posted = message(secret, rows.ann, 1000);
+      chats.addMessage(posted);
+      chats.addMessage({ ...message(secret, rows.ben, 1001), replyToId: posted.id });
+      decorate(chats, rows, secret, posted);
       chats.openDirect(direct(rows, rows.ann, rows.cat));
     }
 
@@ -431,7 +639,12 @@ describe("deleting the module's data", () => {
     );
 
     expect(removed).toEqual({ filesToRemove: [] });
-    for (const table of ["chat_conversations", "chat_conversation_members", "chat_messages"]) {
+    for (const table of [
+      "chat_conversations",
+      "chat_conversation_members",
+      "chat_messages",
+      ...EXTRA_TABLES,
+    ]) {
       expect(countOf(opened, table, ours.familyId), table).toBe(0);
       expect(countOf(opened, table, theirs.familyId), table).toBeGreaterThan(0);
     }
@@ -463,12 +676,27 @@ describe("another family's chat", () => {
     chats.editMessage(ours.familyId, theirMessage.id, "Changed", new Date(2));
     chats.deleteMessage(ours.familyId, theirMessage.id, ours.ann, new Date(2));
     chats.removeMember(ours.familyId, theirRoom.id, theirs.ann, new Date(2));
+    decorate(chats, theirs, theirRoom, theirMessage);
+    expect(chats.detailsOf(ours.familyId, [theirMessage])).toEqual({
+      mentions: [],
+      reactions: [],
+      pins: [],
+      repliedTo: [],
+    });
+    expect(chats.listPinned(ours.familyId, theirRoom.id)).toEqual([]);
+    expect(chats.removeReaction(ours.familyId, theirMessage.id, theirs.ben, "👍")).toBe(false);
+    expect(chats.unpin(ours.familyId, theirMessage.id)).toBe(false);
+    chats.replaceMentions(ours.familyId, theirRoom.id, theirMessage.id, []);
     chats.deleteConversation(ours.familyId, theirRoom.id);
 
     expect(chats.find(theirs.familyId, theirRoom.id)).toEqual({
       ...theirRoom,
       lastMessageAt: theirMessage.createdAt,
+      pinnedCount: 1,
     });
+    for (const table of EXTRA_TABLES) {
+      expect(countOf(opened, table, theirs.familyId), table).toBeGreaterThan(0);
+    }
     expect(chats.findMessage(theirs.familyId, theirMessage.id)).toEqual(theirMessage);
   });
 });

@@ -55,6 +55,7 @@ export class CreatePrivateRoom {
       updatedAt: at,
       lastMessageAt: null,
       memberIds: [actor.memberId, ...others],
+      pinnedCount: 0,
     };
     this.#transactions.run(() => {
       this.#chats.addRoom(room);

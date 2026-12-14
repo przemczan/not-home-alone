@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  type AnySQLiteColumn,
   index,
   integer,
   primaryKey,
@@ -124,6 +125,13 @@ export const chatMessages = sqliteTable(
     editedAt: integer("edited_at", { mode: "timestamp_ms" }),
     deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     deletedBy: text("deleted_by").references(() => membersTable.id),
+    /**
+     * The message it replies to, in the same conversation; set when posted, never edited. A deleted
+     * message keeps its row, so this outlives it; only the conversation's delete takes both.
+     */
+    replyToId: text("reply_to_id").references((): AnySQLiteColumn => chatMessages.id, {
+      onDelete: "set null",
+    }),
   },
   (table) => [
     // A page is newest first, from a cursor on (created_at, id).
@@ -141,6 +149,87 @@ export const chatMessages = sqliteTable(
     check(
       "chat_messages_deleted_by_check",
       sql`(${table.deletedAt} IS NULL) = (${table.deletedBy} IS NULL)`,
+    ),
+  ],
+);
+
+/**
+ * The members a message mentions who are told of it: active, in its audience, never its author.
+ * Rebuilt from its text on every edit; a removed member's rows stay under their id.
+ */
+export const chatMessageMentions = sqliteTable(
+  "chat_message_mentions",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => chatMessages.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.memberId] }),
+    index("chat_message_mentions_family_member_idx").on(table.familyId, table.memberId),
+    index("chat_message_mentions_family_message_idx").on(table.familyId, table.messageId),
+  ],
+);
+
+/** The reactions given to messages: several emoji a member, each once. */
+export const chatMessageReactions = sqliteTable(
+  "chat_message_reactions",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => chatMessages.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** One emoji of the contracts' fixed set. */
+    emoji: text("emoji").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.memberId, table.emoji] }),
+    index("chat_message_reactions_family_message_idx").on(table.familyId, table.messageId),
+  ],
+);
+
+/** The pinned messages, each pinned once, by whoever pinned it; no limit a conversation. */
+export const chatMessagePins = sqliteTable(
+  "chat_message_pins",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id),
+    messageId: text("message_id")
+      .primaryKey()
+      .references(() => chatMessages.id),
+    pinnedBy: text("pinned_by")
+      .notNull()
+      .references(() => membersTable.id),
+    pinnedAt: integer("pinned_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    // The pins list is the latest pinned first.
+    index("chat_message_pins_family_conversation_pinned_idx").on(
+      table.familyId,
+      table.conversationId,
+      table.pinnedAt,
     ),
   ],
 );

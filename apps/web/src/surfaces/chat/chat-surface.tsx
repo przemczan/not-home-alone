@@ -4,17 +4,31 @@ import {
   conversationChangedEvent,
   conversationHiddenEvent,
   conversationShownEvent,
+  pinsChangedEvent,
+  reactionsChangedEvent,
+  typingEvent,
   type LiveEvent,
 } from "@nothomealone/contracts";
 import type { QueryKey } from "@tanstack/react-query";
 import { createRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { conversationQueryKey, conversationsQueryKey, messagesQueryKey } from "../../api/chat.ts";
+import {
+  conversationQueryKey,
+  conversationsQueryKey,
+  messagesQueryKey,
+  pinsQueryKey,
+} from "../../api/chat.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { ConversationPage } from "./conversation-page.tsx";
 import { ConversationsPage } from "./conversations-page.tsx";
+import { clearTyping, handleTypingEvent } from "./typing-store.ts";
 
-type ChatEventDefinition = (typeof chatEvents)[number];
+/** Typing changes no query: it goes to the typing line through `liveHandlers` instead. */
+type ChatEventDefinition = Exclude<(typeof chatEvents)[number], typeof typingEvent>;
+
+const queriedEvents = chatEvents.filter(
+  (definition): definition is ChatEventDefinition => definition !== typingEvent,
+);
 
 type ConversationEventDefinition =
   typeof conversationShownEvent | typeof conversationChangedEvent | typeof conversationHiddenEvent;
@@ -30,21 +44,31 @@ function isConversationEvent(
 }
 
 /**
- * The queries an event of chat makes out of date. Every event makes the conversations out of
- * date: a conversation shown, changed or hidden changes the list, and a message moves its
- * conversation up by its last activity. A conversation's event refetches that conversation, whose
- * refetch finds a hidden one gone (conversation-page.tsx); a message's refetches its messages. The
- * conversation's id is read through the event's own schema, so a malformed event refetches the
- * conversations alone rather than a made-up key.
+ * The queries an event of chat makes out of date. A conversation's event refetches the
+ * conversations, whose list it changes, and that conversation, whose refetch finds a hidden one
+ * gone (conversation-page.tsx). A message's refetches the conversations, which it moves up by
+ * their last activity, and its messages. A reaction changes the message alone; a pin its
+ * messages' pin marks, the pins and the conversation's pinned count. The conversation's id is read
+ * through the event's own schema, so a malformed event refetches the conversations alone rather
+ * than a made-up key.
  */
 function queriesOf(definition: ChatEventDefinition) {
   return (event: LiveEvent): readonly QueryKey[] => {
     const parsed = definition.schema.safeParse(event);
     if (!parsed.success) return [conversationsQueryKey];
     const { conversationId } = parsed.data;
-    return isConversationEvent(definition)
-      ? [conversationsQueryKey, conversationQueryKey(conversationId)]
-      : [conversationsQueryKey, messagesQueryKey(conversationId)];
+    if (isConversationEvent(definition)) {
+      return [conversationsQueryKey, conversationQueryKey(conversationId)];
+    }
+    if (definition === reactionsChangedEvent) return [messagesQueryKey(conversationId)];
+    if (definition === pinsChangedEvent) {
+      return [
+        messagesQueryKey(conversationId),
+        pinsQueryKey(conversationId),
+        conversationQueryKey(conversationId),
+      ];
+    }
+    return [conversationsQueryKey, messagesQueryKey(conversationId)];
   };
 }
 
@@ -84,7 +108,10 @@ export const chatSurface: WebSurface = {
     return [conversationsRoute, conversationRoute];
   },
   liveQueries: Object.fromEntries(
-    chatEvents.map((definition) => [definition.type, queriesOf(definition)]),
+    queriedEvents.map((definition) => [definition.type, queriesOf(definition)]),
   ),
   liveRemovedQueries: { [conversationHiddenEvent.type]: hiddenConversationQueries },
+  liveHandlers: { [typingEvent.type]: handleTypingEvent },
+  // Who was typing is the signed-out member's to know, not the next one's.
+  liveReset: clearTyping,
 };

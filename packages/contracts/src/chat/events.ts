@@ -1,4 +1,5 @@
 import { defineLiveEvent, type LiveEventPayload } from "../live-updates/events.ts";
+import { z } from "zod";
 import { conversationIdSchema, messageIdSchema } from "./routes.ts";
 
 const conversationFields = { conversationId: conversationIdSchema };
@@ -31,6 +32,21 @@ export const messageEditedEvent = defineLiveEvent("chat.message-edited", message
 /** A message was deleted; deleting it again sends none. */
 export const messageDeletedEvent = defineLiveEvent("chat.message-deleted", messageFields);
 
+/** A message's reactions changed: one was given or taken off. */
+export const reactionsChangedEvent = defineLiveEvent("chat.reactions-changed", messageFields);
+
+/** A message was pinned or unpinned, or a pinned message was deleted. */
+export const pinsChangedEvent = defineLiveEvent("chat.pins-changed", messageFields);
+
+/**
+ * A member is typing in the conversation. Published ephemeral: it has no sequence and is never kept
+ * for replay (docs/live-updates/decisions/0001-websocket-with-replay.md).
+ */
+export const typingEvent = defineLiveEvent("chat.typing", {
+  ...conversationFields,
+  memberId: z.uuid().describe("The member typing."),
+});
+
 /**
  * Every live event of chat; they carry ids only, and reach only the conversation's audience
  * (docs/live-updates/spec.md#who-gets-an-event).
@@ -42,6 +58,9 @@ export const chatEvents = [
   messagePostedEvent,
   messageEditedEvent,
   messageDeletedEvent,
+  reactionsChangedEvent,
+  pinsChangedEvent,
+  typingEvent,
 ] as const;
 
 export type ChatLiveEvent = LiveEventPayload<(typeof chatEvents)[number]>;

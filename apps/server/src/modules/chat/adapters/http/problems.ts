@@ -8,10 +8,13 @@ import {
   InvalidChatInput,
   MemberNotFound,
   MessageNotFound,
+  UnknownReaction,
 } from "../../domain/errors.ts";
 
 /** The reason a `validation-failed` problem gives for a member picked who is removed or unknown. */
 export const MEMBER_NOT_FOUND_REASON = "member-not-found";
+/** The reason a `validation-failed` problem gives for a reaction outside the fixed set. */
+export const UNKNOWN_REACTION_REASON = "unknown-reaction";
 
 /** The problem answered for a chat error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
@@ -31,6 +34,12 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(422, problemTypes.validationFailed, {
       detail: error.message,
       reasons: [MEMBER_NOT_FOUND_REASON],
+    });
+  }
+  if (error instanceof UnknownReaction) {
+    return new HttpProblem(422, problemTypes.validationFailed, {
+      detail: error.message,
+      reasons: [UNKNOWN_REACTION_REASON],
     });
   }
   // The contract's schemas check the lengths first, so this answers mostly a direct message to

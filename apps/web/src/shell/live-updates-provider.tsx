@@ -37,7 +37,10 @@ export interface LiveUpdatesProviderProps {
 export function liveEventTypes(surfaces: readonly WebSurface[]): readonly string[] {
   const types = [
     ...platformLiveEvents.map((definition) => definition.type),
-    ...surfaces.flatMap((surface) => Object.keys(surface.liveQueries ?? {})),
+    ...surfaces.flatMap((surface) => [
+      ...Object.keys(surface.liveQueries ?? {}),
+      ...Object.keys(surface.liveHandlers ?? {}),
+    ]),
   ];
   return [...new Set(types)];
 }
@@ -76,6 +79,11 @@ function invalidateFor(
       void queryClient.invalidateQueries({ queryKey });
     }
   }
+}
+
+/** Gives the event to the surfaces' `liveHandlers` of its type, for events that change no query. */
+function handle(surfaces: readonly WebSurface[], event: LiveEvent): void {
+  for (const surface of surfaces) surface.liveHandlers?.[event.type]?.(event);
 }
 
 /** Hears an event the tab received, after the queries it makes out of date are invalidated. */
@@ -125,7 +133,8 @@ export function useLiveEvent(type: string, listener: LiveEventListener): void {
 /**
  * Keeps the tab's queries up to date while the member is signed in, through one live-updates
  * socket. It stops when they sign out, and when the server says the session ended it refetches
- * the session, so the guard leads them to sign in; signing in again starts it once more.
+ * the session, so the guard leads them to sign in; signing in again starts it once more. On
+ * stopping, each surface's `liveReset` forgets what its live handlers kept.
  */
 export function LiveUpdatesProvider({
   surfaces,
@@ -143,6 +152,7 @@ export function LiveUpdatesProvider({
     createClient({
       onEvent: (event) => {
         invalidateFor(queryClient, surfaces, event);
+        handle(surfaces, event);
         listeners.tell(event);
       },
       onRefetchAll: () => {
@@ -166,8 +176,9 @@ export function LiveUpdatesProvider({
     client.start();
     return () => {
       client.stop();
+      for (const surface of surfaces) surface.liveReset?.();
     };
-  }, [client, signedIn]);
+  }, [client, signedIn, surfaces]);
 
   return <LiveEventContext value={listeners.listen}>{children}</LiveEventContext>;
 }

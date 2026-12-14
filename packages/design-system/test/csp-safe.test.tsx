@@ -7,6 +7,7 @@
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent, type UserEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import type * as React from "react";
 import { describe, expect, it } from "vitest";
 import * as designSystem from "../src/index.ts";
@@ -42,14 +43,19 @@ import {
   MarkdownEditor,
   MarkdownView,
   MentionInput,
+  MentionText,
+  MentionTextarea,
   Menu,
   MessageBubble,
+  MessageQuote,
   PageHeader,
   Pagination,
   PasswordInput,
   ProgressBar,
   QrCodePanel,
   Radio,
+  ReactionChips,
+  ReactionPicker,
   RadioGroup,
   SegmentedControl,
   Select,
@@ -70,6 +76,7 @@ import {
   Wordmark,
   type CalendarViewEvent,
   type CalendarViewLabels,
+  type MentionValue,
   type MenuItem,
   type SidebarSection,
 } from "../src/index.ts";
@@ -129,6 +136,28 @@ const calendarLabels: CalendarViewLabels = {
   week: "Week",
   events: "Events",
 };
+
+/** A MentionTextarea whose value it keeps, so typing `@` opens its list. */
+function MentionTextareaHarness() {
+  const [value, setValue] = useState<MentionValue>({ text: "", mentions: [] });
+  return (
+    <MentionTextarea
+      label="Message"
+      listLabel="Members"
+      value={value}
+      onValueChange={setValue}
+      candidates={[
+        { memberId: "m_1", name: "Ada Lovelace", color: "teal" },
+        { memberId: "m_2", name: "Grace Hopper", avatarUrl: "/avatar.png" },
+      ]}
+    />
+  );
+}
+
+const reactionOptions = [
+  { emoji: "👍", name: "Thumbs up" },
+  { emoji: "❤️", name: "Red heart" },
+];
 
 function ShowToast() {
   const toast = useToast();
@@ -340,6 +369,85 @@ const cases: Readonly<Record<string, Case>> = {
     interact: async (user) => {
       await user.type(screen.getByRole("combobox", { name: "Comment" }), "@");
       expect(screen.getAllByRole("option")).toHaveLength(2);
+    },
+  },
+  MentionText: {
+    element: (
+      <p>
+        <MentionText
+          segments={[
+            { kind: "mention", memberId: "m_1" },
+            { kind: "text", text: " can you take this?" },
+          ]}
+          resolveMention={() => "Ada Lovelace"}
+          unknownMentionLabel="Unknown member"
+          selfMemberId="m_1"
+        />
+      </p>
+    ),
+  },
+  MentionTextarea: {
+    element: <MentionTextareaHarness />,
+    interact: async (user) => {
+      await user.type(screen.getByRole("combobox", { name: "Message" }), "@");
+      expect(screen.getAllByRole("option")).toHaveLength(2);
+    },
+  },
+  MessageQuote: {
+    element: (
+      <>
+        <MessageQuote author="Ada Lovelace">On my way</MessageQuote>
+        <MessageQuote
+          author="Grace Hopper"
+          tone="on-accent"
+          onClick={() => undefined}
+          label="Go to Grace Hopper's message"
+        >
+          Home soon
+        </MessageQuote>
+      </>
+    ),
+  },
+  ReactionChips: {
+    element: (
+      <ReactionChips
+        label="Reactions"
+        chips={[
+          {
+            emoji: "👍",
+            count: 2,
+            pressed: true,
+            label: "Thumbs up: you and Ada",
+            tooltip: "You, Ada",
+          },
+          { emoji: "❤️", count: 1, pressed: false, label: "Red heart: Grace", tooltip: "Grace" },
+        ]}
+        onToggle={() => undefined}
+        add={<IconButton label="Add reaction" icon={<Icon name="smile-plus" />} />}
+      />
+    ),
+    interact: async (user) => {
+      await user.hover(screen.getByRole("button", { name: "Red heart: Grace" }));
+      expect(screen.getByRole("tooltip")).toBeTruthy();
+    },
+  },
+  ReactionPicker: {
+    element: (
+      <ReactionPicker
+        triggerLabel="Add reaction"
+        title="Reactions"
+        moreLabel="More reactions"
+        quick={reactionOptions}
+        groups={[{ label: "Smileys", options: reactionOptions }]}
+        selected={new Set(["👍"])}
+        onPick={() => undefined}
+        presentation="popover"
+      />
+    ),
+    interact: async (user) => {
+      await user.click(screen.getByRole("button", { name: "Add reaction" }));
+      await user.click(screen.getByRole("button", { name: "More reactions" }));
+      expect(screen.getByRole("heading", { name: "Smileys" })).toBeTruthy();
     },
   },
   Menu: {
