@@ -29,8 +29,14 @@ Two methods, with one data layout, one backup format and one command set
 | Update | the same command, or Settings through the helper | `docker compose pull`, `up -d`; Settings says so |
 | Commands | `sudo nothomealone <command>` | `docker compose exec nothomealone nothomealone <command>` |
 
-- **Releases:** one tarball per architecture (x64, arm64) with Node 24 and a
-  prebuilt better-sqlite3, and one image for `linux/amd64` and `linux/arm64`.
+- **Releases:** one tarball per architecture (x64, arm64) with Node 24, a
+  prebuilt better-sqlite3 and a minimal LGPL ffmpeg and ffprobe, and one
+  image for `linux/amd64` and `linux/arm64`, which carries the same Node and
+  ffmpeg from the tarballs ([0023](decisions/0023-bundled-ffmpeg.md)).
+- **ffmpeg** is built per architecture from source pinned by sha256, against
+  glibc 2.34 or older; its source tarball, licence and configure line ship
+  with each release. An ffmpeg security release means a new NotHomeAlone
+  release, as Node's does.
 - **The image** is published to `ghcr.io/<owner>/nothomealone`, tagged
   `X.Y.Z`, `X.Y`, `X` and `latest`. The shipped Compose file follows the
   major tag, so a pull never brings a new major

@@ -130,17 +130,17 @@ port. It holds:
 - Conversations, messages, "Seen by", and edit and delete.
 - Files, and image copies without metadata.
 
-Its first Task is the Prototype on HEIC and video
-([chat README › Handed to the build](chat/README.md#handed-to-the-build)). It
-decides two things and writes each as a chat ADR:
-- **HEIC:** whether the shipped sharp decodes it. If not, it chooses between
-  sharp with a system libvips/libheif and HEIC shown as a file only.
-- **Video:** whether ffmpeg goes into the image, for metadata stripping and a
-  poster-frame thumbnail.
+Its first Task, the Prototype on HEIC and video, is done
+([chat README › Handed to the build](chat/README.md#handed-to-the-build)):
+- **Video:** stripped by stream copy and given a poster frame with a minimal
+  ffmpeg ([chat 0008](chat/decisions/0008-video-stripped-and-posters-with-ffmpeg.md)).
+- **HEIC:** the shipped sharp can't decode it; ffmpeg does, and the original
+  is stored as a JPEG ([chat 0009](chat/decisions/0009-heic-decoded-by-ffmpeg.md)).
 
-It measures what ffmpeg adds to the image size and to memory on the Pi,
-against part 1's baseline. If ffmpeg goes in, it updates installation's image
-docs.
+"Chat: images and video" builds them with the commands, the one-at-a-time
+limit and the timeouts those ADRs give. It checks ffmpeg under the unit's
+hardening and measures again with `tools/load`, as architecture 0019's 50 MB
+rule asks.
 
 **Cites:** [chat/spec.md](chat/spec.md) and its [ADRs](chat/README.md#decisions); [product 0008](product/decisions/0008-chat-scope.md); [live-updates 0006](live-updates/decisions/0006-chat-conversation-audiences.md); [architecture 0019](architecture/decisions/0019-memory-baseline.md).
 
@@ -184,6 +184,10 @@ between modules, resolved by the module they point to.
 It holds:
 - The install script, upgrade and uninstall, and the helper service.
 - Signed releases, and the container image on GHCR.
+- A minimal LGPL ffmpeg and ffprobe in every release tarball, and so in the
+  image, built per architecture from source pinned in `pins.json` against
+  glibc 2.34 or older, and checked by `checkArchitecture`
+  ([installation 0023](installation/decisions/0023-bundled-ffmpeg.md)).
 - The OpenAPI file of each live API version attached to each GitHub Release
   and listed in the signed `SHA256SUMS`
   ([architecture 0015](architecture/decisions/0015-openapi-file-published.md)).

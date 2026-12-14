@@ -90,8 +90,18 @@ in the [README](README.md#open-questions).
   "Download original" gives the full-size original without metadata.
 - sharp (libvips), one image at a time, with its cache off, to fit 2 GB
   ([architecture 0001](../architecture/decisions/0001-minimum-target-server.md)).
-- **Known gap:** video gets no thumbnail and keeps its metadata, location
-  included, for now ([README](README.md#open-questions)).
+- **HEIC:** decoded by the bundled ffmpeg, as the shipped sharp can't. The
+  stored original is a full-resolution JPEG (quality about 90, colour profile
+  kept, no metadata); "Download original" names it `.jpg`
+  ([0009](decisions/0009-heic-decoded-by-ffmpeg.md)).
+- **Video:** the bundled ffmpeg strips its metadata, location included, by
+  stream copy without re-encoding, and stores that; a poster frame, at most
+  1600 px, gives the thumbnail. A failed poster means no thumbnail, never a
+  refused upload ([0008](decisions/0008-video-stripped-and-posters-with-ffmpeg.md)).
+- ffmpeg runs one job at a time, behind the same limit as sharp.
+- **Known gap:** a video or HEIC that ffmpeg can't read (a container other
+  than MOV, MP4, Matroska or WebM, or a failed decode) is shared as a plain
+  file with its metadata ([0002](decisions/0002-any-file-type.md)).
 
 ## Who may do what
 
