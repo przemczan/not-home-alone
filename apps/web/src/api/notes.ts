@@ -28,6 +28,16 @@ export function checklistQueryKey(noteId: string) {
   return ["notes", "checklist", noteId] as const;
 }
 
+/** A note's history, and each of its versions under it, so the history refetches them together. */
+export function noteVersionsQueryKey(noteId: string) {
+  return ["notes", "versions", noteId] as const;
+}
+
+/** One version of a note, with its text and checklist. */
+export function noteVersionQueryKey(noteId: string, versionId: string) {
+  return [...noteVersionsQueryKey(noteId), versionId] as const;
+}
+
 /**
  * Which of the member's notes a list shows: one of their folders, `"none"` for No folder or every
  * folder when left out; and their Archive, or the notes not archived.
@@ -313,6 +323,50 @@ export function useDeleteChecklistItem(noteId: string) {
     mutationFn: (itemId: string) =>
       callRoute(notesRoutes.deleteChecklistItem, { params: { itemId } }),
     onSuccess: () => refreshChecklist(queryClient, noteId),
+  });
+}
+
+/** A note's versions, newest first; loaded only while `enabled`, as the history panel is open. */
+export function useNoteVersions(noteId: string, enabled = true) {
+  return useQuery({
+    queryKey: noteVersionsQueryKey(noteId),
+    queryFn: () => callRoute(notesRoutes.listNoteVersions, { params: { noteId } }),
+    enabled,
+  });
+}
+
+/** One version of a note; a version dropped from the history since is `not-found`. */
+export function useNoteVersion(noteId: string, versionId: string) {
+  return useQuery({
+    queryKey: noteVersionQueryKey(noteId, versionId),
+    queryFn: () => callRoute(notesRoutes.getNoteVersion, { params: { noteId, versionId } }),
+    // A version not found was dropped: trying again can't find it, and the panel says so at once.
+    retry: (failureCount, error) =>
+      !(error instanceof ApiProblem && error.problem.type === problemTypes.notFound) &&
+      failureCount < NOTES_LOAD_RETRIES,
+  });
+}
+
+/**
+ * Restores a version of a note. The note the server answers goes into the cache at once, and its
+ * checklist, which the restore replaced, and its history, which the restore added to, refetch. A
+ * version not found refetches the history, which no longer lists it.
+ */
+export function useRestoreNoteVersion(noteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (versionId: string) =>
+      callRoute(notesRoutes.restoreNoteVersion, { params: { noteId, versionId } }),
+    onSuccess: (note) =>
+      Promise.all([
+        rememberNote(queryClient, note),
+        refreshChecklist(queryClient, noteId),
+        queryClient.invalidateQueries({ queryKey: noteVersionsQueryKey(noteId) }),
+      ]),
+    onError: (error) =>
+      error instanceof ApiProblem && error.problem.type === problemTypes.notFound
+        ? queryClient.invalidateQueries({ queryKey: noteVersionsQueryKey(noteId) })
+        : undefined,
   });
 }
 

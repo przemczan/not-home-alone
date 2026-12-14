@@ -20,6 +20,7 @@ import {
   noteFoldersQueryKey,
   noteQueryKey,
   notesQueryKey,
+  noteVersionsQueryKey,
 } from "../../api/notes.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { NewNotePage } from "./new-note-page.tsx";
@@ -57,22 +58,37 @@ function noteQueries(definition: NoteEventDefinition) {
 }
 
 /**
- * A save of a note's title and text: the notes and the folders. The open note refetches itself, and
- * only while the member has no changes not saved (note-page.tsx).
+ * A save of a note's title and text, or a restore of one of its versions: the notes, the folders
+ * and the note's history, which the save added to. The open note refetches itself, and only while
+ * the member has no changes not saved (note-page.tsx).
  */
-function noteSavedQueries(): readonly QueryKey[] {
-  return [notesQueryKey, noteFoldersQueryKey];
+function noteSavedQueries(event: LiveEvent): readonly QueryKey[] {
+  const parsed = noteSavedEvent.schema.safeParse(event);
+  // A restored version brings its checklist back too, and note-saved is the only event it sends.
+  return parsed.success
+    ? [
+        notesQueryKey,
+        noteFoldersQueryKey,
+        checklistQueryKey(parsed.data.noteId),
+        noteVersionsQueryKey(parsed.data.noteId),
+      ]
+    : [notesQueryKey, noteFoldersQueryKey];
 }
 
 /**
- * A change to a checklist item: that checklist, and the notes, whose cards count its items; never
- * the note, so a change to an item doesn't refetch the text being edited.
+ * A change to a checklist item: that checklist, the notes, whose cards count its items, and the
+ * note's history, whose newest version holds the checklist; never the note, so a change to an item
+ * doesn't refetch the text being edited.
  */
 function checklistQueries(definition: ChecklistEventDefinition) {
   return (event: LiveEvent): readonly QueryKey[] => {
     const parsed = definition.schema.safeParse(event);
     return parsed.success
-      ? [notesQueryKey, checklistQueryKey(parsed.data.noteId)]
+      ? [
+          notesQueryKey,
+          checklistQueryKey(parsed.data.noteId),
+          noteVersionsQueryKey(parsed.data.noteId),
+        ]
       : [notesQueryKey];
   };
 }

@@ -6,6 +6,8 @@ import {
   type Note as NoteBody,
   type NoteFolder as NoteFolderBody,
   type NoteSummary as NoteSummaryBody,
+  type NoteVersionDetails as NoteVersionDetailsBody,
+  type NoteVersionEntry as NoteVersionEntryBody,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
@@ -21,14 +23,17 @@ import type { DeleteFolder } from "../../application/delete-folder.ts";
 import type { DeleteNote } from "../../application/delete-note.ts";
 import type { FileNote } from "../../application/file-note.ts";
 import type { GetNote } from "../../application/get-note.ts";
+import type { GetNoteVersion } from "../../application/get-note-version.ts";
 import type { ListChecklistItems } from "../../application/list-checklist-items.ts";
 import type { ListFolders } from "../../application/list-folders.ts";
+import type { ListNoteVersions } from "../../application/list-note-versions.ts";
 import type { ListNotes } from "../../application/list-notes.ts";
 import type { MakeFolder } from "../../application/make-folder.ts";
 import type { MakeNotePrivate } from "../../application/make-note-private.ts";
 import type { MoveChecklistItem } from "../../application/move-checklist-item.ts";
 import type { PinNote } from "../../application/pin-note.ts";
 import type { RecolourNote } from "../../application/recolour-note.ts";
+import type { RestoreNoteVersion } from "../../application/restore-version.ts";
 import type { SaveNote } from "../../application/save-note.ts";
 import type { ShareNote } from "../../application/share-note.ts";
 import type { TickChecklistItem } from "../../application/tick-checklist-item.ts";
@@ -37,6 +42,7 @@ import type { ChecklistItem } from "../../domain/checklist-item.ts";
 import type { Filing, FiledNote } from "../../domain/filing.ts";
 import type { FolderSummary } from "../../domain/folder.ts";
 import type { NoteSummary } from "../../domain/note.ts";
+import type { NoteVersion, NoteVersionEntry } from "../../domain/note-version.ts";
 import type { NotesFilter } from "../../ports/note-repository.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -63,6 +69,9 @@ export interface NotesServices {
   readonly untickChecklistItem: UntickChecklistItem;
   readonly moveChecklistItem: MoveChecklistItem;
   readonly deleteChecklistItem: DeleteChecklistItem;
+  readonly listNoteVersions: ListNoteVersions;
+  readonly getNoteVersion: GetNoteVersion;
+  readonly restoreNoteVersion: RestoreNoteVersion;
 }
 
 /** The module's routes, each answered by its application service. */
@@ -72,6 +81,7 @@ export function notesRouteHandlers(services: NotesServices): ModuleRoute[] {
     ...filingRoutes(services),
     ...folderRoutes(services),
     ...checklistRoutes(services),
+    ...versionRoutes(services),
   ];
 }
 
@@ -262,6 +272,37 @@ function checklistRoutes(services: NotesServices): ModuleRoute[] {
   ];
 }
 
+function versionRoutes(services: NotesServices): ModuleRoute[] {
+  return [
+    moduleRoute(notesRoutes.listNoteVersions, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          versions: services.listNoteVersions
+            .execute(actorOf(context), params.noteId)
+            .map(versionEntryBody),
+        },
+      })),
+    ),
+    moduleRoute(notesRoutes.getNoteVersion, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: versionBody(
+          services.getNoteVersion.execute(actorOf(context), params.noteId, params.versionId),
+        ),
+      })),
+    ),
+    moduleRoute(notesRoutes.restoreNoteVersion, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: noteBody(
+          services.restoreNoteVersion.execute(actorOf(context), params.noteId, params.versionId),
+        ),
+      })),
+    ),
+  ];
+}
+
 /**
  * The signed-in member a module route answers. The module guard refuses a signed-out caller before
  * any handler runs; the check stays so a mistake there fails closed.
@@ -342,4 +383,30 @@ function checklistItemBody(item: ChecklistItem): ChecklistItemBody {
 
 function folderBody(folder: FolderSummary): NoteFolderBody {
   return { id: folder.id, name: folder.name, colour: folder.colour, noteCount: folder.noteCount };
+}
+
+function versionEntryBody(version: NoteVersionEntry): NoteVersionEntryBody {
+  return {
+    id: version.id,
+    number: version.number,
+    kind: version.kind,
+    restoredFromNumber: version.restoredFromNumber,
+    savedBy: version.savedBy,
+    savedAt: version.savedAt.toISOString(),
+    title: version.title,
+  };
+}
+
+function versionBody(version: NoteVersion): NoteVersionDetailsBody {
+  return {
+    ...versionEntryBody(version),
+    text: version.text,
+    checklistItems: version.checklistItems.map((item) => ({
+      id: item.id,
+      text: item.text,
+      indent: item.indent,
+      position: item.position,
+      ticked: item.ticked,
+    })),
+  };
 }

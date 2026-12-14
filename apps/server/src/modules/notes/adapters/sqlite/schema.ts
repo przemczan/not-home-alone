@@ -11,6 +11,7 @@ import {
 import { families } from "../../../../platform/database/schema.ts";
 import { CHECKLIST_MAX_INDENT } from "../../domain/checklist-item.ts";
 import { NOTE_COLOURS } from "../../domain/note.ts";
+import type { VersionChecklistItem } from "../../domain/note-version.ts";
 
 /**
  * Accounts' `members` table by its name and key alone, for the foreign keys below. Accounts owns
@@ -159,6 +160,47 @@ export const noteChecklistItems = sqliteTable(
     check(
       "note_checklist_items_indent_check",
       sql`${table.indent} BETWEEN 0 AND ${sql.raw(String(CHECKLIST_MAX_INDENT))}`,
+    ),
+  ],
+);
+
+/**
+ * A note's last 20 versions (docs/notes/decisions/0004-version-history.md): snapshots of its title,
+ * text and checklist items, with who saved each and when.
+ */
+export const noteVersions = sqliteTable(
+  "note_versions",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    noteId: text("note_id")
+      .notNull()
+      .references(() => notes.id),
+    /** Per note, the highest so far + 1; never reused once older versions are dropped. */
+    number: integer("number").notNull(),
+    title: text("title").notNull(),
+    text: text("text").notNull(),
+    /** The items in order, each `{id, text, indent, position, ticked}`; read and written whole. */
+    checklistItems: text("checklist_items", { mode: "json" })
+      .$type<readonly VersionChecklistItem[]>()
+      .notNull(),
+    savedBy: text("saved_by")
+      .notNull()
+      .references(() => membersTable.id),
+    firstSavedAt: integer("first_saved_at", { mode: "timestamp_ms" }).notNull(),
+    savedAt: integer("saved_at", { mode: "timestamp_ms" }).notNull(),
+    kind: text("kind", { enum: ["save", "restore"] }).notNull(),
+    /** The number of the version a restore brought back; null for a save. */
+    restoredFromNumber: integer("restored_from_number"),
+  },
+  (table) => [
+    index("note_versions_family_note_idx").on(table.familyId, table.noteId, table.number),
+    check("note_versions_kind_check", sql`${table.kind} IN ('save', 'restore')`),
+    check(
+      "note_versions_restored_from_check",
+      sql`(${table.kind} = 'restore') = (${table.restoredFromNumber} IS NOT NULL)`,
     ),
   ],
 );

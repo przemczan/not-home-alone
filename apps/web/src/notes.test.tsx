@@ -29,6 +29,7 @@ import {
   noteFoldersQueryKey,
   noteQueryKey,
   notesQueryKey,
+  noteVersionsQueryKey,
 } from "./api/notes.ts";
 import { surfaces } from "./surfaces.ts";
 import { notesSurface } from "./surfaces/notes/notes-surface.tsx";
@@ -526,7 +527,7 @@ describe("the surface's live queries", () => {
     expect(noteQueryKey(NOTE_ID)).toEqual(["notes", "note", NOTE_ID]);
   });
 
-  it("a save makes the notes and the folders out of date, the open note refetching itself", () => {
+  it("a save makes the notes, the folders, the note's checklist and history out of date, the open note refetching itself", () => {
     const queriesOf = notesSurface.liveQueries?.[noteSavedEvent.type];
     expect(
       queriesOf?.({
@@ -537,16 +538,25 @@ describe("the surface's live queries", () => {
         savedBy: BEN,
         version: 2,
       }),
-    ).toEqual([notesQueryKey, noteFoldersQueryKey]);
+    ).toEqual([
+      notesQueryKey,
+      noteFoldersQueryKey,
+      checklistQueryKey(NOTE_ID),
+      noteVersionsQueryKey(NOTE_ID),
+    ]);
+    expect(noteVersionsQueryKey(NOTE_ID)).toEqual(["notes", "versions", NOTE_ID]);
   });
 
-  it.each(checklistEventTypes)("%s makes the notes and that checklist out of date", (type) => {
-    const queriesOf = notesSurface.liveQueries?.[type];
-    expect(
-      queriesOf?.({ type, occurredAt: AT, sequence: 4, noteId: NOTE_ID, itemId: ITEM_IDS[0] }),
-    ).toEqual([notesQueryKey, checklistQueryKey(NOTE_ID)]);
-    expect(checklistQueryKey(NOTE_ID)).toEqual(["notes", "checklist", NOTE_ID]);
-  });
+  it.each(checklistEventTypes)(
+    "%s makes the notes, that checklist and the note's history out of date",
+    (type) => {
+      const queriesOf = notesSurface.liveQueries?.[type];
+      expect(
+        queriesOf?.({ type, occurredAt: AT, sequence: 4, noteId: NOTE_ID, itemId: ITEM_IDS[0] }),
+      ).toEqual([notesQueryKey, checklistQueryKey(NOTE_ID), noteVersionsQueryKey(NOTE_ID)]);
+      expect(checklistQueryKey(NOTE_ID)).toEqual(["notes", "checklist", NOTE_ID]);
+    },
+  );
 
   it.each([folderSavedEvent.type, folderDeletedEvent.type])(
     "%s makes the folders and the notes out of date",

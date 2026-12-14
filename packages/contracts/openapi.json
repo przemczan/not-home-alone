@@ -29567,6 +29567,509 @@
           }
         }
       }
+    },
+    "/api/v1/notes/notes/{noteId}/versions": {
+      "get": {
+        "operationId": "listNoteVersions",
+        "description": "Lists a note's versions, newest first, at most 20. Whoever sees the note sees its history; another member's private note is `not-found`.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The note's history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versions": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The id of one of the note's versions."
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "The version's number in the note's history, 1 for the first; never reused once older versions are dropped."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["save", "restore"],
+                            "description": "`save` for a change to the note's content, `restore` for a restored version."
+                          },
+                          "restoredFromNumber": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "The number of the version a `restore` brought back; null for a `save`."
+                          },
+                          "savedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who saved the version; a removed member's id stays."
+                          },
+                          "savedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the version was last saved."
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": "The note's title in this version, empty when it had none."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "kind",
+                          "restoredFromNumber",
+                          "savedBy",
+                          "savedAt",
+                          "title"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One version in a note's history, as its list shows it."
+                      },
+                      "description": "The note's versions, newest first."
+                    }
+                  },
+                  "required": ["versions"],
+                  "additionalProperties": false,
+                  "description": "The note's history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/notes/{noteId}/versions/{versionId}": {
+      "get": {
+        "operationId": "getNoteVersion",
+        "description": "Gives one version of a note, with its text and checklist items; a version that isn't the note's, or was dropped, is `not-found`.",
+        "x-module": "notes",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "description": "The id of one of the note's versions.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The id of one of the note's versions."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One version of a note: its title, text and checklist items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The id of one of the note's versions."
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The version's number in the note's history, 1 for the first; never reused once older versions are dropped."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["save", "restore"],
+                      "description": "`save` for a change to the note's content, `restore` for a restored version."
+                    },
+                    "restoredFromNumber": {
+                      "anyOf": [
+                        { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                        { "type": "null" }
+                      ],
+                      "description": "The number of the version a `restore` brought back; null for a `save`."
+                    },
+                    "savedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the version; a removed member's id stays."
+                    },
+                    "savedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the version was last saved."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title in this version, empty when it had none."
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "The note's text in Markdown in this version."
+                    },
+                    "checklistItems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The checklist item's id."
+                          },
+                          "text": { "type": "string", "description": "The item's text." },
+                          "indent": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far the item is indented: 0 for none, 1 for one level."
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "Where the item was in the checklist, 0 for the first."
+                          },
+                          "ticked": {
+                            "type": "boolean",
+                            "description": "Whether the item was ticked when the version was saved."
+                          }
+                        },
+                        "required": ["id", "text", "indent", "position", "ticked"],
+                        "additionalProperties": false,
+                        "description": "A checklist item as the version holds it."
+                      },
+                      "description": "The note's checklist items in this version, in their order."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "kind",
+                    "restoredFromNumber",
+                    "savedBy",
+                    "savedAt",
+                    "title",
+                    "text",
+                    "checklistItems"
+                  ],
+                  "additionalProperties": false,
+                  "description": "One version of a note: its title, text and checklist items."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/notes/{noteId}/versions/{versionId}/restore": {
+      "post": {
+        "operationId": "restoreNoteVersion",
+        "description": "Restores a version of a note: its title, text and checklist items, as saved by the caller, with the note's version one higher. The version it replaces stays in the history, and the restore adds a version of its own. A private note's version is restored by its owner only.",
+        "x-module": "notes",
+        "x-access": "edit",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "The note's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The note's id."
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "description": "The id of one of the note's versions.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The id of one of the note's versions."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The note as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The note's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who made the note and owns it."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The note's title, empty when it has none."
+                    },
+                    "shared": {
+                      "type": "boolean",
+                      "description": "Whether the family sees the note; false while it is private."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was made."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the note was last saved; sharing it or making it private isn't a save."
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who saved the note last."
+                    },
+                    "colour": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "red",
+                            "orange",
+                            "yellow",
+                            "green",
+                            "teal",
+                            "blue",
+                            "violet",
+                            "pink"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The note's colour, the same for every member; null for no colour."
+                    },
+                    "folderId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The folder's id."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The caller's own folder the note is filed in; null for No folder."
+                    },
+                    "pinned": {
+                      "type": "boolean",
+                      "description": "Whether the caller pinned the note, for themselves only."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "Whether the caller archived the note, for themselves only."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The version of the note's title and text, 1 when made and one higher with each save; checklist changes leave it."
+                    },
+                    "text": { "type": "string", "description": "The note's text in Markdown." }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "shared",
+                    "createdAt",
+                    "updatedAt",
+                    "updatedBy",
+                    "colour",
+                    "folderId",
+                    "pinned",
+                    "archived",
+                    "version",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The note as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

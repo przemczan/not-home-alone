@@ -123,5 +123,25 @@
     "saveMine": "Save mine over it",
     "keepMine": "Keep mine as a new note",
     "discardMine": "Discard mine"
+  },
+  "history": {
+    "open": "History",
+    "title": "History",
+    "close": "Close",
+    "versions": "Versions",
+    "version": "Version {{number}}",
+    "current": "Current",
+    "restoredFrom": "Restored version {{number}}",
+    "empty": "There are no versions yet.",
+    "loadFailed": "The history couldn't be loaded. Try again.",
+    "back": "Back to the history",
+    "notFound": "This version is no longer in the history.",
+    "versionLoadFailed": "This version couldn't be loaded. Try again.",
+    "restore": "Restore this version",
+    "restoreTitle": "Restore this version?",
+    "restoreBody": "The current one stays in the history. Unsaved changes are lost.",
+    "restoreConfirm": "Restore",
+    "cancel": "Cancel",
+    "restored": "Version restored"
   }
 }

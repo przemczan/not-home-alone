@@ -43,6 +43,7 @@ import { BackLink } from "./back-link.tsx";
 import { Checklist } from "./checklist.tsx";
 import { NoteColourField } from "./colour-field.tsx";
 import { NoteActionsMenu } from "./note-actions-menu.tsx";
+import { NoteHistory } from "./note-history.tsx";
 import { notePath, notesPath, type NoteSearch } from "./paths.ts";
 import { SaveConflictPanel } from "./save-conflict-panel.tsx";
 import { SavedByBanner } from "./saved-by-banner.tsx";
@@ -142,6 +143,14 @@ function NoteDetails({
   const canDelete = canEdit && (owner || (note.shared && viewer.role === "parent"));
   // Undefined while nothing is changed: the form then shows the note as the server has it.
   const [draft, setDraft] = useState<NoteSave | undefined>(undefined);
+  // Counts restores: each starts the form afresh from the restored note, its draft and any save
+  // refused as saved since dropped, as the restore's confirmation said.
+  const [restores, setRestores] = useState(0);
+
+  function restored() {
+    setDraft(undefined);
+    setRestores((count) => count + 1);
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -153,6 +162,7 @@ function NoteDetails({
         description={<SavedBy note={note} />}
         actions={
           <>
+            <NoteHistory noteId={note.id} canRestore={canEdit} onRestored={restored} />
             {canDelete ? <DeleteNote noteId={note.id} /> : null}
             {/* The colour has its own field below, so the menu leaves it out. */}
             <NoteActionsMenu note={note} canRecolour={false} />
@@ -169,7 +179,7 @@ function NoteDetails({
       {owner && canEdit ? <ShareSwitch note={note} /> : null}
       {canEdit ? <ColourPicker note={note} /> : null}
       {canEdit ? (
-        <NoteForm note={note} draft={draft} onDraftChange={setDraft} />
+        <NoteForm key={restores} note={note} draft={draft} onDraftChange={setDraft} />
       ) : (
         <MarkdownView value={note.text} />
       )}

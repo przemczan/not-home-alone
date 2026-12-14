@@ -10,6 +10,7 @@ import {
   NoteNotFound,
   NoteSavedSince,
   NotesError,
+  NoteVersionNotFound,
   NotNoteOwner,
 } from "../../domain/errors.ts";
 
@@ -19,7 +20,8 @@ export function problemOf(error: unknown): unknown {
   if (
     error instanceof NoteNotFound ||
     error instanceof FolderNotFound ||
-    error instanceof ChecklistItemNotFound
+    error instanceof ChecklistItemNotFound ||
+    error instanceof NoteVersionNotFound
   ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }

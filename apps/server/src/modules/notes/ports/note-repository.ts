@@ -29,8 +29,8 @@ export interface NoteRepository {
    */
   saveContent(note: Note, baseVersion: number): boolean;
   /**
-   * Deletes the note for good; there is no bin. Its filings and checklist items go first, by
-   * `FilingRepository` and `ChecklistRepository`.
+   * Deletes the note for good; there is no bin. Its filings, checklist items and versions go
+   * first, by `FilingRepository`, `ChecklistRepository` and `NoteVersionRepository`.
    */
   delete(familyId: string, noteId: string): void;
 }

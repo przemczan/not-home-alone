@@ -4,14 +4,19 @@ import type { ChecklistRepository } from "../ports/checklist-repository.ts";
 import type { FilingRepository } from "../ports/filing-repository.ts";
 import type { NoteChanges } from "../ports/note-changes.ts";
 import type { NoteRepository } from "../ports/note-repository.ts";
+import type { NoteVersionRepository } from "../ports/note-version-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 
-/** Deletes a note for good: by its owner, or by a Parent or an admin once it is shared. */
+/**
+ * Deletes a note for good, with its history: by its owner, or by a Parent or an admin once it is
+ * shared.
+ */
 export class DeleteNote {
   readonly #notes: NoteRepository;
   readonly #filings: FilingRepository;
   readonly #checklist: ChecklistRepository;
+  readonly #versions: NoteVersionRepository;
   readonly #transactions: TransactionRunner;
   readonly #changes: NoteChanges;
 
@@ -19,12 +24,14 @@ export class DeleteNote {
     readonly notes: NoteRepository;
     readonly filings: FilingRepository;
     readonly checklist: ChecklistRepository;
+    readonly versions: NoteVersionRepository;
     readonly transactions: TransactionRunner;
     readonly changes: NoteChanges;
   }) {
     this.#notes = dependencies.notes;
     this.#filings = dependencies.filings;
     this.#checklist = dependencies.checklist;
+    this.#versions = dependencies.versions;
     this.#transactions = dependencies.transactions;
     this.#changes = dependencies.changes;
   }
@@ -39,6 +46,7 @@ export class DeleteNote {
       if (!canDelete(found, actor)) throw new NoteDeletionRefused();
       this.#filings.deleteForNote(actor.familyId, noteId);
       this.#checklist.deleteForNote(actor.familyId, noteId);
+      this.#versions.deleteForNote(actor.familyId, noteId);
       this.#notes.delete(actor.familyId, noteId);
       return found;
     });

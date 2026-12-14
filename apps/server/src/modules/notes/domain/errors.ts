@@ -69,6 +69,14 @@ export class ChecklistItemNotFound extends NotesError {
   }
 }
 
+/** No version with the id in the history of the note: another note's, or one dropped as too old. */
+export class NoteVersionNotFound extends NotesError {
+  override readonly name = "NoteVersionNotFound";
+  constructor() {
+    super("There is no such version of the note.");
+  }
+}
+
 /** A checklist item, or where it goes, breaks the checklist rules (docs/notes/spec.md). */
 export class InvalidChecklistItem extends NotesError {
   override readonly name = "InvalidChecklistItem";

@@ -22,6 +22,8 @@ import {
   type Note,
   type NoteFolder,
   type NoteSummary,
+  type NoteVersionDetails,
+  type NoteVersionEntry,
   type ProblemType,
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
@@ -191,6 +193,18 @@ const calls = {
     method: "DELETE",
     url: `/api/v1/notes/checklist-items/${itemId}`,
   }),
+  listNoteVersions: (noteId: string): Call => ({
+    method: "GET",
+    url: `/api/v1/notes/notes/${noteId}/versions`,
+  }),
+  getNoteVersion: (noteId: string, versionId: string): Call => ({
+    method: "GET",
+    url: `/api/v1/notes/notes/${noteId}/versions/${versionId}`,
+  }),
+  restoreNoteVersion: (noteId: string, versionId: string): Call => ({
+    method: "POST",
+    url: `/api/v1/notes/notes/${noteId}/versions/${versionId}/restore`,
+  }),
 };
 
 /** The routes on notes, each on the given note; `writes` marks those that need edit. */
@@ -214,6 +228,12 @@ function everyRoute(
     { name: "unarchiveNote", call: calls.unarchiveNote(noteId), writes: false },
     { name: "listChecklistItems", call: calls.listChecklistItems(noteId), writes: false },
     { name: "addChecklistItem", call: calls.addChecklistItem(noteId, "Milk"), writes: true },
+    { name: "listNoteVersions", call: calls.listNoteVersions(noteId), writes: false },
+    {
+      name: "restoreNoteVersion",
+      call: calls.restoreNoteVersion(noteId, randomUUID()),
+      writes: true,
+    },
   ];
 }
 
@@ -1319,6 +1339,371 @@ describe("a removed member's checklists", () => {
     expect(
       family.database.sqlite
         .prepare("SELECT count(*) AS n FROM note_checklist_items WHERE note_id = ?")
+        .get(own.id),
+    ).toEqual({ n: 0 });
+  });
+});
+
+async function versionsOf(
+  family: Family,
+  member: SignedInTestMember,
+  noteId: string,
+): Promise<NoteVersionEntry[]> {
+  return (
+    await answered<{ versions: NoteVersionEntry[] }>(
+      call(family, member, calls.listNoteVersions(noteId)),
+    )
+  ).versions;
+}
+
+/** The numbers of the note's versions, newest first. */
+async function versionNumbers(
+  family: Family,
+  member: SignedInTestMember,
+  noteId: string,
+): Promise<number[]> {
+  return (await versionsOf(family, member, noteId)).map((version) => version.number);
+}
+
+/** Past the 10 minutes a member's saves fold into one version. */
+const pastFolding = { minutes: 11 };
+
+describe("a note's history", () => {
+  it("records making a note and each change to its content, never a tick, filing, pin, archive, colour or sharing", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const madeAt = family.clock.now().toISOString();
+    const note = await makeNote(family, owner, "List", { text: "shop" });
+
+    const [first] = await versionsOf(family, owner, note.id);
+    expect(await versionsOf(family, owner, note.id)).toEqual([
+      {
+        id: expect.any(String),
+        number: 1,
+        kind: "save",
+        restoredFromNumber: null,
+        savedBy: owner.member.id,
+        savedAt: madeAt,
+        title: "List",
+      },
+    ]);
+    expect(
+      await answered(call(family, owner, calls.getNoteVersion(note.id, first?.id ?? ""))),
+    ).toEqual({ ...first, text: "shop", checklistItems: [] });
+
+    const changes: Call[] = [];
+    family.clock.advance(pastFolding);
+    const milk = await addItem(family, owner, note.id, "Milk");
+    family.clock.advance(pastFolding);
+    const eggs = await addItem(family, owner, note.id, "Eggs");
+    changes.push(
+      calls.changeChecklistItem(milk.id, { text: "Oat milk" }),
+      calls.changeChecklistItem(milk.id, { indent: 1 }),
+      calls.moveChecklistItem(milk.id, eggs.id),
+      calls.saveNote(note.id, "Shopping", "shop", 1),
+    );
+    for (const change of changes) {
+      family.clock.advance(pastFolding);
+      await answered(call(family, owner, change));
+    }
+    expect(await versionNumbers(family, owner, note.id)).toEqual([7, 6, 5, 4, 3, 2, 1]);
+
+    // None of these is a change to the note's content.
+    family.clock.advance(pastFolding);
+    const folder = await answered<NoteFolder>(
+      call(family, owner, calls.makeNoteFolder("Home")),
+      201,
+    );
+    for (const other of [
+      calls.changeChecklistItem(milk.id, { text: "Oat milk", indent: 1 }),
+      calls.moveChecklistItem(milk.id, eggs.id),
+      calls.tickChecklistItem(milk.id),
+      calls.untickChecklistItem(milk.id),
+      calls.fileNote(note.id, folder.id),
+      calls.pinNote(note.id),
+      calls.archiveNote(note.id),
+      calls.unarchiveNote(note.id),
+      calls.recolourNote(note.id, "teal"),
+      calls.shareNote(note.id),
+      calls.makeNotePrivate(note.id),
+    ]) {
+      family.clock.advance(pastFolding);
+      await answered(call(family, owner, other));
+    }
+    expect(await versionNumbers(family, owner, note.id)).toEqual([7, 6, 5, 4, 3, 2, 1]);
+
+    family.clock.advance(pastFolding);
+    await expectStatus(call(family, owner, calls.deleteChecklistItem(eggs.id)), 204);
+    const versions = await versionsOf(family, owner, note.id);
+    expect(versions.map((version) => version.number)).toEqual([8, 7, 6, 5, 4, 3, 2, 1]);
+    const [latest, beforeDelete] = versions;
+    expect(
+      await answered<NoteVersionDetails>(
+        call(family, owner, calls.getNoteVersion(note.id, beforeDelete?.id ?? "")),
+      ),
+    ).toMatchObject({
+      title: "Shopping",
+      checklistItems: [
+        { id: eggs.id, text: "Eggs", indent: 0, position: 0, ticked: false },
+        { id: milk.id, text: "Oat milk", indent: 1, position: 1, ticked: false },
+      ],
+    });
+    expect(
+      await answered<NoteVersionDetails>(
+        call(family, owner, calls.getNoteVersion(note.id, latest?.id ?? "")),
+      ),
+    ).toMatchObject({
+      checklistItems: [{ id: milk.id, text: "Oat milk", indent: 1, position: 0, ticked: false }],
+    });
+  });
+
+  it("folds a member's changes within 10 minutes of the version's first save, and starts a new one for another member", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const other = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, owner, "Plans", { shared: true });
+
+    family.clock.advance({ minutes: 4 });
+    await answered(call(family, owner, calls.saveNote(note.id, "Weekend plans")));
+    family.clock.advance({ minutes: 5 });
+    const foldedAt = family.clock.now().toISOString();
+    const item = await addItem(family, owner, note.id, "Picnic");
+    await answered(call(family, owner, calls.tickChecklistItem(item.id)));
+    const [folded] = await versionsOf(family, owner, note.id);
+    expect(folded).toMatchObject({ number: 1, title: "Weekend plans", savedAt: foldedAt });
+    expect(
+      await answered<NoteVersionDetails>(
+        call(family, owner, calls.getNoteVersion(note.id, folded?.id ?? "")),
+      ),
+    ).toMatchObject({ checklistItems: [{ id: item.id, ticked: false }] });
+
+    // Ten minutes from the version's first save, the next change adds a version.
+    family.clock.advance({ minutes: 1 });
+    await answered(call(family, owner, calls.saveNote(note.id, "Plans", "", 2)));
+    family.clock.advance({ minutes: 1 });
+    await answered(call(family, other, calls.saveNote(note.id, "Our plans", "", 3)));
+    family.clock.advance({ minutes: 1 });
+    await answered(call(family, owner, calls.saveNote(note.id, "My plans", "", 4)));
+
+    const versions = await versionsOf(family, owner, note.id);
+    expect(versions.map(({ number, title, savedBy }) => ({ number, title, savedBy }))).toEqual([
+      { number: 4, title: "My plans", savedBy: owner.member.id },
+      { number: 3, title: "Our plans", savedBy: other.member.id },
+      { number: 2, title: "Plans", savedBy: owner.member.id },
+      { number: 1, title: "Weekend plans", savedBy: owner.member.id },
+    ]);
+  });
+
+  it("keeps a note's newest 20 versions", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const note = await makeNote(family, owner, "Version 1");
+    for (let version = 2; version <= 22; version += 1) {
+      family.clock.advance(pastFolding);
+      await answered(
+        call(family, owner, calls.saveNote(note.id, `Version ${version}`, "", version - 1)),
+      );
+    }
+
+    const versions = await versionsOf(family, owner, note.id);
+    expect(versions).toHaveLength(20);
+    expect(versions[0]).toMatchObject({ number: 22, title: "Version 22" });
+    expect(versions.at(-1)).toMatchObject({ number: 3, title: "Version 3" });
+  });
+
+  it("is seen by whoever sees the note, and hidden again once the note is made private", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const parent = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const note = await makeNote(family, owner, "Diary");
+    const [version] = await versionsOf(family, owner, note.id);
+    const versionId = version?.id ?? "";
+    const routes = [
+      calls.listNoteVersions(note.id),
+      calls.getNoteVersion(note.id, versionId),
+      calls.restoreNoteVersion(note.id, versionId),
+    ];
+    for (const route of routes) {
+      expectProblem(await call(family, parent, route), 404, problemTypes.notFound);
+    }
+
+    await answered(call(family, owner, calls.shareNote(note.id)));
+    expect(await versionsOf(family, parent, note.id)).toEqual([version]);
+    await answered(call(family, parent, calls.getNoteVersion(note.id, versionId)));
+
+    await answered(call(family, owner, calls.makeNotePrivate(note.id)));
+    for (const route of routes) {
+      expectProblem(await call(family, parent, route), 404, problemTypes.notFound);
+    }
+  });
+
+  it("lets view read a shared note's history and refuses it a restore", async () => {
+    const family = await notesFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, parent, "Shared", { shared: true });
+    await expectStatus(
+      call(family, parent, {
+        method: "PUT",
+        url: `/api/v1/members/${child.member.id}/permissions`,
+        payload: { permissions: { [NOTES_MODULE_KEY]: "view" } },
+      }),
+      200,
+    );
+
+    const [version] = await versionsOf(family, child, note.id);
+    const versionId = version?.id ?? "";
+    await answered(call(family, child, calls.getNoteVersion(note.id, versionId)));
+    expectProblem(
+      await call(family, child, calls.restoreNoteVersion(note.id, versionId)),
+      403,
+      problemTypes.modulePermissionTooLow,
+    );
+  });
+
+  it("answers another note's version, or an unknown one, not-found", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const note = await makeNote(family, owner, "Mine");
+    const other = await makeNote(family, owner, "Other");
+    const [othersVersion] = await versionsOf(family, owner, other.id);
+
+    for (const versionId of [othersVersion?.id ?? "", randomUUID()]) {
+      expectProblem(
+        await call(family, owner, calls.getNoteVersion(note.id, versionId)),
+        404,
+        problemTypes.notFound,
+      );
+      expectProblem(
+        await call(family, owner, calls.restoreNoteVersion(note.id, versionId)),
+        404,
+        problemTypes.notFound,
+      );
+    }
+    expect(await answered(call(family, owner, calls.getNote(note.id)))).toEqual(note);
+  });
+
+  it("restores a version's title, text and checklist, one version higher, adding a restore to the history", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+    const note = await makeNote(family, owner, "First", { text: "one" });
+    const milk = await addItem(family, owner, note.id, "Milk");
+    family.clock.advance(pastFolding);
+    await answered(call(family, owner, calls.saveNote(note.id, "Second", "two", 1)));
+    await expectStatus(call(family, owner, calls.deleteChecklistItem(milk.id)), 204);
+    await addItem(family, owner, note.id, "Eggs");
+    const [, first] = await versionsOf(family, owner, note.id);
+    family.published.splice(0);
+
+    family.clock.advance({ minutes: 1 });
+    const restoredAt = family.clock.now().toISOString();
+    const restored = await answered<Note>(
+      call(family, owner, calls.restoreNoteVersion(note.id, first?.id ?? "")),
+    );
+
+    expect(restored).toEqual({
+      ...note,
+      title: "First",
+      text: "one",
+      updatedAt: restoredAt,
+      version: 3,
+    });
+    expect(await answered(call(family, owner, calls.getNote(note.id)))).toEqual(restored);
+    // The item comes back with its id, as the version holds it, added again by the restore.
+    expect(await itemsOf(family, owner, note.id)).toEqual([
+      { ...milk, addedAt: restoredAt, updatedAt: restoredAt },
+    ]);
+    expect(await versionsOf(family, owner, note.id)).toEqual([
+      {
+        id: expect.any(String),
+        number: 3,
+        kind: "restore",
+        restoredFromNumber: 1,
+        savedBy: owner.member.id,
+        savedAt: restoredAt,
+        title: "First",
+      },
+      expect.objectContaining({ number: 2, kind: "save", title: "Second" }),
+      first,
+    ]);
+    expect(family.published).toEqual([
+      {
+        event: { type: noteSavedEvent.type, noteId: note.id, savedBy: owner.member.id, version: 3 },
+        options: { audience: { kind: "members", memberIds: [owner.member.id] } },
+      },
+    ]);
+
+    // A save started before the restore is refused; nothing folds into the restore.
+    expectProblem(
+      await call(family, owner, calls.saveNote(note.id, "Second", "two", 2)),
+      409,
+      problemTypes.noteSavedSince,
+    );
+    await answered(call(family, owner, calls.saveNote(note.id, "Third", "one", 3)));
+    expect(await versionNumbers(family, owner, note.id)).toEqual([4, 3, 2, 1]);
+  });
+
+  it("keeps a ticked item's tick when a restore leaves it on the checklist", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const other = await family.makeSignedInMember({ role: "parent" });
+    const note = await makeNote(family, owner, "List", { shared: true });
+    const milk = await addItem(family, owner, note.id, "Milk");
+    const [first] = await versionsOf(family, owner, note.id);
+    family.clock.advance(pastFolding);
+    await answered(call(family, owner, calls.changeChecklistItem(milk.id, { text: "Oat milk" })));
+    const ticked = await answered<ChecklistItem>(
+      call(family, other, calls.tickChecklistItem(milk.id)),
+    );
+
+    family.clock.advance({ minutes: 1 });
+    await answered(call(family, other, calls.restoreNoteVersion(note.id, first?.id ?? "")));
+
+    expect(await itemsOf(family, owner, note.id)).toEqual([
+      {
+        ...ticked,
+        text: "Milk",
+        updatedBy: other.member.id,
+        updatedAt: family.clock.now().toISOString(),
+      },
+    ]);
+  });
+
+  it("is deleted with its note", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const note = await makeNote(family, owner, "Gone");
+    await addItem(family, owner, note.id, "Milk");
+    family.clock.advance(pastFolding);
+    await answered(call(family, owner, calls.saveNote(note.id, "Going")));
+
+    await expectStatus(call(family, owner, calls.deleteNote(note.id)), 204);
+
+    expect(family.database.sqlite.prepare("SELECT count(*) AS n FROM note_versions").get()).toEqual(
+      { n: 0 },
+    );
+  });
+
+  it("goes with a removed member's private notes, and keeps their versions of shared notes under their name", async () => {
+    const family = await notesFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const own = await makeNote(family, child, "Private");
+    const shared = await makeNote(family, admin, "Shared", { shared: true });
+    await answered(call(family, child, calls.saveNote(shared.id, "Shared", "by the child")));
+    const before = await versionsOf(family, admin, shared.id);
+
+    await expectStatus(
+      call(family, admin, { method: "DELETE", url: `/api/v1/members/${child.member.id}` }),
+      204,
+    );
+
+    const after = await versionsOf(family, admin, shared.id);
+    expect(after).toEqual(before);
+    expect(after[0]?.savedBy).toBe(child.member.id);
+    expect(
+      family.database.sqlite
+        .prepare("SELECT count(*) AS n FROM note_versions WHERE note_id = ?")
         .get(own.id),
     ).toEqual({ n: 0 });
   });

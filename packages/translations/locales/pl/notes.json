@@ -125,5 +125,25 @@
     "saveMine": "Zapisz moją wersję",
     "keepMine": "Zachowaj moją jako nową notatkę",
     "discardMine": "Odrzuć moją wersję"
+  },
+  "history": {
+    "open": "Historia",
+    "title": "Historia",
+    "close": "Zamknij",
+    "versions": "Wersje",
+    "version": "Wersja {{number}}",
+    "current": "Bieżąca",
+    "restoredFrom": "Przywrócono wersję {{number}}",
+    "empty": "Nie ma jeszcze żadnych wersji.",
+    "loadFailed": "Nie udało się wczytać historii. Spróbuj ponownie.",
+    "back": "Wróć do historii",
+    "notFound": "Tej wersji nie ma już w historii.",
+    "versionLoadFailed": "Nie udało się wczytać tej wersji. Spróbuj ponownie.",
+    "restore": "Przywróć tę wersję",
+    "restoreTitle": "Przywrócić tę wersję?",
+    "restoreBody": "Bieżąca wersja zostanie w historii. Niezapisane zmiany przepadną.",
+    "restoreConfirm": "Przywróć",
+    "cancel": "Anuluj",
+    "restored": "Przywrócono wersję"
   }
 }

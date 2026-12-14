@@ -202,6 +202,70 @@ const folderDetailsSchema = z
 
 const filedNoteResponse = noteSchema.describe("The note as it is now for the caller.");
 
+/** docs/notes/spec.md, Version history: how many versions each note keeps. */
+export const NOTE_VERSIONS_KEPT = 20;
+
+export const noteVersionIdSchema = z.uuid().describe("The id of one of the note's versions.");
+
+/** How a version was made: by saving the note's content, or by restoring an earlier version. */
+export const noteVersionKinds = ["save", "restore"] as const;
+export type NoteVersionKind = (typeof noteVersionKinds)[number];
+
+const noteVersionEntryFields = {
+  id: noteVersionIdSchema,
+  number: z
+    .int()
+    .min(1)
+    .describe(
+      "The version's number in the note's history, 1 for the first; never reused once older versions are dropped.",
+    ),
+  kind: z
+    .enum(noteVersionKinds)
+    .describe("`save` for a change to the note's content, `restore` for a restored version."),
+  restoredFromNumber: z
+    .int()
+    .min(1)
+    .nullable()
+    .describe("The number of the version a `restore` brought back; null for a `save`."),
+  savedBy: memberIdSchema.describe(
+    "The member who saved the version; a removed member's id stays.",
+  ),
+  savedAt: z.iso.datetime().describe("When the version was last saved."),
+  title: z.string().describe("The note's title in this version, empty when it had none."),
+};
+
+export const noteVersionEntrySchema = z
+  .strictObject(noteVersionEntryFields)
+  .describe("One version in a note's history, as its list shows it.");
+
+export type NoteVersionEntry = z.infer<typeof noteVersionEntrySchema>;
+
+export const noteVersionChecklistItemSchema = z
+  .strictObject({
+    id: checklistItemIdSchema,
+    text: z.string().describe("The item's text."),
+    indent: checklistIndentSchema,
+    position: z.int().min(0).describe("Where the item was in the checklist, 0 for the first."),
+    ticked: z.boolean().describe("Whether the item was ticked when the version was saved."),
+  })
+  .describe("A checklist item as the version holds it.");
+
+export type NoteVersionChecklistItem = z.infer<typeof noteVersionChecklistItemSchema>;
+
+export const noteVersionDetailsSchema = z
+  .strictObject({
+    ...noteVersionEntryFields,
+    text: z.string().describe("The note's text in Markdown in this version."),
+    checklistItems: z
+      .array(noteVersionChecklistItemSchema)
+      .describe("The note's checklist items in this version, in their order."),
+  })
+  .describe("One version of a note: its title, text and checklist items.");
+
+export type NoteVersionDetails = z.infer<typeof noteVersionDetailsSchema>;
+
+const noteVersionParams = z.strictObject({ noteId: noteIdSchema, versionId: noteVersionIdSchema });
+
 /** Private and shared notes (docs/notes/spec.md), the core of the notes module. */
 export const notesRoutes = {
   listNotes: defineRoute({
@@ -516,5 +580,47 @@ export const notesRoutes = {
     access: "edit",
     request: { params: checklistItemParams },
     responses: { 204: noContent("The item is deleted.") },
+  }),
+  listNoteVersions: defineRoute({
+    method: "get",
+    path: "/api/v1/notes/notes/:noteId/versions",
+    operationId: "listNoteVersions",
+    description:
+      "Lists a note's versions, newest first, at most 20. Whoever sees the note sees its history; another member's private note is `not-found`.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: noteParams },
+    responses: {
+      200: z
+        .strictObject({
+          versions: z
+            .array(noteVersionEntrySchema)
+            .max(NOTE_VERSIONS_KEPT)
+            .describe("The note's versions, newest first."),
+        })
+        .describe("The note's history."),
+    },
+  }),
+  getNoteVersion: defineRoute({
+    method: "get",
+    path: "/api/v1/notes/notes/:noteId/versions/:versionId",
+    operationId: "getNoteVersion",
+    description:
+      "Gives one version of a note, with its text and checklist items; a version that isn't the note's, or was dropped, is `not-found`.",
+    module: NOTES_MODULE_KEY,
+    access: "view",
+    request: { params: noteVersionParams },
+    responses: { 200: noteVersionDetailsSchema },
+  }),
+  restoreNoteVersion: defineRoute({
+    method: "post",
+    path: "/api/v1/notes/notes/:noteId/versions/:versionId/restore",
+    operationId: "restoreNoteVersion",
+    description:
+      "Restores a version of a note: its title, text and checklist items, as saved by the caller, with the note's version one higher. The version it replaces stays in the history, and the restore adds a version of its own. A private note's version is restored by its owner only.",
+    module: NOTES_MODULE_KEY,
+    access: "edit",
+    request: { params: noteVersionParams },
+    responses: { 200: noteSchema.describe("The note as it is now.") },
   }),
 } as const;

@@ -119,6 +119,25 @@ the same time, version history, and who may do what.
   note's version, any member with edit a shared note's. Restoring adds a new
   version.
 - Deleting a note deletes its history.
+- **Making a note records version 1**, so a note's first text can be got back
+  after someone saves over it.
+- **The 10 minutes run from the version's first save**, not its last, so a
+  long editing session still leaves a version every 10 minutes. A save by
+  another member in between, or a restore, starts a new version; nothing
+  folds into a restore.
+- Versions are numbered per note ("Version 14"); a number is never reused
+  once older versions are dropped.
+- **Restoring checklist items:** an item still on the checklist keeps its
+  current tick; an item that comes back takes the tick it had in the version.
+  A restore never unticks a list.
+- **A restore names no version it started from.** It is a deliberate
+  overwrite: the version it replaces stays in the history, and the note's
+  version goes one higher, so a save another member started earlier is
+  refused as saved since ([0003](decisions/0003-version-check-on-save.md)).
+  Restoring sends `note-saved`, so open notes show "Saved by" with the
+  restored text and checklist.
+- Removing a member deletes the versions of their private notes; their
+  versions on shared notes stay under their name, marked removed.
 
 ## Who may do what
 
