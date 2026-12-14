@@ -157,6 +157,15 @@ export {
   type MemberModulePermission,
   type MemberPermissions,
 } from "./member-permissions.ts";
+export {
+  COMMENT_BODY_MAX_LENGTH,
+  commentBodySchema,
+  mentionedMemberIds,
+  mentionToken,
+  parseCommentBody,
+  serializeCommentBody,
+  type CommentSegment,
+} from "./mentions.ts";
 export * from "./live-updates/index.ts";
 export {
   MODULE_KEY_PATTERN,
@@ -298,6 +307,7 @@ export {
 } from "./sign-in-methods.ts";
 export * from "./notes/index.ts";
 export * from "./shopping-list/index.ts";
+export * from "./tasks/index.ts";
 export {
   addSsoProviderSchema,
   changeSsoProviderSchema,

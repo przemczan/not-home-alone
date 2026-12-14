@@ -2,7 +2,8 @@
 
 NotHomeAlone's design system: a one-time copy of not-unreachable's, with its
 Ember accent, a warm tone, phone-first layout, touch sizes, member colours and
-a bottom bar, and its own [logo](#logo).
+a bottom bar, plain-text [comments](#comments) with @mentions, and its own
+[logo](#logo).
 
 ## Package
 
@@ -171,6 +172,23 @@ colour is not-unreachable's, unchanged
   `@tiptap/*` packages used.
 - The comparison is in
   [calendar-and-editor-libraries.md](research/calendar-and-editor-libraries.md).
+
+## Comments
+
+- **Plain text, not the notes editor:** a comment is typed in a textarea and
+  shown as typed, line breaks kept, with no Markdown and no clickable links
+  ([0014](decisions/0014-comments-and-mentions.md)).
+- **Mentions** are stored as `<@memberId>` tokens, never names, through the
+  helpers in `packages/contracts`. A renamed member shows their new name, a
+  removed one their name marked removed, an unknown id a fallback label.
+- **Components:** `CommentList` (the comments oldest first, each with the
+  author's avatar in their member colour, their name, the time, the text and
+  mentions as `@Name` badges, and a delete button where allowed) and
+  `MentionInput` (a textarea that offers members after `@`, by the
+  Combobox's ARIA pattern, and sends with a button or Ctrl/Cmd+Enter). Both
+  work on neutral `MentionSegment`s; the web app turns them into tokens and
+  back. Tasks use them now, Calendar later.
+- Comments are never edited, only deleted, and are listed with no paging.
 
 ## Logo
 

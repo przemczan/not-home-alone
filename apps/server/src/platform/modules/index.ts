@@ -5,16 +5,21 @@ export {
   noFilesToRemove,
   type DataRemoved,
   type MemberRemovedContext,
+  type MemberTimeZonesChangedContext,
   type ModuleDataContext,
   type ModuleDefinition,
   type ModuleFactory,
   type ModuleLinkTarget,
+  type ModuleMember,
+  type ModuleMemberHolder,
+  type ModuleMembers,
   type ModuleNotificationType,
   type ModulePartSwitch,
   type ModulePlatform,
   type ModuleRoute,
   type ModuleSearch,
   type ModuleSettings,
+  type ModuleTimeZones,
   type ModuleTodayCard,
   type Permission,
   type RoleDefaults,
@@ -26,6 +31,7 @@ export type {
   StoredFile,
 } from "../storage/file-storage.ts";
 export { MemberRemoval } from "./member-removal.ts";
+export { MemberTimeZonesChange } from "./member-time-zones-change.ts";
 export { ModuleDataDeletion } from "./module-data-deletion.ts";
 export { MemberPermissionChanged } from "./member-permission-changed.ts";
 export {

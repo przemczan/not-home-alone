@@ -208,29 +208,50 @@
     {
       "idx": 29,
       "version": "6",
-      "when": 1797228443859,
-      "tag": "0029_notes",
+      "when": 1797197302284,
+      "tag": "0029_tasks",
       "breakpoints": true
     },
     {
       "idx": 30,
       "version": "6",
-      "when": 1797229626421,
-      "tag": "0030_note_folders",
+      "when": 1797197547428,
+      "tag": "0030_recurring_tasks",
       "breakpoints": true
     },
     {
       "idx": 31,
       "version": "6",
-      "when": 1797231396269,
-      "tag": "0031_note_checklists",
+      "when": 1797199837613,
+      "tag": "0031_task_approval_and_points",
       "breakpoints": true
     },
     {
       "idx": 32,
       "version": "6",
-      "when": 1797233483576,
-      "tag": "0032_note_versions",
+      "when": 1797201164177,
+      "tag": "0032_task_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1797203164240,
+      "tag": "0033_task_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1797205271860,
+      "tag": "0034_task_reminder_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1797235705254,
+      "tag": "0035_notes",
       "breakpoints": true
     }
   ]

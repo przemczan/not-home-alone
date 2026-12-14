@@ -416,6 +416,13 @@ describe("deleting the module's data", () => {
       files: storage.files,
       notifications: { notify: async () => undefined, withdraw: () => undefined },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+      timeZones: { family: () => "UTC", ofMember: () => "UTC" },
+      members: {
+        find: () => undefined,
+        list: () => [],
+        parents: () => [],
+        permissionFor: () => "none",
+      },
     });
 
     const removed = opened.db.transaction((tx) =>

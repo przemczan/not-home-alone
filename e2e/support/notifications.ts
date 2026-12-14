@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { notificationSettingsSchema } from "@nothomealone/contracts";
 import { expect, type Page } from "@playwright/test";
 import { dataDirectory } from "./instance.ts";
 
@@ -18,7 +19,7 @@ export interface SeededNotification {
 }
 
 /** The signed-in member's id, as the server gives it. */
-async function memberIdOf(page: Page): Promise<string> {
+export async function memberIdOf(page: Page): Promise<string> {
   const response = await page.request.get("/api/v1/session");
   expect(response.status(), "reading the session").toBe(200);
   const session: unknown = await response.json();
@@ -78,4 +79,48 @@ export async function seedNotifications(
   } finally {
     database.close();
   }
+}
+
+/** A member's reminder waiting for its moment, as the reminders table stores it. */
+export interface StoredReminder {
+  readonly memberId: string;
+  /** When it fires, in milliseconds since the epoch. */
+  readonly moment: number;
+}
+
+/**
+ * The reminders a module's item has waiting, read straight from the server's database: no route
+ * shows them. A module replaces them in the transaction of its change, so they are in step once the
+ * change's response arrived.
+ */
+export function storedReminders(moduleKey: string, itemId: string): StoredReminder[] {
+  const database = new DatabaseSync(join(dataDirectory(), "db", "nothomealone.sqlite"), {
+    readOnly: true,
+  });
+  try {
+    database.exec("PRAGMA busy_timeout = 5000");
+    const rows = database
+      .prepare(
+        "SELECT member_id, moment FROM reminders WHERE module_key = ? AND item_id = ? ORDER BY moment",
+      )
+      .all(moduleKey, itemId);
+    return rows.map((row) => {
+      const memberId = row["member_id"];
+      const moment = row["moment"];
+      if (typeof memberId !== "string" || typeof moment !== "number") {
+        throw new Error("A reminder row isn't as expected");
+      }
+      return { memberId, moment };
+    });
+  } finally {
+    database.close();
+  }
+}
+
+/** The page's member's own time zone, which their notification settings name. */
+export async function memberTimeZone(page: Page): Promise<string> {
+  const response = await page.request.get("/api/v1/account/notification-settings");
+  expect(response.status(), "reading the notification settings").toBe(200);
+  const settings = notificationSettingsSchema.parse(await response.json());
+  return settings.timeZone;
 }

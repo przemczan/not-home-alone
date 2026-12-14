@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # tini as PID 1 reaps the zombie processes that test runs leave behind.
+    # tini as PID 1 reaps the orphaned processes (Chromium, shells, test workers)
+    # that would otherwise pile up as zombies and hit the pids limit.
     init: true
     command: sleep infinity
