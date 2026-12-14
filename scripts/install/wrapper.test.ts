@@ -174,6 +174,20 @@ describe("the CLI wrapper's service-user commands", () => {
     expect(callsOf(sandbox, "systemd-run")).toEqual([serviceUserRun(args, { credential: false })]);
   });
 
+  // systemd hands a terminal on the unit's stdin to the service user, and fails the unit with
+  // 208/STDIN where it can't, so the unit never gets the wrapper's own stdin.
+  it.each(commands)("gives %s's unit an empty stdin, never the wrapper's", (...args) => {
+    const sandbox = installedHost();
+    answer(
+      sandbox,
+      "systemd-run",
+      `IFS= read -r line && { echo "the unit read: $line" >&2; exit 9; }`,
+    );
+    const ran = runScript(sandbox, wrapperScript, args, { input: "the admin's terminal\n" });
+    expect(ran.stderr).toBe("");
+    expect(ran.status).toBe(0);
+  });
+
   it("prints what the server's command prints", () => {
     const sandbox = installedHost();
     const ran = wrapper(sandbox, ["setup-link"]);

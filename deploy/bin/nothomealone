@@ -83,6 +83,11 @@ usage_error() {
 #
 # The credential matters: the server reads $CREDENTIALS_DIRECTORY/secret.key and, without it,
 # creates <DATA_DIR>/secret.key, a second key the service never uses.
+#
+# stdin is /dev/null, as no command reads it: with --pipe the unit gets this script's stdin, and
+# when that is a terminal systemd hands it to the service user (chown) before the command starts.
+# Where it may not, the unit fails with 208/STDIN (as under the bootstrap, which runs the installer
+# with stdin on /dev/tty); where it may, the admin's terminal is left the service user's.
 run_as_service_user() {
   local extra_writable="$1"
   shift
@@ -98,7 +103,7 @@ run_as_service_user() {
     arguments+=(-p "ReadWritePaths=$extra_writable")
   fi
   arguments+=(-p ProtectHome=yes -p PrivateTmp=yes -p PrivateDevices=yes -p NoNewPrivileges=yes)
-  systemd-run "${arguments[@]}" "$NODE" "${NODE_OPTIONS_FIXED[@]}" dist/cli.js "$@"
+  systemd-run "${arguments[@]}" "$NODE" "${NODE_OPTIONS_FIXED[@]}" dist/cli.js "$@" </dev/null
 }
 
 command_setup_link() {
