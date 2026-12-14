@@ -10,6 +10,7 @@
     "body": "Link może być stary albo z literówką. Przejdź na stronę główną i stamtąd znajdź to, czego szukasz."
   },
   "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+  "offline": "Brak połączenia",
   "familyName": "Rodzina: {{name}}",
   "nav": {
     "label": "Główne",
@@ -20,6 +21,15 @@
     "unread": "Nieprzeczytane: {{count}}"
   },
   "signOut": "Wyloguj się",
+  "signOutConfirm": {
+    "title": "Wylogować się?",
+    "unsentChangesWillBeLost_one": "{{count}} zmiana na liście zakupów nie została jeszcze wysłana i przepadnie. Aby ją zachować, najpierw połącz się z internetem.",
+    "unsentChangesWillBeLost_few": "{{count}} zmiany na liście zakupów nie zostały jeszcze wysłane i przepadną. Aby je zachować, najpierw połącz się z internetem.",
+    "unsentChangesWillBeLost_many": "{{count}} zmian na liście zakupów nie zostało jeszcze wysłanych i przepadnie. Aby je zachować, najpierw połącz się z internetem.",
+    "unsentChangesWillBeLost_other": "{{count}} zmian na liście zakupów nie zostało jeszcze wysłanych i przepadnie. Aby je zachować, najpierw połącz się z internetem.",
+    "cancel": "Nie wylogowuj",
+    "close": "Zamknij"
+  },
   "accountMenu": {
     "label": "Konto: {{name}}",
     "profile": "Profil",

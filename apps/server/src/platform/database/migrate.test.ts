@@ -72,12 +72,16 @@ describe("migrate", () => {
         "0022_backup_failure",
         "0023_update_runs",
         "0024_release_checks",
-        "0025_tasks",
-        "0026_recurring_tasks",
-        "0027_task_approval_and_points",
-        "0028_task_rewards",
-        "0029_task_comments",
-        "0030_task_reminder_settings",
+        "0025_shopping_item_fields",
+        "0026_shopping_list_private_lists",
+        "0027_shopping_history",
+        "0028_shopping_applied_changes",
+        "0029_tasks",
+        "0030_recurring_tasks",
+        "0031_task_approval_and_points",
+        "0032_task_rewards",
+        "0033_task_comments",
+        "0034_task_reminder_settings",
       ],
       snapshot: undefined,
     });
@@ -107,6 +111,11 @@ describe("migrate", () => {
         "notification_quiet_hours",
         "update_runs",
         "release_checks",
+        "shopping_category_order",
+        "shopping_list_pins",
+        "shopping_history",
+        "shopping_favourites",
+        "shopping_applied_changes",
         "tasks",
         "task_checklist_steps",
         "task_series",
@@ -144,12 +153,16 @@ describe("migrate", () => {
       "0022_backup_failure",
       "0023_update_runs",
       "0024_release_checks",
-      "0025_tasks",
-      "0026_recurring_tasks",
-      "0027_task_approval_and_points",
-      "0028_task_rewards",
-      "0029_task_comments",
-      "0030_task_reminder_settings",
+      "0025_shopping_item_fields",
+      "0026_shopping_list_private_lists",
+      "0027_shopping_history",
+      "0028_shopping_applied_changes",
+      "0029_tasks",
+      "0030_recurring_tasks",
+      "0031_task_approval_and_points",
+      "0032_task_rewards",
+      "0033_task_comments",
+      "0034_task_reminder_settings",
     ]);
     database.sqlite.close();
   });
@@ -253,6 +266,103 @@ describe("migrate", () => {
       expect(upgrade.applied).toEqual([newest]);
       expect(appliedTags(database)).toEqual(tags);
       expect(database.sqlite.prepare("SELECT id FROM families").all()).toEqual([{ id: "family" }]);
+      database.sqlite.close();
+    });
+
+    it("gives the shopping items there before item fields the defaults, keeping their rows", async () => {
+      const before = "0025_shopping_item_fields";
+      const previousRelease = join(root, "before-shopping-item-fields");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 0, 0, 'red');
+        INSERT INTO shopping_lists (id, family_id, name, owner_id, created_at, updated_at)
+          VALUES ('list', 'family', 'Shop', 'member', 0, 0);
+        INSERT INTO shopping_items (id, family_id, list_id, name, added_by, added_at, bought_by,
+          bought_at, updated_at) VALUES ('item', 'family', 'list', 'milk', 'member', 0, 'member', 5, 5);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM shopping_items").all()).toEqual([
+        {
+          id: "item",
+          family_id: "family",
+          list_id: "list",
+          name: "milk",
+          quantity_thousandths: 1000,
+          unit: null,
+          category: "other",
+          note: null,
+          added_by: "member",
+          added_at: 0,
+          bought_by: "member",
+          bought_at: 5,
+          counted_in_history: 0,
+          updated_at: 5,
+        },
+      ]);
+      expect(tables(database)).toContain("shopping_category_order");
+      database.sqlite.close();
+    });
+
+    it("makes the shopping lists there before private lists shared and not archived, keeping their items", async () => {
+      const before = "0026_shopping_list_private_lists";
+      const previousRelease = join(root, "before-shopping-list-private-lists");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 0, 0, 'red');
+        INSERT INTO shopping_lists (id, family_id, name, owner_id, created_at, updated_at)
+          VALUES ('list', 'family', 'Shop', 'member', 1, 2);
+        INSERT INTO shopping_items (id, family_id, list_id, name, added_by, added_at, updated_at)
+          VALUES ('item', 'family', 'list', 'milk', 'member', 0, 0);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM shopping_lists").all()).toEqual([
+        {
+          id: "list",
+          family_id: "family",
+          name: "Shop",
+          owner_id: "member",
+          visibility: "shared",
+          archived_at: null,
+          created_at: 1,
+          updated_at: 2,
+        },
+      ]);
+      expect(database.sqlite.prepare("SELECT id FROM shopping_items").all()).toEqual([
+        { id: "item" },
+      ]);
+      expect(tables(database)).toContain("shopping_list_pins");
       database.sqlite.close();
     });
 
@@ -449,7 +559,7 @@ describe("migrate", () => {
     });
 
     it("keeps the tasks there are as they were once approval and points come, open or done", async () => {
-      const before = "0027_task_approval_and_points";
+      const before = "0031_task_approval_and_points";
       const previousRelease = join(root, "before-task-approval");
       const previousMigrations: Record<string, string> = {};
       for (const file of await readdir(migrationsFolder)) {
@@ -539,7 +649,7 @@ describe("migrate", () => {
     });
 
     it("keeps the points entries there are once rewards come, and lets an entry name a purchase", async () => {
-      const before = "0028_task_rewards";
+      const before = "0032_task_rewards";
       const previousRelease = join(root, "before-task-rewards");
       const previousMigrations: Record<string, string> = {};
       for (const file of await readdir(migrationsFolder)) {
@@ -611,7 +721,7 @@ describe("migrate", () => {
     });
 
     it("keeps the tasks there are once comments come, and deletes a task's comments with it", async () => {
-      const before = "0029_task_comments";
+      const before = "0033_task_comments";
       const previousRelease = join(root, "before-task-comments");
       const previousMigrations: Record<string, string> = {};
       for (const file of await readdir(migrationsFolder)) {
@@ -664,7 +774,7 @@ describe("migrate", () => {
     });
 
     it("keeps the members there are once reminder settings come, and holds a setting to its choices", async () => {
-      const before = "0030_task_reminder_settings";
+      const before = "0034_task_reminder_settings";
       const previousRelease = join(root, "before-task-reminder-settings");
       const previousMigrations: Record<string, string> = {};
       for (const file of await readdir(migrationsFolder)) {

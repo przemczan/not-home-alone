@@ -10,6 +10,7 @@
     "body": "The link may be old or mistyped. Go to the home page and find it from there."
   },
   "serverUnreachable": "Can't reach the server. Check your connection and try again.",
+  "offline": "Offline",
   "familyName": "Family: {{name}}",
   "nav": {
     "label": "Main",
@@ -20,6 +21,13 @@
     "unread": "{{count}} unread"
   },
   "signOut": "Sign out",
+  "signOutConfirm": {
+    "title": "Sign out?",
+    "unsentChangesWillBeLost_one": "{{count}} change to the shopping list hasn't been sent yet and will be lost. Connect to the internet first to keep it.",
+    "unsentChangesWillBeLost_other": "{{count}} changes to the shopping list haven't been sent yet and will be lost. Connect to the internet first to keep them.",
+    "cancel": "Stay signed in",
+    "close": "Close"
+  },
   "accountMenu": {
     "label": "Account: {{name}}",
     "profile": "Profile",

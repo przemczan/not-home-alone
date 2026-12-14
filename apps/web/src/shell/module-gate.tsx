@@ -14,8 +14,11 @@ export function ModuleGate({ surface }: { readonly surface: WebSurface }) {
   const { t } = useTranslation();
   const modules = useModules();
 
-  if (modules.isError) return <Alert tone="danger">{t(commonErrorKey(modules.error))}</Alert>;
-  if (!modules.isSuccess) return null;
+  // Its data, not its success: the modules kept in the offline copy open the surface offline,
+  // though reading them again failed.
+  if (modules.data === undefined) {
+    return modules.isError ? <Alert tone="danger">{t(commonErrorKey(modules.error))}</Alert> : null;
+  }
   const access = moduleAccess(surface.key, modules.data.modules);
   if (access === "switched-off") return <SwitchedOff name={t(surface.navLabelKey)} />;
   if (access === "not-available") return <NotAvailable />;

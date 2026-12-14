@@ -9,6 +9,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
+import { addToOutbox, outboxEntries } from "./api/offline/outbox.ts";
+import { MEMBER_ID, tickEntry } from "./api/offline/testing.ts";
 import { problem, renderApp, signedInAs, signedOut, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 afterEach(() => {
@@ -204,7 +206,50 @@ describe("the header", () => {
     expect(screen.queryByRole("button", { name: /^Account: / })).toBeNull();
     expect(calls.some((call) => call.method === "DELETE")).toBe(true);
   });
+
+  it("asks before signing out while shopping list changes wait, then clears them", async () => {
+    let session = signedInAs({ displayName: "Anna" });
+    const calls = stubApi({
+      "GET /api/v1/session": () => session,
+      "DELETE /api/v1/session": () => {
+        session = signedOut();
+        return session;
+      },
+      // The server is down, so the changes stay in the outbox.
+      [`PUT /api/v1/shopping-list/items/${itemId}/bought`]: () =>
+        problem(problemTypes.serviceUnavailable, 503),
+    });
+    await addToOutbox(tickEntry(itemId));
+    await addToOutbox(tickEntry(itemId, "untick"));
+    const { user } = renderApp("/");
+
+    await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign out?" });
+    expect(dialog).toHaveTextContent(
+      "2 changes to the shopping list haven't been sent yet and will be lost.",
+    );
+
+    await user.click(within(dialog).getByRole("button", { name: "Stay signed in" }));
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+    expect(await outboxEntries(MEMBER_ID)).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "Account: Anna" }));
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await user.click(
+      within(await screen.findByRole("dialog", { name: "Sign out?" })).getByRole("button", {
+        name: "Sign out",
+      }),
+    );
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    await waitFor(async () => {
+      expect(await outboxEntries(MEMBER_ID)).toEqual([]);
+    });
+  });
 });
+
+const itemId = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
 async function enterCode(user: UserEvent, code: string) {
   await user.click(screen.getByRole("textbox", { name: "Digit 1 of 6" }));

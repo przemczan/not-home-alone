@@ -1,6 +1,7 @@
 import type { ModuleEntry } from "@nothomealone/contracts";
 import { THEME_STORAGE_KEY } from "@nothomealone/design-system";
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { createRoute } from "@tanstack/react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { atDesktopWidth } from "../test/viewport.ts";
@@ -10,6 +11,7 @@ import type { WebSurface } from "./shell/surfaces.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   window.localStorage.clear();
   delete document.documentElement.dataset["theme"];
 });
@@ -233,5 +235,32 @@ describe("the side bar", () => {
     await waitFor(() => {
       expect(linkNames(nav)).toEqual(["Today", "One", "Members"]);
     });
+  });
+});
+
+describe("without the server", () => {
+  it("keeps the page it has, saying the server can't be reached, or quietly that it's offline", async () => {
+    const one = fiveSurfaces.slice(0, 1);
+    signedInWith(one);
+    const { queryClient } = renderApp("/shelf-one", one);
+    expect(await screen.findByRole("heading", { name: "One page" })).toBeVisible();
+
+    // The session can't be read again, as with an offline copy restored and no answer.
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    await act(() => queryClient.refetchQueries({ queryKey: ["session"] }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Can't reach the server. Check your connection and try again.",
+    );
+    expect(screen.getByRole("heading", { name: "One page" })).toBeVisible();
+
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    expect(screen.getByText("Offline")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("heading", { name: "One page" })).toBeVisible();
   });
 });

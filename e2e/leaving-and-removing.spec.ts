@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signedInFamily, signedInMember } from "./support/family.ts";
 import { ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { addItem, makeList, openLive, unique } from "./support/shopping-list.ts";
+import { addItem, itemRow, makeList, openLive, unique } from "./support/shopping-list.ts";
 
 /** Opens a member's page from the Members list, by their display name. */
 async function openMemberPage(page: Page, displayName: string): Promise<void> {
@@ -61,10 +61,12 @@ test("an admin removes a Child, whose item stays marked removed and whose open s
 
     await test.step("the Child's item stays on the list, under their name marked removed", async () => {
       await admin.goto(`/shopping-list/${listId}`);
-      const row = admin
-        .getByRole("listitem")
-        .filter({ has: admin.getByRole("checkbox", { name: item, exact: true }) });
-      await expect(row).toContainText(`Dodane przez ${displayName} (konto usunięte)`);
+      // The row shows who added it by their avatar, named for a screen reader.
+      await expect(
+        itemRow(admin, item).getByRole("img", {
+          name: `Dodane przez ${displayName} (konto usunięte)`,
+        }),
+      ).toBeVisible();
     });
   } finally {
     await child.context().close();

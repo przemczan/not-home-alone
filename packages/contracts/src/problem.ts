@@ -96,6 +96,11 @@ export const problemTypes = {
   /** Discovery at the issuer failed, or its document names another issuer. */
   ssoDiscoveryFailed: "/problems/sso-discovery-failed",
   /**
+   * The shopping list is archived, so its items and name can't change until it is restored; an
+   * offline change refused with it is dropped.
+   */
+  listArchived: "/problems/list-archived",
+  /**
    * Push isn't offered on a shared device, as its text would show on the lock screen of a device
    * other people use; push stays off there.
    */

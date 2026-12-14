@@ -1,5 +1,10 @@
 import type { LiveEvent, Session } from "@nothomealone/contracts";
-import { QueryClient, QueryClientProvider, type QueryKey } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureSurface } from "../../test/fixture-surface.tsx";
@@ -130,6 +135,13 @@ const noteChanged = (noteId: string): LiveEvent => ({
   noteId,
 });
 
+const noteDeleted = (noteId: string): LiveEvent => ({
+  type: "notes.note-deleted",
+  occurredAt: OCCURRED_AT,
+  sequence: 9,
+  noteId,
+});
+
 describe("liveEventTypes", () => {
   it("names the platform's types, then every surface's", () => {
     expect(liveEventTypes([fixtureSurface, notesSurface])).toEqual([
@@ -208,6 +220,37 @@ describe("LiveUpdatesProvider", () => {
     expect(invalidated(queryClient, ["notifications", "unread-count"])).toBe(true);
     expect(invalidated(queryClient, ["notes", "list"])).toBe(false);
     expect(invalidated(queryClient, modulesQueryKey)).toBe(false);
+  });
+
+  it("drops the queries of something gone that no screen shows, and refetches one shown", async () => {
+    const notesWithDeletes: WebSurface = {
+      ...notesSurface,
+      liveQueries: { "notes.note-deleted": (event) => [["notes", "note", event["noteId"]]] },
+      liveRemovedQueries: { "notes.note-deleted": (event) => [["notes", "note", event["noteId"]]] },
+    };
+    const { queryClient, record, server } = renderProvider(() => signedInAs(), [notesWithDeletes]);
+    await waitFor(() => {
+      expect(record.running).toBe(true);
+    });
+    const shown = new QueryObserver(queryClient, {
+      queryKey: ["notes", "note", "n2"],
+      queryFn: () => ({ seeded: "again" }),
+      staleTime: Infinity,
+    });
+    const stopShowing = shown.subscribe(() => undefined);
+
+    act(() => {
+      server().onEvent(noteDeleted("n1"));
+      server().onEvent(noteDeleted("n2"));
+    });
+
+    expect(queryClient.getQueryState(["notes", "note", "n1"])).toBeUndefined();
+    // Shown, it stays for its screen, which refetches it and finds it gone itself.
+    await waitFor(() => {
+      expect(queryClient.getQueryData(["notes", "note", "n2"])).toEqual({ seeded: "again" });
+    });
+    expect(queryClient.getQueryState(["notes", "list"])).toBeDefined();
+    stopShowing();
   });
 
   it("never patches the cached data, which stays as it was until refetched", async () => {

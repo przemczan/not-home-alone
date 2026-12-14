@@ -40,6 +40,12 @@ export interface WebSurface {
    * never patches its data from it.
    */
   readonly liveQueries?: Readonly<Record<string, (event: LiveEvent) => readonly QueryKey[]>>;
+  /**
+   * Of the types in `liveQueries`, those whose event says something is gone for good, each with
+   * the queries of it: the provider drops those no screen shows, so none opens later on a stale
+   * copy. A screen showing one refetches it through `liveQueries` and finds it gone itself.
+   */
+  readonly liveRemovedQueries?: Readonly<Record<string, (event: LiveEvent) => readonly QueryKey[]>>;
 }
 
 /** The query of a module's unread count, which its live queries keep up to date. */

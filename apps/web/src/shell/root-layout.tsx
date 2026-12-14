@@ -1,6 +1,7 @@
 import type { SignedInMember } from "@nothomealone/contracts";
 import {
   Alert,
+  Icon,
   ToastProvider,
   cn,
   useTheme,
@@ -31,6 +32,8 @@ import { forgetSsoJoinDraft } from "./sso-join-draft.ts";
 import { useUnreadCounts } from "./unread-counts.tsx";
 import { visibleSurfaces, type WebSurface } from "./surfaces.ts";
 import { SIDE_BAR_QUERY, useMediaQuery } from "./use-media-query.ts";
+import { useOnline } from "./use-online.ts";
+import { useOutboxSender } from "./use-outbox-sender.ts";
 
 const standalonePaths: readonly string[] = [signInPath, setupPath, joinPath, newPasswordPath];
 
@@ -68,6 +71,8 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   const familyName =
     session.data?.signedIn === true ? (session.data.family.name ?? undefined) : undefined;
   const signedIn = session.data?.signedIn === true;
+  const online = useOnline();
+  useOutboxSender();
 
   useEffect(() => {
     // Joining with a provider signed the member in: what /join kept for a failed join can go.
@@ -83,7 +88,8 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   }, [signedIn, queryClient]);
 
   function page() {
-    if (!instance.isSuccess || !session.isSuccess) return null;
+    // Their data, not their success: a copy restored offline shows though reading it again failed.
+    if (instance.data === undefined || session.data === undefined) return null;
     if (redirect === undefined) return <Outlet />;
     if (redirect.to === "/setup") return <Navigate to="/setup" replace />;
     if (redirect.to === "/account/new-password") {
@@ -98,13 +104,21 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     );
   }
 
+  // Offline, not reaching the server is expected: a quiet word says so instead of an alert.
   const content = (
     <>
-      {instance.isError || session.isError ? (
-        <Alert tone="danger" className="mb-4">
-          {t("serverUnreachable")}
-        </Alert>
-      ) : null}
+      {online ? (
+        instance.isError || session.isError ? (
+          <Alert tone="danger" className="mb-4">
+            {t("serverUnreachable")}
+          </Alert>
+        ) : null
+      ) : (
+        <p role="status" className="m-0 mb-4 flex items-center gap-1.5 type-body-sm text-fg-3">
+          <Icon name="wifi-off" size={14} />
+          {t("offline")}
+        </p>
+      )}
       {page()}
     </>
   );
@@ -152,7 +166,8 @@ interface SignedInFrameProps {
 /** The header with the avatar menu, the one main navigation for the width, and the page. */
 function SignedInFrame({ member, familyName, surfaces, theme, children }: SignedInFrameProps) {
   const modules = useModules();
-  const shown = modules.isSuccess ? visibleSurfaces(surfaces, modules.data.modules) : [];
+  // As the gate: the modules kept in the offline copy show the navigation offline too.
+  const shown = modules.data === undefined ? [] : visibleSurfaces(surfaces, modules.data.modules);
   // An admin without a second factor still finds Settings, where each page says to add one.
   const navigation = navigationFor(shown, member.isAdmin);
   const pathname = useLocation({ select: (location) => location.pathname });
