@@ -127,6 +127,19 @@ member's own permission on the module is set to none, and with a null member
 when the module is switched off; it ends what lets someone in with no session.
 Calendar's iCal feed uses both.
 
+**Update, 2026-12-14** ([chat 0010](../../chat/decisions/0010-conversations-and-messages-as-built.md)):
+`DataRemoved`, which `memberRemoved` and `deleteData` answer, may carry an
+optional `afterCommit`. It is the work a module does once its data change has
+committed, such as publishing its live events, which must never go out for a
+change that rolled back. The platform runs it after the commit and before the
+files are unlinked, for member removal (`MemberRemoval`) and module data
+deletion (`ModuleDataDeletion`) alike. The change stands whatever it does: one
+that throws is logged and never stops the others
+(`platform/modules/after-commit.ts`). Chat publishes its removal events from
+it. Chat also adds no port: it reads members through its own
+`ports/members.ts`, filled from `ModulePlatform.members`, with `find` telling
+a removed member from an active one, which closes a direct message.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only

@@ -34,8 +34,12 @@ test("a phone gets the bottom bar, and no side bar", async ({ browser }) => {
   await page.goto("/");
 
   const nav = page.getByRole("navigation", { name: "Główne" });
-  await expect(nav.getByRole("link", { name: "Lista zakupów" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Notatki" })).toBeVisible();
+  // Today and the first three modules, in navigation order; the other modules are under More.
+  for (const name of ["Dziś", "Lista zakupów", "Kalendarz", "Czat"]) {
+    await expect(nav.getByRole("link", { name })).toBeVisible();
+  }
+  await expect(nav.getByRole("link", { name: "Notatki" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Więcej" })).toBeVisible();
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole("link", { name: "Dziś" })).toHaveAttribute("aria-current", "page");
   // Members is in the avatar menu on a phone, and only in the side bar otherwise.
@@ -61,7 +65,16 @@ test("from desktop width the side bar holds every destination", async ({ browser
 
   const nav = page.getByRole("navigation", { name: "Główne" });
   await expect(nav).toHaveCount(1);
-  for (const name of ["Dziś", "Lista zakupów", "Notatki", "Osoby", "Ustawienia"]) {
+  for (const name of [
+    "Dziś",
+    "Lista zakupów",
+    "Kalendarz",
+    "Czat",
+    "Zadania",
+    "Notatki",
+    "Osoby",
+    "Ustawienia",
+  ]) {
     await expect(nav.getByRole("link", { name })).toBeVisible();
   }
   const sideBar = await nav.boundingBox();

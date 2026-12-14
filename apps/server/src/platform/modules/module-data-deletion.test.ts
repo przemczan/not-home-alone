@@ -2,15 +2,18 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { sql } from "drizzle-orm";
+import { pino } from "pino";
 import { afterEach, describe, expect, it } from "vitest";
 import { FIXTURE_MODULE_KEY, fixtureModule } from "../../../test/fixture-module/index.ts";
 import {
   migratedDatabase,
+  silentLogger,
   temporaryFileStorage,
   type TestFileStorage,
 } from "../../test-support/test-app.ts";
 import type { Database } from "../database/open.ts";
 import { ensureInstanceFamily } from "../family.ts";
+import type { Logger } from "../logger.ts";
 import type { NotificationsPlatform } from "../notifications/notifications-platform.ts";
 import { NotificationStore } from "../notifications/notification-store.ts";
 import type { ModuleDataContext, ModuleDefinition } from "./module-definition.ts";
@@ -33,7 +36,12 @@ interface Setup {
   readonly filesToRemove: string[];
   /** Makes the fixture's `deleteData` throw once it has deleted its rows. */
   failDeleteData: boolean;
-  deletion(notifications?: Pick<NotificationsPlatform, "deleteForModule">): ModuleDataDeletion;
+  /** What the fixture's `deleteData` leaves for after the commit, when set. */
+  afterCommit: (() => void) | undefined;
+  deletion(
+    notifications?: Pick<NotificationsPlatform, "deleteForModule">,
+    logger?: Logger,
+  ): ModuleDataDeletion;
 }
 
 /**
@@ -56,7 +64,8 @@ async function setup(): Promise<Setup> {
     storage,
     filesToRemove: [],
     failDeleteData: false,
-    deletion: (notifications) =>
+    afterCommit: undefined,
+    deletion: (notifications, logger = silentLogger) =>
       new ModuleDataDeletion({
         registry,
         database,
@@ -67,6 +76,7 @@ async function setup(): Promise<Setup> {
             store.deleteForModule(tx, moduleFamilyId, moduleKey);
           },
         },
+        logger,
       }),
   };
   const fixture: ModuleDefinition = {
@@ -74,7 +84,8 @@ async function setup(): Promise<Setup> {
     deleteData: ({ tx, familyId: moduleFamilyId }: ModuleDataContext) => {
       tx.run(sql`DELETE FROM fixture_notes WHERE family_id = ${moduleFamilyId}`);
       if (context.failDeleteData) throw new Error("The module's data couldn't be deleted");
-      return { filesToRemove: context.filesToRemove };
+      const { filesToRemove, afterCommit } = context;
+      return afterCommit === undefined ? { filesToRemove } : { filesToRemove, afterCommit };
     },
   };
   const registry = new ModuleRegistry([
@@ -207,5 +218,63 @@ describe("ModuleDataDeletion", () => {
 
     expect(notesLeft(context)).toBe(2);
     expect(notificationsLeft(context)).toEqual({ [FIXTURE_MODULE_KEY]: 1, "no-such-module": 1 });
+  });
+
+  it("runs the module's afterCommit once the deletion commits, before its files leave the disk", async () => {
+    const context = await setup();
+    const note = await storeFile(context);
+    context.filesToRemove.push(note);
+    const onDisk = join(context.storage.dataDir, "files", note);
+    let ran = 0;
+    context.afterCommit = () => {
+      expect(context.database.sqlite.inTransaction).toBe(false);
+      expect(notesLeft(context)).toBe(0);
+      expect(existsSync(onDisk)).toBe(true);
+      ran += 1;
+    };
+
+    await context.deletion().delete(FIXTURE_MODULE_KEY);
+
+    expect(ran).toBe(1);
+    expect(existsSync(onDisk)).toBe(false);
+  });
+
+  it("never runs the module's afterCommit when the deletion rolls back", async () => {
+    const context = await setup();
+    let ran = 0;
+    context.afterCommit = () => {
+      ran += 1;
+    };
+    context.failDeleteData = true;
+
+    await expect(context.deletion().delete(FIXTURE_MODULE_KEY)).rejects.toThrow(
+      "The module's data couldn't be deleted",
+    );
+
+    expect(ran).toBe(0);
+  });
+
+  it("logs an afterCommit that throws, and still unlinks the files", async () => {
+    const context = await setup();
+    const note = await storeFile(context);
+    context.filesToRemove.push(note);
+    context.afterCommit = () => {
+      throw new Error("The live events couldn't be sent");
+    };
+    const lines: string[] = [];
+    const logger = pino({ level: "warn" }, { write: (line: string) => lines.push(line) });
+
+    await expect(
+      context.deletion(undefined, logger).delete(FIXTURE_MODULE_KEY),
+    ).resolves.toBeUndefined();
+
+    expect(notesLeft(context)).toBe(0);
+    expect(existsSync(join(context.storage.dataDir, "files", note))).toBe(false);
+    expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+      expect.objectContaining({
+        err: expect.objectContaining({ message: "The live events couldn't be sent" }),
+        msg: expect.stringContaining("after removing its data"),
+      }),
+    ]);
   });
 });

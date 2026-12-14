@@ -25,6 +25,7 @@ export * from "./components/Input/index.ts";
 export * from "./components/MarkdownEditor/index.ts";
 export * from "./components/MentionInput/index.ts";
 export * from "./components/Menu/index.ts";
+export * from "./components/MessageBubble/index.ts";
 export * from "./components/PageHeader/index.ts";
 export * from "./components/Pagination/index.ts";
 export * from "./components/PasswordInput/index.ts";

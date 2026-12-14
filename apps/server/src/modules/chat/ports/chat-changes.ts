@@ -1,0 +1,18 @@
+import type { Conversation } from "../domain/conversation.ts";
+
+/**
+ * Tells open screens what changed in chat, by ids only, so they fetch what they show again. Called
+ * after the change has committed, never for a change that didn't happen. Each takes the
+ * conversation whose audience hears it: as it is now, or as it was before it was deleted.
+ */
+export interface ChatChanges {
+  /** The conversation now shows for the members given, or for its whole audience when left out. */
+  conversationShown(conversation: Conversation, toMemberIds?: readonly string[]): void;
+  /** Its name or members changed: its audience hears it, but for the members left out. */
+  conversationChanged(conversation: Conversation, exceptMemberIds?: readonly string[]): void;
+  /** The conversation no longer shows for the members given, or for its whole audience when left out. */
+  conversationHidden(conversation: Conversation, toMemberIds?: readonly string[]): void;
+  messagePosted(conversation: Conversation, messageId: string): void;
+  messageEdited(conversation: Conversation, messageId: string): void;
+  messageDeleted(conversation: Conversation, messageId: string): void;
+}

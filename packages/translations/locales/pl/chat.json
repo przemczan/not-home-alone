@@ -1,0 +1,102 @@
+{
+  "name": "Czat",
+  "general": "Ogólny",
+  "unknownMember": "ktoś, kogo nie ma już w rodzinie",
+  "list": {
+    "title": "Czat",
+    "loadFailed": "Nie udało się wczytać rozmów. Spróbuj ponownie.",
+    "empty": "Na razie jest tylko Ogólny. Załóż pokój na jakiś temat, prywatny pokój dla kilku osób albo napisz wiadomość prywatną.",
+    "emptyViewOnly": "Na razie jest tylko Ogólny."
+  },
+  "kind": {
+    "general": "Cała rodzina",
+    "family-room": "Pokój rodzinny",
+    "private-room": "Pokój prywatny",
+    "direct": "Wiadomość prywatna"
+  },
+  "new": {
+    "menu": "Nowa",
+    "room": "Pokój",
+    "privateRoom": "Pokój prywatny",
+    "directMessage": "Wiadomość prywatna",
+    "roomTitle": "Nowy pokój",
+    "roomHint": "Pokój widzi każdy w rodzinie, kto korzysta z czatu.",
+    "privateRoomTitle": "Nowy pokój prywatny",
+    "privateRoomHint": "Pokój prywatny widzisz tylko Ty i osoby, które wybierzesz.",
+    "directMessageTitle": "Nowa wiadomość prywatna",
+    "name": "Nazwa",
+    "members": "Członkowie",
+    "member": "Z kim",
+    "pickMember": "Wybierz osobę",
+    "create": "Utwórz",
+    "open": "Otwórz",
+    "needsName": "Nadaj pokojowi nazwę.",
+    "needsMembers": "Wybierz co najmniej jedną osobę.",
+    "needsMember": "Wybierz osobę, do której chcesz napisać."
+  },
+  "dialog": {
+    "close": "Zamknij",
+    "cancel": "Anuluj",
+    "failed": "Nie udało się. Spróbuj ponownie."
+  },
+  "conversation": {
+    "backToChat": "Wszystkie rozmowy",
+    "gone": "Ta rozmowa nie jest już dostępna",
+    "loadFailed": "Nie udało się wczytać rozmowy. Spróbuj ponownie."
+  },
+  "actions": {
+    "menu": "Działania na rozmowie",
+    "members": "Członkowie",
+    "rename": "Zmień nazwę",
+    "leave": "Opuść",
+    "delete": "Usuń"
+  },
+  "rename": {
+    "title": "Zmień nazwę pokoju",
+    "save": "Zapisz"
+  },
+  "delete": {
+    "title": "Usunąć ten pokój?",
+    "body": "Jego wiadomości zostaną usunięte razem z nim, dla wszystkich. Tego nie da się cofnąć.",
+    "confirm": "Usuń"
+  },
+  "leave": {
+    "title": "Opuścić ten pokój?",
+    "body": "Przestaniesz go widzieć razem z wiadomościami. Ktoś z członków może Cię dodać ponownie. Gdy wyjdzie ostatnia osoba, pokój zostanie usunięty.",
+    "confirm": "Opuść"
+  },
+  "members": {
+    "title": "Członkowie",
+    "count_one": "{{count}} osoba",
+    "count_few": "{{count}} osoby",
+    "count_many": "{{count}} osób",
+    "count_other": "{{count}} osoby",
+    "addTitle": "Dodaj członków",
+    "add": "Dodaj",
+    "noneToAdd": "Nie ma już nikogo do dodania."
+  },
+  "messages": {
+    "today": "Dzisiaj",
+    "yesterday": "Wczoraj",
+    "loadOlder": "Wczytaj starsze wiadomości",
+    "empty": "Nie ma jeszcze wiadomości.",
+    "loadFailed": "Nie udało się wczytać wiadomości. Spróbuj ponownie.",
+    "menu": "Działania na wiadomości",
+    "edit": "Edytuj",
+    "editLabel": "Popraw wiadomość",
+    "save": "Zapisz",
+    "delete": "Usuń",
+    "edited": "edytowano",
+    "deleted": "Wiadomość usunięta",
+    "deleteTitle": "Usunąć tę wiadomość?",
+    "deleteBody": "Wszyscy zobaczą w jej miejscu „Wiadomość usunięta”. Tego nie da się cofnąć.",
+    "deleteConfirm": "Usuń"
+  },
+  "composer": {
+    "label": "Wiadomość",
+    "placeholder": "Napisz wiadomość",
+    "send": "Wyślij",
+    "closed": "{{name}} nie należy już do rodziny, więc w tej rozmowie nie można pisać nowych wiadomości.",
+    "closedNow": "W tej rozmowie nie można już pisać nowych wiadomości."
+  }
+}

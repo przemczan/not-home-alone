@@ -43,6 +43,7 @@ import {
   MarkdownView,
   MentionInput,
   Menu,
+  MessageBubble,
   PageHeader,
   Pagination,
   PasswordInput,
@@ -347,6 +348,20 @@ const cases: Readonly<Record<string, Case>> = {
       await user.click(screen.getByRole("button", { name: "Actions" }));
       expect(screen.getByRole("menu")).toBeTruthy();
     },
+  },
+  MessageBubble: {
+    element: (
+      <MessageBubble
+        side="other"
+        sender={{ name: "Ada Lovelace", avatar: <Avatar name="Ada Lovelace" src="/avatar.png" /> }}
+        time="14:02"
+        dateTime="2026-10-20T14:02:00Z"
+        edited="edited"
+        actions={<IconButton label="Message actions" icon={<Icon name="more-horizontal" />} />}
+      >
+        On my way
+      </MessageBubble>
+    ),
   },
   PageHeader: {
     element: (

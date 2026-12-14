@@ -1,5 +1,6 @@
 import type { WebSurface } from "./shell/surfaces.ts";
 import { calendarSurface } from "./surfaces/calendar/calendar-surface.tsx";
+import { chatSurface } from "./surfaces/chat/chat-surface.tsx";
 import { notesSurface } from "./surfaces/notes/notes-surface.tsx";
 import { shoppingListSurface } from "./surfaces/shopping-list/shopping-list-surface.tsx";
 import { tasksSurface } from "./surfaces/tasks/tasks-surface.tsx";
@@ -11,6 +12,7 @@ import { tasksSurface } from "./surfaces/tasks/tasks-surface.tsx";
 export const surfaces: readonly WebSurface[] = [
   shoppingListSurface,
   calendarSurface,
+  chatSurface,
   tasksSurface,
   notesSurface,
 ];

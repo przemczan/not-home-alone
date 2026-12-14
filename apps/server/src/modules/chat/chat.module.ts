@@ -1,0 +1,89 @@
+import { CHAT_MODULE_KEY, chatEvents } from "@nothomealone/contracts";
+import {
+  noFilesToRemove,
+  type ModuleDefinition,
+  type ModulePlatform,
+} from "../../platform/modules/index.ts";
+import { chatRouteHandlers } from "./adapters/http/chat-handlers.ts";
+import { LiveChatChanges } from "./adapters/live-updates/live-chat-changes.ts";
+import { deleteChatData, SqliteChatRepository } from "./adapters/sqlite/sqlite-chat-repository.ts";
+import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AddMembers } from "./application/add-members.ts";
+import { ConversationDeletion } from "./application/conversation-deletion.ts";
+import { CreatePrivateRoom } from "./application/create-private-room.ts";
+import { CreateRoom } from "./application/create-room.ts";
+import { DeleteConversation } from "./application/delete-conversation.ts";
+import { DeleteMessage } from "./application/delete-message.ts";
+import { EditMessage } from "./application/edit-message.ts";
+import { GetConversation } from "./application/get-conversation.ts";
+import { LeaveConversation } from "./application/leave-conversation.ts";
+import { ListConversations } from "./application/list-conversations.ts";
+import { ListMessages } from "./application/list-messages.ts";
+import { MessageDeletion } from "./application/message-deletion.ts";
+import { OpenDirectMessage } from "./application/open-direct-message.ts";
+import { PostMessage } from "./application/post-message.ts";
+import { RemoveMemberFromChat } from "./application/remove-member.ts";
+import { RenameConversation } from "./application/rename-conversation.ts";
+import type { Members } from "./ports/members.ts";
+
+/**
+ * The composition root of chat: General, family rooms, private rooms and direct messages, with
+ * plain-text messages its authors may edit and delete (docs/chat/spec.md). Building it touches no
+ * table: General is made on first use.
+ */
+export function createChatModule(platform: ModulePlatform): ModuleDefinition {
+  const chats = new SqliteChatRepository(platform.database.db);
+  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const changes = new LiveChatChanges(platform.liveEvents);
+  const members: Members = {
+    find: (memberId) => platform.members.find(memberId),
+    permissionOf: (member) => platform.members.permissionFor(member, CHAT_MODULE_KEY),
+  };
+  const conversationDeletion = new ConversationDeletion({ chats, changes });
+  const messageDeletion = new MessageDeletion({ chats, changes });
+  const reading = { chats, members };
+  const writing = { ...reading, transactions, changes, clock: platform.clock };
+
+  return {
+    key: CHAT_MODULE_KEY,
+    nameKey: "name",
+    // docs/chat/spec.md, Who may do what: a Parent and a Child both start with edit.
+    roleDefaults: { parent: "edit", child: "edit" },
+    routes: chatRouteHandlers(
+      {
+        listConversations: new ListConversations(writing),
+        getConversation: new GetConversation(reading),
+        createRoom: new CreateRoom(writing),
+        createPrivateRoom: new CreatePrivateRoom(writing),
+        openDirectMessage: new OpenDirectMessage(writing),
+        renameConversation: new RenameConversation(writing),
+        deleteConversation: new DeleteConversation({ ...writing, conversationDeletion }),
+        addMembers: new AddMembers(writing),
+        leaveConversation: new LeaveConversation({ ...writing, conversationDeletion }),
+        listMessages: new ListMessages(reading),
+        postMessage: new PostMessage(writing),
+        editMessage: new EditMessage(writing),
+        deleteMessage: new DeleteMessage({ ...writing, messageDeletion }),
+      },
+      members,
+    ),
+    eventTypes: chatEvents,
+    // A removed member leaves every private room, and one left with nobody goes with its messages;
+    // their direct messages keep them, closed, and their messages stay under their name
+    // (docs/modules/decisions/0012-removed-member-handler.md). Those rows keep pointing at the
+    // member, so removal must keep the member's row (marked removed) rather than delete it.
+    memberRemoved: ({ tx, familyId, memberId }) => {
+      const inRemoval = new SqliteChatRepository(tx);
+      const afterCommit = new RemoveMemberFromChat({
+        chats: inRemoval,
+        changes,
+        conversationDeletion: new ConversationDeletion({ chats: inRemoval, changes }),
+      }).execute(familyId, memberId, platform.clock.now());
+      return { ...noFilesToRemove, afterCommit };
+    },
+    deleteData: ({ tx, familyId }) => {
+      deleteChatData(tx, familyId);
+      return noFilesToRemove;
+    },
+  };
+}

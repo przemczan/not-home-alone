@@ -168,6 +168,11 @@ export const problemTypes = {
    * saved. The client reads the note again to show the newer title and text.
    */
   noteSavedSince: "/problems/note-saved-since",
+  /**
+   * The conversation takes no new messages: a direct message whose other member was removed. It
+   * stays readable, and its authors may still edit and delete their messages. Answered with 409.
+   */
+  conversationClosed: "/problems/conversation-closed",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

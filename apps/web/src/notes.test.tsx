@@ -174,10 +174,11 @@ function liveServer() {
   return { createClient, send };
 }
 
-it("is the app's registered surface, after the shopping list, the calendar and tasks", () => {
+it("is the app's registered surface, after the shopping list, the calendar, chat and tasks", () => {
   expect(surfaces.map((surface) => surface.key)).toEqual([
     "shopping-list",
     "calendar",
+    "chat",
     "tasks",
     "notes",
   ]);

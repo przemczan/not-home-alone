@@ -1,0 +1,100 @@
+{
+  "name": "Chat",
+  "general": "General",
+  "unknownMember": "someone no longer in the family",
+  "list": {
+    "title": "Chat",
+    "loadFailed": "The conversations couldn't be loaded. Try again.",
+    "empty": "There is only General so far. Start a room for a topic, a private room for a few of you, or a direct message.",
+    "emptyViewOnly": "There is only General so far."
+  },
+  "kind": {
+    "general": "Everyone in the family",
+    "family-room": "Family room",
+    "private-room": "Private room",
+    "direct": "Direct message"
+  },
+  "new": {
+    "menu": "New",
+    "room": "Room",
+    "privateRoom": "Private room",
+    "directMessage": "Direct message",
+    "roomTitle": "New room",
+    "roomHint": "Everyone in the family who uses chat sees a room.",
+    "privateRoomTitle": "New private room",
+    "privateRoomHint": "Only the members you pick, and you, see a private room.",
+    "directMessageTitle": "New direct message",
+    "name": "Name",
+    "members": "Members",
+    "member": "With",
+    "pickMember": "Pick a member",
+    "create": "Create",
+    "open": "Open",
+    "needsName": "Give the room a name.",
+    "needsMembers": "Pick at least one member.",
+    "needsMember": "Pick a member to write to."
+  },
+  "dialog": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "failed": "That didn't work. Try again."
+  },
+  "conversation": {
+    "backToChat": "All conversations",
+    "gone": "This conversation is no longer available",
+    "loadFailed": "The conversation couldn't be loaded. Try again."
+  },
+  "actions": {
+    "menu": "Conversation actions",
+    "members": "Members",
+    "rename": "Rename",
+    "leave": "Leave",
+    "delete": "Delete"
+  },
+  "rename": {
+    "title": "Rename the room",
+    "save": "Save"
+  },
+  "delete": {
+    "title": "Delete this room?",
+    "body": "Its messages are deleted with it, for everyone. This can't be undone.",
+    "confirm": "Delete"
+  },
+  "leave": {
+    "title": "Leave this room?",
+    "body": "You no longer see it or its messages. A member can add you again. When the last member leaves, the room is deleted.",
+    "confirm": "Leave"
+  },
+  "members": {
+    "title": "Members",
+    "count_one": "{{count}} member",
+    "count_other": "{{count}} members",
+    "addTitle": "Add members",
+    "add": "Add",
+    "noneToAdd": "There is nobody else to add."
+  },
+  "messages": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "loadOlder": "Load older messages",
+    "empty": "No messages yet.",
+    "loadFailed": "The messages couldn't be loaded. Try again.",
+    "menu": "Message actions",
+    "edit": "Edit",
+    "editLabel": "Edit the message",
+    "save": "Save",
+    "delete": "Delete",
+    "edited": "edited",
+    "deleted": "Message deleted",
+    "deleteTitle": "Delete this message?",
+    "deleteBody": "It shows as Message deleted for everyone. This can't be undone.",
+    "deleteConfirm": "Delete"
+  },
+  "composer": {
+    "label": "Message",
+    "placeholder": "Write a message",
+    "send": "Send",
+    "closed": "{{name}} was removed, so this conversation takes no new messages.",
+    "closedNow": "This conversation takes no new messages now."
+  }
+}

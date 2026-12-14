@@ -45,6 +45,7 @@ import {
   MarkdownView,
   MentionInput,
   Menu,
+  MessageBubble,
   PageHeader,
   Pagination,
   PasswordInput,
@@ -573,6 +574,20 @@ const cases: Readonly<Record<string, Case>> = {
       expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
     },
     targets: 6,
+  },
+  MessageBubble: {
+    element: (
+      <MessageBubble
+        side="own"
+        time="14:02"
+        dateTime="2026-10-20T14:02:00Z"
+        actions={<IconButton label="Message actions" icon={<Icon name="more-horizontal" />} />}
+      >
+        On my way
+      </MessageBubble>
+    ),
+    // The actions the caller puts beside the bubble.
+    targets: 1,
   },
   PageHeader: {
     element: <PageHeader title="Users" actions={<Button>New</Button>} />,

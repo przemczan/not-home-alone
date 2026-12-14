@@ -66,7 +66,7 @@ From [0003](decisions/0003-permission-filter.md):
 |---|---|---|
 | Shopping list | A private list and its items: the owner. A shared list: everyone with view ([0004](decisions/0004-shopping-list-sharing-events.md)) | Sharing a private list sends list-shown to every member with view |
 | Notes | A private note: the owner. A shared note: everyone with view | Making a note private again sends item-hidden to the others, whose screens close it with "This note is no longer shared" ([0005](decisions/0005-notes-hidden-and-saved-events.md)) |
-| Chat | A direct message or private room, read positions and typing included: its members. General and family rooms: everyone with view ([0006](decisions/0006-chat-conversation-audiences.md)) | Added: conversation-shown. Left or removed: conversation-hidden |
+| Chat | A direct message or private room, read positions and typing included: its members. General and family rooms: everyone with view ([0006](decisions/0006-chat-conversation-audiences.md)) | Added: conversation-shown. Left or deleted: conversation-hidden. A removed member gets none, as their sessions end; the others in their rooms get conversation-changed |
 | Tasks, Calendar | A private task or event, and its comments: the owner. A shared one: everyone with view ([tasks 0007](../tasks/decisions/0007-private-tasks.md), [calendar 0006](../calendar/decisions/0006-edit-and-delete.md)) | Sharing a private one sends item-shown (`tasks.task-shown` for tasks, [tasks 0009](../tasks/decisions/0009-tasks-core-as-built.md); `calendar.event-shown` for events, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md)); a shared one never turns private, so nothing is hidden |
 | Tasks points (`tasks.points-changed`) | The member whose points changed and every Parent ([tasks 0011](../tasks/decisions/0011-approval-and-points-as-built.md)) | — |
 | Tasks rewards (`tasks.reward-changed`) | Everyone with view ([tasks spec](../tasks/spec.md#rewards)) | — |
@@ -101,6 +101,29 @@ its own and show "Saved by {name}".
   stays open; the others' close with "This note is no longer shared." and the
   note leaves their notes list.
 - Sharing a shared note, or making a private note private, sends nothing.
+
+### Chat events
+
+Each chat event carries ids only: `conversationId`, and `messageId` for
+message events. Its audience is `audienceOf(conversation)`: everyone with view
+for General and a family room, its members for a private room or direct
+message ([chat 0010](../chat/decisions/0010-conversations-and-messages-as-built.md)).
+An event that would reach nobody isn't sent.
+
+| Event | Sent when | Audience |
+|---|---|---|
+| `chat.conversation-shown` | A room or direct message is made; members are added to a private room | Made: its audience. Added: the added members only |
+| `chat.conversation-changed` | A room is renamed; members are added to a private room, leave it or are removed; a member of a direct message is removed | Its audience, without the added, leaving or removed members |
+| `chat.conversation-hidden` | A room is deleted; a member leaves a private room | Deleted: its audience before the delete. Left: the leaver only |
+| `chat.message-posted` | A message is posted | Its audience |
+| `chat.message-edited` | A message is edited | Its audience |
+| `chat.message-deleted` | A message is deleted | Its audience |
+
+- Deleting a message already deleted sends nothing.
+- The last member to leave a private room deletes it: they get
+  `conversation-hidden`, and no `conversation-changed` goes out.
+- A private room left empty by a member's removal is deleted with no event,
+  as nobody else was in it.
 
 ## Offline shopping list
 

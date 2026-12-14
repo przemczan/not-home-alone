@@ -18,10 +18,21 @@ in the [README](README.md#open-questions).
 
 | Kind | Who sees it | Who runs it |
 |---|---|---|
-| **General** | Every member with view on chat. | Always there. |
+| **General** | Every member with view on chat. | Always there; made on first use. |
 | **Family room** | Every member with view on chat. | Created and renamed with edit; deleted by its creator, a Parent or an admin. |
-| **Private room** | Its members only. | Any member with edit creates it and picks members; any member adds others; each may leave; its creator renames and deletes it; it is deleted when the last member leaves. |
-| **Direct message** | Its two members only. | Can't be renamed or joined. |
+| **Private room** | Its members only. | Any member with edit creates it and picks members; any member adds others; each may leave; its creator renames and deletes it while still a member; it is deleted when the last member leaves. |
+| **Direct message** | Its two members only. | One per pair. Can't be renamed or joined. |
+
+- **General** is made the first time a member lists the conversations, as
+  that is how a client learns its id
+  ([0010](decisions/0010-conversations-and-messages-as-built.md)).
+- **One direct message per pair:** opening one with a member gives the pair's
+  existing one, whoever started it.
+- **Deleting a room** deletes all its messages.
+- **A member added later** to a private room sees its whole history.
+- **Leaving** a private room needs edit; view only reads
+  ([0007](decisions/0007-edit-and-delete.md)).
+- **Room name:** 1 to 80 characters, trimmed.
 
 - A private room or direct message is never seen by a member outside it,
   Parent or admin, a Child's included
@@ -33,6 +44,8 @@ in the [README](README.md#open-questions).
   chat's member-removed handler takes them out of every private room; their
   messages and files stay under their name marked removed. A direct message
   with them stays readable for the other member but takes no new messages.
+  It is **closed**: posting answers 409 `conversation-closed`, and authors may
+  still edit and delete their own messages in it.
 - **Permission none:** the member keeps their memberships but sees nothing
   until it is restored ([modules 0009](../modules/decisions/0009-none-hides-the-module.md)).
 
@@ -40,6 +53,8 @@ in the [README](README.md#open-questions).
 
 - @mentions, replies, reactions, pins, a typing line, and "Send to chat" from
   other modules ([product 0008](../product/decisions/0008-chat-scope.md)).
+- **Text:** plain text, 1 to 4,000 characters, trimmed.
+- **Pages:** 50 messages a page, newest first, deleted ones included.
 - **Reactions** are emoji, six quick ones plus a fuller set, and bubbles
   carry no member colour ([design-system 0009](../design-system/decisions/0009-emoji.md),
   [0007](../design-system/decisions/0007-member-colours.md)).
@@ -121,6 +136,12 @@ Chat's departures from the default edit and delete
 | Create, rename a family room | Edit |
 | Delete a family room with its messages | Its creator, a Parent or an admin |
 | Run a private room | Its members and creator, as above |
+
+- **`can` flags:** each conversation answers what the caller may do with it
+  (`post`, `rename`, `delete`, `addMembers`, `leave`), and each message
+  (`edit`, `delete`). The server works them out from the same rules it
+  enforces, so the web shows only what will succeed
+  ([0010](decisions/0010-conversations-and-messages-as-built.md)).
 
 Chat needs no other module: "Send to chat" lives in the other modules and
 hides while chat is off ([modules 0007](../modules/decisions/0007-no-module-dependencies.md)).

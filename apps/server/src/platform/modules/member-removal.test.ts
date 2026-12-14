@@ -47,6 +47,8 @@ interface Setup {
   readonly calls: string[];
   /** What the fixture's handler names for removal. */
   readonly filesToRemove: string[];
+  /** What each module's handler leaves for after the commit, by module key. */
+  readonly afterCommits: Map<string, () => void>;
   removal(options?: { readonly files?: FileStorage; readonly logger?: Logger }): MemberRemoval;
 }
 
@@ -58,12 +60,16 @@ async function setup(): Promise<Setup> {
   storages.push(storage);
   const calls: string[] = [];
   const filesToRemove: string[] = [];
+  const afterCommits = new Map<string, () => void>();
   const recording = (definition: ModuleDefinition, files: readonly string[]): ModuleDefinition => ({
     ...definition,
     memberRemoved: (context: MemberRemovedContext) => {
       expect(context.tx).toBe(database.db);
       calls.push(`${definition.key}:${context.familyId}:${context.memberId}`);
-      return { filesToRemove: files };
+      const afterCommit = afterCommits.get(definition.key);
+      return afterCommit === undefined
+        ? { filesToRemove: files }
+        : { filesToRemove: files, afterCommit };
     },
   });
   const registry = new ModuleRegistry([
@@ -88,6 +94,7 @@ async function setup(): Promise<Setup> {
     uploads: new UploadRecords(database.db, familyId),
     calls,
     filesToRemove,
+    afterCommits,
     removal: (options = {}) =>
       new MemberRemoval({
         registry,
@@ -268,6 +275,76 @@ describe("MemberRemoval", () => {
     });
     expect(logged).toEqual([
       expect.objectContaining({ incomingId: failing, msg: expect.stringContaining("discard") }),
+    ]);
+  });
+
+  it("runs each module's afterCommit once the removal commits, before its files leave the disk", async () => {
+    const context = await setup();
+    const { database, familyId, storage } = context;
+    const note = await storeFile(context, child.memberId);
+    context.filesToRemove.push(note);
+    addNotification(context, child.memberId);
+    const onDisk = join(storage.dataDir, "files", note);
+    const ran: string[] = [];
+    for (const key of [FIXTURE_MODULE_KEY, OTHER_MODULE_KEY]) {
+      context.afterCommits.set(key, () => {
+        // It sees the removal committed, and the files still there.
+        expect(database.sqlite.inTransaction).toBe(false);
+        expect(countFor(context, "notifications", child.memberId)).toBe(0);
+        expect(existsSync(onDisk)).toBe(true);
+        ran.push(key);
+      });
+    }
+
+    const removed = removeCommitted(context.removal(), familyId, database);
+    expect(ran).toEqual([]);
+
+    await removed.afterCommit();
+
+    expect(ran).toEqual([FIXTURE_MODULE_KEY, OTHER_MODULE_KEY]);
+    expect(existsSync(onDisk)).toBe(false);
+  });
+
+  it("never runs a module's afterCommit when the transaction rolls back", async () => {
+    const context = await setup();
+    const { database, familyId } = context;
+    const ran: string[] = [];
+    context.afterCommits.set(FIXTURE_MODULE_KEY, () => ran.push(FIXTURE_MODULE_KEY));
+    const removal = context.removal();
+
+    expect(() => {
+      database.sqlite.transaction(() => {
+        removal.remove(familyId, child.memberId);
+        throw new Error("Something later in the removal failed");
+      })();
+    }).toThrow("Something later in the removal failed");
+
+    expect(ran).toEqual([]);
+  });
+
+  it("logs a module's afterCommit that throws, and still runs the others and unlinks the files", async () => {
+    const context = await setup();
+    const { database, familyId, storage } = context;
+    const note = await storeFile(context, child.memberId);
+    context.filesToRemove.push(note);
+    const ran: string[] = [];
+    context.afterCommits.set(FIXTURE_MODULE_KEY, () => {
+      throw new Error("The live events couldn't be sent");
+    });
+    context.afterCommits.set(OTHER_MODULE_KEY, () => ran.push(OTHER_MODULE_KEY));
+    const lines: string[] = [];
+    const logger = pino({ level: "warn" }, { write: (line: string) => lines.push(line) });
+
+    const removed = removeCommitted(context.removal({ logger }), familyId, database);
+    await expect(removed.afterCommit()).resolves.toBeUndefined();
+
+    expect(ran).toEqual([OTHER_MODULE_KEY]);
+    expect(existsSync(join(storage.dataDir, "files", note))).toBe(false);
+    expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+      expect.objectContaining({
+        err: expect.objectContaining({ message: "The live events couldn't be sent" }),
+        msg: expect.stringContaining("after removing its data"),
+      }),
     ]);
   });
 });

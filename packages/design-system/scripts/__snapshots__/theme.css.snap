@@ -281,6 +281,12 @@
   );
 }
 
+@utility scroll-mb-safe-bottom-bar {
+  scroll-margin-bottom: calc(
+    var(--space-4) + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px)
+  );
+}
+
 @layer base {
   *,
   ::before,

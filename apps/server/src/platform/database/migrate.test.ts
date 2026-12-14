@@ -88,6 +88,7 @@ describe("migrate", () => {
         "0038_calendar_reminders",
         "0039_calendar_comments",
         "0040_calendar_feed_links",
+        "0041_chat",
       ],
       snapshot: undefined,
     });
@@ -140,6 +141,9 @@ describe("migrate", () => {
         "calendar_event_participants",
         "calendar_reminder_settings",
         "calendar_event_member_reminders",
+        "chat_conversations",
+        "chat_conversation_members",
+        "chat_messages",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -185,6 +189,7 @@ describe("migrate", () => {
       "0038_calendar_reminders",
       "0039_calendar_comments",
       "0040_calendar_feed_links",
+      "0041_chat",
     ]);
     database.sqlite.close();
   });

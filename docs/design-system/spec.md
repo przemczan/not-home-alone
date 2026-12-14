@@ -196,6 +196,30 @@ colour is not-unreachable's, unchanged
   back. Tasks and Calendar use them.
 - Comments are never edited, only deleted, and are listed with no paging.
 
+## Chat
+
+- **`MessageBubble`:** one chat message, plain text with line breaks kept.
+  - The member's own on the right, in `--accent-fill` with `--fg-on-accent`
+    text.
+  - Another's on the left, on `--surface` with a `--border` outline, so it
+    stands out on the page, with their `Avatar`, name and
+    time. Only the avatar carries the member colour; the bubble and name stay
+    neutral ([0007](decisions/0007-member-colours.md)).
+  - The time in mono, and "edited" beside it for an edited message.
+  - A deleted message shows "Message deleted", muted in a dashed outline,
+    with no text and no "edited".
+  - An actions slot beside the bubble, usually a `Menu` of the message's
+    actions.
+- **Composer:** a `Textarea` limited to 4,000 characters and a send
+  `IconButton` with the `send` icon. Enter sends; Shift+Enter starts a new
+  line. It is hidden for a member who may not post. A closed direct message
+  shows an `Alert` in its place, saying why it takes no new messages.
+  Opening a conversation, and the member's own post, scroll the composer
+  into view; on a phone `scroll-mb-safe-bottom-bar` keeps it clear of the
+  bottom bar.
+- **Icon:** `send`, Lucide's `Send`, added to the curated set for the
+  composer.
+
 ## Logo
 
 - **Not alone:** a roof over two dots, a grown-up and a child, in Ember on a

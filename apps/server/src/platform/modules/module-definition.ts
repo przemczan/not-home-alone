@@ -71,6 +71,12 @@ export interface AccessLostContext extends ModuleDataContext {
 export interface DataRemoved {
   /** The files to remove after the commit, as the storage port names them. */
   readonly filesToRemove: readonly string[];
+  /**
+   * What the module does once the transaction commits, before the files are unlinked, such as
+   * publishing its live events (docs/modules/decisions/0013-module-contract-as-built.md). One that
+   * throws is logged and never stops the others.
+   */
+  readonly afterCommit?: () => void;
 }
 
 /**

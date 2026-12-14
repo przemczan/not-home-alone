@@ -27,6 +27,9 @@ Modules store items differently, and files live on disk
 - Files on disk can't roll back with the database: the handler collects the
   member's private files in the transaction, and the platform removes them
   through the storage port after it commits.
+- Files aren't the only work after the commit: a handler may also answer an
+  `afterCommit`, such as its live events, which runs before the files go
+  ([0013](0013-module-contract-as-built.md)).
 
 ## Reasons
 

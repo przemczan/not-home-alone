@@ -306,6 +306,7 @@ export {
   type TotpEnrolment,
 } from "./sign-in-methods.ts";
 export * from "./calendar/index.ts";
+export * from "./chat/index.ts";
 export * from "./notes/index.ts";
 export * from "./repeat.ts";
 export * from "./shopping-list/index.ts";

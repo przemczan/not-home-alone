@@ -188,6 +188,10 @@ const safeAreaUtilities = `@utility pt-safe {
 
 @utility pb-safe-bottom-bar {
   padding-bottom: calc(var(--space-4) + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+@utility scroll-mb-safe-bottom-bar {
+  scroll-margin-bottom: calc(var(--space-4) + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
 }`;
 
 function tokenUtilities(source: TokenSource): string[] {

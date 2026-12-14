@@ -1,0 +1,318 @@
+import { z } from "zod";
+import { defineRoute, noContent } from "../route.ts";
+
+/** The module's key, which its routes, events and translation namespace carry. */
+export const CHAT_MODULE_KEY = "chat";
+
+/** docs/chat/spec.md, Conversations: a family or private room's name, trimmed. */
+export const ROOM_NAME_MAX_LENGTH = 80;
+/** docs/chat/spec.md, Messages: a message's text, trimmed. */
+export const MESSAGE_TEXT_MAX_LENGTH = 4000;
+/** How many messages one page of a conversation holds. */
+export const MESSAGES_PAGE_SIZE = 50;
+
+export const conversationIdSchema = z.uuid().describe("The conversation's id.");
+export const messageIdSchema = z.uuid().describe("The message's id.");
+const memberIdSchema = z.uuid();
+
+/** The four kinds of conversation (docs/chat/decisions/0001-direct-messages-and-private-rooms.md). */
+export const conversationKinds = ["general", "family-room", "private-room", "direct"] as const;
+export type ConversationKind = (typeof conversationKinds)[number];
+
+export const conversationKindSchema = z
+  .enum(conversationKinds)
+  .describe(
+    "`general`, the family's one conversation; `family-room`, seen by everyone with view; `private-room`, seen by its members only; `direct`, between two members.",
+  );
+
+export const roomNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(ROOM_NAME_MAX_LENGTH)
+  .describe("The room's name, 1 to 80 characters once trimmed.");
+
+export const messageTextSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MESSAGE_TEXT_MAX_LENGTH)
+  .describe("The message's plain text, 1 to 4,000 characters once trimmed.");
+
+export const chatConversationSchema = z
+  .strictObject({
+    id: conversationIdSchema,
+    kind: conversationKindSchema,
+    name: z
+      .string()
+      .nullable()
+      .describe("The room's name; null for General and a direct message, which clients name."),
+    createdBy: memberIdSchema
+      .nullable()
+      .describe("The member who made the conversation; null for General."),
+    createdAt: z.iso.datetime().describe("When the conversation was made."),
+    lastMessageAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When its latest message was posted; null while it has none."),
+    memberIds: z
+      .array(memberIdSchema)
+      .describe(
+        "A private room's or direct message's members, removed members of a direct message included; empty for General and family rooms, which everyone with view sees.",
+      ),
+    closed: z
+      .boolean()
+      .describe(
+        "Whether it takes no new messages: a direct message whose other member was removed.",
+      ),
+    can: z
+      .strictObject({
+        post: z.boolean().describe("Whether the caller may post in it now."),
+        rename: z.boolean().describe("Whether the caller may rename it."),
+        delete: z.boolean().describe("Whether the caller may delete it, with its messages."),
+        addMembers: z.boolean().describe("Whether the caller may add members to it."),
+        leave: z.boolean().describe("Whether the caller may leave it."),
+      })
+      .describe("What the caller may do with the conversation, worked out on the server."),
+  })
+  .describe("A conversation the caller sees.");
+
+export type ChatConversation = z.infer<typeof chatConversationSchema>;
+
+export const chatMessageSchema = z
+  .strictObject({
+    id: messageIdSchema,
+    conversationId: conversationIdSchema.describe("The conversation the message is in."),
+    authorId: memberIdSchema.describe("The member who posted it; a removed member's id stays."),
+    text: z.string().describe("The message's plain text; empty once it is deleted."),
+    createdAt: z.iso.datetime().describe("When it was posted."),
+    editedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When its author last edited it, shown as edited; null if never."),
+    deletedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When it was deleted, shown as Message deleted; null while it isn't."),
+    can: z
+      .strictObject({
+        edit: z.boolean().describe("Whether the caller may edit it."),
+        delete: z.boolean().describe("Whether the caller may delete it."),
+      })
+      .describe("What the caller may do with the message, worked out on the server."),
+  })
+  .describe("A message of a conversation.");
+
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+const conversationParams = z.strictObject({ conversationId: conversationIdSchema });
+const messageParams = z.strictObject({ messageId: messageIdSchema });
+
+const memberIdsSchema = z
+  .array(memberIdSchema)
+  .min(1)
+  .max(100)
+  .describe("Members of the family, none removed; repeats count once.");
+
+const cursorSchema = z.string().max(200).describe("Where the page starts, from `nextCursor`.");
+
+const messagesPageSchema = z
+  .strictObject({
+    messages: z
+      .array(chatMessageSchema)
+      .describe("Up to 50 messages, newest first, deleted ones included."),
+    nextCursor: z
+      .string()
+      .nullable()
+      .describe("Pass as `cursor` for the next, older page; null when this is the last."),
+  })
+  .describe("One page of a conversation's messages.");
+
+const conversationResponse = chatConversationSchema.describe("The conversation as it is now.");
+const messageResponse = chatMessageSchema.describe("The message as it is now.");
+
+export const chatRoutes = {
+  listConversations: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/conversations",
+    operationId: "listChatConversations",
+    description:
+      "Lists the conversations the caller sees: General first, then the rest by their latest message, or when they were made, newest first. General is made on first use.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    responses: {
+      200: z
+        .strictObject({
+          conversations: z
+            .array(chatConversationSchema)
+            .describe("General first, then by recent activity."),
+        })
+        .describe("The conversations the caller sees."),
+    },
+  }),
+  getConversation: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/conversations/:conversationId",
+    operationId: "getChatConversation",
+    description:
+      "Gives a conversation; a private room or direct message the caller isn't a member of is `not-found`, for a Parent or an admin too.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: { params: conversationParams },
+    responses: { 200: chatConversationSchema },
+  }),
+  createRoom: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/rooms",
+    operationId: "createChatRoom",
+    description: "Makes a family room, which everyone with view sees.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: {
+      body: z.strictObject({ name: roomNameSchema }).describe("The new family room."),
+    },
+    responses: { 201: chatConversationSchema.describe("The room made.") },
+  }),
+  createPrivateRoom: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/private-rooms",
+    operationId: "createChatPrivateRoom",
+    description:
+      "Makes a private room with the caller and the members picked. A member removed or unknown is `validation-failed`, with the reason `member-not-found`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: {
+      body: z
+        .strictObject({
+          name: roomNameSchema,
+          memberIds: memberIdsSchema.describe(
+            "The members to add besides the caller; at least one other member.",
+          ),
+        })
+        .describe("The new private room."),
+    },
+    responses: { 201: chatConversationSchema.describe("The room made.") },
+  }),
+  openDirectMessage: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/direct-messages",
+    operationId: "openChatDirectMessage",
+    description:
+      "Gives the caller's direct message with the member (200), making it when they have none (201). The caller, a removed member or an unknown one is `validation-failed`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: {
+      body: z
+        .strictObject({ memberId: memberIdSchema.describe("The other member.") })
+        .describe("Whom to talk with."),
+    },
+    responses: {
+      200: chatConversationSchema.describe("The pair's direct message, already there."),
+      201: chatConversationSchema.describe("The pair's direct message, just made."),
+    },
+  }),
+  renameConversation: defineRoute({
+    method: "patch",
+    path: "/api/v1/chat/conversations/:conversationId",
+    operationId: "renameChatConversation",
+    description:
+      "Renames a family room, or a private room by its creator while a member. General and direct messages are `forbidden`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: conversationParams,
+      body: z.strictObject({ name: roomNameSchema }).describe("The room's new name."),
+    },
+    responses: { 200: conversationResponse },
+  }),
+  deleteConversation: defineRoute({
+    method: "delete",
+    path: "/api/v1/chat/conversations/:conversationId",
+    operationId: "deleteChatConversation",
+    description:
+      "Deletes a room with all its messages: a family room by its creator, a Parent or an admin; a private room by its creator while a member. General and direct messages are `forbidden`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: conversationParams },
+    responses: { 204: noContent("The room and its messages are deleted.") },
+  }),
+  addMembers: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/conversations/:conversationId/members",
+    operationId: "addChatMembers",
+    description:
+      "Adds members to a private room the caller is a member of; one already in it stays. A member removed or unknown is `validation-failed`; any other kind is `forbidden`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: conversationParams,
+      body: z
+        .strictObject({ memberIds: memberIdsSchema.describe("The members to add.") })
+        .describe("Whom to add."),
+    },
+    responses: { 200: conversationResponse },
+  }),
+  leaveConversation: defineRoute({
+    method: "delete",
+    path: "/api/v1/chat/conversations/:conversationId/membership",
+    operationId: "leaveChatConversation",
+    description:
+      "Takes the caller out of a private room; the last member out deletes it, with its messages. Any other kind is `forbidden`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: conversationParams },
+    responses: { 204: noContent("The caller left the room.") },
+  }),
+  listMessages: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/conversations/:conversationId/messages",
+    operationId: "listChatMessages",
+    description: "Lists a conversation's messages, newest first, 50 a page.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      params: conversationParams,
+      query: z.strictObject({ cursor: cursorSchema.optional() }).describe("Which page."),
+    },
+    responses: { 200: messagesPageSchema },
+  }),
+  postMessage: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/conversations/:conversationId/messages",
+    operationId: "postChatMessage",
+    description:
+      "Posts a message as the caller. A direct message whose other member was removed is `conversation-closed`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: conversationParams,
+      body: z.strictObject({ text: messageTextSchema }).describe("The new message."),
+    },
+    responses: { 201: chatMessageSchema.describe("The message posted.") },
+  }),
+  editMessage: defineRoute({
+    method: "patch",
+    path: "/api/v1/chat/messages/:messageId",
+    operationId: "editChatMessage",
+    description:
+      "Changes a message's text, which marks it edited; only its author may. A deleted message is `not-found`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: {
+      params: messageParams,
+      body: z.strictObject({ text: messageTextSchema }).describe("The message's new text."),
+    },
+    responses: { 200: messageResponse },
+  }),
+  deleteMessage: defineRoute({
+    method: "delete",
+    path: "/api/v1/chat/messages/:messageId",
+    operationId: "deleteChatMessage",
+    description:
+      "Deletes a message, which then shows as Message deleted and keeps none of its text: its author, or in General and family rooms also a Parent or an admin. Deleting it again changes nothing.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: messageParams },
+    responses: { 204: noContent("The message is deleted.") },
+  }),
+} as const;

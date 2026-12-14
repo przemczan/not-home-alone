@@ -1,5 +1,6 @@
 import {
   CALENDAR_MODULE_KEY,
+  CHAT_MODULE_KEY,
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
@@ -68,6 +69,7 @@ function expectProblem(response: LightMyRequestResponse, status: number, type: P
 const childDefaults = [
   { key: SHOPPING_LIST_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
   { key: CALENDAR_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
+  { key: CHAT_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
   { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
   { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
   { key: FIXTURE_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
@@ -100,6 +102,7 @@ describe("GET and PUT /api/v1/members/:memberId/permissions", () => {
           overridden: true,
         },
         { key: CALENDAR_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
+        { key: CHAT_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
         { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
         { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
         { key: FIXTURE_MODULE_KEY, permission: "edit", roleDefault: "view", overridden: true },
@@ -283,6 +286,7 @@ describe("a changed permission", () => {
       modules: [
         { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
         { key: CALENDAR_MODULE_KEY, on: true, permission: "view" },
+        { key: CHAT_MODULE_KEY, on: true, permission: "edit" },
         { key: TASKS_MODULE_KEY, on: true, permission: "view" },
         { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
         { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },

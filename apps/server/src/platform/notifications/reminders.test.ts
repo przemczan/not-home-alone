@@ -8,7 +8,7 @@ import {
   parent,
   reminderSetup,
 } from "../../test-support/reminder-test-module.ts";
-import { temporaryFileStorage } from "../../test-support/test-app.ts";
+import { silentLogger, temporaryFileStorage } from "../../test-support/test-app.ts";
 import { ModuleDataDeletion } from "../modules/module-data-deletion.ts";
 import { NotificationTypeRegistry } from "./notification-types.ts";
 import {
@@ -208,6 +208,7 @@ describe("deleting a member's or a module's data", () => {
       familyId: setup.familyId,
       files: storage.files,
       notifications: setup.notifications,
+      logger: silentLogger,
     }).delete(NOTES);
 
     expect(setup.rows()).toEqual([]);

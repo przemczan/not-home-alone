@@ -1,5 +1,6 @@
 import {
   CALENDAR_MODULE_KEY,
+  CHAT_MODULE_KEY,
   defineLiveEvent,
   defineRoute,
   NOTES_MODULE_KEY,
@@ -215,11 +216,13 @@ describe("GET /api/v1/modules", () => {
       ).json();
 
     const shoppingList = { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" };
+    const chat = { key: CHAT_MODULE_KEY, on: true, permission: "edit" };
     const notes = { key: NOTES_MODULE_KEY, on: true, permission: "edit" };
     expect(await listed(admin.cookie)).toEqual({
       modules: [
         shoppingList,
         calendar("edit"),
+        chat,
         tasks("edit"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
@@ -229,6 +232,7 @@ describe("GET /api/v1/modules", () => {
       modules: [
         shoppingList,
         calendar("edit"),
+        chat,
         tasks("edit"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
@@ -238,6 +242,7 @@ describe("GET /api/v1/modules", () => {
       modules: [
         shoppingList,
         calendar("view"),
+        chat,
         tasks("view"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },
@@ -438,6 +443,7 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
         modules: [
           { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
           calendar("edit"),
+          { key: CHAT_MODULE_KEY, on: true, permission: "edit" },
           tasks("edit"),
           { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
           { key: FIXTURE_MODULE_KEY, on: false, permission: "edit" },

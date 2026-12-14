@@ -288,6 +288,13 @@
       "when": 1797249708027,
       "tag": "0040_calendar_feed_links",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1797254780513,
+      "tag": "0041_chat",
+      "breakpoints": true
     }
   ]
 }

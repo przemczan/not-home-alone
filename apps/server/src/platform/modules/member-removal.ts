@@ -3,6 +3,8 @@ import type { Db } from "../database/open.ts";
 import type { NotificationsPlatform } from "../notifications/notifications-platform.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import { UploadRecords } from "../storage/uploads/upload-records.ts";
+import { runModulesAfterCommit } from "./after-commit.ts";
+import type { DataRemoved } from "./module-definition.ts";
 import type { ModulePermissions } from "./module-permissions.ts";
 import type { ModuleRegistry } from "./module-registry.ts";
 
@@ -28,7 +30,8 @@ export interface MemberRemovalDependencies {
  * Removes a member's data the platform and the modules keep
  * (docs/modules/decisions/0012-removed-member-handler.md): calls every module's member-removed
  * handler, switched off or not, and deletes the member's permissions, uploads and notifications,
- * all in the removal's open transaction. Files go from disk only after it commits.
+ * all in the removal's open transaction. Once it commits, each module's `afterCommit` runs, then
+ * the files go from disk.
  */
 export class MemberRemoval {
   readonly #registry: ModuleRegistry;
@@ -49,23 +52,27 @@ export class MemberRemoval {
 
   /** Runs in the removal's open transaction; a handler that throws rolls the removal back. */
   remove(familyId: string, memberId: string): MemberDataRemoval {
-    const filesToRemove = this.#registry
+    const removed = this.#registry
       .all()
-      .flatMap(
-        (module) => module.memberRemoved({ tx: this.#db, familyId, memberId }).filesToRemove,
-      );
+      .map((module) => module.memberRemoved({ tx: this.#db, familyId, memberId }));
+    const filesToRemove = removed.flatMap((dataRemoved) => dataRemoved.filesToRemove);
     this.#permissions.deleteForMember(memberId);
     this.#notifications.deleteMemberData(this.#db, familyId, memberId);
     const incomingToDiscard = new UploadRecords(this.#db, familyId).removeAllOfMember(memberId);
     this.#files.recordDeletions(this.#db, familyId, filesToRemove);
     return {
       filesRemoved: filesToRemove.length,
-      afterCommit: () => this.#afterCommit(memberId, incomingToDiscard),
+      afterCommit: () => this.#afterCommit(memberId, removed, incomingToDiscard),
     };
   }
 
-  async #afterCommit(memberId: string, incomingToDiscard: readonly string[]): Promise<void> {
+  async #afterCommit(
+    memberId: string,
+    removed: readonly DataRemoved[],
+    incomingToDiscard: readonly string[],
+  ): Promise<void> {
     this.#permissions.forget(memberId);
+    runModulesAfterCommit(removed, this.#logger);
     await this.#files.unlinkPending();
     for (const incomingId of incomingToDiscard) {
       try {

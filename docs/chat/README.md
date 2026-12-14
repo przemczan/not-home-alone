@@ -16,6 +16,7 @@ private rooms and direct messages, with file and image sharing.
 - [0007-edit-and-delete.md](decisions/0007-edit-and-delete.md): only the author edits; Parents and admins delete only in family-wide conversations.
 - [0008-video-stripped-and-posters-with-ffmpeg.md](decisions/0008-video-stripped-and-posters-with-ffmpeg.md): video is stripped by stream copy and gets a poster frame, with a minimal ffmpeg in every release.
 - [0009-heic-decoded-by-ffmpeg.md](decisions/0009-heic-decoded-by-ffmpeg.md): the shipped sharp can't decode HEIC; ffmpeg does, and the original is stored as a JPEG.
+- [0010-conversations-and-messages-as-built.md](decisions/0010-conversations-and-messages-as-built.md): conversations and messages as built: tables, routes, events and their audiences, the removed-member handler, and the seams for later Tasks.
 
 ## Research
 

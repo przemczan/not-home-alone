@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import type { ConversationKind } from "./conversation.ts";
+import {
+  conversationCan,
+  mayDeleteMessage,
+  mayEditMessage,
+  maySee,
+  messageCan,
+  type ChatActor,
+  type ChatPermission,
+  type RuledConversation,
+} from "./conversation-rules.ts";
+
+const ME = "me";
+const OTHER = "other";
+const THIRD = "third";
+
+type Who = "child" | "parent" | "admin";
+
+function actor(who: Who, permission: ChatPermission = "edit"): ChatActor {
+  return {
+    memberId: ME,
+    role: who === "child" ? "child" : "parent",
+    isAdmin: who === "admin",
+    permission,
+  };
+}
+
+/**
+ * A conversation of the kind, made by the actor or another member, with the actor in it or not:
+ * General has no maker, and General and family rooms no members.
+ */
+function conversation(
+  kind: ConversationKind,
+  { creator, member, closed = false }: { creator: boolean; member: boolean; closed?: boolean },
+): RuledConversation {
+  const familyWide = kind === "general" || kind === "family-room";
+  return {
+    kind,
+    createdBy: kind === "general" ? null : creator ? ME : OTHER,
+    memberIds: familyWide ? [] : member ? [ME, OTHER] : [OTHER, THIRD],
+    closed,
+  };
+}
+
+// see, post, rename, delete, addMembers, leave
+type Expected = [boolean, boolean, boolean, boolean, boolean, boolean];
+const NOTHING: Expected = [false, false, false, false, false, false];
+
+describe("who may do what with a conversation, with edit", () => {
+  it.each<[ConversationKind, Who, boolean, boolean, Expected]>([
+    // kind, who, creator, member, [see, post, rename, delete, addMembers, leave]
+    ["general", "child", false, false, [true, true, false, false, false, false]],
+    ["general", "parent", false, false, [true, true, false, false, false, false]],
+    ["general", "admin", false, false, [true, true, false, false, false, false]],
+    ["family-room", "child", true, false, [true, true, true, true, false, false]],
+    ["family-room", "child", false, false, [true, true, true, false, false, false]],
+    ["family-room", "parent", false, false, [true, true, true, true, false, false]],
+    ["family-room", "admin", false, false, [true, true, true, true, false, false]],
+    ["private-room", "child", true, true, [true, true, true, true, true, true]],
+    ["private-room", "child", false, true, [true, true, false, false, true, true]],
+    ["private-room", "parent", false, true, [true, true, false, false, true, true]],
+    ["private-room", "admin", false, true, [true, true, false, false, true, true]],
+    // Its creator who left, and a Parent or an admin outside it, see nothing of it.
+    ["private-room", "child", true, false, NOTHING],
+    ["private-room", "parent", false, false, NOTHING],
+    ["private-room", "admin", false, false, NOTHING],
+    ["direct", "child", true, true, [true, true, false, false, false, false]],
+    ["direct", "child", false, true, [true, true, false, false, false, false]],
+    ["direct", "parent", false, true, [true, true, false, false, false, false]],
+    ["direct", "parent", false, false, NOTHING],
+    ["direct", "admin", false, false, NOTHING],
+  ])("%s, a %s, creator %s, member %s", (kind, who, creator, member, expected) => {
+    const ruled = conversation(kind, { creator, member });
+    const can = conversationCan(actor(who), ruled);
+    expect([
+      maySee(actor(who), ruled),
+      can.post,
+      can.rename,
+      can.delete,
+      can.addMembers,
+      can.leave,
+    ]).toEqual(expected);
+  });
+});
+
+describe("who may do what with a conversation, by permission", () => {
+  it.each<[ConversationKind, ChatPermission, Expected]>([
+    ["general", "view", [true, false, false, false, false, false]],
+    ["family-room", "view", [true, false, false, false, false, false]],
+    ["private-room", "view", [true, false, false, false, false, false]],
+    ["direct", "view", [true, false, false, false, false, false]],
+    ["general", "none", NOTHING],
+    ["family-room", "none", NOTHING],
+    ["private-room", "none", NOTHING],
+    ["direct", "none", NOTHING],
+  ])("%s, by its creator and member with %s", (kind, permission, expected) => {
+    const ruled = conversation(kind, { creator: true, member: true });
+    const parent = actor("admin", permission);
+    const can = conversationCan(parent, ruled);
+    expect([
+      maySee(parent, ruled),
+      can.post,
+      can.rename,
+      can.delete,
+      can.addMembers,
+      can.leave,
+    ]).toEqual(expected);
+  });
+});
+
+describe("a closed direct message", () => {
+  it.each<Who>(["child", "parent", "admin"])("is seen but takes no post from a %s", (who) => {
+    const ruled = conversation("direct", { creator: true, member: true, closed: true });
+    expect(maySee(actor(who), ruled)).toBe(true);
+    expect(conversationCan(actor(who), ruled)).toEqual({
+      post: false,
+      rename: false,
+      delete: false,
+      addMembers: false,
+      leave: false,
+    });
+  });
+});
+
+describe("who may edit and delete a message", () => {
+  it.each<
+    [
+      ConversationKind,
+      Who,
+      {
+        author: boolean;
+        deleted?: boolean;
+        member?: boolean;
+        closed?: boolean;
+        permission?: ChatPermission;
+      },
+      [edit: boolean, deleteIt: boolean, canEdit: boolean, canDelete: boolean],
+    ]
+  >([
+    ["general", "child", { author: true }, [true, true, true, true]],
+    ["general", "child", { author: false }, [false, false, false, false]],
+    ["general", "parent", { author: false }, [false, true, false, true]],
+    ["general", "admin", { author: false }, [false, true, false, true]],
+    ["family-room", "child", { author: false }, [false, false, false, false]],
+    ["family-room", "parent", { author: false }, [false, true, false, true]],
+    ["family-room", "admin", { author: false }, [false, true, false, true]],
+    ["private-room", "child", { author: true }, [true, true, true, true]],
+    // A Parent or an admin deletes no other member's message in a private room or direct message.
+    ["private-room", "parent", { author: false }, [false, false, false, false]],
+    ["private-room", "admin", { author: false }, [false, false, false, false]],
+    ["direct", "parent", { author: false }, [false, false, false, false]],
+    ["direct", "child", { author: true }, [true, true, true, true]],
+    // Their own message in a closed direct message stays theirs to edit and delete.
+    ["direct", "child", { author: true, closed: true }, [true, true, true, true]],
+    // A deleted message is never edited; deleting it again is allowed but shows no flag.
+    ["general", "child", { author: true, deleted: true }, [false, true, false, false]],
+    ["general", "parent", { author: false, deleted: true }, [false, true, false, false]],
+    // Their own message in a private room they left is out of their reach.
+    ["private-room", "child", { author: true, member: false }, [false, false, false, false]],
+    ["general", "child", { author: true, permission: "view" }, [false, false, false, false]],
+    ["general", "child", { author: true, permission: "none" }, [false, false, false, false]],
+  ])("%s, a %s, %o", (kind, who, details, expected) => {
+    const caller = actor(who, details.permission ?? "edit");
+    const ruled = conversation(kind, {
+      creator: false,
+      member: details.member ?? true,
+      closed: details.closed ?? false,
+    });
+    const message = {
+      authorId: details.author ? ME : OTHER,
+      deletedAt: details.deleted === true ? new Date(1) : null,
+    };
+    const can = messageCan(caller, ruled, message);
+    expect([
+      mayEditMessage(caller, ruled, message),
+      mayDeleteMessage(caller, ruled, message),
+      can.edit,
+      can.delete,
+    ]).toEqual(expected);
+  });
+});
