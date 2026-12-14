@@ -64,6 +64,11 @@ export const calendarEvents = sqliteTable(
     timeZone: text("time_zone"),
     /** How a series repeats, as JSON; null for an event that doesn't and a changed occurrence. */
     repeat: text("repeat", { mode: "json" }).$type<Repeat>(),
+    /**
+     * A Birthday's year of birth, for "Turns N"; a changed occurrence's is its series'
+     * (docs/calendar/decisions/0010-birthdays-as-built.md).
+     */
+    birthYear: integer("birth_year"),
     /** When the row's own first occurrence starts; an all-day row's widened by 14 hours. */
     startsAtUtc: integer("starts_at_utc", { mode: "timestamp_ms" }).notNull(),
     /** When the row's own first occurrence ends; an all-day row's widened by 14 hours. */

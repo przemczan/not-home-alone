@@ -84,6 +84,7 @@ describe("migrate", () => {
         "0034_task_reminder_settings",
         "0035_notes",
         "0036_calendar_events",
+        "0037_calendar_birth_year",
       ],
       snapshot: undefined,
     });
@@ -175,6 +176,7 @@ describe("migrate", () => {
       "0034_task_reminder_settings",
       "0035_notes",
       "0036_calendar_events",
+      "0037_calendar_birth_year",
     ]);
     database.sqlite.close();
   });

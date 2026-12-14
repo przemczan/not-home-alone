@@ -12,6 +12,8 @@ export const EVENT_DESCRIPTION_MAX_LENGTH = 2000;
 export const EVENT_PLACE_MAX_LENGTH = 200;
 /** The longest range one list of occurrences covers, in days. */
 export const OCCURRENCE_RANGE_MAX_DAYS = 400;
+/** docs/calendar/decisions/0010-birthdays-as-built.md: the earliest year of birth a Birthday event takes. */
+export const EARLIEST_BIRTH_YEAR = 1900;
 
 export const calendarEventIdSchema = z.uuid().describe("The event's id.");
 const memberIdSchema = z.uuid();
@@ -73,6 +75,20 @@ export const occurrenceKeySchema = eventLocalTimeSchema.describe(
   "An occurrence of a repeating event, by its original start on the event's wall clock.",
 );
 
+export const birthYearSchema = z
+  .number()
+  .int()
+  .describe(
+    "A Birthday event's year of birth, for its age; from 1900 to the year it starts, else `birth-year-not-allowed`.",
+  );
+
+const turnsSchema = z
+  .number()
+  .int()
+  .min(1)
+  .nullable()
+  .describe("The age turned that day, when the year of birth is known; null otherwise.");
+
 export const eventScopes = ["this", "following", "series"] as const;
 export const eventScopeSchema = z
   .enum(eventScopes)
@@ -128,6 +144,9 @@ export const calendarEventSchema = z
       .nullable()
       .describe("How the event's series repeats, or null for an event that doesn't repeat."),
     changed: z.boolean().describe("Whether this occurrence was changed apart from its series."),
+    birthYear: birthYearSchema
+      .nullable()
+      .describe("A Birthday event's year of birth; null for none."),
     createdAt: z.iso.datetime().describe("When the event was made."),
     updatedAt: z.iso.datetime().describe("When the event was last changed."),
   })
@@ -149,18 +168,73 @@ export const calendarOccurrenceSchema = z
     participantIds: z.array(memberIdSchema).describe("The members taking part."),
     repeats: z.boolean().describe("Whether the event repeats."),
     ...timeFields,
+    turns: turnsSchema.describe(
+      "On a Birthday event, the age turned that day when its year of birth is known; null otherwise.",
+    ),
   })
   .describe("One occurrence of an event in the range.");
 export type CalendarOccurrence = z.infer<typeof calendarOccurrenceSchema>;
 
+export const calendarBirthdayItemSchema = z
+  .strictObject({
+    kind: z
+      .literal("birthday")
+      .describe("A member's profile birthday, shown by itself and changed only in the profile."),
+    id: z.string().describe("The birthday's id, `birthday-<memberId>`, the same every year."),
+    memberId: memberIdSchema.describe("The member whose birthday it is."),
+    displayName: z.string().describe("The member's display name."),
+    date: z.iso.date().describe("The day, `YYYY-MM-DD`, the same in every time zone."),
+    allDay: z.literal(true).describe("A birthday takes the whole day."),
+    start: z.iso.date().describe("The day, as an all-day event's start."),
+    end: z.iso.date().describe("The day, as an all-day event's last day."),
+    turns: turnsSchema,
+  })
+  .describe("A member's profile birthday in the range.");
+export type CalendarBirthdayItem = z.infer<typeof calendarBirthdayItemSchema>;
+
+export const calendarOccurrenceItemSchema = z
+  .discriminatedUnion("kind", [calendarOccurrenceSchema, calendarBirthdayItemSchema])
+  .describe("An occurrence of an event, or a member's profile birthday.");
+export type CalendarOccurrenceItem = z.infer<typeof calendarOccurrenceItemSchema>;
+
 export const calendarOccurrenceListSchema = z
   .strictObject({
     occurrences: z
-      .array(calendarOccurrenceSchema)
-      .describe("The occurrences in the range, by start; all-day ones first on their day."),
+      .array(calendarOccurrenceItemSchema)
+      .describe(
+        "The occurrences and profile birthdays in the range, by start; all-day ones first on their day.",
+      ),
   })
   .describe("The occurrences of a range.");
 export type CalendarOccurrenceList = z.infer<typeof calendarOccurrenceListSchema>;
+
+export const upcomingBirthdaySchema = z
+  .discriminatedUnion("source", [
+    z
+      .strictObject({
+        source: z.literal("profile").describe("A member's profile birthday."),
+        id: z.string().describe("The birthday's id, `birthday-<memberId>`."),
+        memberId: memberIdSchema.describe("The member whose birthday it is."),
+        displayName: z.string().describe("The member's display name."),
+        date: z.iso.date().describe("The day, `YYYY-MM-DD`."),
+        turns: turnsSchema,
+      })
+      .describe("A member's profile birthday."),
+    z
+      .strictObject({
+        source: z.literal("event").describe("A Birthday event made in the calendar."),
+        eventId: calendarEventIdSchema,
+        occurrence: occurrenceKeySchema
+          .nullable()
+          .describe("The occurrence's key; null for an event that doesn't repeat."),
+        title: z.string().describe("The event's title."),
+        date: z.iso.date().describe("The day, `YYYY-MM-DD`."),
+        turns: turnsSchema,
+      })
+      .describe("An occurrence of a Birthday event the caller sees."),
+  ])
+  .describe("A birthday in the range.");
+export type UpcomingBirthday = z.infer<typeof upcomingBirthdaySchema>;
 
 export const calendarParticipantSchema = z
   .strictObject({
@@ -202,6 +276,10 @@ export const createCalendarEventSchema = z
       .describe(
         "How the event repeats, or null for not at all, the default. A weekly rule's weekdays include the start's, and a monthly rule's day is the start's.",
       ),
+    birthYear: birthYearSchema
+      .nullable()
+      .optional()
+      .describe("A Birthday event's year of birth; none when left out or null."),
   })
   .describe("The new event.");
 export type CreateCalendarEvent = z.infer<typeof createCalendarEventSchema>;
@@ -226,6 +304,12 @@ export const calendarEventChangesSchema = z
       .optional()
       .describe(
         "How the series repeats from here on, or null to stop it; not for one occurrence alone.",
+      ),
+    birthYear: birthYearSchema
+      .nullable()
+      .optional()
+      .describe(
+        "A Birthday event's year of birth, or null for none; the series', not one occurrence's. An event that stops being a Birthday drops it.",
       ),
   })
   .describe(
@@ -278,6 +362,30 @@ export const calendarRoutes = {
     },
     responses: { 200: calendarOccurrenceListSchema },
   }),
+  listUpcomingBirthdays: defineRoute({
+    method: "get",
+    path: "/api/v1/calendar/birthdays",
+    operationId: "listUpcomingBirthdays",
+    description:
+      "Lists the birthdays on the days `from` to `to`, at most 400 days, by date then name: every member's profile birthday, and the occurrences of the Birthday events the caller sees.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: {
+      query: z
+        .strictObject({
+          from: z.iso.date().describe("The first day, `YYYY-MM-DD`."),
+          to: z.iso.date().describe("The last day, `YYYY-MM-DD`, not before `from`."),
+        })
+        .describe("The range."),
+    },
+    responses: {
+      200: z
+        .strictObject({
+          birthdays: z.array(upcomingBirthdaySchema).describe("The birthdays, by date then name."),
+        })
+        .describe("The birthdays of a range."),
+    },
+  }),
   listCalendarParticipants: defineRoute({
     method: "get",
     path: "/api/v1/calendar/participants",
@@ -301,7 +409,7 @@ export const calendarRoutes = {
     path: "/api/v1/calendar/events",
     operationId: "createCalendarEvent",
     description:
-      "Makes an event owned by the caller. An end before the start is `event-ends-before-start`; a repeat not on the start's weekday or day `repeat-not-on-start`; a participant without view or edit, or anyone but the caller on a private event, `participant-not-allowed`.",
+      "Makes an event owned by the caller. An end before the start is `event-ends-before-start`; a repeat not on the start's weekday or day `repeat-not-on-start`; a year of birth on an event that isn't a Birthday, or out of range, `birth-year-not-allowed`; a participant without view or edit, or anyone but the caller on a private event, `participant-not-allowed`.",
     module: CALENDAR_MODULE_KEY,
     access: "edit",
     request: { body: createCalendarEventSchema },

@@ -66,7 +66,10 @@
     "cancel": "Cancel",
     "saveFailed": "The event couldn't be saved. Try again.",
     "repeatNotOnStart": "The repeat must fall on the day the event starts.",
-    "participantNotAllowed": "One of the members chosen can't take part in this event."
+    "participantNotAllowed": "One of the members chosen can't take part in this event.",
+    "birthYear": "Year of birth",
+    "birthYearHint": "Optional. With it, the calendar shows the age turned.",
+    "birthYearNotAllowed": "The year of birth must be from {{min}} to the year the birthday starts."
   },
   "event": {
     "backToCalendar": "Calendar",
@@ -93,7 +96,8 @@
     "participants": "Taking part",
     "nobody": "Nobody chosen",
     "removedParticipant": "{{name}} (removed)",
-    "repeats": "Repeats"
+    "repeats": "Repeats",
+    "birthYear": "Year of birth"
   },
   "scopes": {
     "this": "This event",
@@ -103,5 +107,16 @@
     "saveBody": "“{{title}}” repeats. Change this event only, this one and the ones after it, or all of them?",
     "deleteTitle": "Delete a repeating event?",
     "deleteBody": "“{{title}}” repeats. Delete this event only, this one and the ones after it, or all of them?"
+  },
+  "birthdays": {
+    "upcoming": "Upcoming birthdays",
+    "showAll": "Show all",
+    "add": "Add birthday",
+    "none": "No birthdays in the next 12 months",
+    "loadFailed": "The birthdays couldn't be loaded. Try again.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "turns_one": "Turns {{count}}",
+    "turns_other": "Turns {{count}}"
   }
 }

@@ -1,4 +1,4 @@
-import type { CalendarOccurrence } from "@nothomealone/contracts";
+import type { CalendarBirthdayItem, CalendarOccurrence } from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
 import { memberColoursOf } from "./member-colours.ts";
 import { viewEventsOf, wallClockTimeIn } from "./occurrence-view.ts";
@@ -11,6 +11,8 @@ const colours = memberColoursOf([
   { id: "ann", colour: "red" },
   { id: "bob", colour: "orange" },
 ]);
+
+const turnsLabel = (count: number) => `Turns ${String(count)}`;
 
 const occurrence = (overrides: Partial<CalendarOccurrence> = {}): CalendarOccurrence => ({
   kind: "event",
@@ -29,6 +31,7 @@ const occurrence = (overrides: Partial<CalendarOccurrence> = {}): CalendarOccurr
   timeZone: WARSAW,
   startsAt: "2026-10-19T16:00:00.000Z",
   endsAt: "2026-10-19T17:00:00.000Z",
+  turns: null,
   ...overrides,
 });
 
@@ -60,7 +63,7 @@ describe("a Warsaw family's weekly event on a New York device", () => {
   ];
 
   it("shows each occurrence on the device's clock across the changes of time", () => {
-    const times = viewEventsOf(occurrences, NEW_YORK, colours).map(({ start, end }) => [
+    const times = viewEventsOf(occurrences, NEW_YORK, colours, turnsLabel).map(({ start, end }) => [
       start,
       end,
     ]);
@@ -72,12 +75,12 @@ describe("a Warsaw family's weekly event on a New York device", () => {
   });
 
   it("shows them at 18:00 in family time", () => {
-    const starts = viewEventsOf(occurrences, WARSAW, colours).map(({ start }) => start);
+    const starts = viewEventsOf(occurrences, WARSAW, colours, turnsLabel).map(({ start }) => start);
     expect(starts).toEqual(["2026-10-19T18:00", "2026-10-26T18:00", "2026-11-02T18:00"]);
   });
 
   it("opens each at its own occurrence", () => {
-    const ids = viewEventsOf(occurrences, NEW_YORK, colours).map(({ id }) => id);
+    const ids = viewEventsOf(occurrences, NEW_YORK, colours, turnsLabel).map(({ id }) => id);
     expect(ids).toEqual([
       `/calendar/events/${EVENT_ID}?at=2026-10-19T18%3A00`,
       `/calendar/events/${EVENT_ID}?at=2026-10-26T18%3A00`,
@@ -98,7 +101,7 @@ describe("an all-day event", () => {
 
   it("keeps its dates in any zone, ending the day after its last", () => {
     for (const zone of [WARSAW, NEW_YORK, "Pacific/Kiritimati"]) {
-      const [event] = viewEventsOf([holiday], zone, colours);
+      const [event] = viewEventsOf([holiday], zone, colours, turnsLabel);
       expect(event).toMatchObject({ allDay: true, start: "2026-12-24", end: "2026-12-27" });
     }
   });
@@ -106,7 +109,7 @@ describe("an all-day event", () => {
 
 describe("what is drawn", () => {
   it("carries the title, the privacy and the colours", () => {
-    const [event] = viewEventsOf([occurrence({ private: true })], WARSAW, colours);
+    const [event] = viewEventsOf([occurrence({ private: true })], WARSAW, colours, turnsLabel);
     expect(event).toMatchObject({
       title: "Swimming",
       private: true,
@@ -115,9 +118,47 @@ describe("what is drawn", () => {
     });
   });
 
-  it("skips a kind it has no mapping for", () => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a kind the contract doesn't have yet, as a newer server could send.
-    const birthday = { ...occurrence(), kind: "birthday" } as unknown as CalendarOccurrence;
-    expect(viewEventsOf([birthday, occurrence()], WARSAW, colours)).toHaveLength(1);
+  it("marks a Birthday event with a cake, and the age it turns when known", () => {
+    const events = viewEventsOf(
+      [
+        occurrence({ category: "birthday", title: "Grandma", turns: 80 }),
+        occurrence({ category: "birthday", title: "Uncle", turns: null }),
+      ],
+      WARSAW,
+      colours,
+      turnsLabel,
+    );
+    expect(events.map(({ title }) => title)).toEqual(["🎂 Grandma · Turns 80", "🎂 Uncle"]);
+  });
+});
+
+describe("a profile birthday", () => {
+  const birthday: CalendarBirthdayItem = {
+    kind: "birthday",
+    id: "birthday-bob",
+    memberId: "bob",
+    displayName: "Bob",
+    date: "2026-12-24",
+    allDay: true,
+    start: "2026-12-24",
+    end: "2026-12-24",
+    turns: 9,
+  };
+
+  it("is the member's day in their colour, opening their page", () => {
+    for (const zone of [WARSAW, NEW_YORK]) {
+      expect(viewEventsOf([birthday], zone, colours, turnsLabel)).toEqual([
+        {
+          id: "/members/bob",
+          title: "🎂 Bob · Turns 9",
+          allDay: true,
+          start: "2026-12-24",
+          end: "2026-12-25",
+          colour: "orange",
+          dots: ["orange"],
+          private: false,
+        },
+      ]);
+    }
   });
 });

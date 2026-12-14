@@ -1,7 +1,8 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
-import { InvalidOccurrenceRange } from "../../application/list-occurrences.ts";
+import { InvalidOccurrenceRange } from "../../application/occurrence-range.ts";
 import {
+  BirthYearNotAllowed,
   CalendarActionNotAllowed,
   CalendarError,
   CalendarEventNotFound,
@@ -27,6 +28,9 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof RepeatNotOnStart) {
     return new HttpProblem(400, problemTypes.repeatNotOnStart, { detail: error.message });
+  }
+  if (error instanceof BirthYearNotAllowed) {
+    return new HttpProblem(400, problemTypes.birthYearNotAllowed, { detail: error.message });
   }
   if (error instanceof ParticipantNotAllowed) {
     return new HttpProblem(400, problemTypes.participantNotAllowed, { detail: error.message });

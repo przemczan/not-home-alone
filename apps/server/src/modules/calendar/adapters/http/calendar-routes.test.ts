@@ -184,7 +184,7 @@ async function occurrences(
   const list = await answered<CalendarOccurrenceList>(
     call(family, member, calls.list(from, to, extra)),
   );
-  return list.occurrences;
+  return list.occurrences.filter((item): item is CalendarOccurrence => item.kind === "event");
 }
 
 /** Each occurrence as its title and start, in the list's order. */
@@ -262,6 +262,7 @@ describe("the calendar routes", () => {
       endsAt: "2026-03-10T17:00:00.000Z",
       repeat: null,
       changed: false,
+      birthYear: null,
       createdAt: madeAt,
       updatedAt: madeAt,
     });
@@ -297,6 +298,7 @@ describe("the calendar routes", () => {
         timeZone: "Europe/Warsaw",
         startsAt: "2026-03-10T16:00:00.000Z",
         endsAt: "2026-03-10T17:00:00.000Z",
+        turns: null,
       },
     ]);
 

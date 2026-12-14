@@ -17,6 +17,7 @@ import {
 } from "./adapters/sqlite/sqlite-event-repository.ts";
 import { memberNamesOf } from "./adapters/sqlite/sqlite-member-names.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { ListUpcomingBirthdays } from "./application/birthdays.ts";
 import { ChangeEvent } from "./application/change-event.ts";
 import { CreateEvent } from "./application/create-event.ts";
 import { DeleteEvent } from "./application/delete-event.ts";
@@ -58,7 +59,11 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     roleDefaults: { parent: "edit", child: "view" },
     routes: calendarRouteHandlers(
       {
-        listOccurrences: new ListOccurrences(events, timeZones, OCCURRENCE_RANGE_MAX_DAYS),
+        listOccurrences: new ListOccurrences(events, members, timeZones, OCCURRENCE_RANGE_MAX_DAYS),
+        listUpcomingBirthdays: new ListUpcomingBirthdays(
+          { events, members, timeZones },
+          OCCURRENCE_RANGE_MAX_DAYS,
+        ),
         listParticipants: new ListParticipants(members),
         createEvent: new CreateEvent(writing),
         getEvent: new GetEvent(events, members),

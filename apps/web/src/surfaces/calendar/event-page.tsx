@@ -238,7 +238,10 @@ function EventHeading({
   );
 }
 
-/** When, its zone, where, its category, who takes part, how it repeats, and its description. */
+/**
+ * When, its zone, where, its category and a Birthday's year of birth, who takes part, how it
+ * repeats, and its description.
+ */
 function EventFacts({ event }: { readonly event: CalendarEvent }) {
   const { t, i18n } = useTranslation("calendar");
   const { t: common } = useTranslation("common");
@@ -267,6 +270,9 @@ function EventFacts({ event }: { readonly event: CalendarEvent }) {
               : [{ label: t("event.timeZone"), value: zoneName(event.timeZone) }]),
             ...(event.place === "" ? [] : [{ label: t("event.place"), value: event.place }]),
             { label: t("event.category"), value: t(`categories.${event.category}`) },
+            ...(event.category === "birthday" && event.birthYear !== null
+              ? [{ label: t("event.birthYear"), value: String(event.birthYear) }]
+              : []),
             {
               label: t("event.participants"),
               value:

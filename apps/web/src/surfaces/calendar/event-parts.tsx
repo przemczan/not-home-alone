@@ -1,4 +1,4 @@
-import { problemTypes, type CalendarEvent } from "@nothomealone/contracts";
+import { EARLIEST_BIRTH_YEAR, problemTypes, type CalendarEvent } from "@nothomealone/contracts";
 import { Icon } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -30,6 +30,8 @@ export function eventErrorText(error: unknown, t: TFunction<"calendar">, fallbac
       return t("form.endsBeforeStart");
     case problemTypes.repeatNotOnStart:
       return t("form.repeatNotOnStart");
+    case problemTypes.birthYearNotAllowed:
+      return t("form.birthYearNotAllowed", { min: EARLIEST_BIRTH_YEAR });
     case problemTypes.participantNotAllowed:
       return t("form.participantNotAllowed");
     case problemTypes.eventAlreadyShared:

@@ -1,5 +1,6 @@
 import {
   fieldsOf,
+  validateBirthYear,
   validateEvent,
   type CalendarEvent,
   type ChangedOccurrence,
@@ -23,6 +24,8 @@ export interface FieldChanges {
   readonly participantIds?: readonly string[] | undefined;
   /** How the series repeats from here on, or null to stop it. */
   readonly repeat?: Repeat | null | undefined;
+  /** A Birthday's year of birth, or null for none; the series', never one occurrence's. */
+  readonly birthYear?: number | null | undefined;
 }
 
 type Writable<Type> = { -readonly [Key in keyof Type]: Type[Key] };
@@ -80,6 +83,7 @@ export function sharedChanges(changes: SeriesChanges): Partial<EventFields> {
 /** Throws for an event, or a changed occurrence of it, that the rules refuse. */
 export function validated(event: CalendarEvent, changed: readonly ChangedOccurrence[] = []): void {
   validateEvent(event);
+  validateBirthYear(event);
   for (const occurrence of changed) {
     validateEvent({
       ...fieldsOf(occurrence),

@@ -55,6 +55,11 @@ export async function openCalendar(page: Page, day: string): Promise<void> {
   await openView(page, `/calendar?view=list&date=${day}`, monthTitle(day));
 }
 
+/** A day's cell of the month grid. */
+export function monthCell(page: Page, day: string): Locator {
+  return page.locator(`[role=cell][data-date="${day}"]`);
+}
+
 /** Switches the screen's view with its segmented control. */
 export async function chooseView(
   page: Page,

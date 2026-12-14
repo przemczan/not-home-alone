@@ -79,6 +79,7 @@ const dentist: CalendarOccurrence = {
   timeZone: WARSAW,
   startsAt: "2026-12-15T09:00:00.000Z",
   endsAt: "2026-12-15T10:00:00.000Z",
+  turns: null,
 };
 
 /** Ben's swimming every Thursday at 17:00 in Warsaw, at its occurrence on 17 December. */
@@ -106,6 +107,7 @@ function platform(
     "GET /api/v1/modules": () => ({ modules: [{ key: "calendar", on: true, permission }] }),
     "GET /api/v1/members": () => ({ members }),
     "GET /api/v1/calendar/occurrences": () => ({ occurrences: occurrences() }),
+    "GET /api/v1/calendar/birthdays": () => ({ birthdays: [] }),
   };
 }
 

@@ -313,6 +313,7 @@ function rowOf(event: CalendarEvent): EventInsert {
     ...fieldColumnsOf(event),
     private: event.private,
     repeat: event.repeat,
+    birthYear: event.birthYear,
     startsAtUtc: range.startsAt,
     endsAtUtc: range.endsAt,
     repeatEndsAtUtc: range.repeatEndsAt,
@@ -321,7 +322,10 @@ function rowOf(event: CalendarEvent): EventInsert {
   };
 }
 
-/** A changed occurrence's row: its series' owner and private flag, and a range of its own. */
+/**
+ * A changed occurrence's row: its series' owner, private flag and year of birth, and a range of its
+ * own.
+ */
 function changedRowOf(event: CalendarEvent, changed: ChangedOccurrence): EventInsert {
   const range = storedRangeOf(changed);
   return {
@@ -333,6 +337,7 @@ function changedRowOf(event: CalendarEvent, changed: ChangedOccurrence): EventIn
     ...fieldColumnsOf(changed),
     private: event.private,
     repeat: null,
+    birthYear: event.birthYear,
     startsAtUtc: range.startsAt,
     endsAtUtc: range.endsAt,
     repeatEndsAtUtc: null,
@@ -361,6 +366,7 @@ function eventOf(row: EventRow, participantIds: readonly string[]): CalendarEven
     ownerId: row.ownerId,
     private: row.private,
     repeat: row.repeat,
+    birthYear: row.birthYear,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     ...fieldsOf(row, participantIds),

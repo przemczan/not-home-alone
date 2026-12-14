@@ -9,7 +9,7 @@ import {
 } from "@nothomealone/contracts";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { calendarEventQueryKey, occurrencesQueryKey } from "./api/calendar.ts";
+import { birthdaysQueryKey, calendarEventQueryKey, occurrencesQueryKey } from "./api/calendar.ts";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { surfaces } from "./surfaces.ts";
 import { calendarSurface } from "./surfaces/calendar/calendar-surface.tsx";
@@ -99,6 +99,7 @@ const event = (overrides: Partial<CalendarEvent> = {}): CalendarEvent => ({
   endsAt: "2026-12-15T10:00:00.000Z",
   repeat: null,
   changed: false,
+  birthYear: null,
   createdAt: AT,
   updatedAt: AT,
   ...overrides,
@@ -137,6 +138,7 @@ function occurrenceOf(shown: CalendarEvent): CalendarOccurrence {
     timeZone: shown.timeZone,
     startsAt: shown.startsAt,
     endsAt: shown.endsAt,
+    turns: null,
   };
 }
 
@@ -157,6 +159,7 @@ function platform(
       ],
     }),
     "GET /api/v1/calendar/occurrences": () => ({ occurrences: [] }),
+    "GET /api/v1/calendar/birthdays": () => ({ birthdays: [] }),
   };
 }
 
@@ -563,6 +566,7 @@ describe("the surface's live queries", () => {
       const queriesOf = calendarSurface.liveQueries?.[type];
       expect(queriesOf?.({ occurredAt: AT, sequence: 4, type, eventId: EVENT_ID })).toEqual([
         occurrencesQueryKey,
+        birthdaysQueryKey,
         calendarEventQueryKey(EVENT_ID),
       ]);
     },
@@ -577,6 +581,6 @@ describe("the surface's live queries", () => {
         type: calendarEventChangedEvent.type,
         eventId: "not-an-id",
       }),
-    ).toEqual([occurrencesQueryKey]);
+    ).toEqual([occurrencesQueryKey, birthdaysQueryKey]);
   });
 });

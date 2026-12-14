@@ -70,15 +70,20 @@ deleted module's reminders itself
 people, such as who a task may be given to
 ([tasks 0009](../../tasks/decisions/0009-tasks-core-as-built.md)). It has four
 calls, read from accounts and `ModulePermissions` at each call:
-`find(memberId)`, a member's id, display name and role, or nothing for a
-removed or unknown member; `list()`, every member not removed;
+`find(memberId)`, a member's id, display name, role and birthday, or nothing
+for a removed or unknown member; `list()`, every member not removed;
 `parents()`, the family's Parents who aren't removed; and
 `permissionFor({ memberId, role, isAdmin }, moduleKey)`, the member's
 permission on a module. `parents()` is for "to every Parent" delivery, such as
 a task waiting for approval ([tasks 0011](../../tasks/decisions/0011-approval-and-points-as-built.md)),
 and rewards reuses it. Like the others it takes no transaction, and the
 platform already drops members whose permission on the module is none, so a
-module need not filter them. It stays generic: later parts add what they need. A module still never reads accounts' tables, and
+module need not filter them. A member (`ModuleMember`) carries
+`birthday: { day, month, year? } | null`, taken from the profile
+([accounts 0020](../../accounts-and-access/decisions/0020-profile-birthday.md)):
+`null` when unset, and `year` only when the member gave it. It is a date with
+no time zone, and the calendar's birthdays read it
+([calendar 0010](../../calendar/decisions/0010-birthdays-as-built.md)). It stays generic: later parts add what they need. A module still never reads accounts' tables, and
 its handlers check their finer rules after the route gate.
 
 **Time zones.** `ModulePlatform.timeZones` has one call, `family(tx)`, which

@@ -63,6 +63,7 @@ function event(family: FamilyRows, details: Partial<CalendarEvent> = {}): Calend
     timeZone: "Europe/Warsaw",
     participantIds: [],
     repeat: null,
+    birthYear: null,
     createdAt: madeAt,
     updatedAt: madeAt,
     ...details,

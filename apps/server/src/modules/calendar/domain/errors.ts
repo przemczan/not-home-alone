@@ -46,6 +46,14 @@ export class RepeatNotOnStart extends CalendarError {
   override readonly name = "RepeatNotOnStart";
 }
 
+/**
+ * A year of birth the event can't have: it isn't a birthday, or the year is before 1900 or after
+ * the year it starts (docs/calendar/decisions/0010-birthdays-as-built.md).
+ */
+export class BirthYearNotAllowed extends CalendarError {
+  override readonly name = "BirthYearNotAllowed";
+}
+
 /** A member who can't take part: none on the calendar, removed, unknown, or anyone else on a private event. */
 export class ParticipantNotAllowed extends CalendarError {
   override readonly name = "ParticipantNotAllowed";

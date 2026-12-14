@@ -19,8 +19,8 @@ function startOf(search: NewEventSearch): NewEventStart | undefined {
 }
 
 /**
- * Makes an event, starting where it was picked on the calendar if it was, then opens it; a member
- * who may only view is told so instead of a form.
+ * Makes an event, starting where it was picked on the calendar if it was, in the category the
+ * address names if it does, then opens it; a member who may only view is told so instead of a form.
  */
 export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
   const { t } = useTranslation("calendar");
@@ -35,6 +35,7 @@ export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
         <EventForm
           familyZone={family}
           start={startOf(search)}
+          category={search.category}
           memberId={viewer.memberId}
           onSaved={(event) => {
             void navigate({ href: eventPath(event.id, event.occurrence) });

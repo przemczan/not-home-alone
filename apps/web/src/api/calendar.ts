@@ -57,6 +57,15 @@ export function calendarOccurrenceQueryKey(eventId: string, occurrence: string |
   return [...calendarEventQueryKey(eventId), occurrence ?? "first"] as const;
 }
 
+/** Every list of birthdays, whatever its range. */
+export const birthdaysQueryKey = [...calendarQueryKey, "birthdays"] as const;
+
+/** The days a list of birthdays covers, both included, `YYYY-MM-DD`. */
+export interface BirthdayRange {
+  readonly from: string;
+  readonly to: string;
+}
+
 /** The members who may take part in an event. */
 export const calendarParticipantsQueryKey = [...calendarQueryKey, "participants"] as const;
 
@@ -80,6 +89,20 @@ export function useOccurrences(range: OccurrenceRange | undefined) {
                 ...(range.takingPart ? { takingPart: "true" as const } : {}),
               },
             }),
+  });
+}
+
+/**
+ * The birthdays on the days of a range, by date then name: every member's profile birthday, and
+ * the occurrences of the Birthday events the member sees.
+ */
+export function useUpcomingBirthdays(range: BirthdayRange) {
+  return useQuery({
+    queryKey: [...birthdaysQueryKey, range.from, range.to],
+    queryFn: () =>
+      callRoute(calendarRoutes.listUpcomingBirthdays, {
+        query: { from: range.from, to: range.to },
+      }),
   });
 }
 
@@ -158,7 +181,7 @@ export function useDeleteCalendarEvent(eventId: string) {
       }),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: calendarEventQueryKey(eventId) });
-      return invalidateOccurrences(queryClient);
+      return invalidateLists(queryClient);
     },
   });
 }
@@ -175,15 +198,21 @@ export function useShareCalendarEvent(eventId: string) {
   });
 }
 
-/** Keeps the event as the server answered it, at its occurrence, and refetches the lists. */
+/**
+ * Keeps the event as the server answered it, at its occurrence, and refetches the lists of
+ * occurrences and of birthdays.
+ */
 function rememberEvent(queryClient: QueryClient, event: CalendarEvent) {
   queryClient.setQueryData(
     calendarOccurrenceQueryKey(event.id, event.occurrence ?? undefined),
     event,
   );
-  return invalidateOccurrences(queryClient);
+  return invalidateLists(queryClient);
 }
 
-function invalidateOccurrences(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: occurrencesQueryKey });
+function invalidateLists(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: occurrencesQueryKey }),
+    queryClient.invalidateQueries({ queryKey: birthdaysQueryKey }),
+  ]);
 }

@@ -1,4 +1,5 @@
 import {
+  EARLIEST_BIRTH_YEAR,
   EVENT_DESCRIPTION_MAX_LENGTH,
   EVENT_PLACE_MAX_LENGTH,
   EVENT_TITLE_MAX_LENGTH,
@@ -28,10 +29,12 @@ import {
 } from "../../api/calendar.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import {
+  noRepeat,
   repeatDraftOf,
   repeatOf,
   sameRepeat,
   withFirstDate,
+  withUnit,
   type RepeatDraft,
 } from "../../shell/repeat/repeat-draft.ts";
 import { RepeatFields } from "../../shell/repeat/repeat-fields.tsx";
@@ -58,6 +61,8 @@ interface Draft {
   readonly participants: readonly string[];
   readonly private: boolean;
   readonly repeat: RepeatDraft;
+  /** A Birthday's year of birth as typed, or "" for none. */
+  readonly birthYear: string;
   /**
    * The last whole start, which the end and the repeat moved with: a browser empties a date or a
    * time while it is typed again, and the event keeps its length and its repeat its day across.
@@ -84,17 +89,36 @@ function nextHour(familyZone: string): WallClock {
 }
 
 /**
- * A new event starts where it was picked, or at the next whole hour in the family's zone, for an
- * hour, with nobody taking part, as the server's default.
+ * A new Birthday takes its whole day and comes back every year, with no end, until the member
+ * changes that.
  */
-function newDraft(familyZone: string, picked: NewEventStart | undefined): Draft {
+function asBirthday(draft: Draft): Draft {
+  return {
+    ...draft,
+    category: "birthday",
+    allDay: true,
+    endDate: draft.startDate,
+    repeat: withUnit(noRepeat, "year", draft.startDate),
+  };
+}
+
+/**
+ * A new event starts where it was picked, or at the next whole hour in the family's zone, for an
+ * hour, with nobody taking part, as the server's default; in a category the address names, a
+ * Birthday with a birthday's presets.
+ */
+function newDraft(
+  familyZone: string,
+  picked: NewEventStart | undefined,
+  category: EventCategory | undefined,
+): Draft {
   const hour = nextHour(familyZone);
   const start =
     picked === undefined
       ? hour
       : { date: picked.start.date, time: picked.allDay ? hour.time : picked.start.time };
   const end = wallClockAt(wallMinutes(start) + NEW_EVENT_MINUTES);
-  return {
+  const draft: Draft = {
     title: "",
     description: "",
     place: "",
@@ -109,8 +133,11 @@ function newDraft(familyZone: string, picked: NewEventStart | undefined): Draft 
     participants: [],
     private: false,
     repeat: repeatDraftOf(null),
+    birthYear: "",
     anchor: start,
   };
+  if (category === "birthday") return asBirthday(draft);
+  return category === undefined ? draft : { ...draft, category };
 }
 
 /** `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm` as a wall clock; a date alone at the given time. */
@@ -143,6 +170,7 @@ function draftOf(event: CalendarEvent, familyZone: string): Draft {
     participants: keptParticipants(event),
     private: event.private,
     repeat: repeatDraftOf(event.repeat),
+    birthYear: event.birthYear === null ? "" : String(event.birthYear),
     anchor: start,
   };
 }
@@ -178,7 +206,19 @@ function timesOf(draft: Draft) {
       };
 }
 
-/** The new event, every field given, so the server's defaults never surprise the member. */
+/**
+ * A Birthday's year of birth as it is sent, or null for none; the input's bounds keep it whole and
+ * in range, and the server says so when it isn't.
+ */
+function birthYearOf(draft: Draft): number | null {
+  const typed = draft.birthYear.trim();
+  return typed === "" ? null : Number(typed);
+}
+
+/**
+ * The new event, every field given, so the server's defaults never surprise the member; a year of
+ * birth for a Birthday alone.
+ */
 function newEventOf(draft: Draft): CreateCalendarEvent {
   return {
     title: draft.title.trim(),
@@ -189,6 +229,7 @@ function newEventOf(draft: Draft): CreateCalendarEvent {
     participants: [...draft.participants],
     ...(draft.private ? { private: true } : {}),
     repeat: repeatOf(draft.repeat),
+    ...(draft.category === "birthday" ? { birthYear: birthYearOf(draft) } : {}),
   };
 }
 
@@ -196,9 +237,13 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((memberId) => b.includes(memberId));
 }
 
-/** What the member changed, alone: a field left as it was isn't sent; the times go together. */
+/**
+ * What the member changed, alone: a field left as it was isn't sent; the times go together. An
+ * event that stops being a Birthday drops its year of birth on the server.
+ */
 function changesOf(event: CalendarEvent, draft: Draft): CalendarEventChanges {
   const next = newEventOf(draft);
+  const birthYear = birthYearOf(draft);
   const timesChanged =
     next.allDay !== event.allDay ||
     next.start !== event.start ||
@@ -215,6 +260,7 @@ function changesOf(event: CalendarEvent, draft: Draft): CalendarEventChanges {
       ? {}
       : { participants: [...draft.participants] }),
     ...(sameRepeat(repeat, event.repeat) ? {} : { repeat }),
+    ...(draft.category !== "birthday" || birthYear === event.birthYear ? {} : { birthYear }),
   };
 }
 
@@ -245,6 +291,8 @@ export interface EventFormProps {
   readonly familyZone: string;
   /** Where a new event starts, picked on the calendar; ignored with `event`. */
   readonly start?: NewEventStart | undefined;
+  /** The category a new event starts in, a Birthday's presets with it; ignored with `event`. */
+  readonly category?: EventCategory | undefined;
   /** The member making or editing the event, who may take part in their private one. */
   readonly memberId: string;
   /** Called with the event to open, as the server answered it. */
@@ -254,12 +302,14 @@ export interface EventFormProps {
 
 /**
  * Makes an event, or edits one: its title, when, its zone, category, place, description, who takes
- * part and how it repeats. A change to a repeating event asks first what it is for.
+ * part and how it repeats, and a Birthday's year of birth. A change to a repeating event asks first
+ * what it is for.
  */
 export function EventForm({
   event,
   familyZone,
   start,
+  category,
   memberId,
   onSaved,
   onCancel,
@@ -271,12 +321,13 @@ export function EventForm({
   const changeEvent = useChangeCalendarEvent(event?.id ?? "");
   const save = event === undefined ? createEvent : changeEvent;
   const [draft, setDraft] = useState<Draft>(() =>
-    event === undefined ? newDraft(familyZone, start) : draftOf(event, familyZone),
+    event === undefined ? newDraft(familyZone, start, category) : draftOf(event, familyZone),
   );
   const [asking, setAsking] = useState<CalendarEventChanges | undefined>(undefined);
   const [pendingScope, setPendingScope] = useState<EventScope | undefined>(undefined);
   const endTooEarly = endsBeforeStart(draft);
   const serverEndRefused = problemTypeOf(save.error) === problemTypes.eventEndsBeforeStart;
+  const birthYearRefused = problemTypeOf(save.error) === problemTypes.birthYearNotAllowed;
 
   function change(fields: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...fields }));
@@ -457,13 +508,19 @@ export function EventForm({
           <Select
             label={t("form.category")}
             value={draft.category}
-            options={eventCategories.map((category) => ({
-              value: category,
-              label: t(`categories.${category}`),
+            options={eventCategories.map((option) => ({
+              value: option,
+              label: t(`categories.${option}`),
             }))}
             onChange={(value) => {
-              const category = eventCategories.find((candidate) => candidate === value);
-              if (category !== undefined) change({ category });
+              const chosen = eventCategories.find((candidate) => candidate === value);
+              if (chosen === undefined) return;
+              // A new event made a Birthday takes a birthday's day and repeat.
+              if (chosen === "birthday" && event === undefined) {
+                setDraft(asBirthday);
+                return;
+              }
+              change({ category: chosen });
             }}
           />
           <Input
@@ -476,6 +533,25 @@ export function EventForm({
             }}
           />
         </div>
+        {draft.category === "birthday" ? (
+          <Input
+            type="number"
+            label={t("form.birthYear")}
+            hint={t("form.birthYearHint")}
+            className="w-40"
+            inputMode="numeric"
+            min={EARLIEST_BIRTH_YEAR}
+            max={draft.startDate.slice(0, "YYYY".length)}
+            step={1}
+            {...(birthYearRefused
+              ? { error: t("form.birthYearNotAllowed", { min: EARLIEST_BIRTH_YEAR }) }
+              : {})}
+            value={draft.birthYear}
+            onChange={(input) => {
+              change({ birthYear: input.target.value });
+            }}
+          />
+        ) : null}
         <Textarea
           label={t("form.description")}
           rows={3}
@@ -543,7 +619,11 @@ export function EventForm({
           open={asking !== undefined}
           title={t("scopes.saveTitle")}
           description={t("scopes.saveBody", { title: event.title })}
-          offersThis={asking?.repeat === undefined || repeatFollowsStart(event, draft)}
+          // A repeat or a year of birth changes for the series, never one occurrence alone.
+          offersThis={
+            asking?.birthYear === undefined &&
+            (asking?.repeat === undefined || repeatFollowsStart(event, draft))
+          }
           pending={pendingScope}
           error={saveError}
           onChoose={saveFor}

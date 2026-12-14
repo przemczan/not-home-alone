@@ -53,17 +53,29 @@ Open questions are in the [README](README.md#open-questions).
 
 ## Birthdays
 
-From [0001](decisions/0001-birthdays.md):
+From [0001](decisions/0001-birthdays.md) and
+[0010](decisions/0010-birthdays-as-built.md):
 
 - A member's optional profile birthday (day and month, year optional) shows
-  by itself as a yearly all-day event. It is changed only in the profile,
-  never edited or deleted from the calendar.
+  by itself as a yearly all-day item, worked out from the profile when the
+  calendar is read: nothing is stored, and a removed member's birthday goes
+  with them. It is read-only in the calendar, never edited or deleted there:
+  opening it opens the member's profile, where it is changed.
 - Anyone else's birthday is a hand-made yearly event in the "Birthday"
-  category.
-- Both show in "Upcoming birthdays", with "Turns {age}" when the year is
-  known. A profile birthday's day and month show to every member, and so
-  does its year when given; a Child's is set by the Child or any Parent
+  category, with an optional year of birth that only a Birthday event may
+  have.
+- Both show "Turns {age}" when the year is known. A profile birthday's day
+  and month show to every member, and so does its year when given; a Child's
+  is set by the Child or any Parent
   ([accounts 0020](../accounts-and-access/decisions/0020-profile-birthday.md)).
+- "Only events I take part in" keeps every profile birthday, which belongs to
+  the whole family; a hand-made birthday follows who takes part, like any
+  event.
+- **Upcoming birthdays** is a panel on the calendar with the 5 nearest
+  birthdays in the next year (Today, Tomorrow, or the date, with "Turns
+  {age}"). "Show all" opens a page of the next 12 months grouped by month.
+  "Add birthday" opens the new event form as a yearly all-day Birthday, for a
+  member who may edit.
 
 ## Time zones
 

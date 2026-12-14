@@ -59,6 +59,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.unknownMention]: "The comment mentions someone who isn't a member",
   [problemTypes.eventEndsBeforeStart]: "The event ends before it starts",
   [problemTypes.repeatNotOnStart]: "The repeat doesn't fall on the event's start",
+  [problemTypes.birthYearNotAllowed]: "The year of birth isn't allowed on this event",
   [problemTypes.participantNotAllowed]: "The member can't take part in the event",
   [problemTypes.eventAlreadyShared]: "The event is shared already",
   [problemTypes.backupBusy]: "A backup is already running",

@@ -3,6 +3,7 @@ import { InvalidEvent, OccurrenceNotFound } from "../domain/errors.ts";
 import {
   changesSchedule,
   fieldsOf,
+  keptBirthYear,
   movedWith,
   splitSeries,
   validateEvent,
@@ -101,10 +102,12 @@ export class ChangeEvent {
         ? request
         : { ...request, ...movedWith(event.startLocal, moved.shownStart, moved.to) };
     const changes = seriesChangesOf(event, seriesRequest, familyZone);
+    const fields = withChanges(event, changes);
     const changedEvent: CalendarEvent = {
       ...event,
-      ...withChanges(event, changes),
+      ...fields,
       repeat: changes.repeat === undefined ? event.repeat : changes.repeat,
+      birthYear: keptBirthYear(event.birthYear, request.birthYear, fields.category),
       updatedAt: now,
     };
     const scheduleMoved = changesSchedule(event, changes);
@@ -146,6 +149,11 @@ export class ChangeEvent {
       throw new InvalidEvent("A repeat is changed for the series, not for one occurrence alone.");
     }
     const { event } = series;
+    if (request.birthYear !== undefined && request.birthYear !== event.birthYear) {
+      throw new InvalidEvent(
+        "A year of birth is changed for the series, not for one occurrence alone.",
+      );
+    }
     const now = this.#writing.clock.now();
     const before = series.changedOccurrences.find((changed) => changed.originalStart === key);
     const current = occurrenceAt(series, key);
@@ -196,6 +204,7 @@ export class ChangeEvent {
       familyId: event.familyId,
       ownerId: event.ownerId,
       private: event.private,
+      birthYear: keptBirthYear(event.birthYear, request.birthYear, split.following.category),
       createdAt: now,
       updatedAt: now,
     };

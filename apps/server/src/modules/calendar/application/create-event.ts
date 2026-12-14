@@ -25,6 +25,8 @@ export interface NewEventRequest {
   readonly private?: boolean | undefined;
   /** Null or left out: it doesn't repeat. */
   readonly repeat?: Repeat | null | undefined;
+  /** A Birthday's year of birth; none when left out. */
+  readonly birthYear?: number | null | undefined;
 }
 
 /** Makes an event owned by the member, shared unless they make it private. */
@@ -37,8 +39,8 @@ export class CreateEvent {
 
   /**
    * Throws `CalendarActionNotAllowed` without edit, `ParticipantNotAllowed` for a member who may
-   * not take part, and `EventEndsBeforeStart`, `RepeatNotOnStart` and `InvalidEvent` for fields
-   * the rules refuse.
+   * not take part, and `EventEndsBeforeStart`, `RepeatNotOnStart`, `BirthYearNotAllowed` and
+   * `InvalidEvent` for fields the rules refuse.
    */
   execute(actor: Actor, request: NewEventRequest): ShownEvent {
     const { events, transactions, changes, members, timeZones, clock } = this.#writing;
@@ -60,6 +62,7 @@ export class CreateEvent {
         timeZone: request.allDay ? null : (request.timeZone ?? timeZones.family()),
         participantIds: [...new Set(request.participantIds ?? [])],
         repeat: request.repeat ?? null,
+        birthYear: request.birthYear ?? null,
         createdAt: at,
         updatedAt: at,
       };

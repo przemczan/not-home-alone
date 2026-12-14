@@ -1,10 +1,11 @@
 import { sessionSchema, type MemberColour } from "@nothomealone/contracts";
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import {
   addDays,
   chooseView,
   makeEvent,
+  monthCell,
   monthTitle,
   occurrenceAddress,
   openView,
@@ -38,11 +39,6 @@ function dayLinkName(day: string): string {
 /** The heading of the phone's day list: "Sunday, January 10, 2027". */
 function dayHeading(day: string): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "full", timeZone: "UTC" }).format(utcDay(day));
-}
-
-/** A day's cell of the month grid. */
-function monthCell(page: Page, day: string): Locator {
-  return page.locator(`[role=cell][data-date="${day}"]`);
 }
 
 /** Makes a private event through the form, and waits for its own page. */

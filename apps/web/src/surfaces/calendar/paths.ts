@@ -1,4 +1,4 @@
-import { CALENDAR_MODULE_KEY } from "@nothomealone/contracts";
+import { CALENDAR_MODULE_KEY, eventCategories, type EventCategory } from "@nothomealone/contracts";
 
 // Plain strings: the router's types know the platform's routes alone (src/router.tsx), so a
 // surface's own paths can't be checked at build time anyway.
@@ -9,15 +9,27 @@ export const calendarPath: string = `/${CALENDAR_MODULE_KEY}`;
 /** The screen that makes an event. */
 export const newEventPath: string = `${calendarPath}/new`;
 
+/** The screen listing the birthdays of the next 12 months. */
+export const birthdaysPath: string = `${calendarPath}/birthdays`;
+
+/** The screen that makes a birthday: a new event of the Birthday category. */
+export const newBirthdayHref: string = `${newEventPath}?category=birthday`;
+
+/** A member's own page, which a profile birthday opens. */
+export function memberPath(memberId: string): string {
+  return `/members/${encodeURIComponent(memberId)}`;
+}
+
 /**
  * Where a new event starts, picked on the calendar, on the family's wall clock: `?start=` a date
- * and time, or `?date=` a day for an all-day event.
+ * and time, or `?date=` a day for an all-day event; and `?category=` the category it starts in.
  */
 export interface NewEventSearch {
   /** `YYYY-MM-DDTHH:mm`. */
   readonly start?: string;
   /** `YYYY-MM-DD`; given without `start`. */
   readonly date?: string;
+  readonly category?: EventCategory;
 }
 
 /** The screen that makes an event starting where it was picked. */
@@ -27,13 +39,20 @@ export function newEventHref({ start, date }: NewEventSearch): string {
   return newEventPath;
 }
 
-/** Reads `?start=` or `?date=`; anything else is left out, so the form starts at its own time. */
+/**
+ * Reads `?start=` or `?date=`, and `?category=`; anything else is left out, so the form starts at
+ * its own time and category.
+ */
 export function validateNewEventSearch(search: Record<string, unknown>): NewEventSearch {
+  const found = eventCategories.find((category) => category === search["category"]);
+  const category = found === undefined ? {} : { category: found };
   const start = search["start"];
-  if (typeof start === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return { start };
+  if (typeof start === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) {
+    return { start, ...category };
+  }
   const date = search["date"];
-  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) return { date };
-  return {};
+  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) return { date, ...category };
+  return category;
 }
 
 /**

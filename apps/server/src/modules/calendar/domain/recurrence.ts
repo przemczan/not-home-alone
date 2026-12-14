@@ -40,6 +40,8 @@ export interface Occurrence extends EventFields {
   readonly repeats: boolean;
   /** Whether it was changed apart from its series. */
   readonly changed: boolean;
+  /** Its series' year of birth, for a Birthday's "Turns N"; null for none. */
+  readonly birthYear: number | null;
 }
 
 /** The moments occurrences are looked for in; all-day ones are placed on `timeZone`'s days, UTC's by default. */
@@ -210,6 +212,7 @@ const placeholderEvent = {
   familyId: "",
   ownerId: "",
   private: false,
+  birthYear: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
 };
@@ -329,6 +332,7 @@ function occurrenceOf(
     private: event.private,
     repeats: event.repeat !== null,
     changed,
+    birthYear: event.birthYear,
   };
 }
 

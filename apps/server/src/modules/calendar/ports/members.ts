@@ -1,3 +1,4 @@
+import type { BirthdayDate } from "../domain/birthdays.ts";
 import type { CalendarActor, CalendarPermission } from "../domain/event-permissions.ts";
 
 /** A member of the family as the calendar sees them: never a removed one. */
@@ -5,6 +6,8 @@ export interface Member {
   readonly memberId: string;
   readonly displayName: string;
   readonly role: "parent" | "child";
+  /** Their profile birthday, which the calendar shows by itself. */
+  readonly birthday: BirthdayDate | null;
 }
 
 /** A member taking part in an event, by name, a removed one too. */

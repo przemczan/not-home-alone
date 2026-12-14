@@ -66,7 +66,10 @@
     "cancel": "Anuluj",
     "saveFailed": "Nie udało się zapisać wydarzenia. Spróbuj ponownie.",
     "repeatNotOnStart": "Powtarzanie musi przypadać na dzień rozpoczęcia wydarzenia.",
-    "participantNotAllowed": "Któraś z wybranych osób nie może uczestniczyć w tym wydarzeniu."
+    "participantNotAllowed": "Któraś z wybranych osób nie może uczestniczyć w tym wydarzeniu.",
+    "birthYear": "Rok urodzenia",
+    "birthYearHint": "Opcjonalnie. Z nim kalendarz pokazuje, ile lat kończy.",
+    "birthYearNotAllowed": "Rok urodzenia musi być od {{min}} do roku, w którym zaczynają się urodziny."
   },
   "event": {
     "backToCalendar": "Kalendarz",
@@ -93,7 +96,8 @@
     "participants": "Uczestnicy",
     "nobody": "Nikogo nie wybrano",
     "removedParticipant": "{{name}} (usunięty)",
-    "repeats": "Powtarzanie"
+    "repeats": "Powtarzanie",
+    "birthYear": "Rok urodzenia"
   },
   "scopes": {
     "this": "To wydarzenie",
@@ -103,5 +107,18 @@
     "saveBody": "„{{title}}” się powtarza. Zmienić tylko to wydarzenie, to i następne, czy wszystkie?",
     "deleteTitle": "Usunąć powtarzające się wydarzenie?",
     "deleteBody": "„{{title}}” się powtarza. Usunąć tylko to wydarzenie, to i następne, czy wszystkie?"
+  },
+  "birthdays": {
+    "upcoming": "Nadchodzące urodziny",
+    "showAll": "Pokaż wszystkie",
+    "add": "Dodaj urodziny",
+    "none": "Brak urodzin w najbliższych 12 miesiącach",
+    "loadFailed": "Nie udało się wczytać urodzin. Spróbuj ponownie.",
+    "today": "Dziś",
+    "tomorrow": "Jutro",
+    "turns_one": "Kończy {{count}} rok",
+    "turns_few": "Kończy {{count}} lata",
+    "turns_many": "Kończy {{count}} lat",
+    "turns_other": "Kończy {{count}} roku"
   }
 }

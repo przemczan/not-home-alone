@@ -11,6 +11,7 @@ import {
   weekdayOf,
 } from "./event-time.ts";
 import {
+  BirthYearNotAllowed,
   EventEndsBeforeStart,
   InvalidEvent,
   ParticipantNotAllowed,
@@ -83,6 +84,11 @@ export interface CalendarEvent extends EventFields {
   readonly private: boolean;
   /** How the series repeats, or null for an event that doesn't. */
   readonly repeat: Repeat | null;
+  /**
+   * A Birthday event's year of birth, for "Turns N", or null; the series' own, which its changed
+   * occurrences share (docs/calendar/decisions/0010-birthdays-as-built.md).
+   */
+  readonly birthYear: number | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -125,6 +131,43 @@ export function validateEvent(draft: EventDraft): void {
   if (draft.private && draft.participantIds.some((memberId) => memberId !== draft.ownerId)) {
     throw new ParticipantNotAllowed("Nobody but its owner takes part in a private event.");
   }
+}
+
+/** The earliest year of birth a Birthday event takes. */
+export const EARLIEST_BIRTH_YEAR = 1900;
+
+/**
+ * Throws `BirthYearNotAllowed` for a year of birth on an event that isn't a Birthday, or one before
+ * 1900 or after the year the event starts (docs/calendar/decisions/0010-birthdays-as-built.md).
+ */
+export function validateBirthYear(
+  event: Pick<CalendarEvent, "birthYear" | "category" | "startLocal">,
+): void {
+  if (event.birthYear === null) return;
+  if (event.category !== "birthday") {
+    throw new BirthYearNotAllowed("Only a Birthday event has a year of birth.");
+  }
+  if (
+    event.birthYear < EARLIEST_BIRTH_YEAR ||
+    event.birthYear > wallClockOf(event.startLocal).year
+  ) {
+    throw new BirthYearNotAllowed(
+      `A year of birth is from ${String(EARLIEST_BIRTH_YEAR)} to the year the event starts.`,
+    );
+  }
+}
+
+/**
+ * The year of birth a changed event keeps: the one asked for, or its own while it stays a Birthday;
+ * an event that stops being one drops it.
+ */
+export function keptBirthYear(
+  current: number | null,
+  requested: number | null | undefined,
+  category: EventCategory,
+): number | null {
+  if (requested !== undefined) return requested;
+  return category === "birthday" ? current : null;
 }
 
 function validateTimes(fields: EventFields): void {

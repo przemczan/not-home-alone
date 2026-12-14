@@ -1,4 +1,9 @@
-import type { CalendarOccurrence, Member, MemberColour } from "@nothomealone/contracts";
+import type {
+  CalendarBirthdayItem,
+  CalendarOccurrence,
+  Member,
+  MemberColour,
+} from "@nothomealone/contracts";
 
 /** The members' colours by id, in family order: the order they were added. */
 export type MemberColours = ReadonlyMap<string, MemberColour>;
@@ -7,10 +12,15 @@ export function memberColoursOf(members: readonly Pick<Member, "id" | "colour">[
   return new Map(members.map((member) => [member.id, member.colour]));
 }
 
-type Whose = Pick<CalendarOccurrence, "participantIds" | "ownerId">;
+type Whose =
+  Pick<CalendarOccurrence, "participantIds" | "ownerId"> | Pick<CalendarBirthdayItem, "memberId">;
 
-/** The members an occurrence belongs to: those taking part, or its owner when nobody does. */
+/**
+ * The members an occurrence belongs to: those taking part, or its owner when nobody does; a
+ * profile birthday belongs to its member.
+ */
 function membersOf(occurrence: Whose): readonly string[] {
+  if ("memberId" in occurrence) return [occurrence.memberId];
   return occurrence.participantIds.length > 0 ? occurrence.participantIds : [occurrence.ownerId];
 }
 

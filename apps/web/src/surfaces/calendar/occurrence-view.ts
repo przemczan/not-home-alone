@@ -1,7 +1,11 @@
-import type { CalendarOccurrence } from "@nothomealone/contracts";
+import type {
+  CalendarBirthdayItem,
+  CalendarOccurrence,
+  CalendarOccurrenceItem,
+} from "@nothomealone/contracts";
 import type { CalendarViewEvent } from "@nothomealone/design-system";
 import { coloursOf, type MemberColours } from "./member-colours.ts";
-import { eventPath } from "./paths.ts";
+import { eventPath, memberPath } from "./paths.ts";
 import { addDays, wallClockIn } from "./time.ts";
 
 /**
@@ -15,12 +19,16 @@ export function wallClockTimeIn(instant: Date, timeZone: string): string {
   return `${date}T${time}`;
 }
 
-/**
- * The list holds events alone so far; another kind, such as a birthday, brings its own mapping
- * rather than being drawn as an event.
- */
-function isEvent(item: { readonly kind: string }): boolean {
-  return item.kind === "event";
+/** The cake a birthday is drawn with, before its name. */
+export const BIRTHDAY_MARK = "🎂";
+
+/** "Turns 8", in the screen's language, which the views add to a birthday whose age is known. */
+export type TurnsLabel = (count: number) => string;
+
+/** A birthday's title in the views: the cake, the name, and the age turned when it is known. */
+function birthdayTitle(name: string, turns: number | null, turnsLabel: TurnsLabel): string {
+  const title = `${BIRTHDAY_MARK} ${name}`;
+  return turns === null ? title : `${title} · ${turnsLabel(turns)}`;
 }
 
 /** Where an occurrence opens: its event's screen at that occurrence, unique among the shown. */
@@ -42,21 +50,58 @@ function timesOf(
   };
 }
 
-/**
- * The occurrences as the views draw them, on the wall clock of `shownZone`, each in the colour of
- * the members it belongs to; its id is the address it opens at.
- */
-export function viewEventsOf(
-  occurrences: readonly CalendarOccurrence[],
+function eventViewOf(
+  occurrence: CalendarOccurrence,
   shownZone: string,
   colours: MemberColours,
-): readonly CalendarViewEvent[] {
-  return occurrences.filter(isEvent).map((occurrence) => ({
+  turnsLabel: TurnsLabel,
+): CalendarViewEvent {
+  return {
     id: occurrenceAddress(occurrence),
-    title: occurrence.title,
+    title:
+      occurrence.category === "birthday"
+        ? birthdayTitle(occurrence.title, occurrence.turns, turnsLabel)
+        : occurrence.title,
     allDay: occurrence.allDay,
     ...timesOf(occurrence, shownZone),
     ...coloursOf(occurrence, colours),
     private: occurrence.private,
-  }));
+  };
+}
+
+/**
+ * A member's profile birthday: their day, in their colour, opening their page, as it is changed
+ * only in their profile.
+ */
+function birthdayViewOf(
+  birthday: CalendarBirthdayItem,
+  colours: MemberColours,
+  turnsLabel: TurnsLabel,
+): CalendarViewEvent {
+  return {
+    id: memberPath(birthday.memberId),
+    title: birthdayTitle(birthday.displayName, birthday.turns, turnsLabel),
+    allDay: true,
+    start: birthday.date,
+    end: addDays(birthday.date, 1),
+    ...coloursOf(birthday, colours),
+    private: false,
+  };
+}
+
+/**
+ * The occurrences and profile birthdays as the views draw them, on the wall clock of `shownZone`,
+ * each in the colour of the members it belongs to; its id is the address it opens at.
+ */
+export function viewEventsOf(
+  items: readonly CalendarOccurrenceItem[],
+  shownZone: string,
+  colours: MemberColours,
+  turnsLabel: TurnsLabel,
+): readonly CalendarViewEvent[] {
+  return items.map((item) =>
+    item.kind === "birthday"
+      ? birthdayViewOf(item, colours, turnsLabel)
+      : eventViewOf(item, shownZone, colours, turnsLabel),
+  );
 }

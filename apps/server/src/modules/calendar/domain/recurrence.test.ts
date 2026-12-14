@@ -27,6 +27,7 @@ function event(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     timeZone: "Europe/Warsaw",
     participantIds: [],
     repeat: null,
+    birthYear: null,
     createdAt: new Date(0),
     updatedAt: new Date(0),
     ...overrides,

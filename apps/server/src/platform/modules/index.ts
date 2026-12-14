@@ -11,6 +11,7 @@ export {
   type ModuleFactory,
   type ModuleLinkTarget,
   type ModuleMember,
+  type ModuleMemberBirthday,
   type ModuleMemberHolder,
   type ModuleMembers,
   type ModuleNotificationType,

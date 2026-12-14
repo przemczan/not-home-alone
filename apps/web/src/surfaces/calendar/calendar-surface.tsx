@@ -2,8 +2,13 @@ import { CALENDAR_MODULE_KEY, calendarEvents, type LiveEvent } from "@nothomealo
 import type { QueryKey } from "@tanstack/react-query";
 import { createRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { calendarEventQueryKey, occurrencesQueryKey } from "../../api/calendar.ts";
+import {
+  birthdaysQueryKey,
+  calendarEventQueryKey,
+  occurrencesQueryKey,
+} from "../../api/calendar.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
+import { BirthdaysPage } from "./birthdays-page.tsx";
 import { CalendarPage } from "./calendar-page.tsx";
 import { validateCalendarSearch } from "./calendar-search.ts";
 import { EventPage } from "./event-page.tsx";
@@ -12,22 +17,23 @@ import { validateEventSearch, validateNewEventSearch } from "./paths.ts";
 
 /**
  * The queries an event of the module makes out of date, each naming the calendar event it touched:
- * every list of occurrences, as any change may move one in, out of or within a range, and that
- * event at each of its occurrences. Its id is read through the live event's own schema, so a
- * malformed one refetches the lists alone rather than a made-up key.
+ * every list of occurrences and of birthdays, as any change may move one in, out of or within a
+ * range, and that event at each of its occurrences. Its id is read through the live event's own
+ * schema, so a malformed one refetches the lists alone rather than a made-up key.
  */
 function eventQueries(definition: (typeof calendarEvents)[number]) {
   return (event: LiveEvent): readonly QueryKey[] => {
     const parsed = definition.schema.safeParse(event);
     return parsed.success
-      ? [occurrencesQueryKey, calendarEventQueryKey(parsed.data.eventId)]
-      : [occurrencesQueryKey];
+      ? [occurrencesQueryKey, birthdaysQueryKey, calendarEventQueryKey(parsed.data.eventId)]
+      : [occurrencesQueryKey, birthdaysQueryKey];
   };
 }
 
 /**
  * The calendar: its views at `/calendar?view=…&date=…`, a new event at `/calendar/new`, each event at
- * `/calendar/events/<id>?at=<occurrence>`.
+ * `/calendar/events/<id>?at=<occurrence>`, and the birthdays of the next 12 months at
+ * `/calendar/birthdays`.
  */
 export const calendarSurface: WebSurface = {
   key: CALENDAR_MODULE_KEY,
@@ -52,6 +58,11 @@ export const calendarSurface: WebSurface = {
     function NewEventRoute(): ReactNode {
       return <NewEventPage search={newEventRoute.useSearch()} />;
     }
+    const birthdaysRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "birthdays",
+      component: BirthdaysPage,
+    });
     const eventRoute = createRoute({
       getParentRoute: () => parent,
       path: "events/$eventId",
@@ -70,7 +81,7 @@ export const calendarSurface: WebSurface = {
         <EventPage key={[id, occurrence ?? ""].join("/")} eventId={id} occurrence={occurrence} />
       );
     }
-    return [calendarRoute, newEventRoute, eventRoute];
+    return [calendarRoute, newEventRoute, birthdaysRoute, eventRoute];
   },
   liveQueries: Object.fromEntries(
     calendarEvents.map((definition) => [definition.type, eventQueries(definition)]),

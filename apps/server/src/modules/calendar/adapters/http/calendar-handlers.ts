@@ -3,20 +3,22 @@ import {
   problemTypes,
   type CalendarEvent as CalendarEventBody,
   type CalendarEventChanges,
-  type CalendarOccurrence,
+  type CalendarOccurrenceItem,
   type CalendarParticipant,
   type Repeat as RepeatBody,
+  type UpcomingBirthday,
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
+import type { BirthdayItem, ListUpcomingBirthdays } from "../../application/birthdays.ts";
 import type { ChangeEvent } from "../../application/change-event.ts";
 import type { CreateEvent } from "../../application/create-event.ts";
 import type { DeleteEvent } from "../../application/delete-event.ts";
 import type { FieldChanges } from "../../application/field-changes.ts";
 import type { GetEvent } from "../../application/get-event.ts";
-import type { ListOccurrences } from "../../application/list-occurrences.ts";
+import type { CalendarItem, ListOccurrences } from "../../application/list-occurrences.ts";
 import type { ListParticipants } from "../../application/participants.ts";
 import type { ShareEvent } from "../../application/share-event.ts";
 import type { ShownEvent } from "../../application/shown-event.ts";
@@ -27,6 +29,7 @@ import { answeringProblems } from "./problems.ts";
 
 export interface CalendarServices {
   readonly listOccurrences: ListOccurrences;
+  readonly listUpcomingBirthdays: ListUpcomingBirthdays;
   readonly listParticipants: ListParticipants;
   readonly createEvent: CreateEvent;
   readonly getEvent: GetEvent;
@@ -36,7 +39,7 @@ export interface CalendarServices {
 }
 
 /**
- * The module's seven routes, each answered by its application service. The contract names an
+ * The module's eight routes, each answered by its application service. The contract names an
  * event's times `start` and `end`; the domain `startLocal` and `endLocal`, mapped here.
  */
 export function calendarRouteHandlers(
@@ -53,7 +56,16 @@ export function calendarRouteHandlers(
           timeZone: query.timeZone,
           takingPart: query.takingPart === "true",
         });
-        return { status: 200, body: { occurrences: occurrences.map(occurrenceBody) } };
+        return { status: 200, body: { occurrences: occurrences.map(itemBody) } };
+      }),
+    ),
+    moduleRoute(calendarRoutes.listUpcomingBirthdays, async ({ query }, context) =>
+      answeringProblems(() => {
+        const birthdays = services.listUpcomingBirthdays.execute(actor(context), {
+          from: query.from,
+          to: query.to,
+        });
+        return { status: 200, body: { birthdays: birthdays.map(upcomingBirthdayBody) } };
       }),
     ),
     moduleRoute(calendarRoutes.listCalendarParticipants, async () =>
@@ -78,6 +90,7 @@ export function calendarRouteHandlers(
             participantIds: body.participants,
             private: body.private,
             repeat: body.repeat,
+            birthYear: body.birthYear,
           }),
         ),
       })),
@@ -139,6 +152,7 @@ function fieldChangesOf(changes: CalendarEventChanges): FieldChanges {
     timeZone: changes.timeZone,
     participantIds: changes.participants,
     repeat: changes.repeat,
+    birthYear: changes.birthYear,
   };
 }
 
@@ -171,12 +185,27 @@ function eventBody(shown: ShownEvent): CalendarEventBody {
     ...momentsOf(occurrence),
     repeat: event.repeat === null ? null : repeatBody(event.repeat),
     changed: occurrence.changed,
+    birthYear: event.birthYear,
     createdAt: event.createdAt.toISOString(),
     updatedAt: shown.updatedAt.toISOString(),
   };
 }
 
-function occurrenceBody(occurrence: Occurrence): CalendarOccurrence {
+function itemBody(item: CalendarItem): CalendarOccurrenceItem {
+  if (item.kind === "birthday") {
+    return {
+      kind: "birthday",
+      id: item.id,
+      memberId: item.memberId,
+      displayName: item.displayName,
+      date: item.date,
+      allDay: true,
+      start: item.date,
+      end: item.date,
+      turns: item.turns,
+    };
+  }
+  const { occurrence } = item;
   return {
     kind: "event",
     eventId: occurrence.eventId,
@@ -193,6 +222,28 @@ function occurrenceBody(occurrence: Occurrence): CalendarOccurrence {
     end: occurrence.endLocal,
     timeZone: occurrence.timeZone,
     ...momentsOf(occurrence),
+    turns: item.turns,
+  };
+}
+
+function upcomingBirthdayBody(item: BirthdayItem): UpcomingBirthday {
+  if (item.source === "profile") {
+    return {
+      source: "profile",
+      id: item.id,
+      memberId: item.memberId,
+      displayName: item.displayName,
+      date: item.date,
+      turns: item.turns,
+    };
+  }
+  return {
+    source: "event",
+    eventId: item.eventId,
+    occurrence: item.key,
+    title: item.title,
+    date: item.date,
+    turns: item.turns,
   };
 }
 

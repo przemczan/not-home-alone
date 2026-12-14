@@ -145,6 +145,7 @@ function definitionOn(
     memberId,
     displayName: "Parent",
     role: "parent" as const,
+    birthday: null,
   }));
   return temporaryFileStorage(opened).then((storage) => {
     onTestFinished(() => storage.close());

@@ -40,6 +40,7 @@ function event(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     ...draft(),
     id: "event-1",
     familyId: "family-1",
+    birthYear: null,
     createdAt: new Date(0),
     updatedAt: new Date(0),
     ...overrides,

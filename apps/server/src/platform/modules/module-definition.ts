@@ -177,6 +177,18 @@ export interface ModuleMember {
   readonly memberId: string;
   readonly displayName: string;
   readonly role: "parent" | "child";
+  /**
+   * The member's profile birthday, a date without a time zone: a day and month, with the year when
+   * the member wants their age shown (docs/accounts-and-access/decisions/0020-profile-birthday.md).
+   */
+  readonly birthday: ModuleMemberBirthday | null;
+}
+
+/** A profile birthday as a module sees it. */
+export interface ModuleMemberBirthday {
+  readonly day: number;
+  readonly month: number;
+  readonly year?: number | undefined;
 }
 
 /** Whose module permission a module asks for: a member's id, role and whether they are an admin. */

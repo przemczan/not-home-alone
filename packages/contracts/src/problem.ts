@@ -135,6 +135,11 @@ export const problemTypes = {
    */
   repeatNotOnStart: "/problems/repeat-not-on-start",
   /**
+   * A year of birth on an event that isn't a birthday, or one before 1900 or after the year the
+   * event starts. Answered with 400.
+   */
+  birthYearNotAllowed: "/problems/birth-year-not-allowed",
+  /**
    * A member can't take part in the event: they have none on the calendar, were removed or are
    * unknown, or the event is private, where only its owner takes part. Answered with 400.
    */

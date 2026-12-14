@@ -8,7 +8,7 @@ import {
   type CalendarViewRange,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOccurrences } from "../../api/calendar.ts";
 import { useMembers } from "../../api/members.ts";
@@ -25,27 +25,13 @@ import {
 import { DayList } from "./day-list.tsx";
 import { mayEdit } from "./event-rules.ts";
 import { memberColoursOf, ofMembers } from "./member-colours.ts";
-import { viewEventsOf, wallClockTimeIn } from "./occurrence-view.ts";
+import { viewEventsOf } from "./occurrence-view.ts";
 import { newEventHref, newEventPath } from "./paths.ts";
 import { useShownTimeZone } from "./shown-time-zone.tsx";
 import { instantAt, wallClockIn } from "./time.ts";
+import { UpcomingBirthdays } from "./upcoming-birthdays.tsx";
+import { useNow } from "./use-now.ts";
 import { useEventViewer } from "./use-event-viewer.ts";
-
-const MINUTE_MS = 60_000;
-
-/** The wall clock in `timeZone` now, moving every minute, for today's mark and the now line. */
-function useNow(timeZone: string): string {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-    }, MINUTE_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
-  return wallClockTimeIn(now, timeZone);
-}
 
 function useViewLabels(): CalendarViewLabels {
   const { t } = useTranslation("calendar");
@@ -64,11 +50,18 @@ function useViewLabels(): CalendarViewLabels {
   );
 }
 
+/** "Turns 8", which the views add to a birthday whose age is known. */
+function useTurnsLabel(): (count: number) => string {
+  const { t } = useTranslation("calendar");
+  return useCallback((count: number) => t("birthdays.turns", { count }), [t]);
+}
+
 /**
- * The calendar's day, week, month and list views of the events the member sees, in the zone the
- * screen shows times in, each event in its members' colour. The view, the day, the members picked
- * and "Only events I take part in" are kept in the address; moving between them replaces the
- * history entry, so Back from an event returns to the view it was opened from.
+ * The calendar's day, week, month and list views of the events the member sees and the family's
+ * profile birthdays, in the zone the screen shows times in, each in its members' colour, beside
+ * the upcoming birthdays: a side panel on a wide screen, above the views on a phone. The view, the
+ * day, the members picked and "Only events I take part in" are kept in the address; moving between
+ * them replaces the history entry, so Back from an event returns to the view it was opened from.
  */
 export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   const { t, i18n } = useTranslation("calendar");
@@ -77,6 +70,7 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   const zone = useShownTimeZone();
   const members = useMembers();
   const labels = useViewLabels();
+  const turnsLabel = useTurnsLabel();
   const wide = useMediaQuery(breakpointQueries.md);
   const now = useNow(zone.shown);
   const [range, setRange] = useState<CalendarViewRange | undefined>(undefined);
@@ -98,8 +92,8 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
     [occurrences.data, picked],
   );
   const events = useMemo(
-    () => viewEventsOf(shown, zone.shown, colours),
-    [shown, zone.shown, colours],
+    () => viewEventsOf(shown, zone.shown, colours, turnsLabel),
+    [shown, zone.shown, colours, turnsLabel],
   );
 
   function show(changes: CalendarSearchChange) {
@@ -129,42 +123,49 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
           ) : null
         }
       />
-      <CalendarToolbar
-        view={view}
-        date={date}
-        today={today}
-        onShow={(changes) => {
-          show(changes);
-        }}
-      />
-      <CalendarFilters
-        members={members.data?.members ?? []}
-        picked={picked}
-        takingPart={takingPart}
-        onShow={(changes) => {
-          show(changes);
-        }}
-      />
-      {occurrences.isError ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
-      <CalendarView
-        view={view}
-        date={date}
-        now={now}
-        locale={i18n.language}
-        labels={labels}
-        compact={compact}
-        {...(compact ? { pickedDate: date } : {})}
-        events={events}
-        onRangeChange={setRange}
-        onEventOpen={(address) => {
-          void navigate({ href: address });
-        }}
-        onDayPick={(day) => {
-          show({ date: day });
-        }}
-        {...(mayMake ? { onSlotPick: makeEventAt } : {})}
-      />
-      {compact ? <DayList day={date} events={events} /> : null}
+      <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
+        <div className="xl:order-last xl:w-72 xl:flex-none">
+          <UpcomingBirthdays today={today} mayAdd={mayMake} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 xl:flex-1">
+          <CalendarToolbar
+            view={view}
+            date={date}
+            today={today}
+            onShow={(changes) => {
+              show(changes);
+            }}
+          />
+          <CalendarFilters
+            members={members.data?.members ?? []}
+            picked={picked}
+            takingPart={takingPart}
+            onShow={(changes) => {
+              show(changes);
+            }}
+          />
+          {occurrences.isError ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
+          <CalendarView
+            view={view}
+            date={date}
+            now={now}
+            locale={i18n.language}
+            labels={labels}
+            compact={compact}
+            {...(compact ? { pickedDate: date } : {})}
+            events={events}
+            onRangeChange={setRange}
+            onEventOpen={(address) => {
+              void navigate({ href: address });
+            }}
+            onDayPick={(day) => {
+              show({ date: day });
+            }}
+            {...(mayMake ? { onSlotPick: makeEventAt } : {})}
+          />
+          {compact ? <DayList day={date} events={events} /> : null}
+        </div>
+      </div>
     </div>
   );
 }
