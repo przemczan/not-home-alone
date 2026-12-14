@@ -1,0 +1,587 @@
+import {
+  calendarEventChangedEvent,
+  calendarEvents,
+  type CalendarEvent,
+  type CalendarOccurrence,
+  type LiveEvent,
+  type Member,
+  type Permission,
+} from "@nothomealone/contracts";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { birthdaysQueryKey, calendarEventQueryKey, occurrencesQueryKey } from "./api/calendar.ts";
+import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
+import { surfaces } from "./surfaces.ts";
+import { calendarSurface } from "./surfaces/calendar/calendar-surface.tsx";
+import { renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+
+const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
+const BEN = "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f";
+const EVENT_ID = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
+const SERIES_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
+const NEW_SERIES_ID = "61cfa374-8293-4b12-8354-6f708192a3b4";
+const AT = "2026-12-12T10:00:00.000Z";
+const WARSAW = "Europe/Warsaw";
+
+/** The zone the device's clock is in, as the tests play it; the family's by default. */
+let deviceZone = WARSAW;
+
+beforeEach(() => {
+  deviceZone = WARSAW;
+  // Today is Monday 14 December 2026, 10:30 in Warsaw. Only Date is faked, so timers still run.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-14T09:30:00.000Z"));
+  // oxlint-disable-next-line typescript/unbound-method -- called below with the formatter as `this`.
+  const resolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions;
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockImplementation(function (
+    this: Intl.DateTimeFormat,
+  ) {
+    return { ...resolvedOptions.call(this), timeZone: deviceZone };
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const members: readonly Member[] = [
+  {
+    id: ANNA,
+    username: "anna",
+    displayName: "Anna",
+    role: "parent",
+    isAdmin: true,
+    state: "active",
+    colour: "orange",
+    avatarUrl: null,
+    birthday: null,
+  },
+  {
+    id: BEN,
+    username: "ben",
+    displayName: "Ben",
+    role: "child",
+    isAdmin: false,
+    state: "active",
+    colour: "green",
+    avatarUrl: null,
+    birthday: null,
+  },
+];
+
+/** Ben, a Child, as the member signed in. */
+const asBen = {
+  id: BEN,
+  username: "ben",
+  displayName: "Ben",
+  role: "child",
+  isAdmin: false,
+} as const;
+
+/** A dentist's appointment on Tuesday 15 December 2026, 10:00–11:00 in Warsaw. */
+const event = (overrides: Partial<CalendarEvent> = {}): CalendarEvent => ({
+  id: EVENT_ID,
+  occurrence: null,
+  title: "Dentist",
+  description: "",
+  place: "",
+  category: "appointment",
+  private: false,
+  ownerId: ANNA,
+  participants: [],
+  allDay: false,
+  start: "2026-12-15T10:00",
+  end: "2026-12-15T11:00",
+  timeZone: WARSAW,
+  startsAt: "2026-12-15T09:00:00.000Z",
+  endsAt: "2026-12-15T10:00:00.000Z",
+  repeat: null,
+  changed: false,
+  birthYear: null,
+  createdAt: AT,
+  updatedAt: AT,
+  ...overrides,
+});
+
+/** Swimming every Thursday at 17:00 in Warsaw, at its occurrence on 17 December. */
+const swimming = (overrides: Partial<CalendarEvent> = {}): CalendarEvent =>
+  event({
+    id: SERIES_ID,
+    occurrence: "2026-12-17T17:00",
+    title: "Swimming",
+    category: "sport",
+    start: "2026-12-17T17:00",
+    end: "2026-12-17T18:00",
+    startsAt: "2026-12-17T16:00:00.000Z",
+    endsAt: "2026-12-17T17:00:00.000Z",
+    repeat: { unit: "week", interval: 1, weekdays: [4], ends: { kind: "never" } },
+    ...overrides,
+  });
+
+function occurrenceOf(shown: CalendarEvent): CalendarOccurrence {
+  return {
+    kind: "event",
+    eventId: shown.id,
+    occurrence: shown.occurrence,
+    title: shown.title,
+    place: shown.place,
+    category: shown.category,
+    private: shown.private,
+    ownerId: shown.ownerId,
+    participantIds: shown.participants.map((participant) => participant.memberId),
+    repeats: shown.repeat !== null,
+    allDay: shown.allDay,
+    start: shown.start,
+    end: shown.end,
+    timeZone: shown.timeZone,
+    startsAt: shown.startsAt,
+    endsAt: shown.endsAt,
+    turns: null,
+  };
+}
+
+/** The server's answers every screen needs, with the member, their permission and the family's zone. */
+function platform(
+  permission: Permission = "edit",
+  member: Parameters<typeof signedInAs>[0] = {},
+  familyZone = WARSAW,
+): ApiRoutes {
+  return {
+    "GET /api/v1/session": () => signedInAs(member, { name: null, timeZone: familyZone }),
+    "GET /api/v1/modules": () => ({ modules: [{ key: "calendar", on: true, permission }] }),
+    "GET /api/v1/members": () => ({ members }),
+    "GET /api/v1/calendar/participants": () => ({
+      participants: [
+        { memberId: ANNA, displayName: "Anna" },
+        { memberId: BEN, displayName: "Ben" },
+      ],
+    }),
+    "GET /api/v1/calendar/occurrences": () => ({ occurrences: [] }),
+    "GET /api/v1/calendar/birthdays": () => ({ birthdays: [] }),
+  };
+}
+
+/** A live-updates client through which the test plays the server. */
+function liveServer() {
+  let callbacks: LiveUpdatesCallbacks | undefined;
+  const createClient: LiveUpdatesClientFactory = (given) => {
+    callbacks = given;
+    return { start: () => undefined, stop: () => undefined, subscribe: () => undefined };
+  };
+  function send(live: LiveEvent): void {
+    if (callbacks === undefined) throw new Error("No client was made.");
+    const { onEvent } = callbacks;
+    act(() => {
+      onEvent(live);
+    });
+  }
+  return { createClient, send };
+}
+
+it("is the app's registered surface, after the shopping list", () => {
+  expect(surfaces.map((surface) => surface.key).slice(0, 2)).toEqual(["shopping-list", "calendar"]);
+  expect(calendarSurface.navIcon).toBe("calendar");
+});
+
+describe("the calendar screen", () => {
+  it("offers New event to a member with edit", async () => {
+    stubApi(platform("edit"));
+    renderApp("/calendar", surfaces);
+    expect(await screen.findByRole("link", { name: "New event" })).toHaveAttribute(
+      "href",
+      "/calendar/new",
+    );
+  });
+});
+
+describe("a Child with view", () => {
+  it("sees no New event, Edit, Delete nor Share", async () => {
+    stubApi({
+      ...platform("view", asBen),
+      "GET /api/v1/calendar/occurrences": () => ({ occurrences: [occurrenceOf(event())] }),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
+    });
+    const { user } = renderApp("/calendar?view=list&date=2026-12-15", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: /^Dentist/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Dentist" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "New event" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+  });
+});
+
+describe("the event form", () => {
+  it("makes a timed event on its own wall clock, in the family's zone, then opens it", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      "POST /api/v1/calendar/events": () => Response.json(event(), { status: 201 }),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
+    });
+    const { user, router } = renderApp("/calendar/new", surfaces);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "New event" })).toBeVisible();
+    await user.type(screen.getByRole("textbox", { name: "Title" }), " Dentist ");
+    expect(screen.getByRole("combobox", { name: /^Time zone/ })).toHaveValue(WARSAW);
+    const startDate = screen.getByLabelText(/^Start date/);
+    await user.clear(startDate);
+    await user.type(startDate, "2026-12-17");
+    const startTime = screen.getByLabelText(/^Start time/);
+    await user.clear(startTime);
+    await user.type(startTime, "10:00");
+    // The end moved with the start, an hour after it.
+    expect(screen.getByLabelText(/^End date/)).toHaveValue("2026-12-17");
+    expect(screen.getByLabelText(/^End time/)).toHaveValue("11:00");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Category" }), "Appointment");
+    await user.type(screen.getByRole("textbox", { name: "Place" }), "Main St 4");
+    await user.click(await screen.findByRole("checkbox", { name: "Ben" }));
+    await user.click(screen.getByRole("button", { name: "Make the event" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/calendar/events/${EVENT_ID}`);
+    });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      title: "Dentist",
+      description: "",
+      place: "Main St 4",
+      category: "appointment",
+      allDay: false,
+      start: "2026-12-17T10:00",
+      end: "2026-12-17T11:00",
+      timeZone: WARSAW,
+      participants: [BEN],
+      repeat: null,
+    });
+  });
+
+  it("makes an all-day event with dates alone and no zone", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      "POST /api/v1/calendar/events": () => Response.json(event(), { status: 201 }),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
+    });
+    const { user } = renderApp("/calendar/new", surfaces);
+
+    await user.type(await screen.findByRole("textbox", { name: "Title" }), "Holidays");
+    await user.click(screen.getByRole("switch", { name: "All day" }));
+    expect(screen.queryByLabelText(/^Start time/)).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /^Time zone/ })).toBeNull();
+    const startDate = screen.getByLabelText(/^Start date/);
+    await user.clear(startDate);
+    await user.type(startDate, "2026-12-24");
+    const endDate = screen.getByLabelText(/^End date/);
+    await user.clear(endDate);
+    await user.type(endDate, "2026-12-26");
+    await user.click(screen.getByRole("button", { name: "Make the event" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      title: "Holidays",
+      description: "",
+      place: "",
+      category: "event",
+      allDay: true,
+      start: "2026-12-24",
+      end: "2026-12-26",
+      participants: [],
+      repeat: null,
+    });
+  });
+
+  it("presets a weekly repeat to the start's weekday and keeps it in step with the start", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      "POST /api/v1/calendar/events": () => Response.json(swimming(), { status: 201 }),
+      [`GET /api/v1/calendar/events/${SERIES_ID}`]: () => swimming(),
+    });
+    const { user } = renderApp("/calendar/new", surfaces);
+
+    await user.type(await screen.findByRole("textbox", { name: "Title" }), "Swimming");
+    const startDate = screen.getByLabelText(/^Start date/);
+    await user.clear(startDate);
+    await user.type(startDate, "2026-12-17");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Repeat" }), "Weeks");
+    const days = within(screen.getByRole("group", { name: "On" }));
+    expect(days.getByRole("button", { name: "Thu" })).toHaveAttribute("aria-pressed", "true");
+    // The start's weekday stays chosen.
+    await user.click(days.getByRole("button", { name: "Thu" }));
+    expect(days.getByRole("button", { name: "Thu" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(days.getByRole("button", { name: "Mon" }));
+
+    // Friday 18 December: the repeat moves from Thursday to Friday, and keeps Monday.
+    await user.clear(startDate);
+    await user.type(startDate, "2026-12-18");
+    expect(days.getByRole("button", { name: "Thu" })).toHaveAttribute("aria-pressed", "false");
+    expect(days.getByRole("button", { name: "Fri" })).toHaveAttribute("aria-pressed", "true");
+    expect(days.getByRole("button", { name: "Mon" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Make the event" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      start: expect.stringMatching(/^2026-12-18T/) as unknown,
+      repeat: { unit: "week", interval: 1, weekdays: [1, 5], ends: { kind: "never" } },
+    });
+  });
+
+  it("keeps a monthly repeat on the start's day", async () => {
+    stubApi(platform("edit"));
+    const { user } = renderApp("/calendar/new", surfaces);
+
+    const startDate = await screen.findByLabelText(/^Start date/);
+    await user.clear(startDate);
+    await user.type(startDate, "2026-12-17");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Repeat" }), "Months");
+    const day = screen.getByRole("spinbutton", { name: "Day of the month" });
+    expect(day).toHaveValue(17);
+    await user.clear(startDate);
+    await user.type(startDate, "2026-12-20");
+    expect(day).toHaveValue(20);
+  });
+});
+
+describe("a repeating event", () => {
+  it("moves one occurrence to another day alone, keeping the series' weekdays", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${SERIES_ID}`]: () => swimming(),
+      [`PATCH /api/v1/calendar/events/${SERIES_ID}`]: () => swimming(),
+    });
+    const { user } = renderApp(`/calendar/events/${SERIES_ID}?at=2026-12-17T17:00`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const startDate = screen.getByLabelText(/^Start date/);
+    await user.clear(startDate);
+    await user.type(startDate, "2026-12-18");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change a repeating event?" });
+    await user.click(within(dialog).getByRole("button", { name: "This event" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "PATCH")).toBe(true);
+    });
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      scope: "this",
+      occurrence: "2026-12-17T17:00",
+      changes: {
+        allDay: false,
+        start: "2026-12-18T17:00",
+        end: "2026-12-18T18:00",
+        timeZone: "Europe/Warsaw",
+      },
+    });
+  });
+
+  it.each([
+    ["This event", "this"],
+    ["This and following", "following"],
+    ["All events", "series"],
+  ] as const)(
+    "saves a change for %s, sending scope %s, then opens what it answers",
+    async (choice, scope) => {
+      const answered = swimming({ id: NEW_SERIES_ID, title: "Swimming lessons" });
+      const calls = stubApi({
+        ...platform("edit"),
+        [`GET /api/v1/calendar/events/${SERIES_ID}`]: () => swimming(),
+        [`PATCH /api/v1/calendar/events/${SERIES_ID}`]: () => answered,
+        [`GET /api/v1/calendar/events/${NEW_SERIES_ID}`]: () => answered,
+      });
+      const { user, router } = renderApp(
+        `/calendar/events/${SERIES_ID}?at=2026-12-17T17:00`,
+        surfaces,
+      );
+
+      await user.click(await screen.findByRole("button", { name: "Edit" }));
+      await user.type(screen.getByRole("textbox", { name: "Title" }), " lessons");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      const dialog = await screen.findByRole("dialog", { name: "Change a repeating event?" });
+      await user.click(within(dialog).getByRole("button", { name: choice }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Swimming lessons" }),
+      ).toBeVisible();
+      expect(router.state.location.pathname).toBe(`/calendar/events/${NEW_SERIES_ID}`);
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+        scope,
+        occurrence: "2026-12-17T17:00",
+        changes: { title: "Swimming lessons" },
+      });
+    },
+  );
+
+  it.each([
+    ["This event", "this"],
+    ["This and following", "following"],
+    ["All events", "series"],
+  ] as const)("deletes %s once asked, sending scope %s", async (choice, scope) => {
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${SERIES_ID}`]: () => swimming(),
+      [`DELETE /api/v1/calendar/events/${SERIES_ID}`]: () => new Response(null, { status: 204 }),
+    });
+    const { user, router } = renderApp(
+      `/calendar/events/${SERIES_ID}?at=2026-12-17T17:00`,
+      surfaces,
+    );
+
+    expect(await screen.findByText("Every week on Thu")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete a repeating event?" });
+    await user.click(within(dialog).getByRole("button", { name: choice }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/calendar");
+    });
+    const deletes = calls.filter((call) => call.method === "DELETE");
+    expect(deletes.map((call) => call.query.toString())).toEqual([
+      new URLSearchParams({ scope, occurrence: "2026-12-17T17:00" }).toString(),
+    ]);
+  });
+
+  it("deletes an event that doesn't repeat once confirmed", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
+      [`DELETE /api/v1/calendar/events/${EVENT_ID}`]: () => new Response(null, { status: 204 }),
+    });
+    const { user, router } = renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete the event?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete the event" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/calendar");
+    });
+    expect(calls.find((call) => call.method === "DELETE")?.query.toString()).toBe("");
+  });
+});
+
+describe("the event's screen", () => {
+  it("shows its details, with removed members marked, and Share for the owner's private event", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () =>
+        event({
+          private: true,
+          place: "Main St 4",
+          participants: [
+            { memberId: ANNA, displayName: "Anna", removed: false },
+            { memberId: BEN, displayName: "Cleo", removed: true },
+          ],
+        }),
+      [`POST /api/v1/calendar/events/${EVENT_ID}/share`]: () => event(),
+    });
+    const { user } = renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Dentist" })).toBeVisible();
+    expect(screen.getByText("Private")).toBeVisible();
+    expect(screen.getByText("Main St 4")).toBeVisible();
+    expect(screen.getByText("Appointment")).toBeVisible();
+    expect(screen.getByText("Warsaw")).toBeVisible();
+    expect(screen.getByText("Cleo (removed)")).toBeVisible();
+    expect(screen.getByText(/^Dec 15, 2026, 10:00\D+11:00/)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+    });
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
+  it("shows an all-day event as dates", async () => {
+    stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () =>
+        event({
+          allDay: true,
+          start: "2026-12-24",
+          end: "2026-12-26",
+          timeZone: null,
+          startsAt: null,
+          endsAt: null,
+        }),
+    });
+    renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+    expect(await screen.findByText(/^Dec 24\D+26, 2026, all day$/)).toBeVisible();
+  });
+
+  it("notes the device's zone when it isn't the family's, and switches to family time", async () => {
+    deviceZone = "America/New_York";
+    stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
+    });
+    const { user } = renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    // 10:00 in Warsaw is 4:00 in New York.
+    expect(await screen.findByText(/^Dec 15, 2026, 4:00\D+5:00/)).toBeVisible();
+    const familyTime = screen.getByRole("switch", { name: "Show family time" });
+    expect(familyTime).not.toBeChecked();
+    expect(familyTime).toHaveAccessibleDescription("Times in New York time");
+
+    await user.click(familyTime);
+    expect(await screen.findByText(/^Dec 15, 2026, 10:00\D+11:00/)).toBeVisible();
+    expect(familyTime).toHaveAccessibleDescription("Times in Warsaw time");
+    // Back to the device's time, as the choice outlives the screen.
+    await user.click(familyTime);
+    expect(await screen.findByText(/^Dec 15, 2026, 4:00\D+5:00/)).toBeVisible();
+  });
+
+  it("refetches the event when a live event says it changed", async () => {
+    let shown = event();
+    const server = liveServer();
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => shown,
+    });
+    renderApp(`/calendar/events/${EVENT_ID}`, surfaces, server.createClient);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Dentist" })).toBeVisible();
+    shown = event({ title: "Dentist, moved" });
+    server.send({
+      type: calendarEventChangedEvent.type,
+      occurredAt: AT,
+      sequence: 1,
+      eventId: EVENT_ID,
+    });
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Dentist, moved" })).toBeVisible();
+    expect(
+      calls.filter((call) => call.path === `/api/v1/calendar/events/${EVENT_ID}`),
+    ).toHaveLength(2);
+  });
+});
+
+describe("the surface's live queries", () => {
+  it.each(
+    calendarEvents
+      .map((definition) => definition.type)
+      .filter((type) => !type.startsWith("calendar.comment-")),
+  )("%s makes the lists and that event out of date", (type) => {
+    const queriesOf = calendarSurface.liveQueries?.[type];
+    expect(queriesOf?.({ occurredAt: AT, sequence: 4, type, eventId: EVENT_ID })).toEqual([
+      occurrencesQueryKey,
+      birthdaysQueryKey,
+      calendarEventQueryKey(EVENT_ID),
+    ]);
+  });
+
+  it("refetches the lists alone for an event it can't read", () => {
+    const queriesOf = calendarSurface.liveQueries?.[calendarEventChangedEvent.type];
+    expect(
+      queriesOf?.({
+        occurredAt: AT,
+        sequence: 4,
+        type: calendarEventChangedEvent.type,
+        eventId: "not-an-id",
+      }),
+    ).toEqual([occurrencesQueryKey, birthdaysQueryKey]);
+  });
+});

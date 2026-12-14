@@ -151,6 +151,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
     notifications: { notify: async () => undefined, withdraw: () => undefined },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
+    instanceOrigin: "http://localhost:3000",
     members: {
       find: () => undefined,
       list: () => [],

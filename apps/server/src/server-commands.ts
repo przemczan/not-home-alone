@@ -5,6 +5,7 @@ import {
   createAccountsModule,
   type IssuedSetupLink,
   type MemberDataRemover,
+  type MemberProfilesChanged,
   type MemberTimeZonesChanged,
   type ModulePermissionsPort,
   type PasswordHasher,
@@ -58,6 +59,12 @@ const noMemberDataRemover: MemberDataRemover = {
 const noMemberTimeZones: MemberTimeZonesChanged = {
   changed: () => {
     throw new Error("Server commands don't change time zones");
+  },
+};
+
+const noMemberProfiles: MemberProfilesChanged = {
+  changed: () => {
+    throw new Error("Server commands don't add members or change profiles");
   },
 };
 
@@ -189,6 +196,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     modulePermissions: noModulePermissions,
     memberData: noMemberDataRemover,
     memberTimeZones: noMemberTimeZones,
+    memberProfiles: noMemberProfiles,
     adminResetAlert: deliveredAdminResetAlert(notifications.delivery, logger),
     secretKey: dependencies.secretKey,
     ...(dependencies.passwordHasher === undefined

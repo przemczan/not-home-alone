@@ -145,6 +145,8 @@ function definitionOn(
     memberId,
     displayName: "Parent",
     role: "parent" as const,
+    disabled: false,
+    birthday: null,
   }));
   return temporaryFileStorage(opened).then((storage) => {
     onTestFinished(() => storage.close());
@@ -161,6 +163,7 @@ function definitionOn(
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
+      instanceOrigin: "http://localhost:3000",
       members: {
         find: () => undefined,
         list: () => parents,

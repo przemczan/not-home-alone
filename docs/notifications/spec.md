@@ -255,6 +255,13 @@ module's own ([tasks](../tasks/spec.md#reminders),
   fires, is skipped or is dropped. Tasks deliberately declares none: each
   recurring copy is its own task, with its reminder written when it is made
   ([tasks 0012](../tasks/decisions/0012-reminders-as-built.md)).
+- **The calendar's types.** `calendar.event-reminder` (a member's default or
+  own reminders of an event) and `calendar.birthday-reminder` (profile
+  birthdays and hand-made Birthday events) store only each member's next
+  reminder moment of an item: one row, with every choice due then. Their
+  `nextReminders` gives the one after it, and their `itemVisibleTo` is the
+  calendar's own view rule, a profile birthday always seen
+  ([calendar 0011](../calendar/decisions/0011-reminders-as-built.md)).
 - **Time zones.** `ModulePlatform.timeZones.ofMember(tx, memberId)` answers a
   member's own zone, else the family's, through the caller's transaction. A
   module whose reminders depend on a zone declares `memberTimeZonesChanged` on

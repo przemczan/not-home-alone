@@ -70,15 +70,20 @@ deleted module's reminders itself
 people, such as who a task may be given to
 ([tasks 0009](../../tasks/decisions/0009-tasks-core-as-built.md)). It has four
 calls, read from accounts and `ModulePermissions` at each call:
-`find(memberId)`, a member's id, display name and role, or nothing for a
-removed or unknown member; `list()`, every member not removed;
+`find(memberId)`, a member's id, display name, role and birthday, or nothing
+for a removed or unknown member; `list()`, every member not removed;
 `parents()`, the family's Parents who aren't removed; and
 `permissionFor({ memberId, role, isAdmin }, moduleKey)`, the member's
 permission on a module. `parents()` is for "to every Parent" delivery, such as
 a task waiting for approval ([tasks 0011](../../tasks/decisions/0011-approval-and-points-as-built.md)),
 and rewards reuses it. Like the others it takes no transaction, and the
 platform already drops members whose permission on the module is none, so a
-module need not filter them. It stays generic: later parts add what they need. A module still never reads accounts' tables, and
+module need not filter them. A member (`ModuleMember`) carries
+`birthday: { day, month, year? } | null`, taken from the profile
+([accounts 0020](../../accounts-and-access/decisions/0020-profile-birthday.md)):
+`null` when unset, and `year` only when the member gave it. It is a date with
+no time zone, and the calendar's birthdays read it
+([calendar 0010](../../calendar/decisions/0010-birthdays-as-built.md)). It stays generic: later parts add what they need. A module still never reads accounts' tables, and
 its handlers check their finer rules after the route gate.
 
 **Time zones.** `ModulePlatform.timeZones` has one call, `family(tx)`, which
@@ -104,6 +109,23 @@ zone changed, and re-syncing is idempotent. `WebSurface.notificationSettings?` i
 Notifications renders at the top of that module's card; the platform owns none
 of its rules, and `settings` and `settingsScreen` stay for family-level
 settings.
+
+**Update, 2026-12-14** ([0014](0014-member-change-hooks.md)): next to
+`memberTimeZonesChanged`, `ModuleDefinition.memberProfilesChanged?` takes the
+`ModuleDataContext` and `memberIds` and re-syncs what a module works out from
+these members' profiles. Accounts calls it, in the change's transaction, when
+a member is added to the family and when a member's profile birthday changes.
+It promises nothing about what changed, and re-syncing is idempotent.
+Calendar re-times birthday reminders with it.
+
+**Update, 2026-12-14** ([0015](0015-secret-link-access.md),
+[0014](0014-member-change-hooks.md)): a route's access may also be
+`secret-link`, a GET answered with no session to the holder of a secret in its
+path; the gate checks the switch and then lets it through with no caller.
+`ModuleDefinition.accessLost?` is called in the change's transaction when a
+member's own permission on the module is set to none, and with a null member
+when the module is switched off; it ends what lets someone in with no session.
+Calendar's iCal feed uses both.
 
 **The registries.** There are two lists, one per side:
 
@@ -135,7 +157,12 @@ publishes: `{kind: "module"}` for everyone with view, or `{kind: "members"}`
 for chosen members. The permission filter drops every event of a module that
 is off, and every event for a member whose permission is `none`. Every
 shopping-list event goes to `{kind: "module"}`, since every list is shared in
-this part. On the web, `liveQueries` maps each event type to the query keys it
+this part. The calendar publishes `calendar.event-created`, `event-changed`,
+`event-deleted` and `event-shown`, ids only: a private event's to
+`{kind: "members"}` with its owner alone, a shared event's and sharing's to
+`{kind: "module"}`
+([calendar 0008](../../calendar/decisions/0008-events-core-as-built.md)).
+On the web, `liveQueries` maps each event type to the query keys it
 makes out of date. The shell invalidates them and the screens refetch; nothing
 is patched from an event.
 

@@ -25,9 +25,9 @@ interface DownloadOptions {
 }
 
 /** The folder the wrapper downloads into, with a release's SHA256SUMS, its signature and install.sh. */
-async function download(helperRoot: HelperRoot, options: DownloadOptions = {}): Promise<string> {
+async function download(helper: HelperRoot, options: DownloadOptions = {}): Promise<string> {
   const version = options.version ?? "1.3.0";
-  const folder = join(helperRoot.root, "root/update");
+  const folder = join(helper.root, "root/update");
   await mkdir(folder, { recursive: true });
   const listed = options.listed ?? [
     "install.sh",
@@ -40,7 +40,7 @@ async function download(helperRoot: HelperRoot, options: DownloadOptions = {}): 
   await writeFile(join(folder, "SHA256SUMS"), sums);
   await writeFile(
     join(folder, "SHA256SUMS.sig"),
-    signatureLines(sums, options.signedBy ?? [helperRoot.key]),
+    signatureLines(sums, options.signedBy ?? [helper.key]),
   );
   await writeFile(join(folder, "install.sh"), options.bootstrap ?? BOOTSTRAP);
   return folder;

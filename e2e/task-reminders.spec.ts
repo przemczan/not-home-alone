@@ -13,8 +13,10 @@ const OWN_TIME_ZONE = "America/New_York";
 /** Sets the reminder time of tasks with only a date in Account › Notifications. */
 async function setDayTime(page: Page, time: string): Promise<void> {
   await page.goto("/account/notifications");
-  await page.getByLabel("Tasks with only a date: remind me at").fill(time);
-  await page.getByRole("button", { name: "Save reminders" }).click();
+  // The Calendar card has a Save reminders button of its own.
+  const card = page.getByRole("region", { name: "Tasks" });
+  await card.getByLabel("Tasks with only a date: remind me at").fill(time);
+  await card.getByRole("button", { name: "Save reminders" }).click();
   await expect(page.getByText("Reminders saved")).toBeVisible();
 }
 

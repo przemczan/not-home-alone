@@ -1,10 +1,12 @@
 import enAccounts from "../locales/en/accounts.json" with { type: "json" };
+import enCalendar from "../locales/en/calendar.json" with { type: "json" };
 import enCommon from "../locales/en/common.json" with { type: "json" };
 import enNotes from "../locales/en/notes.json" with { type: "json" };
 import enNotifications from "../locales/en/notifications.json" with { type: "json" };
 import enShoppingList from "../locales/en/shopping-list.json" with { type: "json" };
 import enTasks from "../locales/en/tasks.json" with { type: "json" };
 import plAccounts from "../locales/pl/accounts.json" with { type: "json" };
+import plCalendar from "../locales/pl/calendar.json" with { type: "json" };
 import plCommon from "../locales/pl/common.json" with { type: "json" };
 import plNotes from "../locales/pl/notes.json" with { type: "json" };
 import plNotifications from "../locales/pl/notifications.json" with { type: "json" };
@@ -29,6 +31,7 @@ export const resources = {
     accounts: plAccounts,
     notifications: plNotifications,
     "shopping-list": plShoppingList,
+    calendar: plCalendar,
     tasks: plTasks,
     notes: plNotes,
   },
@@ -37,6 +40,7 @@ export const resources = {
     accounts: enAccounts,
     notifications: enNotifications,
     "shopping-list": enShoppingList,
+    calendar: enCalendar,
     tasks: enTasks,
     notes: enNotes,
   },

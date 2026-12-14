@@ -14,6 +14,7 @@ export type { AdminResetAlert, AdminResetAlertRequest } from "./ports/admin-rese
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
 export type { MemberDataRemover } from "./ports/member-data-remover.ts";
+export type { MemberProfilesChanged } from "./ports/member-profiles-changed.ts";
 export type { MemberTimeZonesChanged } from "./ports/member-time-zones-changed.ts";
 export { memberIdsOfFamily, memberOwnTimeZone } from "./adapters/sqlite/member-time-zones.ts";
 export type { ModulePermissionsPort } from "./ports/module-permissions.ts";

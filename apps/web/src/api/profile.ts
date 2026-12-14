@@ -5,6 +5,7 @@ import {
   type Profile,
 } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { calendarQueryKey } from "./calendar.ts";
 import { callRoute } from "./client.ts";
 import { membersQueryKey } from "./members.ts";
 import { sessionQueryKey } from "./session.ts";
@@ -32,7 +33,8 @@ export function useMemberProfile(memberId: string) {
 
 /**
  * Keeps the profile the server answered, and asks again for what shows it elsewhere: the members'
- * list, and for the member's own the session, which the header's avatar and the language read.
+ * list, the calendar, whose birthdays show the name and the birthday, and for the member's own the
+ * session, which the header's avatar and the language read.
  */
 function useRememberProfile(own: boolean) {
   const queryClient = useQueryClient();
@@ -40,6 +42,7 @@ function useRememberProfile(own: boolean) {
     queryClient.setQueryData(own ? ownProfileQueryKey : memberProfileQueryKey(profile.id), profile);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: membersQueryKey }),
+      queryClient.invalidateQueries({ queryKey: calendarQueryKey }),
       own ? queryClient.invalidateQueries({ queryKey: sessionQueryKey }) : undefined,
     ]);
   };

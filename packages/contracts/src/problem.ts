@@ -127,6 +127,25 @@ export const problemTypes = {
   purchaseAlreadyDecided: "/problems/purchase-already-decided",
   /** A comment mentions a member id that isn't of the family. Answered with 422. */
   unknownMention: "/problems/unknown-mention",
+  /** The event's end is before its start. Answered with 400. */
+  eventEndsBeforeStart: "/problems/event-ends-before-start",
+  /**
+   * A repeat doesn't fall on the event's start: a weekly rule's weekdays leave out the start's, or
+   * a monthly rule's day isn't the start's, which the iCal feed needs. Answered with 400.
+   */
+  repeatNotOnStart: "/problems/repeat-not-on-start",
+  /**
+   * A year of birth on an event that isn't a birthday, or one before 1900 or after the year the
+   * event starts. Answered with 400.
+   */
+  birthYearNotAllowed: "/problems/birth-year-not-allowed",
+  /**
+   * A member can't take part in the event: they have none on the calendar, were removed or are
+   * unknown, or the event is private, where only its owner takes part. Answered with 400.
+   */
+  participantNotAllowed: "/problems/participant-not-allowed",
+  /** The event is shared already; a shared event stays shared. Answered with 400. */
+  eventAlreadyShared: "/problems/event-already-shared",
   /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
   backupBusy: "/problems/backup-busy",
   /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */

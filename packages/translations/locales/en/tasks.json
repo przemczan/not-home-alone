@@ -100,56 +100,11 @@
     "cancel": "Cancel",
     "assigneeNotAllowed": "The task can't be given to this member.",
     "saveFailed": "The task couldn't be saved. Try again.",
-    "repeat": "Repeat",
     "repeatNeedsDate": "Choose a due date first.",
-    "doesntRepeat": "Doesn't repeat",
-    "repeatUnits": {
-      "day": "Days",
-      "week": "Weeks",
-      "month": "Months",
-      "year": "Years"
-    },
-    "interval": "Every",
-    "intervalUnits": {
-      "day_one": "day",
-      "day_other": "days",
-      "week_one": "week",
-      "week_other": "weeks",
-      "month_one": "month",
-      "month_other": "months",
-      "year_one": "year",
-      "year_other": "years"
-    },
-    "weekdays": "On",
-    "dayOfMonth": "Day of the month",
-    "dayOfMonthHint": "In a shorter month, its last day.",
-    "ends": "Ends",
-    "endKinds": {
-      "never": "Never",
-      "on": "On a date",
-      "after": "After a number of times"
-    },
-    "endDate": "Last day",
-    "endTimes": "How many times",
     "points": "Points",
     "pointsHint": "0 to 100. A Child's task with points waits for a Parent's approval once done.",
     "pointsInvalid": "Enter a whole number from 0 to 100.",
     "pointsLocked": "The task is done, so its points can't change."
-  },
-  "repeat": {
-    "every": {
-      "day_one": "Every day",
-      "day_other": "Every {{count}} days",
-      "week_one": "Every week on {{weekdays}}",
-      "week_other": "Every {{count}} weeks on {{weekdays}}",
-      "month_one": "Every month on day {{day}}",
-      "month_other": "Every {{count}} months on day {{day}}",
-      "year_one": "Every year",
-      "year_other": "Every {{count}} years"
-    },
-    "until": "{{rule}} until {{date}}",
-    "times_one": "{{rule}}, once",
-    "times_other": "{{rule}}, {{count}} times"
   },
   "categories": {
     "homework": "Homework",
@@ -266,26 +221,6 @@
     "alreadyDecided": "Someone already gave this purchase or turned it down.",
     "cancel": "Cancel",
     "close": "Close"
-  },
-  "comments": {
-    "title": "Comments",
-    "inputLabel": "Comment",
-    "placeholder": "Write a comment. Type @ to mention someone.",
-    "send": "Send",
-    "empty": "No comments yet.",
-    "loadFailed": "The comments couldn't be loaded. Try again.",
-    "delete": "Delete comment",
-    "deleteTitle": "Delete this comment?",
-    "deleteBody": "It is deleted for everyone, and anyone it mentions is no longer told of it. This can't be undone.",
-    "deleteConfirm": "Delete the comment",
-    "unknownMember": "someone no longer in the family",
-    "errors": {
-      "invalid": "A comment needs 1 to {{max, number}} characters.",
-      "unknownMention": "Someone you mentioned is no longer in the family. Take the mention out and send it again.",
-      "sendFailed": "The comment couldn't be sent. Try again.",
-      "forbidden": "Only the comment's author, a Parent or an admin can delete it.",
-      "deleteFailed": "The comment couldn't be deleted. Try again."
-    }
   },
   "notifications": {
     "taskGiven": {

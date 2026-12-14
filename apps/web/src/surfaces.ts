@@ -1,4 +1,5 @@
 import type { WebSurface } from "./shell/surfaces.ts";
+import { calendarSurface } from "./surfaces/calendar/calendar-surface.tsx";
 import { notesSurface } from "./surfaces/notes/notes-surface.tsx";
 import { shoppingListSurface } from "./surfaces/shopping-list/shopping-list-surface.tsx";
 import { tasksSurface } from "./surfaces/tasks/tasks-surface.tsx";
@@ -7,4 +8,9 @@ import { tasksSurface } from "./surfaces/tasks/tasks-surface.tsx";
  * Every module's web surface, in navigation order: Shopping, Calendar, Chat, Tasks, Notes
  * (docs/design-system/spec.md › Navigation). The shopping list was the first module built.
  */
-export const surfaces: readonly WebSurface[] = [shoppingListSurface, tasksSurface, notesSurface];
+export const surfaces: readonly WebSurface[] = [
+  shoppingListSurface,
+  calendarSurface,
+  tasksSurface,
+  notesSurface,
+];

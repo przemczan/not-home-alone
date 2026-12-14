@@ -15,6 +15,7 @@ import { migrate } from "../platform/database/migrate.ts";
 import { IN_MEMORY, openDatabase, type Database } from "../platform/database/open.ts";
 import { DomainEventBus } from "../platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../platform/family.ts";
+import type { Logger } from "../platform/logger.ts";
 import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.ts";
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
 import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
@@ -132,6 +133,8 @@ export async function buildTestApp(
     readonly database?: Database;
     /** A storage of its own on a temporary data folder when left out; it stays open after `close()`. */
     readonly files?: FileStorage;
+    /** A silent one when left out; a test reading the server's log lines passes its own. */
+    readonly logger?: Logger;
   } = {},
 ): Promise<TestApp> {
   const database = options.database ?? migratedDatabase();
@@ -149,7 +152,7 @@ export async function buildTestApp(
   const secretKey = randomBytes(SECRET_KEY_BYTES);
   const pushSender = options.pushSender ?? new FakePushSender();
   const app = await buildApp(config, {
-    logger: silentLogger,
+    logger: options.logger ?? silentLogger,
     db: database,
     familyId,
     release: options.release ?? "0.0.0-test",

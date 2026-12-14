@@ -1,7 +1,8 @@
 # Calendar spec
 
 The Calendar module keeps the family's events: what an event holds, who sees
-it, birthdays, time zones, reminders, the iCal feed, and who may do what.
+it, birthdays, time zones, reminders, comments, the iCal feed, and who may do
+what.
 Open questions are in the [README](README.md#open-questions).
 
 ## The module
@@ -23,10 +24,22 @@ Open questions are in the [README](README.md#open-questions).
   member; comments with @mentions; send an event to chat. The views are
   FullCalendar 7's, restyled to the design system
   ([design-system 0011](../design-system/decisions/0011-fullcalendar-views.md)).
+- **The views** ([0009](decisions/0009-calendar-views-as-built.md)): weeks
+  start on Monday, and the view, the date and the filters are kept in the
+  address. An event shows in the colour of its first participant in family
+  order, with a dot for each, or its owner's when nobody takes part. The
+  member filter keeps the events of the members picked. Tapping an event
+  opens that occurrence; with edit, picking a day or a time slot starts a new
+  event there. Events are moved through Edit, not by dragging. On a phone
+  the month shows dots in member colours and lists the picked day's events
+  under it.
 - **Taking part** is a list of members with view or edit on the calendar. It
   decides who gets the default reminder and who sees the event under "Only
   events I take part in", never who may edit it
   ([0006](decisions/0006-edit-and-delete.md)).
+- One occurrence, this and the following ones, or the whole series can be
+  changed or deleted; how each is stored is in
+  [0008](decisions/0008-events-core-as-built.md).
 
 ## Who sees an event
 
@@ -41,17 +54,29 @@ Open questions are in the [README](README.md#open-questions).
 
 ## Birthdays
 
-From [0001](decisions/0001-birthdays.md):
+From [0001](decisions/0001-birthdays.md) and
+[0010](decisions/0010-birthdays-as-built.md):
 
 - A member's optional profile birthday (day and month, year optional) shows
-  by itself as a yearly all-day event. It is changed only in the profile,
-  never edited or deleted from the calendar.
+  by itself as a yearly all-day item, worked out from the profile when the
+  calendar is read: nothing is stored, and a removed member's birthday goes
+  with them. It is read-only in the calendar, never edited or deleted there:
+  opening it opens the member's profile, where it is changed.
 - Anyone else's birthday is a hand-made yearly event in the "Birthday"
-  category.
-- Both show in "Upcoming birthdays", with "Turns {age}" when the year is
-  known. A profile birthday's day and month show to every member, and so
-  does its year when given; a Child's is set by the Child or any Parent
+  category, with an optional year of birth that only a Birthday event may
+  have.
+- Both show "Turns {age}" when the year is known. A profile birthday's day
+  and month show to every member, and so does its year when given; a Child's
+  is set by the Child or any Parent
   ([accounts 0020](../accounts-and-access/decisions/0020-profile-birthday.md)).
+- "Only events I take part in" keeps every profile birthday, which belongs to
+  the whole family; a hand-made birthday follows who takes part, like any
+  event.
+- **Upcoming birthdays** is a panel on the calendar with the 5 nearest
+  birthdays in the next year (Today, Tomorrow, or the date, with "Turns
+  {age}"). "Show all" opens a page of the next 12 months grouped by month.
+  "Add birthday" opens the new event form as a yearly all-day Birthday, for a
+  member who may edit.
 
 ## Time zones
 
@@ -63,7 +88,8 @@ From [0004](decisions/0004-time-zones.md):
 - A timed event keeps its own time zone, by default the family's, and may
   pick another. It is stored as local time plus its IANA zone; repeats are
   worked out in that zone, so they keep their local time across
-  daylight-saving changes.
+  daylight-saving changes ([0007](decisions/0007-recurrence-library.md),
+  [0008](decisions/0008-events-core-as-built.md)).
 - Screens show times in the device's time zone; when that differs from the
   family's, a note such as "Times in New York time" shows, with a switch to
   family time.
@@ -92,26 +118,117 @@ From [0005](decisions/0005-reminders.md):
   ([notifications 0002](../notifications/decisions/0002-reminder-scheduling.md),
   [0003](../notifications/decisions/0003-quiet-hours-and-settings.md)).
 
+As built in [0011](decisions/0011-reminders-as-built.md):
+
+- **Settings.** The Calendar card of Account › Notifications has three rows:
+  timed events (minutes before, or None), all-day events and birthdays (days
+  before at a time, or None). The times follow the member's own time zone. A
+  time not offered answers 400.
+- **On the event page.** "My reminders" shows what the member gets, such as
+  "Default: 1 hour before". Change sets up to 3 from the times offered for the
+  occurrence's kind; "Turn off" and "Use my default" go with it. On a
+  repeating event they apply to every repeat. Only the member's own row
+  changes, and an event they can't see answers 404.
+- **Who is reminded of an occurrence:** a member with their own reminders gets
+  those, or none when they turned them off; otherwise, on a Birthday event,
+  every member who sees it gets the birthday default; otherwise a member who
+  takes part gets the timed or all-day default; otherwise nobody.
+- **Moments.** Timed: the real start less real minutes. All-day and
+  birthdays: the chosen time on the day, that many days before the first day,
+  on the member's own wall clock.
+- **Kept in step.** Making, editing in any scope, splitting, sharing,
+  changing who takes part or the category, and deleting an event re-time its
+  reminders in the same transaction; so do a member's settings, their time
+  zone, a profile birthday and a member joining. A removed member's settings,
+  own reminders and the reminders of their birthday go.
+
+## Comments
+
+From [0006](decisions/0006-edit-and-delete.md) and
+[0012](decisions/0012-comments-as-built.md):
+
+- **Who comments:** any member with view on the calendar who sees the event.
+  On another member's private event, listing, adding and deleting comments all
+  answer `not-found` (404), for Parents and admins too.
+- **A comment** is plain text, 1-2000 characters once trimmed. It can't be
+  changed, only deleted, and is listed oldest first with no paging.
+- **Mentions** are stored as the token `<@memberId>`, never the name
+  ([design-system 0014](../design-system/decisions/0014-comments-and-mentions.md)).
+  A mention of an id that isn't a family member is refused with
+  `unknown-mention` (422) and nothing is saved.
+- **Mention candidates** in the app are the calendar's participants without
+  the author. A private event has none.
+- **Deleting** a comment is for its author, a Parent or an admin; anyone else
+  gets 403.
+- **Where a comment lives:** on the event row that was opened: the series row
+  (or a single event), or a changed occurrence's own row.
+  - Every plain occurrence of a series shows the series' comments; a changed
+    occurrence starts with none.
+  - "This and following" makes a new series row; old comments stay on the
+    ended part. A changed occurrence moved into the new series keeps its own.
+  - A changed occurrence that is dropped or deleted loses its comments, as
+    does a deleted series.
+- **Profile birthdays** take no comments, as they aren't stored events. A
+  hand-made Birthday event is a normal event and does.
+- **Routes:** `GET` and `POST /api/v1/calendar/events/:eventId/comments` take
+  an optional `?occurrence=<key>`. The server uses the changed occurrence's
+  own row for that key, otherwise the event or series; with no key, the first
+  occurrence, as the event page does. `DELETE .../comments/:commentId` needs
+  no key: the comment must belong to the event or series or one of its changed
+  occurrences. An answer holds `eventId` (the series) and `occurrence` (the
+  changed occurrence's key, or null).
+- **Live:** adding and deleting a comment send `calendar.comment-added` and
+  `calendar.comment-deleted`, each `{ eventId, commentId }`; a private
+  event's go to its owner only, others to the family
+  ([live-updates](../live-updates/spec.md)).
+- **Notifications:** see [below](#notifications).
+
+## Notifications
+
+- **`calendar.mentioned`**, "You were @mentioned in a comment": sent to each
+  member a comment mentions who can see the event, never to its author. Its
+  item is the comment's id; its params are `authorName` and `eventTitle`,
+  never the comment's text. It links to
+  `/calendar/events/{eventId}?at=<key>`: the changed occurrence's key, or the
+  series' next occurrence (not one changed apart) when sent. Visible only
+  while the event is visible to the member. Withdrawn when the comment is
+  deleted, including when its event, series or changed occurrence is deleted
+  or a removed member's private events go. English and Polish texts; the
+  setting shows with the calendar's other notification types.
+- Reminders are in [Reminders](#reminders).
+
 ## The iCal feed
 
-From [0002](decisions/0002-ical-feed.md) and
-[0003](decisions/0003-feed-secret-link.md):
+From [0002](decisions/0002-ical-feed.md),
+[0003](decisions/0003-feed-secret-link.md) and, as built,
+[0013](decisions/0013-ical-feed-as-built.md):
 
-- Each member may have one read-only feed link for their phone's calendar.
+- Each member may have one read-only feed link for their phone's calendar. The
+  feed is `GET /api/v1/calendar/feed/<token>`, with `.ics` after it or not,
+  answered with no session
+  ([modules 0015](../modules/decisions/0015-secret-link-access.md)).
 - It holds every event the member may see (shared events, their own private
-  ones, birthdays), or with "Only events I take part in", just those. It uses
-  the same view check as the screens.
-- Repeats go as repeat rules, each event with its time zone; comments are
-  left out; past events go 1 year back.
-- **The secret:** at least 128 bits of randomness, stored hashed, shown once
-  when made, compared in constant time, never shown in full in server logs.
+  ones, birthdays), or with "Only events I take part in", just those and every
+  profile birthday. It uses the same view check as the screens.
+- Repeats go as repeat rules, each timed event with its `VTIMEZONE`; comments,
+  reminders and participants are left out; events that ended more than 1 year
+  ago go. A changed occurrence the member isn't in is left out of their
+  series, and one they are in of a series they aren't goes in as its own event.
+  The feed isn't translated: a profile birthday's title is English.
+- **The secret:** 256 bits of randomness, only its SHA-256 stored, shown once
+  when made, compared in constant time, and cut to the link's public id in
+  server logs. The token is `<12-character public id>_<43-character secret>`.
 - **No expiry.** "Make a new link" ends the old one at once; "Turn off feed"
   ends it. An admin may end any member's link.
-- It stops at once when the member is removed, their calendar permission
-  becomes none, or the calendar is switched off.
-- The feed has no session, so it has its own rate limit: wrong links 20 a
-  minute per IP, then that IP is blocked for 15 minutes; a valid link 60
-  fetches an hour, then 429 with `Retry-After`
+- It is ended at once when the member is removed, their calendar permission
+  is set to none, or the calendar is switched off, and stays ended when access
+  returns ([modules 0014](../modules/decisions/0014-member-change-hooks.md)).
+  A disabled member's link answers 404 meanwhile.
+- The answer carries an `ETag`, and `If-None-Match` gets 304. The file is the
+  same bytes for the same data.
+- The feed has no session, so it has its own limits, kept in memory: wrong
+  links 20 a minute per IP, then that IP is blocked for 15 minutes; a valid
+  link 60 fetches an hour, then 429 with `Retry-After`
   ([accounts 0022](../accounts-and-access/decisions/0022-ical-feed-rate-limit.md)).
 
 ## Who may do what
@@ -125,7 +242,7 @@ The calendar departs from the default meaning of edit and delete
 | Action | Needs |
 |---|---|
 | Make, edit or move an event (one occurrence, this and the following ones, or the series); choose who takes part | edit |
-| Comment | view |
+| Comment (list, add) | view, and the event visible to the member |
 | Set one's own reminders | view |
 | Send an event to chat | view |
 | Delete a comment | its author, a Parent or an admin |

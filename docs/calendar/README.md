@@ -2,7 +2,7 @@
 
 The Calendar module: the family's events, what happens when.
 
-- [spec.md](spec.md): what an event holds, who sees it, birthdays, time zones, reminders, the iCal feed, and who may do what.
+- [spec.md](spec.md): what an event holds, who sees it, birthdays, time zones, reminders, comments, the iCal feed, and who may do what.
 
 ## Decisions
 
@@ -12,6 +12,13 @@ The Calendar module: the family's events, what happens when.
 - [0004-time-zones.md](decisions/0004-time-zones.md): events keep their own time zone, screens show the device's.
 - [0005-reminders.md](decisions/0005-reminders.md): each member sets their own event reminders.
 - [0006-edit-and-delete.md](decisions/0006-edit-and-delete.md): with view, a member comments, sets reminders and sends to chat; events may be private.
+- [0007-recurrence-library.md](decisions/0007-recurrence-library.md): rrule-temporal works out repeats, on the event's wall clock.
+- [0008-events-core-as-built.md](decisions/0008-events-core-as-built.md): the events core as built: storage, the occurrence key, scopes, permissions, problem answers and live events.
+- [0009-calendar-views-as-built.md](decisions/0009-calendar-views-as-built.md): the day, week, month and list views as built: FullCalendar behind CalendarView, member colours and the filter, wall-clock times, the address, and no dragging.
+- [0010-birthdays-as-built.md](decisions/0010-birthdays-as-built.md): birthdays as built: virtual profile birthdays, the year of birth on Birthday events, "Turns N", the upcoming-birthdays route and panel.
+- [0011-reminders-as-built.md](decisions/0011-reminders-as-built.md): reminders as built: default settings, own reminders per series, birthday reminders, only each member's next moment stored, and what re-times them.
+- [0012-comments-as-built.md](decisions/0012-comments-as-built.md): comments as built: they attach to the opened row, the `?occurrence=` key, the comment code copied into the module, and the shared web section.
+- [0013-ical-feed-as-built.md](decisions/0013-ical-feed-as-built.md): the iCal feed as built: the token and its hash, the routes, the file and its ETag, VTIMEZONE blocks, the in-memory limits, log redaction, and what ends a link.
 
 ## Research
 

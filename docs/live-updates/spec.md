@@ -37,7 +37,7 @@ From [0002](decisions/0002-live-changes-per-module.md):
 | Notes | The notes list, checklist items, a banner on an open note | — |
 | Chat | Messages, their edits, deletes, reactions and pins; read positions; typing (ephemeral) | — |
 | Tasks | Tasks, their status, checklists and comments, points, rewards and purchases (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `points-changed`, `reward-changed`, `purchase-changed`, `comment-added`, `comment-deleted`) | — |
-| Calendar | Events and their comments | — |
+| Calendar | Events and their comments (`calendar.event-created`, `event-changed`, `event-deleted`, `event-shown`, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md); `calendar.comment-added`, `comment-deleted`, `{ eventId, commentId }`, [calendar 0012](../calendar/decisions/0012-comments-as-built.md)) | — |
 | Today | Its cards, from the same events | — |
 
 A member's own settings show on their other devices on the next load.
@@ -67,7 +67,7 @@ From [0003](decisions/0003-permission-filter.md):
 | Shopping list | A private list and its items: the owner. A shared list: everyone with view ([0004](decisions/0004-shopping-list-sharing-events.md)) | Sharing a private list sends list-shown to every member with view |
 | Notes | A private note: the owner. A shared note: everyone with view | Making a note private again sends item-hidden to the others, whose screens close it with "This note is no longer shared" ([0005](decisions/0005-notes-hidden-and-saved-events.md)) |
 | Chat | A direct message or private room, read positions and typing included: its members. General and family rooms: everyone with view ([0006](decisions/0006-chat-conversation-audiences.md)) | Added: conversation-shown. Left or removed: conversation-hidden |
-| Tasks, Calendar | A private task or event, and its comments: the owner. A shared one: everyone with view ([tasks 0007](../tasks/decisions/0007-private-tasks.md), [calendar 0006](../calendar/decisions/0006-edit-and-delete.md)) | Sharing a private one sends item-shown (`tasks.task-shown` for tasks, [tasks 0009](../tasks/decisions/0009-tasks-core-as-built.md)); a shared one never turns private, so nothing is hidden |
+| Tasks, Calendar | A private task or event, and its comments: the owner. A shared one: everyone with view ([tasks 0007](../tasks/decisions/0007-private-tasks.md), [calendar 0006](../calendar/decisions/0006-edit-and-delete.md)) | Sharing a private one sends item-shown (`tasks.task-shown` for tasks, [tasks 0009](../tasks/decisions/0009-tasks-core-as-built.md); `calendar.event-shown` for events, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md)); a shared one never turns private, so nothing is hidden |
 | Tasks points (`tasks.points-changed`) | The member whose points changed and every Parent ([tasks 0011](../tasks/decisions/0011-approval-and-points-as-built.md)) | — |
 | Tasks rewards (`tasks.reward-changed`) | Everyone with view ([tasks spec](../tasks/spec.md#rewards)) | — |
 | Tasks purchases (`tasks.purchase-changed`) | The buyer and every Parent ([tasks spec](../tasks/spec.md#rewards)) | — |

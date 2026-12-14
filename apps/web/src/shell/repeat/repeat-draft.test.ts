@@ -1,4 +1,4 @@
-import type { TaskRepeat } from "@nothomealone/contracts";
+import type { Repeat } from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
 import {
   noRepeat,
@@ -6,10 +6,11 @@ import {
   repeatOf,
   sameRepeat,
   toggleWeekday,
+  withFirstDate,
   withUnit,
 } from "./repeat-draft.ts";
 
-const weekly: TaskRepeat = {
+const weekly: Repeat = {
   unit: "week",
   interval: 2,
   weekdays: [1, 4],
@@ -28,6 +29,23 @@ describe("the repeat draft", () => {
     const thursday = withUnit(noRepeat, "week", "2026-12-17");
     expect(toggleWeekday(thursday, 4)).toBe(thursday);
     expect(toggleWeekday(toggleWeekday(thursday, 1), 4).weekdays).toEqual([1]);
+  });
+
+  it("keeps a weekday that must stay chosen", () => {
+    const both = toggleWeekday(withUnit(noRepeat, "week", "2026-12-17"), 1);
+    expect(toggleWeekday(both, 4, 4)).toBe(both);
+    expect(toggleWeekday(both, 1, 4).weekdays).toEqual([4]);
+  });
+
+  it("moves with its first date: the weekday swapped, the day of the month taken", () => {
+    const mondayAndThursday = toggleWeekday(withUnit(noRepeat, "week", "2026-12-17"), 1);
+    // From Thursday 17 to Friday 18 December 2026.
+    expect(withFirstDate(mondayAndThursday, "2026-12-17", "2026-12-18").weekdays).toEqual([1, 5]);
+    // Onto a weekday already chosen.
+    expect(withFirstDate(mondayAndThursday, "2026-12-17", "2026-12-21").weekdays).toEqual([1]);
+    const monthly = withUnit(noRepeat, "month", "2026-12-17");
+    expect(withFirstDate(monthly, "2026-12-17", "2026-12-20").dayOfMonth).toBe("20");
+    expect(withFirstDate(monthly, "2026-12-17", "")).toBe(monthly);
   });
 
   it("sends the rule it was made from", () => {

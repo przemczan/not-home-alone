@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { defineRepeatSchema, type Repeat } from "../repeat.ts";
 import { defineRoute, noContent } from "../route.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
@@ -9,9 +10,6 @@ export const TASK_TITLE_MAX_LENGTH = 120;
 export const TASK_DESCRIPTION_MAX_LENGTH = 2000;
 export const CHECKLIST_STEP_MAX_LENGTH = 200;
 export const CHECKLIST_MAX_STEPS = 50;
-/** docs/tasks/decisions/0010-recurring-as-built.md: the limits of a repeat rule and its end. */
-export const REPEAT_INTERVAL_MAX = 99;
-export const REPEAT_TIMES_MAX = 999;
 /** How many done tasks a page of the Completed view holds. */
 export const COMPLETED_PAGE_SIZE = 30;
 
@@ -105,77 +103,21 @@ export const dueTimeSchema = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
   .describe("The time the task is due, `HH:MM`, on the family's wall clock; needs a due date.");
 
-export const repeatUnits = ["day", "week", "month", "year"] as const;
-export type RepeatUnit = (typeof repeatUnits)[number];
-
-const repeatIntervalSchema = z
-  .int()
-  .min(1)
-  .max(REPEAT_INTERVAL_MAX)
-  .describe("Every how many days, weeks, months or years, 1–99.");
-
-/** ISO weekday numbers: 1 is Monday, 7 is Sunday; weeks start on Monday. */
-export const weekdaySchema = z.int().min(1).max(7).describe("A weekday, 1 Monday to 7 Sunday.");
-
-export const repeatEndSchema = z
-  .discriminatedUnion("kind", [
-    z.strictObject({ kind: z.literal("never").describe("The series never ends.") }),
-    z.strictObject({
-      kind: z.literal("on").describe("No copy is due after `date`."),
-      date: dueDateSchema.describe("The last day a copy may be due; not before the due date."),
-    }),
-    z.strictObject({
-      kind: z.literal("after").describe("The series ends once `times` copies were made."),
-      times: z
-        .int()
-        .min(1)
-        .max(REPEAT_TIMES_MAX)
-        .describe("How many copies, the first included, 1–999."),
-    }),
-  ])
-  .describe("How the series ends.");
-export type RepeatEnd = z.infer<typeof repeatEndSchema>;
-
-export const taskRepeatSchema = z
-  .discriminatedUnion("unit", [
-    z.strictObject({
-      unit: z.literal("day").describe("Repeats every `interval` days."),
-      interval: repeatIntervalSchema,
-      ends: repeatEndSchema,
-    }),
-    z.strictObject({
-      unit: z.literal("week").describe("Repeats every `interval` weeks on `weekdays`."),
-      interval: repeatIntervalSchema,
-      weekdays: z
-        .array(weekdaySchema)
-        .min(1)
-        .max(7)
-        .refine((days) => new Set(days).size === days.length, {
-          message: "A weekday is named twice.",
-        })
-        .describe("The weekdays a copy falls on, at least one."),
-      ends: repeatEndSchema,
-    }),
-    z.strictObject({
-      unit: z.literal("month").describe("Repeats every `interval` months on `dayOfMonth`."),
-      interval: repeatIntervalSchema,
-      dayOfMonth: z
-        .int()
-        .min(1)
-        .max(31)
-        .describe("The day of the month; past the month's end, its last day."),
-      ends: repeatEndSchema,
-    }),
-    z.strictObject({
-      unit: z.literal("year").describe("Repeats every `interval` years on the first copy's day."),
-      interval: repeatIntervalSchema,
-      ends: repeatEndSchema,
-    }),
-  ])
-  .describe(
+export const taskRepeatSchema = defineRepeatSchema({
+  endsNever: "The series never ends.",
+  endsOn: "No copy is due after `date`.",
+  endsOnDate: "The last day a copy may be due; not before the due date.",
+  endsAfter: "The series ends once `times` copies were made.",
+  endsAfterTimes: "How many copies, the first included, 1–999.",
+  weekdays: "The weekdays a copy falls on, at least one.",
+  dayOfMonth: "The day of the month; past the month's end, its last day.",
+  year: "Repeats every `interval` years on the first copy's day.",
+  repeat:
     "How a task repeats: every N days, weeks on chosen weekdays, months on a day of the month, or years on the first copy's day; it needs a due date.",
-  );
-export type TaskRepeat = z.infer<typeof taskRepeatSchema>;
+});
+/** A task's repeat has the calendar's shape (`Repeat`), in tasks' words. */
+export type TaskRepeat = Repeat;
+export const repeatEndSchema = taskRepeatSchema.options[0].shape.ends;
 
 const assigneeIdSchema = memberIdSchema
   .nullable()

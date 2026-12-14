@@ -160,7 +160,9 @@ export function DataTable<T>({
   className,
 }: DataTableProps<T>) {
   return (
-    <div className={cn("min-w-0 overflow-x-auto", className)}>
+    // `relative` makes the wrapper the containing block of absolutely placed content, such as an
+    // `sr-only` header, which would otherwise escape the scroll and widen the page on a phone.
+    <div className={cn("relative min-w-0 overflow-x-auto", className)}>
       <table className="w-full border-separate border-spacing-0">
         {caption != null && <caption className="sr-only">{caption}</caption>}
         <thead>

@@ -3,7 +3,9 @@
 export {
   moduleRoute,
   noFilesToRemove,
+  type AccessLostContext,
   type DataRemoved,
+  type MemberProfilesChangedContext,
   type MemberRemovedContext,
   type MemberTimeZonesChangedContext,
   type ModuleDataContext,
@@ -11,6 +13,7 @@ export {
   type ModuleFactory,
   type ModuleLinkTarget,
   type ModuleMember,
+  type ModuleMemberBirthday,
   type ModuleMemberHolder,
   type ModuleMembers,
   type ModuleNotificationType,
@@ -30,6 +33,7 @@ export type {
   NewFileDetails,
   StoredFile,
 } from "../storage/file-storage.ts";
+export { MemberProfilesChange } from "./member-profiles-change.ts";
 export { MemberRemoval } from "./member-removal.ts";
 export { MemberTimeZonesChange } from "./member-time-zones-change.ts";
 export { ModuleDataDeletion } from "./module-data-deletion.ts";

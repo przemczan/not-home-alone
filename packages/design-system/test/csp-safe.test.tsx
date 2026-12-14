@@ -2,7 +2,8 @@
  * Every component and layout the package exports renders under the production CSP
  * (`style-src 'self'`, no inline script, nothing loaded from another origin): no `<style>`,
  * `<script>`, `<link>` or `<iframe>` is put on the page, an inline `style` only sets custom
- * properties (`--*`, read by the compiled classes), and no `src`/`href` leaves the origin.
+ * properties (`--*`, read by the compiled classes) or, inside CalendarView, FullCalendar's
+ * positions and sizes, and no `src`/`href` leaves the origin.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent, type UserEvent } from "@testing-library/user-event";
@@ -18,6 +19,7 @@ import {
   Breadcrumbs,
   Button,
   ButtonLink,
+  CalendarView,
   Card,
   Checkbox,
   CodeInput,
@@ -65,6 +67,8 @@ import {
   UploadQueue,
   useToast,
   Wordmark,
+  type CalendarViewEvent,
+  type CalendarViewLabels,
   type MenuItem,
   type SidebarSection,
 } from "../src/index.ts";
@@ -91,6 +95,39 @@ const sections: SidebarSection[] = [
   },
 ];
 const account = { name: "Ada Lovelace", items: [{ label: "Sign out" }] };
+/** A day with more events than the month shows, so the "+2 more" popover can open. */
+const calendarEvents: CalendarViewEvent[] = [
+  ...Array.from({ length: 5 }, (_, index) => ({
+    id: `party_${index}`,
+    title: `Party ${index}`,
+    start: "2026-12-16",
+    end: "2026-12-17",
+    allDay: true,
+    colour: "blue" as const,
+    dots: ["blue" as const],
+    private: false,
+  })),
+  {
+    id: "dentist",
+    title: "Dentist",
+    start: "2026-12-14T09:00",
+    end: "2026-12-14T10:00",
+    allDay: false,
+    colour: "teal",
+    dots: ["teal"],
+    private: true,
+  },
+];
+const calendarLabels: CalendarViewLabels = {
+  allDay: "All day",
+  more: (count) => `+${count} more`,
+  noEvents: "Nothing planned",
+  private: "Private",
+  close: "Close",
+  timed: "Timed",
+  week: "Week",
+  events: "Events",
+};
 
 function ShowToast() {
   const toast = useToast();
@@ -132,6 +169,59 @@ const cases: Readonly<Record<string, Case>> = {
         Download
       </ButtonLink>
     ),
+  },
+  CalendarView: {
+    element: (
+      <>
+        <CalendarView
+          view="month"
+          date="2026-12-14"
+          now="2026-12-14T10:30"
+          locale="en"
+          labels={calendarLabels}
+          events={calendarEvents}
+          onRangeChange={() => undefined}
+          onEventOpen={() => undefined}
+          onSlotPick={() => undefined}
+        />
+        <CalendarView
+          view="week"
+          date="2026-12-14"
+          now="2026-12-14T10:30"
+          locale="en"
+          labels={calendarLabels}
+          events={calendarEvents}
+          onRangeChange={() => undefined}
+          onEventOpen={() => undefined}
+        />
+        <CalendarView
+          view="list"
+          date="2026-12-14"
+          now="2026-12-14T10:30"
+          locale="en"
+          labels={calendarLabels}
+          events={calendarEvents}
+          onRangeChange={() => undefined}
+          onEventOpen={() => undefined}
+        />
+        <CalendarView
+          view="month"
+          compact
+          date="2026-12-14"
+          now="2026-12-14T10:30"
+          locale="en"
+          labels={calendarLabels}
+          events={calendarEvents}
+          onRangeChange={() => undefined}
+          onEventOpen={() => undefined}
+          onDayPick={() => undefined}
+        />
+      </>
+    ),
+    interact: async (user) => {
+      // The month's "+2 more", which opens the day's popover.
+      await user.click(screen.getAllByRole("button", { name: "+2 more" })[0]!);
+    },
   },
   Card: {
     element: (
@@ -614,6 +704,51 @@ const exportedComponents = Object.entries(designSystem)
   .filter(([name, value]) => isComponent(name, value))
   .map(([name]) => name);
 
+/**
+ * The one exception to custom-property-only styles: FullCalendar (inside CalendarView's
+ * `[data-nha-calendar]` root, and in the day popover it appends to <body>) positions and sizes its
+ * parts through React `style` props, which the CSP allows (CSSOM, not markup). These are the
+ * properties it sets: those seen rendering every view and the "+N more" popover here, and those its
+ * source sets once a browser has measured the layout (event and now-line positions, scrollbar
+ * gutters), which jsdom never does.
+ */
+const FULLCALENDAR_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "inset-inline",
+  "inset-inline-start",
+  "inset-inline-end",
+  "width",
+  "min-width",
+  "height",
+  "min-height",
+  "z-index",
+  "visibility",
+  "flex-basis",
+  "flex-grow",
+  "margin-top",
+  "margin-bottom",
+  "margin-inline-end",
+  "overflow",
+  "overflow-x",
+  "overflow-y",
+  "aspect-ratio",
+  "outline",
+  "display",
+]);
+
+/** FullCalendar's "+N more" popover: a dialog of one day, which it appends to <body>. */
+const FULLCALENDAR_POPOVER = "[role=dialog][data-date][id*='_popover-']";
+
+/** Whether an inline style declaration is one FullCalendar sets inside CalendarView. */
+function isFullCalendarStyle(element: Element, declaration: string): boolean {
+  const property = declaration.split(":")[0]?.trim() ?? "";
+  const inCalendar = element.closest(`[data-nha-calendar], ${FULLCALENDAR_POPOVER}`) !== null;
+  return inCalendar && FULLCALENDAR_STYLE_PROPERTIES.has(property);
+}
+
 /** A `src`/`href` that would load or lead to another origin. */
 const OFF_ORIGIN = /^(?:https?:|\/\/)/i;
 const URL_ATTRIBUTES = ["src", "href", "srcset", "action", "formaction"] as const;
@@ -627,6 +762,7 @@ function expectCspSafe(headBefore: readonly Element[]): void {
       .split(";")
       .map((declaration) => declaration.trim())
       .filter((declaration) => declaration !== "" && !/^--[\w-]+\s*:/.test(declaration))
+      .filter((declaration) => !isFullCalendarStyle(element, declaration))
       .map((declaration) => `${declaration} in ${element.outerHTML}`),
   );
   expect(nonCustomStyles).toEqual([]);

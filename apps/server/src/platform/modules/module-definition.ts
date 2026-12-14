@@ -53,6 +53,16 @@ export interface MemberTimeZonesChangedContext extends ModuleDataContext {
   readonly memberIds: readonly string[];
 }
 
+export interface MemberProfilesChangedContext extends ModuleDataContext {
+  /** The members whose profile may have changed: one who joined, or whose birthday changed. */
+  readonly memberIds: readonly string[];
+}
+
+export interface AccessLostContext extends ModuleDataContext {
+  /** The member whose permission on the module became none, or null when it was switched off. */
+  readonly memberId: string | null;
+}
+
 /**
  * What a data handler leaves for the platform: files on disk can't roll back with the database, so
  * the platform removes them through the storage port once the transaction commits
@@ -139,7 +149,11 @@ export interface ModuleDefinition {
   /** The module's name, as a key in its own translation namespace. */
   readonly nameKey: string;
   readonly roleDefaults: RoleDefaults;
-  /** Every route of the module; each names this module and needs view or edit. */
+  /**
+   * Every route of the module; each names this module and needs view or edit, or is a GET with
+   * secret-link access, which answers with no session and checks the secret in its path itself
+   * (docs/modules/decisions/0015-secret-link-access.md).
+   */
   readonly routes: readonly ModuleRoute[];
   /**
    * The live update events that reach screens (docs/live-updates/decisions/0001-websocket-with-replay.md),
@@ -164,6 +178,23 @@ export interface ModuleDefinition {
    * changed, so a module re-syncs from the zones it reads now.
    */
   memberTimeZonesChanged?(context: MemberTimeZonesChangedContext): void;
+  /**
+   * Re-syncs what the module works out from these members' profiles, such as birthday reminders,
+   * called for every module, on or off, in the transaction of the change: when a member is added
+   * to the family, and when a member's profile birthday changes
+   * (docs/modules/decisions/0014-member-change-hooks.md). It promises nothing about what changed,
+   * so a module re-syncs from the profiles it reads now, the same call twice doing nothing more;
+   * never a diff. Apart from `memberTimeZonesChanged`, as a module may care for one and not the other.
+   */
+  memberProfilesChanged?(context: MemberProfilesChangedContext): void;
+  /**
+   * Ends what lets someone reach the module's data with no session, such as the calendar's feed
+   * link, called in the transaction of the change, so it stops at once: for a member whose
+   * effective permission on the module becomes none by any path (their own permission, their
+   * role's default, or a change of role), and with `memberId` null when the module is switched off
+   * (docs/modules/decisions/0014-member-change-hooks.md). A removed member is `memberRemoved`'s.
+   */
+  accessLost?(context: AccessLostContext): void;
   readonly notificationTypes?: readonly ModuleNotificationType[];
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;
@@ -177,6 +208,23 @@ export interface ModuleMember {
   readonly memberId: string;
   readonly displayName: string;
   readonly role: "parent" | "child";
+  /**
+   * Whether a Parent or an admin disabled the member: they can't sign in, and nothing they hold
+   * opens the module meanwhile, such as a feed link, though it isn't ended.
+   */
+  readonly disabled: boolean;
+  /**
+   * The member's profile birthday, a date without a time zone: a day and month, with the year when
+   * the member wants their age shown (docs/accounts-and-access/decisions/0020-profile-birthday.md).
+   */
+  readonly birthday: ModuleMemberBirthday | null;
+}
+
+/** A profile birthday as a module sees it. */
+export interface ModuleMemberBirthday {
+  readonly day: number;
+  readonly month: number;
+  readonly year?: number | undefined;
 }
 
 /** Whose module permission a module asks for: a member's id, role and whether they are an admin. */
@@ -230,6 +278,11 @@ export interface ModulePlatform {
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */
   readonly members: ModuleMembers;
+  /**
+   * Where members reach the instance, such as `https://family.example`, for a link a module gives
+   * out to be opened elsewhere, such as the calendar's feed link.
+   */
+  readonly instanceOrigin: string;
 }
 
 /**

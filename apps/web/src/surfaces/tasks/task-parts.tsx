@@ -12,7 +12,7 @@ import { useMembers } from "../../api/members.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { tasksPath } from "./paths.ts";
-import { formatDay, localDate, repeatSummary } from "./repeat-summary.ts";
+import { formatDay, localDate, repeatSummary } from "../../shell/repeat/repeat-summary.ts";
 
 /**
  * When the task is due, as the language writes it: "Due 14 Dec 2026", or with its time; undefined
@@ -98,7 +98,7 @@ export function PrivateMark() {
 
 /** The repeat icon and how the task repeats: "Every 2 weeks on Mon, Thu". */
 export function RepeatMark({ repeat }: { readonly repeat: TaskRepeat }) {
-  const { t, i18n } = useTranslation("tasks");
+  const { t, i18n } = useTranslation("common");
   return (
     <span className="inline-flex items-center gap-1">
       <Icon name="repeat" size={14} />

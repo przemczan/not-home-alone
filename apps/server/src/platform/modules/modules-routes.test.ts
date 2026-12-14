@@ -1,5 +1,7 @@
 import {
+  CALENDAR_MODULE_KEY,
   defineLiveEvent,
+  defineRoute,
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
@@ -10,6 +12,7 @@ import {
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   FIXTURE_MODULE_KEY,
   fixtureModule,
@@ -22,7 +25,7 @@ import { modules as instanceModules } from "../../modules.ts";
 import { apiHeaders, buildTestApp, silentLogger } from "../../test-support/test-app.ts";
 import { DomainEventBus } from "../events/domain-event-bus.ts";
 import { RouteRegistrationError } from "../http/routes.ts";
-import type { ModuleDefinition } from "./module-definition.ts";
+import { moduleRoute, type ModuleDefinition, type RoleDefaults } from "./module-definition.ts";
 import { ModuleRegistrationError } from "./module-registry.ts";
 import { ModuleSwitched } from "./module-switched.ts";
 
@@ -30,6 +33,33 @@ const listUrl = fixtureRoutes.listNotes.path;
 const switchUrl = `/api/v1/modules/${FIXTURE_MODULE_KEY}/switch`;
 
 const families: Family[] = [];
+
+/** A GET answered with no session, as the calendar's feed is; it tells whether a caller came. */
+const secretLinkRoute = defineRoute({
+  method: "get",
+  path: "/api/v1/fixture-notes/link/:secret",
+  operationId: "readFixtureNotesByLink",
+  description: "Reads the fixture's notes by a secret link, for tests.",
+  module: FIXTURE_MODULE_KEY,
+  access: "secret-link",
+  request: { params: z.strictObject({ secret: z.string() }) },
+  responses: { 200: z.strictObject({ signedIn: z.boolean() }) },
+});
+
+/** The fixture with {@link secretLinkRoute} too. */
+function fixtureWithSecretLink(roleDefaults?: RoleDefaults): ModuleDefinition {
+  const module = fixtureModule(roleDefaults);
+  return {
+    ...module,
+    routes: [
+      ...module.routes,
+      moduleRoute(secretLinkRoute, (_input, context) => ({
+        status: 200,
+        body: { signedIn: context.caller !== null },
+      })),
+    ],
+  };
+}
 
 afterEach(async () => {
   await Promise.all(families.splice(0).map(async (family) => family.close()));
@@ -109,6 +139,27 @@ describe("starting with modules", () => {
     );
   });
 
+  it.each(["post", "put", "patch", "delete"] as const)(
+    "refuses a secret-link route on %s, as only a GET may have it",
+    async (method) => {
+      const module = fixtureModule();
+      const [first, ...rest] = module.routes;
+      const route: unknown = { ...first!.route, method, access: "secret-link" };
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a route the types refuse, as a JavaScript caller could pass.
+      const loose = { ...first!, route: route as ModuleRouteDefinition };
+      await expect(withModules([{ ...module, routes: [loose, ...rest] }])).resolves.toEqual(
+        expect.objectContaining({
+          name: ModuleRegistrationError.name,
+          message: expect.stringContaining("secret-link access, which only a GET may have"),
+        }),
+      );
+    },
+  );
+
+  it("starts with a secret-link GET", async () => {
+    await expect(withModules([fixtureWithSecretLink()])).resolves.toBe("started");
+  });
+
   it("refuses two routes with the same operationId across modules", async () => {
     const other = { ...fixtureModule(), key: "other-notes", eventTypes: [] };
     const routes = other.routes.map((each) => ({
@@ -139,6 +190,11 @@ describe("starting with modules", () => {
   });
 });
 
+/** The calendar module as GET /api/v1/modules lists it for a caller with this permission. */
+function calendar(permission: string): object {
+  return { key: CALENDAR_MODULE_KEY, on: true, permission };
+}
+
 /** The tasks module as GET /api/v1/modules lists it for a caller with this permission. */
 function tasks(permission: string): object {
   return { key: TASKS_MODULE_KEY, on: true, permission };
@@ -163,6 +219,7 @@ describe("GET /api/v1/modules", () => {
     expect(await listed(admin.cookie)).toEqual({
       modules: [
         shoppingList,
+        calendar("edit"),
         tasks("edit"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
@@ -171,6 +228,7 @@ describe("GET /api/v1/modules", () => {
     expect(await listed(parent.cookie)).toEqual({
       modules: [
         shoppingList,
+        calendar("edit"),
         tasks("edit"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
@@ -179,6 +237,7 @@ describe("GET /api/v1/modules", () => {
     expect(await listed(child.cookie)).toEqual({
       modules: [
         shoppingList,
+        calendar("view"),
         tasks("view"),
         notes,
         { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },
@@ -378,7 +437,8 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
       expect(listed.json()).toEqual({
         modules: [
           { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
-          { key: TASKS_MODULE_KEY, on: true, permission: "edit" },
+          calendar("edit"),
+          tasks("edit"),
           { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
           { key: FIXTURE_MODULE_KEY, on: false, permission: "edit" },
         ],
@@ -452,5 +512,54 @@ describe("a module route's permission", () => {
       401,
       problemTypes.signInRequired,
     );
+  });
+});
+
+describe("a secret-link route", () => {
+  const linkUrl = "/api/v1/fixture-notes/link/s3cret";
+
+  it("answers a signed-out caller, and its handler gets no caller even with a session", async () => {
+    const family = await familyWith({ modules: [...instanceModules, fixtureWithSecretLink()] });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const signedOut = await family.app.inject({ method: "GET", url: linkUrl });
+    expect(signedOut.statusCode, signedOut.body).toBe(200);
+    expect(signedOut.json()).toEqual({ signedIn: false });
+
+    const withSession = await family.app.inject({
+      method: "GET",
+      url: linkUrl,
+      headers: { ...apiHeaders, cookie: admin.cookie },
+    });
+    expect(withSession.statusCode, withSession.body).toBe(200);
+    expect(withSession.json()).toEqual({ signedIn: false });
+  });
+
+  it("is let through whatever the caller's permission, as its handler checks the secret", async () => {
+    const family = await familyWith({
+      modules: [...instanceModules, fixtureWithSecretLink({ parent: "none", child: "none" })],
+    });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    const response = await family.app.inject({
+      method: "GET",
+      url: linkUrl,
+      headers: { cookie: child.cookie },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+  });
+
+  it("answers 404 module-switched-off while its module is off", async () => {
+    const family = await familyWith({ modules: [...instanceModules, fixtureWithSecretLink()] });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    await switchModule(family, admin.cookie, false);
+
+    expectProblem(
+      await family.app.inject({ method: "GET", url: linkUrl }),
+      404,
+      problemTypes.moduleSwitchedOff,
+    );
+    await switchModule(family, admin.cookie, true);
+    expect((await family.app.inject({ method: "GET", url: linkUrl })).statusCode).toBe(200);
   });
 });

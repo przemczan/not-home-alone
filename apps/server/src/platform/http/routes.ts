@@ -178,7 +178,12 @@ function assertRegistrable(
     if (!isVersioned) fail(`of module ${route.module} must have a path under /api/v1/`);
     const access: unknown = route.access;
     if (!(moduleAccessLevels as readonly unknown[]).includes(access)) {
-      fail(`of module ${route.module} needs view or edit access, not ${String(access)}`);
+      fail(
+        `of module ${route.module} needs view or edit access, or secret-link on a GET, not ${String(access)}`,
+      );
+    }
+    if (access === "secret-link" && route.method !== "get") {
+      fail(`of module ${route.module} has secret-link access, which only a GET may have`);
     }
     if (moduleGuard === undefined) fail(`of module ${route.module} has no module guard`);
     return;
@@ -201,6 +206,17 @@ function refusalFor(
   if (!isModuleRoute(route)) return accessRefusal(route, caller, now);
   if (moduleGuard === undefined) throw new Error(`Module route ${route.operationId} has no guard`);
   return moduleGuard.refusal(route, caller, now);
+}
+
+/**
+ * The context the handler gets: with no caller on a `secret-link` route, so nothing downstream
+ * treats its request as signed in, even when it came with a session cookie.
+ */
+function handlerContextOf(route: RouteDefinition, request: FastifyRequest): RequestContext {
+  const context = requestContextOf(request);
+  return isModuleRoute(route) && route.access === "secret-link"
+    ? { ...context, caller: null }
+    : context;
 }
 
 function inputOf(request: FastifyRequest): Parameters<AnyRouteHandler>[0] {
@@ -349,7 +365,7 @@ export function registerRoutes(
             },
           }),
       handler: async (request, reply) => {
-        const result = await handler(inputOf(request), requestContextOf(request), {
+        const result = await handler(inputOf(request), handlerContextOf(route, request), {
           request,
           reply,
         });

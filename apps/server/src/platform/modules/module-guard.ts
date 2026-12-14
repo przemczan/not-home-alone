@@ -13,11 +13,13 @@ import type { ModuleSwitches } from "./module-switches.ts";
 /**
  * Guards module routes (docs/modules/spec.md), in this order:
  * 1. the module is off: 404 `module-switched-off`, for everyone, admins included;
- * 2. signed out: 401 `sign-in-required`;
- * 3. a one-time password still to replace: 403 `password-change-required`;
- * 4. the caller's permission is `none`, or `view` on an `edit` route: 403
+ * 2. a `secret-link` route: let through, signed in or not, as its handler checks the secret
+ *    (docs/modules/decisions/0015-secret-link-access.md);
+ * 3. signed out: 401 `sign-in-required`;
+ * 4. a one-time password still to replace: 403 `password-change-required`;
+ * 5. the caller's permission is `none`, or `view` on an `edit` route: 403
  *    `module-permission-too-low`;
- * 5. the route needs a recent sign-in the caller lacks: 403 `recent-sign-in-required`.
+ * 6. the route needs a recent sign-in the caller lacks: 403 `recent-sign-in-required`.
  */
 export class ModuleRouteGuard implements ModuleAccessGuard {
   readonly #switches: ModuleSwitches;
@@ -34,6 +36,8 @@ export class ModuleRouteGuard implements ModuleAccessGuard {
         detail: `The module ${route.module} is switched off.`,
       });
     }
+    // The secret in its path is the only key, which its handler checks; it gets no caller.
+    if (route.access === "secret-link") return undefined;
     if (caller === null) return signInRequired();
     const passwordChange = passwordChangeRefusal(route, caller);
     if (passwordChange !== undefined) return passwordChange;

@@ -83,6 +83,11 @@ describe("migrate", () => {
         "0033_task_comments",
         "0034_task_reminder_settings",
         "0035_notes",
+        "0036_calendar_events",
+        "0037_calendar_birth_year",
+        "0038_calendar_reminders",
+        "0039_calendar_comments",
+        "0040_calendar_feed_links",
       ],
       snapshot: undefined,
     });
@@ -130,6 +135,11 @@ describe("migrate", () => {
         "note_filings",
         "note_checklist_items",
         "note_versions",
+        "calendar_events",
+        "calendar_event_exclusions",
+        "calendar_event_participants",
+        "calendar_reminder_settings",
+        "calendar_event_member_reminders",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -170,6 +180,11 @@ describe("migrate", () => {
       "0033_task_comments",
       "0034_task_reminder_settings",
       "0035_notes",
+      "0036_calendar_events",
+      "0037_calendar_birth_year",
+      "0038_calendar_reminders",
+      "0039_calendar_comments",
+      "0040_calendar_feed_links",
     ]);
     database.sqlite.close();
   });
@@ -831,6 +846,189 @@ describe("migrate", () => {
             VALUES ('family', 'parent', 480, 45, 2);
         `),
       ).toThrow(/CHECK constraint failed: task_reminder_settings_minutes_before_check/);
+      database.sqlite.close();
+    });
+
+    it("keeps the events there are once calendar reminders come, and holds the rows to their choices", async () => {
+      const before = "0038_calendar_reminders";
+      const previousRelease = join(root, "before-calendar-reminders");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO calendar_events (id, family_id, owner_id, title, description, place, category,
+            private, all_day, start_local, end_local, time_zone, starts_at_utc, ends_at_utc, created_at, updated_at)
+          VALUES ('event', 'family', 'parent', 'Swimming', '', '', 'event', 0, 0,
+            '2026-12-14T17:00', '2026-12-14T18:00', 'Europe/Warsaw', 1, 2, 0, 0);
+      `);
+      const events = database.sqlite.prepare("SELECT * FROM calendar_events").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(events);
+      // No row means the defaults; None is null, and only the offered choices fit.
+      expect(database.sqlite.prepare("SELECT * FROM calendar_reminder_settings").all()).toEqual([]);
+      database.sqlite.exec(`
+        INSERT INTO calendar_reminder_settings (family_id, member_id, timed_minutes_before,
+            all_day_days_before, all_day_minute, birthday_days_before, birthday_minute, changed_at)
+          VALUES ('family', 'kid', NULL, 2, 1200, 0, 480, 1);
+      `);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO calendar_reminder_settings (family_id, member_id, timed_minutes_before,
+              all_day_days_before, all_day_minute, birthday_days_before, birthday_minute, changed_at)
+            VALUES ('family', 'parent', 45, 1, 1080, 0, 480, 1);
+        `),
+      ).toThrow(/CHECK constraint failed: calendar_reminder_settings_timed_check/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO calendar_reminder_settings (family_id, member_id, timed_minutes_before,
+              all_day_days_before, all_day_minute, birthday_days_before, birthday_minute, changed_at)
+            VALUES ('family', 'parent', 60, 3, 1080, 0, 480, 1);
+        `),
+      ).toThrow(/CHECK constraint failed: calendar_reminder_settings_all_day_check/);
+      // A member's own reminders go with their event.
+      database.sqlite.exec(`
+        INSERT INTO calendar_event_member_reminders (family_id, event_id, member_id, choices, changed_at)
+          VALUES ('family', 'event', 'kid', '[{"minutesBefore":15}]', 1);
+      `);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO calendar_event_member_reminders (family_id, event_id, member_id, choices, changed_at)
+            VALUES ('family', 'event', 'kid', '[]', 2);
+        `),
+      ).toThrow(/UNIQUE constraint failed/);
+      database.sqlite.exec("DELETE FROM calendar_events WHERE id = 'event'");
+      expect(
+        database.sqlite.prepare("SELECT * FROM calendar_event_member_reminders").all(),
+      ).toEqual([]);
+      database.sqlite.close();
+    });
+
+    it("keeps the events there are once calendar comments come, and deletes a row's comments with it", async () => {
+      const before = "0039_calendar_comments";
+      const previousRelease = join(root, "before-calendar-comments");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO calendar_events (id, family_id, owner_id, title, description, place, category,
+            private, all_day, start_local, end_local, time_zone, repeat, starts_at_utc, ends_at_utc,
+            created_at, updated_at)
+          VALUES ('series', 'family', 'parent', 'Swimming', '', '', 'event', 0, 0,
+            '2026-12-14T17:00', '2026-12-14T18:00', 'Europe/Warsaw',
+            '{"unit":"week","interval":1,"weekdays":[1],"ends":{"kind":"never"}}', 1, 2, 0, 0);
+        INSERT INTO calendar_events (id, family_id, owner_id, series_id, original_start, title,
+            description, place, category, private, all_day, start_local, end_local, time_zone,
+            starts_at_utc, ends_at_utc, created_at, updated_at)
+          VALUES ('changed', 'family', 'parent', 'series', '2026-12-21T17:00', 'Swimming', '', '',
+            'event', 0, 0, '2026-12-21T18:00', '2026-12-21T19:00', 'Europe/Warsaw', 3, 4, 0, 0);
+      `);
+      const events = database.sqlite.prepare("SELECT * FROM calendar_events ORDER BY id").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM calendar_events ORDER BY id").all()).toEqual(
+        events,
+      );
+      expect(database.sqlite.prepare("SELECT * FROM calendar_event_comments").all()).toEqual([]);
+      database.sqlite.exec(`
+        INSERT INTO calendar_event_comments (id, family_id, event_id, author_id, body, created_at)
+          VALUES ('on-series', 'family', 'series', 'kid', 'See you <@parent>', 1),
+                 ('on-changed', 'family', 'changed', 'parent', 'Later today', 2);
+      `);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO calendar_event_comments (id, family_id, event_id, author_id, body, created_at)
+            VALUES ('nowhere', 'family', 'missing', 'kid', 'Hello', 3);
+        `),
+      ).toThrow(/FOREIGN KEY constraint failed/);
+      // A changed occurrence's comments go with its row, and the series' with the series.
+      database.sqlite.exec("DELETE FROM calendar_events WHERE id = 'changed'");
+      expect(database.sqlite.prepare("SELECT id FROM calendar_event_comments").all()).toEqual([
+        { id: "on-series" },
+      ]);
+      database.sqlite.exec("DELETE FROM calendar_events WHERE id = 'series'");
+      expect(database.sqlite.prepare("SELECT * FROM calendar_event_comments").all()).toEqual([]);
+      database.sqlite.close();
+    });
+
+    it("keeps the events there are once feed links come, and holds each member to one link of a hash", async () => {
+      const before = "0040_calendar_feed_links";
+      const previousRelease = join(root, "before-calendar-feed-links");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
+        INSERT INTO calendar_events (id, family_id, owner_id, title, description, place, category,
+            private, all_day, start_local, end_local, time_zone, starts_at_utc, ends_at_utc, created_at, updated_at)
+          VALUES ('event', 'family', 'parent', 'Swimming', '', '', 'event', 0, 0,
+            '2026-12-14T17:00', '2026-12-14T18:00', 'Europe/Warsaw', 1, 2, 0, 0);
+      `);
+      const events = database.sqlite.prepare("SELECT * FROM calendar_events").all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(events);
+      expect(database.sqlite.prepare("SELECT * FROM calendar_feed_links").all()).toEqual([]);
+      const insertLink = database.sqlite.prepare(
+        `INSERT INTO calendar_feed_links (id, family_id, member_id, secret_hash, only_taking_part, created_at)
+           VALUES (?, 'family', ?, ?, 0, 1)`,
+      );
+      insertLink.run("abcdefghijkl", "kid", Buffer.alloc(32, 1));
+      // One link a member: a new one replaces the row.
+      expect(() => insertLink.run("mnopqrstuvwx", "kid", Buffer.alloc(32, 2))).toThrow(
+        /UNIQUE constraint failed: calendar_feed_links.member_id/,
+      );
+      // Only a SHA-256 fits, never a secret kept by mistake.
+      expect(() => insertLink.run("mnopqrstuvwx", "parent", Buffer.alloc(43, 2))).toThrow(
+        /CHECK constraint failed: calendar_feed_links_secret_hash_check/,
+      );
+      expect(() => insertLink.run("mnopqrstuvwx", "nobody", Buffer.alloc(32, 2))).toThrow(
+        /FOREIGN KEY constraint failed/,
+      );
       database.sqlite.close();
     });
 

@@ -18,6 +18,7 @@ import type { WebauthnChallenge } from "../domain/sign-in-methods.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { FamilyDetails, FamilyProfile } from "../ports/family-profile.ts";
+import type { MemberProfilesChanged } from "../ports/member-profiles-changed.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { PasskeyRegistration, VerifiedPasskey } from "../ports/passkey-verifier.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
@@ -104,7 +105,9 @@ interface FirstAdminDetails {
  * sessions and any one-time password's change still due; a member may set a passkey instead,
  * which leaves them with no password. Either is then signed in. A first admin and a reset admin
  * enrol an authenticator app or a passkey as well, and get their 10 recovery codes
- * (docs/accounts-and-access/decisions/0005-first-admin.md), in the same transaction.
+ * (docs/accounts-and-access/decisions/0005-first-admin.md), in the same transaction. The modules
+ * hear of a first admin who joins the family in it too
+ * (docs/modules/decisions/0014-member-change-hooks.md).
  */
 export class CompleteSetup {
   readonly #inspect: InspectSetupLink;
@@ -121,6 +124,7 @@ export class CompleteSetup {
   readonly #enrolments: TotpEnrolments;
   readonly #keeper: SecondFactorKeeper;
   readonly #passkeys: PasskeyCeremonies;
+  readonly #profilesChanged: MemberProfilesChanged;
 
   constructor(dependencies: {
     readonly inspect: InspectSetupLink;
@@ -137,8 +141,10 @@ export class CompleteSetup {
     readonly enrolments: TotpEnrolments;
     readonly keeper: SecondFactorKeeper;
     readonly passkeys: PasskeyCeremonies;
+    readonly profilesChanged: MemberProfilesChanged;
   }) {
     this.#passkeys = dependencies.passkeys;
+    this.#profilesChanged = dependencies.profilesChanged;
     this.#enrolments = dependencies.enrolments;
     this.#keeper = dependencies.keeper;
     this.#audit = dependencies.audit;
@@ -362,6 +368,7 @@ export class CompleteSetup {
       colour: nextColour(this.#members.colours(familyId)),
     });
     this.#members.add(admin);
+    this.#profilesChanged.changed(familyId, [admin.id]);
     return admin;
   }
 

@@ -12,6 +12,7 @@ import { nextColour } from "../domain/profile.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
+import type { MemberProfilesChanged } from "../ports/member-profiles-changed.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
 import type { VerifiedPasskey } from "../ports/passkey-verifier.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
@@ -46,24 +47,28 @@ export type JoiningMethod =
 /**
  * Makes the invitee a member with the invitation's role, never an admin, and uses the invitation
  * up, inside the caller's transaction: joining with a password and with an SSO provider
- * (docs/accounts-and-access/decisions/0004-joining.md) share it.
+ * (docs/accounts-and-access/decisions/0004-joining.md) share it. The modules hear of the new
+ * member in the same transaction (docs/modules/decisions/0014-member-change-hooks.md).
  */
 export class InvitationJoining {
   readonly #invitations: InvitationRepository;
   readonly #members: MemberRepository;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
+  readonly #profilesChanged: MemberProfilesChanged;
 
   constructor(dependencies: {
     readonly invitations: InvitationRepository;
     readonly members: MemberRepository;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
+    readonly profilesChanged: MemberProfilesChanged;
   }) {
     this.#invitations = dependencies.invitations;
     this.#members = dependencies.members;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
+    this.#profilesChanged = dependencies.profilesChanged;
   }
 
   /**
@@ -93,6 +98,7 @@ export class InvitationJoining {
     if (!this.#invitations.markUsed(familyId, invitation.id, member.id, now)) {
       throw new InvitationInvalid();
     }
+    this.#profilesChanged.changed(familyId, [member.id]);
     this.#audit.record({
       type: "invitation.accepted",
       details: {
