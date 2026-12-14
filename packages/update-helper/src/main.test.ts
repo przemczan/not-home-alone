@@ -10,6 +10,10 @@ function commands(ran: string[]): HelperCommands {
     verify: command("verify", 0),
     apply: command("apply", 1),
     recover: command("recover", 0),
+    checkInstaller: (folder) => {
+      ran.push(`check-installer ${folder}`);
+      return Promise.resolve(0);
+    },
   };
 }
 
@@ -18,6 +22,7 @@ describe("main", () => {
     [["verify"], "verify", 0],
     [["apply"], "apply", 1],
     [["recover"], "recover", 0],
+    [["check-installer", "/root/update"], "check-installer /root/update", 0],
   ] as const)("runs %j and answers its exit code", async (args, name, exitCode) => {
     const ran: string[] = [];
 
@@ -25,17 +30,22 @@ describe("main", () => {
     expect(ran).toEqual([name]);
   });
 
-  it.each([[[]], [["update"]], [["verify", "now"]], [["--help"]]])(
-    "prints the usage and exits 2 for %j, running nothing",
-    async (args) => {
-      const ran: string[] = [];
-      const errors: string[] = [];
+  it.each([
+    [[]],
+    [["update"]],
+    [["verify", "now"]],
+    [["--help"]],
+    [["check-installer"]],
+    [["check-installer", ""]],
+    [["check-installer", "/root/update", "x64"]],
+  ])("prints the usage and exits 2 for %j, running nothing", async (args) => {
+    const ran: string[] = [];
+    const errors: string[] = [];
 
-      expect(await main(args, commands(ran), (line) => errors.push(line))).toBe(2);
-      expect(ran).toEqual([]);
-      expect(errors).toEqual([USAGE]);
-    },
-  );
+    expect(await main(args, commands(ran), (line) => errors.push(line))).toBe(2);
+    expect(ran).toEqual([]);
+    expect(errors).toEqual([USAGE]);
+  });
 
   it("exits 1 and prints the error when a command throws", async () => {
     const errors: string[] = [];

@@ -84,7 +84,9 @@ volume and the key is the one secret ([0002](decisions/0002-install-methods.md))
 
 ([0012](decisions/0012-upgrade-and-uninstall.md))
 
-- Run the one-liner again, or update from Settings
+- Run `sudo nothomealone update`
+  ([from the server's shell](updates-and-backups.md#updating-from-the-servers-shell)),
+  run the one-liner again, or update from Settings
   ([updates](updates-and-backups.md#updating-from-settings)).
 - The new release is unpacked beside the others and `current` swapped
   atomically; config, key, data and the user are kept; units, rules and the

@@ -35,6 +35,15 @@ tarball carries as `release-signing-keys/`. A release passes only when at least
 one pinned key's signature verifies and none fails; lines by keys it doesn't
 pin are skipped.
 
+`install.sh` is trusted the same way when a server fetches it:
+`sudo nothomealone update` runs a release's `install.sh` only once the
+installed release's helper has checked that `SHA256SUMS`, signed by a key it
+pins, lists it with its hash
+([updating from the server's shell](updates-and-backups.md#updating-from-the-servers-shell)).
+So `SHA256SUMS` must keep listing `install.sh`, and a server whose pinned keys
+no longer sign releases is updated with the one-line installer of a newer
+release instead.
+
 ## The two keys
 
 - **Active key:** signs every release. Its private key lives only in the

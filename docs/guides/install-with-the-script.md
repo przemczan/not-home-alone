@@ -75,8 +75,10 @@ Two ways, both keeping your settings, key and data:
   **Install update** when a newer release is out. The server takes a
   `pre-update` snapshot first and goes back to the previous release by itself
   if the new one doesn't start.
-- **On the server:** run the install one-liner again. It does the same steps
-  and prints the way back if the new release fails.
+- **On the server:** run `sudo nothomealone update`. It installs the newest
+  release, or says the server is up to date; `--version X.Y.Z` installs that
+  one, a prerelease too. It runs the same installer as the one-liner, does the
+  same steps and prints the way back if the new release fails.
 
 Updates from Settings are on by default. To stop admins from updating there,
 or to allow it again:
