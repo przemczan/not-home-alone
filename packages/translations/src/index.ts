@@ -29,16 +29,16 @@ export const resources = {
     accounts: plAccounts,
     notifications: plNotifications,
     "shopping-list": plShoppingList,
-    notes: plNotes,
     tasks: plTasks,
+    notes: plNotes,
   },
   en: {
     common: enCommon,
     accounts: enAccounts,
     notifications: enNotifications,
     "shopping-list": enShoppingList,
-    notes: enNotes,
     tasks: enTasks,
+    notes: enNotes,
   },
 } as const satisfies Record<Language, Record<string, unknown>>;
 

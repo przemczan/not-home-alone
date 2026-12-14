@@ -1,7 +1,7 @@
 import {
   defineLiveEvent,
-  problemMediaType,
   NOTES_MODULE_KEY,
+  problemMediaType,
   problemTypes,
   SHOPPING_LIST_MODULE_KEY,
   TASKS_MODULE_KEY,
