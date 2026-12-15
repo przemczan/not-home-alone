@@ -54,7 +54,7 @@ async function savePermissions(admin: Page, memberId: string): Promise<void> {
   await dialog.getByRole("button", { name: "Potwierdź hasło" }).click();
   await expect(dialog).toBeHidden();
   // The first save's toast may still be there at the second.
-  await expect(admin.getByText("Uprawnienia zapisane").last()).toBeVisible();
+  await expect(admin.getByText("Zapisano uprawnienia.").last()).toBeVisible();
   await expect(admin.getByRole("button", { name: "Zapisz uprawnienia" })).toBeDisabled();
 }
 
@@ -74,8 +74,11 @@ test("a Parent takes a Child's module away, and the Child's open screen loses it
   const nav = child.getByRole("navigation", { name: "Główne" });
   await expect(nav.getByRole("link", { name: MODULE_NAME })).toBeVisible();
 
-  await admin.goto(`/members/${childId}`);
-  await expect(admin.getByRole("heading", { level: 2, name: "Uprawnienia" })).toBeVisible();
+  await admin.goto(`/members/${childId}?tab=permissions`);
+  await expect(admin.getByRole("tab", { name: "Uprawnienia" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   const row = admin.getByRole("group", { name: MODULE_NAME });
   await expect(row.getByRole("radio", { name: "Edycja" })).toBeChecked();
   await expect(row.getByText("Domyślnie dla roli: Edycja")).toBeVisible();

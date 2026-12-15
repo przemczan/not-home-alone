@@ -4,22 +4,11 @@ import { expect, test } from "./support/test.ts";
 import { newDevice, signedInFamily, signedInMember } from "./support/family.ts";
 import { FAMILY_NAME, ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
+import { openMemberPage, openTab } from "./support/members.ts";
 import { enterCode, readSetupKey, saveRecoveryCodes } from "./support/second-factor.ts";
 import { nextTotpCode } from "./support/totp.ts";
 
 const SIGN_IN_FAILED = "Nazwa użytkownika lub hasło są nieprawidłowe.";
-
-/** Opens a member's page from the Members list, by their display name; answers the member's id. */
-async function openMemberPage(page: Page, displayName: string): Promise<string> {
-  await page.goto("/members");
-  await page
-    .getByRole("list", { name: "Osoby" })
-    .getByRole("link", { name: new RegExp(`^${displayName}`) })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/members/[^/]+$`));
-  await expect(page.getByRole("heading", { level: 1, name: displayName })).toBeVisible();
-  return new URL(page.url()).pathname.split("/").at(-1) ?? "";
-}
 
 /** Fills the sign-in page and submits it. */
 async function signIn(page: Page, username: string, password: string): Promise<void> {
@@ -39,25 +28,34 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
   try {
     let invitationLink = "";
     await test.step("the admin makes an invitation for a Parent", async () => {
-      await admin.goto("/members");
-      await expect(admin.getByRole("heading", { level: 2, name: "Zaproszenia" })).toBeVisible();
-      await admin
+      await admin.goto("/members?tab=invitations");
+      await expect(admin.getByRole("tab", { name: /^Zaproszenia/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await admin.getByRole("button", { name: "Dodaj osobę", exact: true }).first().click();
+      const dialog = admin.getByRole("dialog", { name: "Dodaj osobę" });
+      await expect(dialog.getByRole("radio", { name: /^Zaproś linkiem/ })).toBeChecked();
+      await dialog
         .getByRole("radiogroup", { name: "Dołącza jako" })
         .getByRole("radio", { name: "Rodzic" })
-        .check();
-      await admin
+        .click();
+      await dialog
         .getByRole("radiogroup", { name: "Link działa przez" })
         .getByRole("radio", { name: "1 dzień" })
-        .check();
-      await admin.getByRole("button", { name: "Utwórz zaproszenie" }).click();
-      const link = admin.getByRole("group", { name: "Link z zaproszeniem" }).locator("code");
+        .click();
+      await expectTouchFriendly(admin);
+      await dialog.getByRole("button", { name: "Utwórz zaproszenie" }).click();
+      const linkDialog = admin.getByRole("dialog", { name: "Link z zaproszeniem" });
+      const link = linkDialog.getByRole("textbox", { name: "Link z zaproszeniem" });
       await expect(link).toHaveText(new RegExp(`^${ORIGIN}/join#[\\w-]+$`));
       invitationLink = (await link.textContent()) ?? "";
+      await expect(linkDialog.getByRole("button", { name: "Kopiuj link" })).toBeVisible();
+      await expectTouchFriendly(admin);
+      await linkDialog.getByRole("button", { name: "Gotowe" }).click();
+      await expect(linkDialog).toBeHidden();
       await expect(
-        admin
-          .getByRole("list", { name: "Otwarte zaproszenia" })
-          .getByText("Dołącza jako Rodzic")
-          .first(),
+        admin.getByRole("list", { name: "Zaproszenia" }).getByText("Dołącza jako Rodzic").first(),
       ).toBeVisible();
       await expectTouchFriendly(admin);
     });
@@ -90,16 +88,14 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
 
     await test.step("the admin marks the new Parent admin", async () => {
       await openMemberPage(admin, displayName);
-      await expect(admin.getByText(`Nazwa użytkownika: ${username}`)).toBeVisible();
+      await expect(admin.getByText(`@${username}`)).toBeVisible();
       await expectTouchFriendly(admin);
+      await openTab(admin, "Dostęp");
+      // At once, with a toast: no dialog asks first.
       await admin.getByRole("button", { name: "Nadaj uprawnienia administratora" }).click();
-      const dialog = admin.getByRole("dialog", {
-        name: `Nadać uprawnienia administratora osobie ${displayName}?`,
-      });
-      await expect(dialog).toBeVisible();
-      await expectTouchFriendly(admin);
-      await dialog.getByRole("button", { name: "Nadaj uprawnienia" }).click();
-      await expect(dialog).toBeHidden();
+      await expect(
+        admin.getByText(`Nadano uprawnienia administratora osobie ${displayName}.`),
+      ).toBeVisible();
       await expect(
         admin.getByRole("button", { name: "Odbierz uprawnienia administratora" }),
       ).toBeVisible();
@@ -115,7 +111,7 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
     await test.step("the new admin acts as a Parent until they add an authenticator app", async () => {
       await invitee.goto("/members");
       await expect(invitee.getByRole("heading", { level: 1, name: "Osoby" })).toBeVisible();
-      await expect(invitee.getByRole("heading", { level: 2, name: "Zaproszenia" })).toHaveCount(0);
+      await expect(invitee.getByRole("tab", { name: /^Zaproszenia/ })).toHaveCount(0);
       await invitee.getByRole("link", { name: "Dodaj klucz dostępu lub aplikację" }).click();
       await expect(invitee).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
       await invitee.getByRole("button", { name: "Dodaj aplikację uwierzytelniającą" }).click();
@@ -125,9 +121,9 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
       await saveRecoveryCodes(invitee, "Gotowe");
     });
 
-    await test.step("with the app, the new admin sees the admin's Invitations section", async () => {
+    await test.step("with the app, the new admin sees the Invitations tab", async () => {
       await invitee.goto("/members");
-      await expect(invitee.getByRole("heading", { level: 2, name: "Zaproszenia" })).toBeVisible();
+      await expect(invitee.getByRole("tab", { name: /^Zaproszenia/ })).toBeVisible();
     });
   } finally {
     await inviteeContext.close();
@@ -148,13 +144,22 @@ test("a Parent gives their Child a one-time password, which the Child replaces b
     let setupLink = "";
     await test.step("the Parent adds a Child", async () => {
       await parent.goto("/members");
-      await expect(parent.getByText("Jako Rodzic możesz dodać Dziecko.")).toBeVisible();
-      await parent.getByLabel("Nazwa użytkownika").fill(username);
-      await parent.getByLabel("Nazwa wyświetlana").fill(displayName);
-      await parent.getByRole("button", { name: "Dodaj osobę" }).click();
-      const link = parent.getByRole("group", { name: "Link konfiguracyjny" }).locator("code");
+      await expect(parent.getByRole("tab", { name: /^Zaproszenia/ })).toHaveCount(0);
+      await parent.getByRole("button", { name: "Dodaj osobę", exact: true }).first().click();
+      const dialog = parent.getByRole("dialog", { name: "Dodaj osobę" });
+      await expect(dialog.getByText("Jako Rodzic możesz dodać Dziecko.")).toBeVisible();
+      await dialog.getByLabel("Nazwa użytkownika").fill(username);
+      await dialog.getByLabel("Nazwa wyświetlana").fill(displayName);
+      await expectTouchFriendly(parent);
+      await dialog.getByRole("button", { name: "Dodaj osobę" }).click();
+      const linkDialog = parent.getByRole("dialog", {
+        name: `Link konfiguracyjny dla: ${displayName}`,
+      });
+      const link = linkDialog.getByRole("textbox");
       await expect(link).toHaveText(new RegExp(`^${ORIGIN}/setup#`));
       setupLink = (await link.textContent()) ?? "";
+      await linkDialog.getByRole("button", { name: "Gotowe" }).click();
+      await expect(linkDialog).toBeHidden();
     });
 
     await test.step("the Child sets a password from the link", async () => {
@@ -166,11 +171,11 @@ test("a Parent gives their Child a one-time password, which the Child replaces b
     });
 
     await test.step("the Parent sets a one-time password on the Child's page", async () => {
-      await openMemberPage(parent, displayName);
+      await openMemberPage(parent, displayName, "Logowanie");
       await expectTouchFriendly(parent);
       await parent.getByRole("button", { name: "Ustaw hasło jednorazowe" }).click();
       const dialog = parent.getByRole("dialog", {
-        name: `Ustawić hasło jednorazowe dla: ${displayName}?`,
+        name: `Ustaw hasło jednorazowe dla: ${displayName}`,
       });
       await expect(dialog).toBeVisible();
       await dialog.getByLabel("Hasło jednorazowe", { exact: true }).fill(oneTimePassword);
@@ -178,7 +183,7 @@ test("a Parent gives their Child a one-time password, which the Child replaces b
       await dialog.getByRole("button", { name: "Ustaw hasło", exact: true }).click();
       await expect(dialog).toBeHidden();
       await expect(
-        parent.getByText(`Ustawiono hasło jednorazowe. Przekaż je osobiście (${displayName}).`),
+        parent.getByText(`Ustawiono hasło jednorazowe dla: ${displayName}. Przekaż je osobiście.`),
       ).toBeVisible();
     });
 
@@ -234,17 +239,18 @@ test("a Parent disables their Child, whose session ends and whose sign-in fails 
     await expect(child.getByRole("button", { name: `Konto: ${displayName}` })).toBeVisible();
 
     await test.step("the Parent disables the Child on the Child's page", async () => {
-      await openMemberPage(parent, displayName);
+      await openMemberPage(parent, displayName, "Dostęp");
+      // At once, with a toast: no dialog asks first.
       await parent.getByRole("button", { name: "Wyłącz", exact: true }).click();
-      const dialog = parent.getByRole("dialog", {
-        name: `Wyłączyć konto osoby ${displayName}?`,
-      });
-      await expect(dialog).toBeVisible();
-      await expectTouchFriendly(parent);
-      await dialog.getByRole("button", { name: "Wyłącz", exact: true }).click();
-      await expect(dialog).toBeHidden();
-      await expect(parent.getByText("Wyłączone", { exact: true })).toBeVisible();
+      await expect(parent.getByText(`Wyłączono konto osoby ${displayName}.`)).toBeVisible();
       await expect(parent.getByRole("button", { name: "Włącz", exact: true })).toBeVisible();
+      await expectTouchFriendly(parent);
+      await parent.goto("/members");
+      const row = parent
+        .getByRole("list", { name: "Osoby" })
+        .getByRole("listitem")
+        .filter({ hasText: displayName });
+      await expect(row.getByText("Wyłączone", { exact: true })).toBeVisible();
     });
 
     await test.step("the Child's open session is signed out", async () => {

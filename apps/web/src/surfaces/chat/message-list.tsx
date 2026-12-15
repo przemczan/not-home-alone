@@ -656,6 +656,8 @@ function EditMessageForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-2">
       <MentionTextarea
         aria-label={t("messages.editLabel")}
+        // Opened from the menu or the sheet, so the text is ready to change.
+        autoFocus
         listLabel={t("mentions.listLabel")}
         rows={3}
         maxLength={MESSAGE_TEXT_MAX_LENGTH}

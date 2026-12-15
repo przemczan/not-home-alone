@@ -12,11 +12,12 @@ import { rememberSession } from "./session.ts";
 
 export const invitationsQueryKey = ["invitations"] as const;
 
-/** The open invitations, newest first. Admins only. */
-export function useInvitations() {
+/** The open invitations, newest first. Admins only: `enabled` false for anyone else. */
+export function useInvitations(enabled = true) {
   return useQuery({
     queryKey: invitationsQueryKey,
     queryFn: () => callRoute(invitationsRoutes.listInvitations),
+    enabled,
   });
 }
 

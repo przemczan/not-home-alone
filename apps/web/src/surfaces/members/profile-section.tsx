@@ -1,5 +1,4 @@
 import { Alert } from "@nothomealone/design-system";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useMemberProfile } from "../../api/profile.ts";
 import { ProfileForm } from "../../shell/profile/profile-form.tsx";
@@ -11,15 +10,11 @@ import type { MemberSectionProps } from "./member-sections.tsx";
  */
 export function ProfileSection({ member }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
-  const headingId = useId();
   const profile = useMemberProfile(member.id);
   return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-foreground">
-        {t("member.profile.title")}
-      </h2>
+    <div className="flex min-w-0 flex-col gap-3">
       {profile.isError ? <Alert tone="danger">{t("profile.loadFailed")}</Alert> : null}
       {profile.isSuccess ? <ProfileForm profile={profile.data} memberId={member.id} /> : null}
-    </section>
+    </div>
   );
 }

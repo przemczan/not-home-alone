@@ -541,7 +541,7 @@ describe("a member's linked sign-ins", () => {
         return problem(problemTypes.lastSignInMethod, 409);
       },
     });
-    const { user } = renderApp(`/members/${ola.id}`);
+    const { user } = renderApp(`/members/${ola.id}?tab=sign-in`);
 
     const section = await screen.findByRole("region", { name: "Linked sign-ins" });
     expect(await within(section).findByText("anna@example.com")).toBeVisible();
@@ -563,7 +563,7 @@ describe("a member's linked sign-ins", () => {
       ),
     );
     const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Google unlinked from Ola.")).toBeVisible();
+    expect(await within(notifications).findByText("Unlinked Google from Ola.")).toBeVisible();
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(2);
   });
 

@@ -1,8 +1,8 @@
 import type { IssuedSetupLink, Member, SignedInMember } from "@nothomealone/contracts";
-import { PasswordInput, useToast } from "@nothomealone/design-system";
+import { Button, FormDialog, Icon, PasswordInput, useToast } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useId, useState, type ComponentType, type FormEvent } from "react";
+import { useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useEndMemberSessions,
@@ -13,15 +13,16 @@ import {
   useSetOneTimePassword,
 } from "../../api/member-management.ts";
 import { membersQueryKey } from "../../api/members.ts";
-import { ConfirmedAction, SectionGroup } from "../../shell/action-section.tsx";
+import { ActionRow, ConfirmedAction } from "../../shell/action-section.tsx";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { actionError } from "./member-section-parts.tsx";
+import { SetupLinkDialog } from "./link-dialog.tsx";
+import { actionError, MemberCard } from "./member-section-parts.tsx";
+import { memberTabs, type MemberTab } from "./paths.ts";
 import { mayManage, mayManageProfile, mayMarkAdmin } from "./permissions.ts";
 import { PermissionsSection } from "./permissions-section.tsx";
 import { ProfileSection } from "./profile-section.tsx";
-import { SetupLinkCard } from "./setup-link-card.tsx";
 import { SsoLinksSection } from "./sso-links-section.tsx";
 
 /** What a section of the member's page is given: who looks, at whom, and the modules' surfaces. */
@@ -33,12 +34,14 @@ export interface MemberSectionProps {
 }
 
 /**
- * One section of the member's page. The page shows, in this order, every section whose `shows`
- * holds for the viewer and the member.
+ * One section of the member's page. Each tab shows, in this order, every one of its sections whose
+ * `shows` holds for the viewer and the member.
  */
 export interface MemberSection {
   /** Unique among the sections. */
   readonly key: string;
+  /** The tab it is on. */
+  readonly tab: MemberTab;
   /** Whether the viewer sees the section for this member: only what they may do there. */
   readonly shows: (viewer: SignedInMember, member: Member) => boolean;
   readonly Component: ComponentType<MemberSectionProps>;
@@ -48,17 +51,22 @@ export const memberSections: readonly MemberSection[] = [
   // The member's own profile, with their email and language, is on Account › Profile.
   {
     key: "profile",
+    tab: "profile",
     shows: (viewer, member) => viewer.id !== member.id && mayManageProfile(viewer, member),
     Component: ProfileSection,
   },
-  // What they may do in each module: after who they are, before how they sign in.
-  { key: "permissions", shows: mayManage, Component: PermissionsSection },
-  { key: "sign-in", shows: mayManage, Component: SignInSection },
-  { key: "sso-links", shows: mayManage, Component: SsoLinksSection },
-  { key: "access", shows: mayManage, Component: AccessSection },
-  { key: "admin", shows: mayMarkAdmin, Component: AdminSection },
+  { key: "permissions", tab: "permissions", shows: mayManage, Component: PermissionsSection },
+  { key: "password", tab: "sign-in", shows: mayManage, Component: PasswordSection },
+  { key: "sso-links", tab: "sign-in", shows: mayManage, Component: SsoLinksSection },
+  { key: "sessions", tab: "sign-in", shows: mayManage, Component: SessionsSection },
+  {
+    key: "account",
+    tab: "access",
+    shows: (viewer, member) => mayManage(viewer, member) || mayMarkAdmin(viewer, member),
+    Component: AccountSection,
+  },
   // Last: it ends the member, and with them every section above.
-  { key: "remove", shows: mayManage, Component: RemoveSection },
+  { key: "remove", tab: "access", shows: mayManage, Component: RemoveSection },
 ];
 
 /** The sections the viewer sees for the member. */
@@ -66,97 +74,93 @@ export function sectionsFor(viewer: SignedInMember, member: Member): readonly Me
   return memberSections.filter((section) => section.shows(viewer, member));
 }
 
-function SignInSection({ member }: MemberSectionProps) {
+/** The tabs the viewer sees for the member, in their order: those with a section to show. */
+export function tabsFor(sections: readonly MemberSection[]): readonly MemberTab[] {
+  return memberTabs.filter((tab) => sections.some((section) => section.tab === tab));
+}
+
+function PasswordSection({ member }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
-  const [issued, setIssued] = useState<IssuedSetupLink | undefined>(undefined);
   return (
-    <SectionGroup
-      title={t("member.signIn.title")}
-      after={
-        issued === undefined ? null : (
-          <SetupLinkCard key={issued.url} displayName={member.displayName} link={issued} />
-        )
-      }
-    >
-      <SetupLinkAction member={member} onIssued={setIssued} />
+    <MemberCard title={t("member.signIn.password")}>
+      <SetupLinkAction member={member} />
       <OneTimePasswordAction member={member} />
-    </SectionGroup>
+    </MemberCard>
   );
 }
 
-function AccessSection({ member }: MemberSectionProps) {
+function SessionsSection({ member }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
   return (
-    <SectionGroup title={t("member.access.title")}>
+    <MemberCard title={t("member.signIn.sessions")}>
       <EndSessionsAction member={member} />
-      <DisableAction member={member} />
-    </SectionGroup>
+    </MemberCard>
   );
 }
 
-function AdminSection({ viewer, member }: MemberSectionProps) {
+function AccountSection({ viewer, member }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
   return (
-    <SectionGroup title={t("member.admin.title")}>
-      <AdminAction member={member} self={viewer.id === member.id} />
-    </SectionGroup>
+    <MemberCard title={t("member.access.account")}>
+      {mayManage(viewer, member) ? <DisableAction member={member} /> : null}
+      {mayMarkAdmin(viewer, member) ? (
+        <AdminAction member={member} self={viewer.id === member.id} />
+      ) : null}
+    </MemberCard>
   );
 }
 
 function RemoveSection({ member }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
   return (
-    <SectionGroup title={t("member.remove.title")}>
+    <MemberCard title={<span className="text-destructive-text">{t("member.remove.zone")}</span>}>
       <RemoveAction member={member} />
-    </SectionGroup>
+    </MemberCard>
   );
 }
 
-function SetupLinkAction({
-  member,
-  onIssued,
-}: {
-  readonly member: Member;
-  readonly onIssued: (link: IssuedSetupLink | undefined) => void;
-}) {
+/** A new set-up link at once, shown in a dialog to hand over: older links stop working, nothing else. */
+function SetupLinkAction({ member }: { readonly member: Member }) {
   const { t } = useTranslation("accounts");
   const issue = useIssueMemberSetupLink(member.id);
-  const { displayName } = member;
+  const [issued, setIssued] = useState<IssuedSetupLink | undefined>(undefined);
   return (
-    <ConfirmedAction
+    <ActionRow
       title={t("member.setupLink.title")}
       description={t("member.setupLink.description")}
-      action={t("member.setupLink.action")}
-      confirmTitle={t("member.setupLink.confirmTitle", { displayName })}
-      confirmBody={t("member.setupLink.confirmBody", { displayName })}
-      confirmAction={t("member.setupLink.confirm")}
-      pending={issue.isPending}
       error={actionError(issue.error, t)}
-      onOpen={() => {
-        issue.reset();
-        // The last link goes as soon as another is asked for.
-        onIssued(undefined);
-      }}
-      confirm={{
-        run: (close) => {
-          issue.mutate(undefined, {
-            onSuccess: (link) => {
-              onIssued(link);
-            },
-            onSettled: close,
-          });
-        },
-      }}
-    />
+      button={
+        <Button
+          variant="secondary"
+          iconLeft={<Icon name="link" size={14} />}
+          loading={issue.isPending}
+          onClick={() => {
+            issue.mutate(undefined, { onSuccess: setIssued });
+          }}
+        >
+          {t("member.setupLink.action")}
+        </Button>
+      }
+    >
+      {issued === undefined ? null : (
+        <SetupLinkDialog
+          displayName={member.displayName}
+          link={issued}
+          onDone={() => {
+            setIssued(undefined);
+          }}
+        />
+      )}
+    </ActionRow>
   );
 }
 
 function OneTimePasswordAction({ member }: { readonly member: Member }) {
   const { t } = useTranslation("accounts");
-  const formId = useId();
   const toast = useToast();
   const revealLabels = usePasswordRevealLabels();
   const setPassword = useSetOneTimePassword(member.id);
+  const [open, setOpen] = useState(false);
   const [password, setPasswordText] = useState("");
   const [checked, setChecked] = useState(false);
   const { displayName } = member;
@@ -170,64 +174,64 @@ function OneTimePasswordAction({ member }: { readonly member: Member }) {
         ? rejections.map((reason) => t(`passwordRejected.${reason}`)).join(" ")
         : undefined;
 
-  function submit(event: FormEvent<HTMLFormElement>, close: () => void) {
-    event.preventDefault();
+  function submit() {
     setChecked(true);
     if (lengthRejection !== undefined) return;
     setPassword.mutate(password, {
       onSuccess: () => {
-        close();
-        setPasswordText("");
-        setChecked(false);
+        setOpen(false);
         toast.show({ tone: "success", title: t("member.oneTimePassword.done", { displayName }) });
       },
       onError: (error) => {
-        // A refused password stays in the form to change; any other error shows under the row.
-        if (passwordRejectionsOf(error).length === 0) close();
+        // A refused password stays in the dialog to change; any other error shows under the row.
+        if (passwordRejectionsOf(error).length === 0) setOpen(false);
       },
     });
   }
 
   return (
-    <ConfirmedAction
+    <ActionRow
       title={t("member.oneTimePassword.title")}
       description={t("member.oneTimePassword.description")}
-      action={t("member.oneTimePassword.action")}
-      confirmTitle={t("member.oneTimePassword.confirmTitle", { displayName })}
-      confirmBody={t("member.oneTimePassword.confirmBody", { displayName })}
-      confirmAction={t("member.oneTimePassword.confirm")}
-      pending={setPassword.isPending}
-      error={rejections.length > 0 ? undefined : actionError(setPassword.error, t)}
-      onOpen={() => {
-        setPassword.reset();
-        setPasswordText("");
-        setChecked(false);
-      }}
-      confirm={{
-        formId,
-        renderForm: (close) => (
-          <form
-            id={formId}
-            noValidate
-            onSubmit={(event) => {
-              submit(event, close);
-            }}
-          >
-            <PasswordInput
-              label={t("member.oneTimePassword.label")}
-              autoComplete="new-password"
-              revealLabels={revealLabels}
-              value={password}
-              onChange={(event) => {
-                setPasswordText(event.target.value);
-              }}
-              hint={t("passwordHint")}
-              error={passwordError}
-            />
-          </form>
-        ),
-      }}
-    />
+      error={open || rejections.length > 0 ? undefined : actionError(setPassword.error, t)}
+      button={
+        <Button
+          variant="secondary"
+          iconLeft={<Icon name="key-round" size={14} />}
+          onClick={() => {
+            setPassword.reset();
+            setPasswordText("");
+            setChecked(false);
+            setOpen(true);
+          }}
+        >
+          {t("member.oneTimePassword.action")}
+        </Button>
+      }
+    >
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t("member.oneTimePassword.dialogTitle", { displayName })}
+        description={t("member.oneTimePassword.confirmBody", { displayName })}
+        primary={{ label: t("member.oneTimePassword.confirm"), loading: setPassword.isPending }}
+        cancelLabel={t("members.confirm.cancel")}
+        closeLabel={t("members.confirm.close")}
+        onSubmit={submit}
+      >
+        <PasswordInput
+          label={t("member.oneTimePassword.label")}
+          autoComplete="new-password"
+          revealLabels={revealLabels}
+          value={password}
+          onChange={(event) => {
+            setPasswordText(event.target.value);
+          }}
+          hint={t("passwordHint")}
+          error={passwordError}
+        />
+      </FormDialog>
+    </ActionRow>
   );
 }
 
@@ -235,32 +239,27 @@ function EndSessionsAction({ member }: { readonly member: Member }) {
   const { t } = useTranslation("accounts");
   const toast = useToast();
   const endSessions = useEndMemberSessions(member.id);
-  const { displayName } = member;
   return (
-    <ConfirmedAction
+    <ActionRow
       title={t("member.endSessions.title")}
       description={t("member.endSessions.description")}
-      action={t("member.endSessions.action")}
-      variant="danger-ghost"
-      confirmTitle={t("member.endSessions.confirmTitle", { displayName })}
-      confirmBody={t("member.endSessions.confirmBody", { displayName })}
-      confirmAction={t("member.endSessions.confirm")}
-      danger
-      pending={endSessions.isPending}
       error={actionError(endSessions.error, t)}
-      onOpen={() => {
-        endSessions.reset();
-      }}
-      confirm={{
-        run: (close) => {
-          endSessions.mutate(undefined, {
-            onSuccess: ({ count }) => {
-              toast.show({ tone: "success", title: t("member.endSessions.done", { count }) });
-            },
-            onSettled: close,
-          });
-        },
-      }}
+      button={
+        <Button
+          variant="secondary"
+          iconLeft={<Icon name="log-out" size={14} />}
+          loading={endSessions.isPending}
+          onClick={() => {
+            endSessions.mutate(undefined, {
+              onSuccess: ({ count }) => {
+                toast.show({ tone: "success", title: t("member.endSessions.done", { count }) });
+              },
+            });
+          }}
+        >
+          {t("member.endSessions.action")}
+        </Button>
+      }
     />
   );
 }
@@ -272,31 +271,51 @@ function DisableAction({ member }: { readonly member: Member }) {
   const { displayName } = member;
   const disabled = member.state === "disabled";
   const words = disabled ? "member.enable" : "member.disable";
+
+  // Disabling is undone by enabling, so both happen at once and offer Undo.
+  function change(disable: boolean, undoable: boolean) {
+    const done = disable ? "member.disable.done" : "member.enable.done";
+    setDisabled.mutate(disable, {
+      onSuccess: () => {
+        const id = toast.show({
+          tone: "success",
+          title: t(done, { displayName }),
+          ...(undoable
+            ? {
+                action: (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      toast.dismiss(id);
+                      change(!disable, false);
+                    }}
+                  >
+                    {t("member.undo")}
+                  </Button>
+                ),
+              }
+            : {}),
+        });
+      },
+    });
+  }
+
   return (
-    <ConfirmedAction
+    <ActionRow
       title={t(`${words}.title`)}
       description={t(`${words}.description`)}
-      action={t(`${words}.action`)}
-      variant={disabled ? "secondary" : "danger-ghost"}
-      confirmTitle={t(`${words}.confirmTitle`, { displayName })}
-      confirmBody={t(`${words}.confirmBody`, { displayName })}
-      confirmAction={t(`${words}.confirm`)}
-      danger={!disabled}
-      pending={setDisabled.isPending}
       error={actionError(setDisabled.error, t)}
-      onOpen={() => {
-        setDisabled.reset();
-      }}
-      confirm={{
-        run: (close) => {
-          setDisabled.mutate(!disabled, {
-            onSuccess: () => {
-              toast.show({ tone: "success", title: t(`${words}.done`, { displayName }) });
-            },
-            onSettled: close,
-          });
-        },
-      }}
+      button={
+        <Button
+          variant={disabled ? "secondary" : "danger-ghost"}
+          loading={setDisabled.isPending}
+          onClick={() => {
+            change(!disabled, true);
+          }}
+        >
+          {t(`${words}.action`)}
+        </Button>
+      }
     />
   );
 }
@@ -306,17 +325,78 @@ function AdminAction({ member, self }: { readonly member: Member; readonly self:
   const toast = useToast();
   const setAdmin = useSetMemberAdmin(member.id, self);
   const { displayName } = member;
-  const words = member.isAdmin ? (self ? "member.unmarkSelf" : "member.unmark") : "member.mark";
+
+  if (self && member.isAdmin) return <StopBeingAdminAction member={member} />;
+
+  const words = member.isAdmin ? "member.unmark" : "member.mark";
+
+  // Another Parent's admin mark is undone by setting it back, so it changes at once with Undo.
+  function change(admin: boolean, undoable: boolean) {
+    const done = admin ? "member.mark.done" : "member.unmark.done";
+    setAdmin.mutate(admin, {
+      onSuccess: () => {
+        const id = toast.show({
+          tone: "success",
+          title: t(done, { displayName }),
+          ...(undoable
+            ? {
+                action: (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      toast.dismiss(id);
+                      change(!admin, false);
+                    }}
+                  >
+                    {t("member.undo")}
+                  </Button>
+                ),
+              }
+            : {}),
+        });
+      },
+    });
+  }
+
   return (
-    <ConfirmedAction
+    <ActionRow
       title={t(`${words}.title`)}
       description={t(`${words}.description`, { displayName })}
-      action={t(`${words}.action`)}
-      variant={member.isAdmin ? "danger-ghost" : "secondary"}
-      confirmTitle={t(`${words}.confirmTitle`, { displayName })}
-      confirmBody={t(`${words}.confirmBody`, { displayName })}
-      confirmAction={t(`${words}.confirm`)}
-      danger={member.isAdmin}
+      error={actionError(setAdmin.error, t)}
+      button={
+        <Button
+          variant={member.isAdmin ? "danger-ghost" : "secondary"}
+          iconLeft={<Icon name="shield" size={14} />}
+          loading={setAdmin.isPending}
+          onClick={() => {
+            change(!member.isAdmin, true);
+          }}
+        >
+          {t(`${words}.action`)}
+        </Button>
+      }
+    />
+  );
+}
+
+/**
+ * Stopping being an admin yourself asks first: only another admin can undo it, so a toast can't
+ * offer Undo.
+ */
+function StopBeingAdminAction({ member }: { readonly member: Member }) {
+  const { t } = useTranslation("accounts");
+  const toast = useToast();
+  const setAdmin = useSetMemberAdmin(member.id, true);
+  return (
+    <ConfirmedAction
+      title={t("member.unmarkSelf.title")}
+      description={t("member.unmarkSelf.description")}
+      action={t("member.unmarkSelf.action")}
+      variant="danger-ghost"
+      confirmTitle={t("member.unmarkSelf.confirmTitle")}
+      confirmBody={t("member.unmarkSelf.confirmBody")}
+      confirmAction={t("member.unmarkSelf.confirm")}
+      danger
       pending={setAdmin.isPending}
       error={actionError(setAdmin.error, t)}
       onOpen={() => {
@@ -324,9 +404,9 @@ function AdminAction({ member, self }: { readonly member: Member; readonly self:
       }}
       confirm={{
         run: (close) => {
-          setAdmin.mutate(!member.isAdmin, {
+          setAdmin.mutate(false, {
             onSuccess: () => {
-              toast.show({ tone: "success", title: t(`${words}.done`, { displayName }) });
+              toast.show({ tone: "success", title: t("member.unmarkSelf.done") });
             },
             onSettled: close,
           });

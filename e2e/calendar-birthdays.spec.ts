@@ -49,7 +49,10 @@ test("a Child sees the birthday a Parent set in their profile, which opens the p
 
   await test.step("the Parent sets the Child's birthday to today, 8 years ago", async () => {
     await parent.goto(`/members/${childId}`);
-    await expect(parent.getByRole("heading", { level: 2, name: "Profile" })).toBeVisible();
+    await expect(parent.getByRole("tab", { name: "Profile" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await parent.getByLabel("Day", { exact: true }).selectOption(String(born.getUTCDate()));
     await parent.getByLabel("Month", { exact: true }).selectOption(String(born.getUTCMonth() + 1));
     await parent.getByLabel("Year (optional)").fill(String(born.getUTCFullYear() - 8));

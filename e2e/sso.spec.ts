@@ -8,6 +8,7 @@ import {
   MOCK_OIDC_CLIENT_SECRET,
   mockOidcIssuer,
 } from "./support/mock-oidc-provider.ts";
+import { openMemberPage } from "./support/members.ts";
 import { enterCode } from "./support/second-factor.ts";
 import { nextTotpCode } from "./support/totp.ts";
 
@@ -48,18 +49,6 @@ async function signOut(page: Page, displayName: string): Promise<void> {
   await page.getByRole("button", { name: `Konto: ${displayName}` }).click();
   await page.getByRole("menuitem", { name: "Wyloguj się" }).click();
   await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
-}
-
-/** Opens a member's page from the Members list, by their display name; answers the member's id. */
-async function openMemberPage(page: Page, displayName: string): Promise<string> {
-  await page.goto("/members");
-  await page
-    .getByRole("list", { name: "Osoby" })
-    .getByRole("link", { name: new RegExp(`^${displayName}`) })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/members/[^/]+$`));
-  await expect(page.getByRole("heading", { level: 1, name: displayName })).toBeVisible();
-  return new URL(page.url()).pathname.split("/").at(-1) ?? "";
 }
 
 /** Opens Account › Sign-in methods. */
@@ -392,7 +381,7 @@ test("a Parent unlinks their Child's sign-in on the Child's page, but not a Chil
     await linkProvider(child, `child-${run}`);
 
     await test.step("the Parent unlinks the Child's sign-in", async () => {
-      await openMemberPage(parent, childName);
+      await openMemberPage(parent, childName, "Logowanie");
       const links = parent.getByRole("list", { name: "Połączone logowania" });
       await expect(links.getByText(PROVIDER_NAME)).toBeVisible();
       await links.getByRole("button", { name: `Odłącz ${PROVIDER_NAME}` }).click();
@@ -414,7 +403,7 @@ test("a Parent unlinks their Child's sign-in on the Child's page, but not a Chil
 
     await test.step("the Child who joined with the provider keeps their only sign-in", async () => {
       if (joined === undefined) throw new Error("No member joined with the provider");
-      await openMemberPage(parent, joined.displayName);
+      await openMemberPage(parent, joined.displayName, "Logowanie");
       await parent.getByRole("button", { name: `Odłącz ${PROVIDER_NAME}` }).click();
       const dialog = parent.getByRole("dialog", {
         name: `Odłączyć ${PROVIDER_NAME} od konta: ${joined.displayName}?`,

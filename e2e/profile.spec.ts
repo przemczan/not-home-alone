@@ -48,7 +48,10 @@ test("a Parent sets a Child's colour, birthday and photo, which Members shows", 
   await test.step("the Parent opens the Child's Profile section", async () => {
     await parent.goto(`/members/${childId}`);
     await expect(parent.getByRole("heading", { level: 1, name: displayName })).toBeVisible();
-    await expect(parent.getByRole("heading", { level: 2, name: "Profil" })).toBeVisible();
+    await expect(parent.getByRole("tab", { name: "Profil" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   await test.step("the Parent sets the colour and birthday", async () => {
@@ -74,7 +77,7 @@ test("a Parent sets a Child's colour, birthday and photo, which Members shows", 
     await child.goto(`/members/${childId}`);
     await expect(child.getByText(new RegExp(`15 maja · Kończy ${String(turns)} `))).toBeVisible();
     // A Child manages no profile on the Members pages, not even their own.
-    await expect(child.getByRole("heading", { level: 2, name: "Profil" })).toHaveCount(0);
+    await expect(child.getByRole("tab", { name: "Profil" })).toHaveCount(0);
   });
 
   await test.step("Members shows the Child's photo in their colour", async () => {

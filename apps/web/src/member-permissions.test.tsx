@@ -65,6 +65,9 @@ const olaPermissions: MemberPermissions = {
 
 const permissionsUrl = (member: Member) => `/api/v1/members/${member.id}/permissions`;
 
+/** The member's page on its Permissions tab. */
+const permissionsTab = (member: Member) => `/members/${member.id}?tab=permissions`;
+
 function familyApi(routes: ApiRoutes = {}) {
   return stubApi({
     "GET /api/v1/session": asPiotr,
@@ -90,9 +93,13 @@ async function moduleRow(name: string) {
 describe("a member's permissions", () => {
   it("shows a Parent each of a Child's modules with its role default, marking one that differs", async () => {
     familyApi();
-    renderApp(`/members/${ola.id}`, [shoppingList]);
+    renderApp(permissionsTab(ola), [shoppingList]);
 
-    expect(await screen.findByRole("heading", { name: "Permissions", level: 2 })).toBeVisible();
+    expect(await screen.findByRole("tab", { name: "Permissions" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(await screen.findByRole("heading", { name: "Permissions", level: 3 })).toBeVisible();
     const shopping = await moduleRow("Shopping list");
     const choice = shopping.getByRole("radiogroup", { name: "Shopping list" });
     expect(within(choice).getByRole("radio", { name: "Edit" })).toBeChecked();
@@ -106,6 +113,7 @@ describe("a member's permissions", () => {
     expect(calendar.getByText("Role default: View")).toBeVisible();
     expect(calendar.getByText("Differs from default")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save permissions" })).toBeDisabled();
+    expect(screen.queryByText(/not saved/)).toBeNull();
   });
 
   it.each([
@@ -113,21 +121,23 @@ describe("a member's permissions", () => {
     { viewer: "a Parent who isn't an admin, for a Parent", session: asPiotr },
   ])("is hidden from $viewer, and never asked for", async ({ session }) => {
     const calls = familyApi({ "GET /api/v1/session": session });
-    renderApp(`/members/${anna.id}`, [shoppingList]);
+    renderApp(permissionsTab(anna), [shoppingList]);
 
     expect(await screen.findByRole("heading", { name: "Anna", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("tab", { name: "Permissions" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Permissions" })).toBeNull();
     expect(calls.some((call) => call.path.endsWith("/permissions"))).toBe(false);
   });
 
   it("shows an admin a Parent's permissions, but nobody their own", async () => {
     familyApi({ "GET /api/v1/session": asAnna });
-    const { router } = renderApp(`/members/${piotr.id}`, [shoppingList]);
-    expect(await screen.findByRole("heading", { name: "Permissions", level: 2 })).toBeVisible();
+    const { router } = renderApp(permissionsTab(piotr), [shoppingList]);
+    expect(await screen.findByRole("heading", { name: "Permissions", level: 3 })).toBeVisible();
     expect(await screen.findByText("There are no modules yet.")).toBeVisible();
 
-    await router.navigate({ to: "/members/$memberId", params: { memberId: anna.id } });
+    await router.navigate({ href: permissionsTab(anna) });
     expect(await screen.findByRole("heading", { name: "Anna", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("tab", { name: "Permissions" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Permissions" })).toBeNull();
   });
 
@@ -140,17 +150,18 @@ describe("a member's permissions", () => {
         ],
       }),
     });
-    const { user } = renderApp(`/members/${ola.id}`, [shoppingList]);
+    const { user } = renderApp(permissionsTab(ola), [shoppingList]);
 
     const calendar = await moduleRow("calendar");
     await user.click(calendar.getByRole("button", { name: "Reset to default" }));
     expect(calendar.getByRole("radio", { name: "View" })).toBeChecked();
     expect(calendar.getByRole("radio", { name: "View" })).toHaveFocus();
     expect(calendar.queryByText("Differs from default")).toBeNull();
+    expect(screen.getByText("1 change not saved")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Save permissions" }));
     const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Permissions saved")).toBeVisible();
+    expect(await within(notifications).findByText("Saved the permissions.")).toBeVisible();
     expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
       { permissions: { calendar: "view" } },
     ]);
@@ -166,15 +177,17 @@ describe("a member's permissions", () => {
         ],
       }),
     });
-    const { user } = renderApp(`/members/${ola.id}`, [shoppingList]);
+    const { user } = renderApp(permissionsTab(ola), [shoppingList]);
 
     const shopping = await moduleRow("Shopping list");
     const calendar = await moduleRow("calendar");
     await user.click(shopping.getByRole("radio", { name: "View" }));
     expect(shopping.getByText("Differs from default")).toBeVisible();
-    // Changed, then back as it was: not sent.
     await user.click(calendar.getByRole("radio", { name: "Edit" }));
+    expect(screen.getByText("2 changes not saved")).toBeVisible();
+    // Changed, then back as it was: not sent.
     await user.click(calendar.getByRole("radio", { name: "None" }));
+    expect(screen.getByText("1 change not saved")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Save permissions" }));
     await waitFor(() => {
@@ -188,7 +201,7 @@ describe("a member's permissions", () => {
 
   it("says why a save was refused, and keeps the changes", async () => {
     familyApi({ [`PUT ${permissionsUrl(ola)}`]: () => problem(problemTypes.forbidden, 403) });
-    const { user } = renderApp(`/members/${ola.id}`, [shoppingList]);
+    const { user } = renderApp(permissionsTab(ola), [shoppingList]);
 
     const shopping = await moduleRow("Shopping list");
     await user.click(shopping.getByRole("radio", { name: "None" }));
@@ -199,11 +212,12 @@ describe("a member's permissions", () => {
     );
     expect(shopping.getByRole("radio", { name: "None" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Save permissions" })).toBeEnabled();
+    expect(screen.getByText("1 change not saved")).toBeVisible();
   });
 
   it("says when the permissions can't be loaded", async () => {
     familyApi({ [`GET ${permissionsUrl(ola)}`]: () => problem("/problems/internal", 500) });
-    renderApp(`/members/${ola.id}`, [shoppingList]);
+    renderApp(permissionsTab(ola), [shoppingList]);
 
     expect(await screen.findByText("Couldn't load the permissions. Try again.")).toBeVisible();
   });

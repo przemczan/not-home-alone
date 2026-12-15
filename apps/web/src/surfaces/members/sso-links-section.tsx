@@ -3,11 +3,10 @@ import { Alert, Button, Dialog, useToast } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMemberSsoLinks, useUnlinkMemberSso } from "../../api/sso.ts";
-import { SectionGroup } from "../../shell/action-section.tsx";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
 import { LinkDetails } from "../../shell/sso-link-details.tsx";
-import { actionError } from "./member-section-parts.tsx";
+import { actionError, MemberCard } from "./member-section-parts.tsx";
 import type { MemberSectionProps } from "./member-sections.tsx";
 
 /**
@@ -35,9 +34,9 @@ export function SsoLinksSection({ member }: MemberSectionProps) {
         : actionError(unlink.error, t);
 
   return (
-    <SectionGroup
+    <MemberCard
       title={t("member.ssoLinks.title")}
-      after={error === undefined ? null : <Alert tone="danger">{error}</Alert>}
+      subtitle={t("member.ssoLinks.intro", { displayName })}
     >
       {links.isError ? (
         <p className="m-0 px-4 py-4 type-body text-muted-foreground">
@@ -71,6 +70,11 @@ export function SsoLinksSection({ member }: MemberSectionProps) {
           ))}
         </ul>
       ) : null}
+      {error === undefined ? null : (
+        <div className="px-4 pb-4">
+          <Alert tone="danger">{error}</Alert>
+        </div>
+      )}
       <Dialog
         open={unlinking !== undefined}
         tone="danger"
@@ -110,6 +114,6 @@ export function SsoLinksSection({ member }: MemberSectionProps) {
           </>
         }
       />
-    </SectionGroup>
+    </MemberCard>
   );
 }

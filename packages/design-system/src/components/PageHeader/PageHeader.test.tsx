@@ -53,6 +53,32 @@ describe("PageHeader", () => {
     expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
   });
 
+  it("places the details between the title row and the tab bar", () => {
+    render(
+      <PageHeader title="Marta Kowalska" details={<p>@marta</p>}>
+        <div role="tablist" aria-label="Sections" />
+      </PageHeader>,
+    );
+    const details = screen.getByText("@marta");
+    expect(
+      screen.getByRole("heading", { level: 1 }).compareDocumentPosition(details) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      details.compareDocumentPosition(screen.getByRole("tablist")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("puts the leading picture beside the title", () => {
+    render(<PageHeader title="Marta Kowalska" leading={<span role="img" aria-label="Marta" />} />);
+    const picture = screen.getByRole("img", { name: "Marta" });
+    expect(
+      picture.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("leaves out the optional parts", () => {
     const { container } = render(<PageHeader title="Users" />);
     expect(container.querySelector("p")).toBeNull();

@@ -14,9 +14,8 @@ import {
   useSetMemberPermissions,
   type PermissionChanges,
 } from "../../api/member-permissions.ts";
-import { SectionGroup } from "../../shell/action-section.tsx";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { actionError } from "./member-section-parts.tsx";
+import { actionError, MemberCard } from "./member-section-parts.tsx";
 import type { MemberSectionProps } from "./member-sections.tsx";
 
 function isPermission(value: string): value is Permission {
@@ -31,10 +30,10 @@ export function PermissionsSection({ member, surfaces }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
   const loaded = useMemberPermissions(member.id);
   return (
-    <SectionGroup title={t("member.permissions.title")}>
-      <p className="m-0 border-b border-solid border-border px-4 py-4 type-body-sm text-muted-foreground last:border-b-0">
-        {t("member.permissions.intro", { displayName: member.displayName })}
-      </p>
+    <MemberCard
+      title={t("member.permissions.title")}
+      subtitle={t("member.permissions.intro", { displayName: member.displayName })}
+    >
       {loaded.isPending ? (
         <p role="status" className="m-0 px-4 py-4 type-body-sm text-muted-foreground">
           {t("member.permissions.loading")}
@@ -52,7 +51,7 @@ export function PermissionsSection({ member, surfaces }: MemberSectionProps) {
           surfaces={surfaces}
         />
       ) : null}
-    </SectionGroup>
+    </MemberCard>
   );
 }
 
@@ -82,7 +81,8 @@ function PermissionsForm({
       return picked === undefined || picked === module.permission ? [] : [[module.key, picked]];
     }),
   );
-  const changed = Object.keys(changes).length > 0;
+  const changeCount = Object.keys(changes).length;
+  const changed = changeCount > 0;
 
   function pick(key: string, permission: Permission) {
     setPermissions.reset();
@@ -122,9 +122,12 @@ function PermissionsForm({
           }}
         />
       ))}
-      <div className="flex min-w-0 flex-col gap-3 px-4 py-4">
+      <div className="flex min-w-0 flex-col gap-3 bg-muted px-4 py-3">
         {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <p role="status" className="m-0 type-body-sm text-muted-foreground">
+            {changed ? t("member.permissions.unsaved", { count: changeCount }) : null}
+          </p>
           <Button type="submit" disabled={!changed} loading={setPermissions.isPending}>
             {t("member.permissions.save")}
           </Button>

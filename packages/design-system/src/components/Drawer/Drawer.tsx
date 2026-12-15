@@ -160,6 +160,15 @@ export function Drawer({
   const side = placement === "right" && wide ? "right" : "bottom";
   /** The element focused before the drawer opened, which gets focus back when it closes. */
   const opener = useRef<HTMLElement | null>(null);
+  const content = useRef<HTMLDivElement>(null);
+
+  /** Whether something outside the drawer took focus as it closed. */
+  function focusMovedOn(): boolean {
+    const active = document.activeElement;
+    return (
+      active !== null && active !== document.body && content.current?.contains(active) !== true
+    );
+  }
 
   if (inline) {
     return (
@@ -195,6 +204,7 @@ export function Drawer({
       <Sheet.Portal>
         <Sheet.Overlay className="fixed inset-0 z-drawer bg-overlay" />
         <Sheet.Content
+          ref={content}
           {...(body.description == null && { "aria-describedby": undefined })}
           onOpenAutoFocus={(event) => {
             // Still the opener: Radix moves focus only after this event.
@@ -205,9 +215,10 @@ export function Drawer({
             initialFocus.current.focus();
           }}
           onCloseAutoFocus={(event) => {
-            // Radix gives focus back to its Trigger, which this Drawer doesn't use: back to the opener instead.
+            // Radix gives focus back to its Trigger, which this Drawer doesn't use: back to the opener
+            // instead, unless an action moved focus on (an Edit to the field it opens), which keeps it.
             event.preventDefault();
-            if (opener.current?.isConnected === true) opener.current.focus();
+            if (!focusMovedOn() && opener.current?.isConnected === true) opener.current.focus();
             opener.current = null;
           }}
           style={{ "--nha-drawer-w": toCssLength(width) }}

@@ -36,6 +36,26 @@ function WithInitialFocus() {
   );
 }
 
+/** A sheet whose Edit closes it and opens a field in its place, as a chat message's actions do. */
+function WithActionThatMovesFocus() {
+  const [shown, setShown] = useState<"none" | "sheet" | "edit">("none");
+  return (
+    <>
+      <button type="button" onClick={() => setShown("sheet")}>
+        Actions
+      </button>
+      {shown === "edit" ? <textarea aria-label="Message" autoFocus /> : null}
+      {shown === "sheet" ? (
+        <Drawer placement="bottom" title="Message actions" onClose={() => setShown("none")}>
+          <button type="button" onClick={() => setShown("edit")}>
+            Edit
+          </button>
+        </Drawer>
+      ) : null}
+    </>
+  );
+}
+
 const named = (name: string) => screen.getByRole("dialog", { name });
 
 /** A matchMedia stand-in that matches every `min-width` query (wide) or none (a phone). */
@@ -100,6 +120,14 @@ describe("Drawer", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
     await userEvent.keyboard("{Escape}");
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("leaves focus where an action moved it as it closed", async () => {
+    render(<WithActionThatMovesFocus />);
+    await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Message" }));
   });
 
   it("focuses initialFocus when it opens", () => {

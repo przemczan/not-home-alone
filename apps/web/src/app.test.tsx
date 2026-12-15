@@ -613,7 +613,7 @@ describe("the members page", () => {
     expect(items[0]).toHaveTextContent(/Anna.*Parent.*Admin/);
     expect(items[1]).toHaveTextContent(/Ola.*Child/);
     expect(items[1]).not.toHaveTextContent("Admin");
-    expect(screen.queryByRole("heading", { name: "Add a member" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add member" })).toBeNull();
   });
 
   it("lets an admin add a Parent or a Child", async () => {
@@ -622,9 +622,10 @@ describe("the members page", () => {
       "GET /api/v1/members": () => members,
       "GET /api/v1/invitations": () => ({ invitations: [] }),
     });
-    renderApp("/members");
+    const { user } = renderApp("/members");
 
-    const role = await screen.findByRole("radiogroup", { name: "Role" });
+    const dialog = await openAddMember(user);
+    const role = within(dialog).getByRole("radiogroup", { name: "Role" });
     expect(within(role).getByRole("radio", { name: "Parent" })).not.toBeChecked();
     expect(within(role).getByRole("radio", { name: "Child" })).toBeChecked();
   });
@@ -638,15 +639,17 @@ describe("the members page", () => {
     });
     const { user } = renderApp("/members");
 
-    await screen.findByRole("heading", { name: "Add a member" });
-    expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.getByText("As a Parent, you add a Child.")).toBeVisible();
+    const dialog = await openAddMember(user);
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    expect(
+      within(dialog).getByText(
+        "As a Parent, you add a Child. They set a password with a set-up link.",
+      ),
+    ).toBeVisible();
 
-    await user.type(screen.getByLabelText("Username"), "kuba");
-    await user.type(screen.getByLabelText("Display name"), "Kuba");
-    await user.click(screen.getByRole("button", { name: "Add member" }));
+    await addKuba(user, dialog);
 
-    expect(await screen.findByRole("heading", { name: "Set-up link for Kuba" })).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "Set-up link for Kuba" })).toBeVisible();
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       username: "kuba",
       displayName: "Kuba",
@@ -676,9 +679,7 @@ describe("the members page", () => {
     });
     const { user } = renderApp("/members");
 
-    await user.type(await screen.findByLabelText("Username"), "kuba");
-    await user.type(screen.getByLabelText("Display name"), "Kuba");
-    await user.click(screen.getByRole("button", { name: "Add member" }));
+    await addKuba(user, await openAddMember(user));
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(dialog).getByLabelText("Password"), "wrong password!");
@@ -689,19 +690,16 @@ describe("the members page", () => {
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
     await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
 
-    expect(await screen.findByRole("heading", { name: "Set-up link for Kuba" })).toBeVisible();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    const linkDialog = await screen.findByRole("dialog", { name: "Set-up link for Kuba" });
+    expect(screen.queryByRole("dialog", { name: "Confirm your password" })).toBeNull();
     expect(
       calls.filter((call) => call.path === "/api/v1/members" && call.method === "POST"),
     ).toHaveLength(2);
     expect(calls.every((call) => call.headers.get("X-NHA-Request") === "1")).toBe(true);
 
-    expect(screen.getByRole("group", { name: "Set-up link" })).toHaveTextContent(
-      added.setupLink.url,
-    );
-    await user.click(screen.getByRole("button", { name: "Copy link" }));
-    const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Copied the link.")).toBeVisible();
+    expect(linkDialog).toHaveTextContent(added.setupLink.url);
+    await user.click(within(linkDialog).getByRole("button", { name: "Copy link" }));
+    expect(await within(linkDialog).findByRole("button", { name: "Copied" })).toBeVisible();
     await expect(navigator.clipboard.readText()).resolves.toBe(added.setupLink.url);
   });
 
@@ -714,9 +712,7 @@ describe("the members page", () => {
     });
     const { user } = renderApp("/members");
 
-    await user.type(await screen.findByLabelText("Username"), "kuba");
-    await user.type(screen.getByLabelText("Display name"), "Kuba");
-    await user.click(screen.getByRole("button", { name: "Add member" }));
+    await addKuba(user, await openAddMember(user));
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -725,8 +721,9 @@ describe("the members page", () => {
       "Confirm your password to add a member.",
     );
     await waitFor(() => {
-      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Confirm your password" })).toBeNull();
     });
+    expect(screen.getByRole("dialog", { name: "Add a member" })).toBeVisible();
   });
 
   it("fails as before when the member presses Escape", async () => {
@@ -738,9 +735,7 @@ describe("the members page", () => {
     });
     const { user } = renderApp("/members");
 
-    await user.type(await screen.findByLabelText("Username"), "kuba");
-    await user.type(screen.getByLabelText("Display name"), "Kuba");
-    await user.click(screen.getByRole("button", { name: "Add member" }));
+    await addKuba(user, await openAddMember(user));
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     expect(within(dialog).getByLabelText("Password")).toHaveFocus();
@@ -749,6 +744,20 @@ describe("the members page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Confirm your password to add a member.",
     );
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Confirm your password" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Add a member" })).toBeVisible();
   });
 });
+
+/** Opens the Add member dialog from the page header. */
+async function openAddMember(user: UserEvent): Promise<HTMLElement> {
+  await user.click(await screen.findByRole("button", { name: "Add member" }));
+  return screen.findByRole("dialog", { name: "Add a member" });
+}
+
+/** Fills in Kuba's account in the Add member dialog and sends it. */
+async function addKuba(user: UserEvent, dialog: HTMLElement): Promise<void> {
+  await user.type(within(dialog).getByLabelText("Username"), "kuba");
+  await user.type(within(dialog).getByLabelText("Display name"), "Kuba");
+  await user.click(within(dialog).getByRole("button", { name: "Add member" }));
+}

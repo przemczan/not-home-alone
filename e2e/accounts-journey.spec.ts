@@ -130,18 +130,28 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await goTo(page, "Osoby");
     await expect(page.getByRole("heading", { level: 1, name: "Osoby" })).toBeVisible();
     await expectTouchFriendly(page);
-    await page.getByLabel("Nazwa użytkownika").fill("ola");
-    await page.getByLabel("Nazwa wyświetlana").fill("Ola");
-    // An admin also sees Invitations, which asks for a role too.
-    await page
+    await page.getByRole("button", { name: "Dodaj osobę", exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Dodaj osobę" });
+    // An admin chooses how the person joins; from the Members tab, an account is made to begin with.
+    await expect(dialog.getByRole("radio", { name: /^Utwórz konto/ })).toBeChecked();
+    await dialog.getByLabel("Nazwa użytkownika").fill("ola");
+    await dialog.getByLabel("Nazwa wyświetlana").fill("Ola");
+    await dialog
       .getByRole("radiogroup", { name: "Rola" })
       .getByRole("radio", { name: "Dziecko" })
-      .check();
-    await page.getByRole("button", { name: "Dodaj osobę" }).click();
-    const link = page.getByRole("group", { name: "Link konfiguracyjny" }).locator("code");
+      .click();
+    await expectTouchFriendly(page);
+    await dialog.getByRole("button", { name: "Dodaj osobę" }).click();
+    const linkDialog = page.getByRole("dialog", { name: "Link konfiguracyjny dla: Ola" });
+    const link = linkDialog.getByRole("textbox");
     await expect(link).toHaveText(new RegExp(`^${ORIGIN}/setup#`));
     childLink = (await link.textContent()) ?? "";
-    await expect(page.getByRole("listitem").filter({ hasText: "Ola" })).toContainText("Dziecko");
+    await expectTouchFriendly(page);
+    await linkDialog.getByRole("button", { name: "Gotowe" }).click();
+    await expect(linkDialog).toBeHidden();
+    await expect(
+      page.getByRole("list", { name: "Osoby" }).getByRole("listitem").filter({ hasText: "Ola" }),
+    ).toContainText("Dziecko");
     await expectTouchFriendly(page);
   });
 

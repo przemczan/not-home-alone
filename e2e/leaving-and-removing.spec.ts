@@ -3,19 +3,9 @@ import { expect, test } from "./support/test.ts";
 import { signedInFamily, signedInMember } from "./support/family.ts";
 import { ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
+import { openMemberPage } from "./support/members.ts";
 import { makeNote, shareNote } from "./support/notes.ts";
 import { addItem, itemRow, makeList, openLive, unique } from "./support/shopping-list.ts";
-
-/** Opens a member's page from the Members list, by their display name. */
-async function openMemberPage(page: Page, displayName: string): Promise<void> {
-  await page.goto("/members");
-  await page
-    .getByRole("list", { name: "Osoby" })
-    .getByRole("link", { name: new RegExp(`^${displayName}`) })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/members/[^/]+$`));
-  await expect(page.getByRole("heading", { level: 1, name: displayName })).toBeVisible();
-}
 
 /** Opens Account › Profile through the avatar menu. */
 async function openOwnProfile(page: Page): Promise<void> {
@@ -43,14 +33,14 @@ test("an admin removes a Child, whose item and shared note stay marked removed a
     await expect(child.getByRole("heading", { level: 1, name: listName })).toBeVisible();
 
     await test.step("the admin removes the Child on the Child's page", async () => {
-      await openMemberPage(admin, displayName);
-      await admin.getByRole("button", { name: "Usuń członka" }).click();
+      await openMemberPage(admin, displayName, "Dostęp");
+      await admin.getByRole("button", { name: "Usuń z rodziny" }).click();
       const dialog = admin.getByRole("dialog", {
         name: `Usunąć osobę ${displayName} z rodziny?`,
       });
       await expect(dialog).toBeVisible();
       await expectTouchFriendly(admin);
-      await dialog.getByRole("button", { name: "Usuń członka" }).click();
+      await dialog.getByRole("button", { name: "Usuń z rodziny" }).click();
       await expect(admin).toHaveURL(`${ORIGIN}/members`);
       await expect(admin.getByText(`Usunięto osobę ${displayName} z rodziny.`)).toBeVisible();
       await expect(

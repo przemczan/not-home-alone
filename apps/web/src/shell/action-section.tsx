@@ -74,12 +74,11 @@ export function ConfirmedAction({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 border-b border-solid border-border px-4 py-4 last:border-b-0">
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
-          <h3 className="m-0 type-body font-semibold text-foreground">{title}</h3>
-          <p className="m-0 type-body-sm text-muted-foreground">{description}</p>
-        </div>
+    <ActionRow
+      title={title}
+      description={description}
+      error={confirming ? undefined : error}
+      button={
         <Button
           variant={variant}
           loading={pending && !confirming}
@@ -90,8 +89,8 @@ export function ConfirmedAction({
         >
           {action}
         </Button>
-      </div>
-      {error === undefined || confirming ? null : <Alert tone="danger">{error}</Alert>}
+      }
+    >
       <Dialog
         open={confirming}
         {...(danger ? { tone: "danger" } : {})}
@@ -129,6 +128,40 @@ export function ConfirmedAction({
       >
         {"renderForm" in confirm ? confirm.renderForm(close) : null}
       </Dialog>
+    </ActionRow>
+  );
+}
+
+/**
+ * One action's row in a SectionGroup's Card: what it does on the left and its button on the
+ * right, the button under the text when there's no room, and why it failed under them.
+ */
+export function ActionRow({
+  title,
+  description,
+  button,
+  error,
+  children,
+}: {
+  /** What the action does, as the row's heading. */
+  readonly title: string;
+  readonly description: string;
+  readonly button: ReactNode;
+  readonly error?: string | undefined;
+  /** What the row holds besides, such as its dialog. */
+  readonly children?: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 border-b border-solid border-border px-4 py-4 last:border-b-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
+          <h3 className="m-0 type-body font-semibold text-foreground">{title}</h3>
+          <p className="m-0 type-body-sm text-muted-foreground">{description}</p>
+        </div>
+        {button}
+      </div>
+      {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
+      {children}
     </div>
   );
 }

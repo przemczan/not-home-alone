@@ -22,6 +22,7 @@ import { HomePage } from "./surfaces/home/home-page.tsx";
 import { JoinPage } from "./surfaces/join/join-page.tsx";
 import { MemberPage } from "./surfaces/members/member-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
+import { validateTabSearch } from "./surfaces/members/paths.ts";
 import { NotificationsPage } from "./surfaces/notifications/notifications-page.tsx";
 import { AuditLogSettingsPage } from "./surfaces/settings/audit-log-settings-page.tsx";
 import { BackupsSettingsPage } from "./surfaces/settings/backups-settings-page.tsx";
@@ -67,18 +68,24 @@ function createRouteTree(
   const membersRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/members",
-    component: MembersPage,
+    validateSearch: validateTabSearch,
+    component: MembersRoute,
   });
+  function MembersRoute(): ReactNode {
+    return <MembersPage tab={membersRoute.useSearch().tab} />;
+  }
   const memberRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/members/$memberId",
+    validateSearch: validateTabSearch,
     component: MemberRoute,
   });
   // Its return type is given, so the route's type doesn't depend on the component reading it.
   function MemberRoute(): ReactNode {
     const { memberId } = memberRoute.useParams();
+    const { tab } = memberRoute.useSearch();
     // Keyed by the member, so one member's link or error never shows on another's page.
-    return <MemberPage key={memberId} memberId={memberId} surfaces={surfaces} />;
+    return <MemberPage key={memberId} memberId={memberId} tab={tab} surfaces={surfaces} />;
   }
   const notificationsRoute = createRoute({
     getParentRoute: () => rootRoute,

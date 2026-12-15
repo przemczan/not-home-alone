@@ -15,6 +15,13 @@ export interface PageHeaderProps {
   meta?: React.ReactNode;
   /** Above the title: a back link or Breadcrumbs. */
   eyebrow?: React.ReactNode;
+  /**
+   * Under the title row and above the tab bar: who or what the page is about, such as a member's
+   * @username and badges. The same on every tab, so the tabs stay put as they change.
+   */
+  details?: React.ReactNode;
+  /** Beside the title row and the details: a picture of who the page is about, such as an Avatar. */
+  leading?: React.ReactNode;
   /** The tabs, usually Tabs: shown in the 48px tab bar under the title row. */
   children?: React.ReactNode;
   className?: string;
@@ -38,6 +45,8 @@ export function PageHeader({
   actions,
   meta,
   eyebrow,
+  details,
+  leading,
   children,
   className,
 }: PageHeaderProps) {
@@ -46,6 +55,20 @@ export function PageHeader({
     description != null ? (
       <p className="m-0 max-w-180 type-body text-muted-foreground">{description}</p>
     ) : null;
+
+  const heading = (
+    <>
+      {/* Actions too wide to leave the title 160px drop under it, rather than truncate it away. */}
+      <div className="flex min-h-row flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 grow basis-40 items-center gap-2.5">
+          <h1 className="m-0 min-w-0 truncate type-page-title text-foreground">{title}</h1>
+          {meta != null && <div className="flex flex-none items-center gap-2">{meta}</div>}
+        </div>
+        {actions != null && <div className="flex flex-none items-center gap-2">{actions}</div>}
+      </div>
+      {details != null && <div className="min-w-0">{details}</div>}
+    </>
+  );
 
   return (
     <>
@@ -61,14 +84,14 @@ export function PageHeader({
         )}
       >
         {eyebrow != null && <div>{eyebrow}</div>}
-        {/* Actions too wide to leave the title 160px drop under it, rather than truncate it away. */}
-        <div className="flex min-h-row flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex min-w-0 grow basis-40 items-center gap-2.5">
-            <h1 className="m-0 min-w-0 truncate type-page-title text-foreground">{title}</h1>
-            {meta != null && <div className="flex flex-none items-center gap-2">{meta}</div>}
+        {leading != null ? (
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex flex-none">{leading}</div>
+            <div className="flex min-w-0 flex-1 flex-col">{heading}</div>
           </div>
-          {actions != null && <div className="flex flex-none items-center gap-2">{actions}</div>}
-        </div>
+        ) : (
+          heading
+        )}
         {!tabbed && intro}
         {tabbed && (
           <div

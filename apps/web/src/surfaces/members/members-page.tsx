@@ -1,202 +1,222 @@
+import type { Member, SignedInMember } from "@nothomealone/contracts";
 import {
-  displayNameSchema,
-  problemTypes,
-  roles,
-  usernameSchema,
-  type AddedMember,
-  type Role,
-  type SignedInMember,
-} from "@nothomealone/contracts";
-import {
-  Alert,
   Avatar,
   Button,
   Card,
+  EmptyState,
+  ErrorState,
   Icon,
-  Input,
+  LoadingState,
   PageHeader,
   PageLayout,
-  RadioGroup,
+  TabPanel,
+  Tabs,
 } from "@nothomealone/design-system";
-import { Link } from "@tanstack/react-router";
-import { useId, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useAddMember, useMembers } from "../../api/members.ts";
+import { useInvitations } from "../../api/invitations.ts";
+import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
-import { actsAsAdmin } from "../../shell/acts-as-admin.ts";
-import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { InvitationsSection } from "./invitations-section.tsx";
+import { AddMemberDialog, rolesAddableBy, type AddWay } from "./add-member-dialog.tsx";
+import { InvitationsTab } from "./invitations-tab.tsx";
 import { MemberBadges } from "./member-badges.tsx";
+import { membersHref, shownTab, type MembersTab } from "./paths.ts";
 import { mayInvite } from "./permissions.ts";
-import { SetupLinkCard } from "./setup-link-card.tsx";
 
-export function MembersPage() {
+const tabsId = "members-tabs";
+
+/**
+ * Members: the family on one tab and, for an admin, the open invitations on another (`?tab=`).
+ * Every Parent adds members from the header, in a dialog.
+ */
+export function MembersPage({ tab }: { readonly tab: string | undefined }) {
   const { t } = useTranslation("accounts");
+  const navigate = useNavigate();
   const session = useSession();
   const members = useMembers();
   const me = session.data?.signedIn === true ? session.data.member : undefined;
+  const canInvite = me !== undefined && mayInvite(me);
+  const invitations = useInvitations(canInvite);
+  const tabs: readonly MembersTab[] = canInvite ? ["members", "invitations"] : ["members"];
+  const current = shownTab(tab, tabs) ?? "members";
+  const [adding, setAdding] = useState<AddWay | undefined>(undefined);
+  const canAdd = me !== undefined && rolesAddableBy(me).length > 0;
+  const family = members.data?.members.filter((member) => member.state !== "removed") ?? [];
+
+  function openAdd() {
+    setAdding(current === "invitations" ? "invite" : "create");
+  }
 
   return (
-    <PageLayout>
-      <PageHeader title={t("members.title")} />
-      {members.isError ? <Alert tone="danger">{t("members.loadFailed")}</Alert> : null}
-      {members.isSuccess ? (
-        <Card padding="none">
-          <ul aria-label={t("members.title")} className="m-0 flex list-none flex-col p-0">
-            {members.data.members
-              .filter((member) => member.state !== "removed")
-              .map((member) => (
-                <li key={member.id} className="border-b border-solid border-border last:border-b-0">
-                  {/* The whole row is the link to the member's page. */}
-                  <Link
-                    to="/members/$memberId"
-                    params={{ memberId: member.id }}
-                    className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-foreground no-underline hover:bg-accent focus-ring-inset"
-                  >
-                    {/* The name beside it says who it is; the avatar is decoration here. */}
-                    <span aria-hidden="true" className="grid flex-none">
-                      <Avatar
-                        name={member.displayName}
-                        color={member.colour}
-                        {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
-                      />
-                    </span>
-                    <span className="min-w-0 flex-1 type-body font-semibold break-words">
-                      {member.displayName}
-                    </span>
-                    <MemberBadges member={member} />
-                    <Icon
-                      name="chevron-right"
-                      size={16}
-                      className="flex-none text-subtle-foreground"
-                    />
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </Card>
-      ) : null}
-      {me !== undefined && mayInvite(me) ? <InvitationsSection /> : null}
-      {me?.role === "parent" ? <AddMemberForm me={me} /> : null}
+    <PageLayout width="narrow">
+      <PageHeader
+        title={t("members.title")}
+        actions={
+          canAdd ? (
+            <Button iconLeft={<Icon name="user-plus" size={14} />} onClick={openAdd}>
+              {t("members.add.action")}
+            </Button>
+          ) : null
+        }
+      >
+        {tabs.length > 1 ? (
+          <Tabs
+            id={tabsId}
+            aria-label={t("members.title")}
+            value={current}
+            onChange={(value) => {
+              const picked = tabs.find((candidate) => candidate === value);
+              if (picked !== undefined) void navigate({ href: membersHref(picked), replace: true });
+            }}
+            tabs={[
+              { value: "members", label: t("members.tabs.members") },
+              {
+                value: "invitations",
+                label: t("members.tabs.invitations"),
+                ...(invitations.isSuccess ? { count: invitations.data.invitations.length } : {}),
+              },
+            ]}
+          />
+        ) : null}
+      </PageHeader>
+      <MembersTabPanel tabbed={tabs.length > 1} value={current}>
+        {current === "invitations" ? (
+          <InvitationsTab
+            invitations={invitations}
+            members={family}
+            onInvite={() => {
+              setAdding("invite");
+            }}
+          />
+        ) : members.isPending ? (
+          <Card padding="none">
+            <LoadingState label={t("members.loading")} />
+          </Card>
+        ) : members.isError ? (
+          <ErrorState
+            title={t("members.loadFailed")}
+            description={t("members.loadFailedHint")}
+            retryLabel={t("members.tryAgain")}
+            retrying={members.isFetching}
+            onRetry={() => {
+              void members.refetch();
+            }}
+          />
+        ) : (
+          <MembersList family={family} me={me} {...(canAdd ? { onAdd: openAdd } : {})} />
+        )}
+      </MembersTabPanel>
+      {adding === undefined || me === undefined ? null : (
+        <AddMemberDialog
+          me={me}
+          initialWay={adding}
+          onClose={() => {
+            setAdding(undefined);
+          }}
+        />
+      )}
     </PageLayout>
   );
 }
 
-/** The roles a member may add: an admin a Parent or a Child, any other Parent only a Child. */
-export function rolesAddableBy(member: SignedInMember): readonly Role[] {
-  if (member.role !== "parent") return [];
-  return actsAsAdmin(member) ? roles : ["child"];
+/** The selected tab's panel; without a tab bar, the content alone. */
+function MembersTabPanel({
+  tabbed,
+  value,
+  children,
+}: {
+  readonly tabbed: boolean;
+  readonly value: MembersTab;
+  readonly children: ReactNode;
+}) {
+  return tabbed ? (
+    <TabPanel tabsId={tabsId} value={value} className="flex min-w-0 flex-col gap-4">
+      {children}
+    </TabPanel>
+  ) : (
+    <div className="flex min-w-0 flex-col gap-4">{children}</div>
+  );
 }
 
-function AddMemberForm({ me }: { readonly me: SignedInMember }) {
+function MembersList({
+  family,
+  me,
+  onAdd,
+}: {
+  readonly family: readonly Member[];
+  readonly me: SignedInMember | undefined;
+  /** Opens Add member, for a viewer who may add one. */
+  readonly onAdd?: () => void;
+}) {
   const { t } = useTranslation("accounts");
-  const headingId = useId();
-  const addMember = useAddMember();
-  const addable = rolesAddableBy(me);
-  const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [role, setRole] = useState<Role>("child");
-  const [checked, setChecked] = useState(false);
-  const [added, setAdded] = useState<AddedMember | undefined>(undefined);
-
-  const usernameValid = usernameSchema.safeParse(username).success;
-  const displayNameValid = displayNameSchema.safeParse(displayName).success;
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setChecked(true);
-    // The last link goes as soon as another member is added.
-    setAdded(undefined);
-    if (!usernameValid || !displayNameValid) return;
-    addMember.mutate(
-      { username: username.trim(), displayName: displayName.trim(), role },
-      {
-        onSuccess: (answer) => {
-          setAdded(answer);
-          setUsername("");
-          setDisplayName("");
-          setChecked(false);
-        },
-      },
-    );
-  }
-
-  const error = addMember.error;
-  const errorType = problemTypeOf(error);
-  const formError =
-    error === null || errorType === problemTypes.usernameTaken
-      ? undefined
-      : errorType === problemTypes.forbidden
-        ? t("members.add.forbidden")
-        : errorType === problemTypes.recentSignInRequired
-          ? t("members.add.confirmNeeded")
-          : t(commonErrorKey(error), { ns: "common" });
-
-  const usernameError =
-    checked && !usernameValid
-      ? t("validation.username")
-      : errorType === problemTypes.usernameTaken
-        ? t("usernameTaken")
-        : undefined;
-
+  const onlyMe = family.length === 1 && family[0]?.id === me?.id;
   return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-foreground">
-        {t("members.add.title")}
-      </h2>
-      <Card>
-        <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-          <Input
-            label={t("fields.username")}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={username}
-            onChange={(event) => {
-              setUsername(event.target.value);
-            }}
-            hint={t("usernameHint")}
-            error={usernameError}
-          />
-          <Input
-            label={t("fields.displayName")}
-            autoComplete="off"
-            value={displayName}
-            onChange={(event) => {
-              setDisplayName(event.target.value);
-            }}
-            error={checked && !displayNameValid ? t("validation.displayName") : undefined}
-          />
-          {addable.length > 1 ? (
-            <RadioGroup
-              label={t("fields.role")}
-              name="role"
-              value={role}
-              onChange={(value) => {
-                const choice = addable.find((candidate) => candidate === value);
-                if (choice !== undefined) setRole(choice);
-              }}
-              options={addable.map((choice) => ({ value: choice, label: t(`roles.${choice}`) }))}
-            />
-          ) : (
-            <p className="m-0 type-body-sm text-muted-foreground">{t("members.add.childOnly")}</p>
-          )}
-          {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-          <div>
-            <Button type="submit" disabled={addMember.isPending}>
-              {t("members.add.submit")}
-            </Button>
-          </div>
-        </form>
+    <>
+      <Card padding="none">
+        <ul aria-label={t("members.title")} className="m-0 flex list-none flex-col p-0">
+          {family.map((member) => (
+            <li key={member.id} className="border-b border-solid border-border last:border-b-0">
+              <MemberRow member={member} you={member.id === me?.id} />
+            </li>
+          ))}
+        </ul>
       </Card>
-      {/* Keyed by the link, so a copy failure never shows against the next member's link. */}
-      {added === undefined ? null : (
-        <SetupLinkCard
-          key={added.setupLink.url}
-          displayName={added.member.displayName}
-          link={added.setupLink}
+      {onlyMe ? (
+        <EmptyState
+          icon="users"
+          title={t("members.onlyYou.title")}
+          description={t("members.onlyYou.body")}
+          {...(onAdd === undefined
+            ? {}
+            : {
+                action: (
+                  <Button iconLeft={<Icon name="user-plus" size={14} />} onClick={onAdd}>
+                    {t("members.add.action")}
+                  </Button>
+                ),
+              })}
         />
-      )}
-    </section>
+      ) : null}
+    </>
+  );
+}
+
+/** One member: the whole row is the link to their page. Below 768px the badges sit under the name. */
+function MemberRow({ member, you }: { readonly member: Member; readonly you: boolean }) {
+  const { t } = useTranslation("accounts");
+  return (
+    <Link
+      to="/members/$memberId"
+      params={{ memberId: member.id }}
+      className="flex min-h-row min-w-0 items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-ring-inset"
+    >
+      {/* The name beside it says who it is; the avatar is decoration here. */}
+      <span aria-hidden="true" className="grid flex-none">
+        <Avatar
+          size="lg"
+          name={member.displayName}
+          color={member.colour}
+          {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
+        />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5 md:flex-row md:items-center md:gap-3">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="min-w-0 truncate type-body font-semibold">{member.displayName}</span>
+            {you ? (
+              <span className="flex-none type-body-sm text-subtle-foreground">
+                {t("members.you")}
+              </span>
+            ) : null}
+          </span>
+          <span className="truncate type-body-sm text-subtle-foreground">
+            {t("member.username", { username: member.username })}
+          </span>
+        </span>
+        <MemberBadges member={member} />
+      </span>
+      <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
+    </Link>
   );
 }

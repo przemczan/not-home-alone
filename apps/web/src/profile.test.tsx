@@ -479,7 +479,10 @@ describe("the Profile section of a member's page", () => {
     });
     const { user } = renderApp(`/members/${ola.id}`);
 
-    expect(await screen.findByRole("heading", { name: "Profile", level: 2 })).toBeVisible();
+    expect(await screen.findByRole("tab", { name: "Profile" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     const colours = await screen.findByRole("radiogroup", { name: "Colour" });
     expect(within(colours).getByRole("radio", { name: "Pink" })).toBeChecked();
     expect(screen.queryByLabelText("Email address")).toBeNull();
@@ -504,7 +507,7 @@ describe("the Profile section of a member's page", () => {
     renderApp(`/members/${anna.id}`);
 
     expect(await screen.findByRole("heading", { name: "Anna", level: 1 })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Profile" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Profile" })).toBeNull();
     expect(calls.some((call) => call.path.endsWith("/profile"))).toBe(false);
   });
 
@@ -513,11 +516,11 @@ describe("the Profile section of a member's page", () => {
     const { router } = renderApp(`/members/${piotr.id}`);
 
     expect(await screen.findByRole("heading", { name: "Piotr", level: 1 })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Profile" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Profile" })).toBeNull();
 
     await router.navigate({ to: "/members/$memberId", params: { memberId: ola.id } });
     expect(await screen.findByRole("heading", { name: "Ola", level: 1 })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Profile" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Profile" })).toBeNull();
   });
 
   it("shows the birthday to every member, with the age when the year is known", async () => {
@@ -525,8 +528,9 @@ describe("the Profile section of a member's page", () => {
     const { router } = renderApp(`/members/${anna.id}`);
 
     expect(await screen.findByRole("heading", { name: "Anna", level: 1 })).toBeVisible();
-    expect(screen.getByText("Birthday")).toBeVisible();
-    expect(screen.getByText("March 20 · Turns 37")).toBeVisible();
+    const birthday = screen.getByText("March 20 · Turns 37");
+    expect(birthday).toBeVisible();
+    expect(birthday).toHaveTextContent("Birthday: March 20 · Turns 37");
 
     await router.navigate({ to: "/members/$memberId", params: { memberId: ola.id } });
     expect(await screen.findByRole("heading", { name: "Ola", level: 1 })).toBeVisible();
@@ -534,6 +538,6 @@ describe("the Profile section of a member's page", () => {
 
     await router.navigate({ to: "/members/$memberId", params: { memberId: piotr.id } });
     expect(await screen.findByRole("heading", { name: "Piotr", level: 1 })).toBeVisible();
-    expect(screen.queryByText("Birthday")).toBeNull();
+    expect(screen.queryByText(/^Birthday/)).toBeNull();
   });
 });

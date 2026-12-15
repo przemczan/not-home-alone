@@ -123,24 +123,36 @@
   },
   "members": {
     "title": "Members",
-    "loadFailed": "Couldn't load the members. Try again.",
+    "loadFailed": "Couldn't load the members.",
     "add": {
       "title": "Add a member",
       "submit": "Add member",
-      "childOnly": "As a Parent, you add a Child.",
+      "childOnly": "As a Parent, you add a Child. They set a password with a set-up link.",
       "forbidden": "You can't add this member.",
-      "confirmNeeded": "Confirm your password to add a member."
+      "confirmNeeded": "Confirm your password to add a member.",
+      "action": "Add member",
+      "way": {
+        "label": "How they join",
+        "invite": "Invite with a link",
+        "inviteHint": "They choose their own username and password. The link works once.",
+        "create": "Create the account",
+        "createHint": "You choose the username and name. They set a password with a set-up link."
+      },
+      "groups": {
+        "invitation": "The invitation",
+        "account": "The account"
+      }
     },
     "link": {
       "title": "Set-up link for {{displayName}}",
-      "body": "Hand this link to {{displayName}} in person. It's shown only this once, works once, and expires on {{expiresAt}}.",
-      "label": "Set-up link",
+      "body": "Hand this link to {{displayName}} in person. It works once and expires on {{expiresAt}}.",
       "copy": "Copy link",
-      "copied": "Copied the link.",
-      "copyFailed": "Couldn't copy the link. Select it and copy it yourself."
+      "copied": "Copied",
+      "copyFailed": "Couldn't copy the link. It's selected, so copy it yourself.",
+      "shownOnce": "Shown only this once. Copy it before you close this.",
+      "done": "Done"
     },
     "state": {
-      "active": "Active",
       "setup-pending": "Set-up pending",
       "disabled": "Disabled",
       "removed": "Removed"
@@ -151,7 +163,7 @@
     },
     "invitations": {
       "title": "Invitations",
-      "intro": "Make a link that lets someone join the family and choose their own username and password. It works once.",
+      "intro": "Links that let someone join and choose their own username and password. Each works once.",
       "role": "Joins as",
       "lifetime": "Link works for",
       "days_one": "{{count}} day",
@@ -161,38 +173,51 @@
       "confirmNeeded": "Confirm your password to create an invitation.",
       "link": {
         "title": "Invitation link",
-        "body": "Hand this link to whoever joins as a {{role}}. It's shown only this once, works once, and expires on {{expiresAt}}.",
-        "label": "Invitation link"
+        "body": "Hand this link to whoever joins as a {{role}}. It works once and expires on {{expiresAt}}."
       },
-      "open": "Open invitations",
-      "empty": "No open invitations.",
-      "loadFailed": "Couldn't load the invitations. Try again.",
+      "empty": "No open invitations",
+      "loadFailed": "Couldn't load the invitations.",
       "joinsAs": "Joins as a {{role}}",
-      "expires": "Expires on {{expiresAt}}",
+      "expires": "Expires on {{expiresAt}} · made by {{name}} on {{createdAt}}",
       "revoke": {
         "action": "Revoke",
         "title": "Revoke this invitation?",
         "body": "Its link stops working at once. Whoever has it can't join with it.",
         "confirm": "Revoke invitation",
         "confirmNeeded": "Confirm your password to revoke an invitation.",
-        "gone": "That invitation was already used, revoked or expired."
-      }
+        "gone": "That invitation was already used, revoked or expired.",
+        "done": "Revoked the invitation."
+      },
+      "roleHint": "Never as an admin. An admin can make a Parent one later.",
+      "loading": "Loading the invitations…",
+      "expiresNoMaker": "Expires on {{expiresAt}} · made on {{createdAt}} (the maker is no longer a member)",
+      "emptyBody": "An invitation is a link that lets someone join and choose their own username and password."
+    },
+    "tabs": {
+      "members": "Members",
+      "invitations": "Invitations"
+    },
+    "you": "You",
+    "loading": "Loading the members…",
+    "tryAgain": "Try again",
+    "loadFailedHint": "Check the connection and try again.",
+    "onlyYou": {
+      "title": "Only you so far",
+      "body": "Add the rest of the family: invite them with a link, or create their accounts yourself."
     }
   },
   "member": {
     "backToMembers": "Members",
     "notFound": "There is no such member. They may have been removed.",
-    "username": "Username: {{username}}",
+    "username": "@{{username}}",
     "nothingForSelf": "Your own profile, password and sessions are on your account pages.",
     "nothingToManage": "There's nothing you can change for this member.",
     "signIn": {
-      "title": "Sign-in"
+      "password": "Password",
+      "sessions": "Sessions"
     },
     "access": {
-      "title": "Access"
-    },
-    "admin": {
-      "title": "Admin"
+      "account": "Account"
     },
     "errors": {
       "confirmNeeded": "Confirm your password to make this change.",
@@ -204,10 +229,7 @@
     "setupLink": {
       "title": "New set-up link",
       "description": "A link where they choose a new password. It works once, for 24 hours, and their older links stop working. Their password keeps working until they use it.",
-      "action": "Create set-up link",
-      "confirmTitle": "Create a set-up link for {{displayName}}?",
-      "confirmBody": "Any set-up link {{displayName}} has from before stops working.",
-      "confirm": "Create link"
+      "action": "Create set-up link"
     },
     "oneTimePassword": {
       "title": "One-time password",
@@ -217,15 +239,13 @@
       "confirmBody": "{{displayName}} is signed out everywhere and signs in with this password next.",
       "label": "One-time password",
       "confirm": "Set password",
-      "done": "One-time password set. Hand it to {{displayName}} in person."
+      "done": "Set a one-time password for {{displayName}}. Hand it over in person.",
+      "dialogTitle": "Set a one-time password for {{displayName}}"
     },
     "endSessions": {
       "title": "End all sessions",
       "description": "Signs them out on every device.",
       "action": "End all sessions",
-      "confirmTitle": "End all of {{displayName}}'s sessions?",
-      "confirmBody": "Every device {{displayName}} is signed in on is signed out at once.",
-      "confirm": "End all sessions",
       "done_one": "Ended {{count}} session.",
       "done_other": "Ended {{count}} sessions."
     },
@@ -233,37 +253,25 @@
       "title": "Disable account",
       "description": "They're signed out everywhere and can't sign in until enabled again. Nothing of theirs is deleted.",
       "action": "Disable",
-      "confirmTitle": "Disable {{displayName}}?",
-      "confirmBody": "{{displayName}} is signed out everywhere and can't sign in until enabled again.",
-      "confirm": "Disable",
-      "done": "{{displayName}} is disabled."
+      "done": "Disabled {{displayName}}'s account."
     },
     "enable": {
       "title": "Enable account",
       "description": "They can sign in again.",
       "action": "Enable",
-      "confirmTitle": "Enable {{displayName}}?",
-      "confirmBody": "{{displayName}} can sign in again with their password.",
-      "confirm": "Enable",
-      "done": "{{displayName}} is enabled."
+      "done": "Enabled {{displayName}}'s account."
     },
     "mark": {
       "title": "Admin rights",
       "description": "An admin manages every member, invites, and changes the family's settings.",
       "action": "Make admin",
-      "confirmTitle": "Make {{displayName}} an admin?",
-      "confirmBody": "{{displayName}} can then manage every member, invite, and change the family's settings.",
-      "confirm": "Make admin",
-      "done": "{{displayName}} is now an admin."
+      "done": "Made {{displayName}} an admin."
     },
     "unmark": {
       "title": "Admin rights",
       "description": "{{displayName}} is an admin.",
       "action": "Remove admin",
-      "confirmTitle": "Remove {{displayName}} as admin?",
-      "confirmBody": "{{displayName}} stays a Parent, but no longer manages other Parents or the family's settings.",
-      "confirm": "Remove admin",
-      "done": "{{displayName}} is no longer an admin."
+      "done": "Removed {{displayName}} as admin."
     },
     "unmarkSelf": {
       "title": "Your admin rights",
@@ -272,10 +280,7 @@
       "confirmTitle": "Stop being an admin?",
       "confirmBody": "You stay a Parent, but no longer manage other Parents or the family's settings. Only another admin can make you one again.",
       "confirm": "Stop being admin",
-      "done": "You're no longer an admin."
-    },
-    "profile": {
-      "title": "Profile"
+      "done": "Stopped being an admin."
     },
     "permissions": {
       "title": "Permissions",
@@ -289,10 +294,12 @@
       "differs": "Differs from default",
       "reset": "Reset to default",
       "save": "Save permissions",
-      "saved": "Permissions saved",
+      "saved": "Saved the permissions.",
       "loading": "Loading the permissions…",
       "loadFailed": "Couldn't load the permissions. Try again.",
-      "noModules": "There are no modules yet."
+      "noModules": "There are no modules yet.",
+      "unsaved_one": "{{count}} change not saved",
+      "unsaved_other": "{{count}} changes not saved"
     },
     "birthdayTurning": "{{date}} · {{turns}}",
     "ssoLinks": {
@@ -302,18 +309,27 @@
       "onlyMethod": "It's {{displayName}}'s only way of signing in, so it can't be unlinked. Set a one-time password first.",
       "confirmTitle": "Unlink {{name}} from {{displayName}}?",
       "confirmBody": "{{displayName}} can no longer sign in with it.",
-      "done": "{{name}} unlinked from {{displayName}}."
+      "done": "Unlinked {{name}} from {{displayName}}.",
+      "intro": "Providers {{displayName}} signs in with. They link their own on their account pages."
     },
     "remove": {
-      "title": "Remove from the family",
-      "rowTitle": "Remove member",
+      "rowTitle": "Remove from the family",
       "description": "Deletes their private items and files, photo and sign-in methods, and signs them out everywhere. Shared items and history stay under their name, marked removed.",
       "action": "Remove member",
       "confirmTitle": "Remove {{displayName}} from the family?",
       "confirmBody": "{{displayName}}'s private items and files, photo, permissions and sign-in methods are deleted, and they're signed out everywhere at once. Shared items, chat messages and history stay under their display name, marked removed. This can't be undone.",
       "confirm": "Remove member",
-      "done": "{{displayName}} is removed from the family."
-    }
+      "done": "Removed {{displayName}} from the family.",
+      "zone": "Danger zone"
+    },
+    "tabs": {
+      "profile": "Profile",
+      "permissions": "Permissions",
+      "signIn": "Sign-in",
+      "access": "Access"
+    },
+    "openAccount": "Open your account",
+    "undo": "Undo"
   },
   "join": {
     "title": "Join the family",

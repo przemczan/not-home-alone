@@ -123,24 +123,36 @@
   },
   "members": {
     "title": "Osoby",
-    "loadFailed": "Nie udało się wczytać listy osób. Spróbuj ponownie.",
+    "loadFailed": "Nie udało się wczytać listy osób.",
     "add": {
       "title": "Dodaj osobę",
       "submit": "Dodaj osobę",
-      "childOnly": "Jako Rodzic możesz dodać Dziecko.",
+      "childOnly": "Jako Rodzic możesz dodać Dziecko. Hasło ustawi przez link konfiguracyjny.",
       "forbidden": "Nie możesz dodać tej osoby.",
-      "confirmNeeded": "Potwierdź hasło, aby dodać osobę."
+      "confirmNeeded": "Potwierdź hasło, aby dodać osobę.",
+      "action": "Dodaj osobę",
+      "way": {
+        "label": "Jak dołączy",
+        "invite": "Zaproś linkiem",
+        "inviteHint": "Sam wybierze nazwę użytkownika i hasło. Link działa raz.",
+        "create": "Utwórz konto",
+        "createHint": "Ty wybierasz nazwę użytkownika i imię. Hasło ustawi przez link konfiguracyjny."
+      },
+      "groups": {
+        "invitation": "Zaproszenie",
+        "account": "Konto"
+      }
     },
     "link": {
       "title": "Link konfiguracyjny dla: {{displayName}}",
-      "body": "Przekaż ten link osobiście. Jest pokazywany tylko teraz, działa raz i wygasa {{expiresAt}}.",
-      "label": "Link konfiguracyjny",
+      "body": "Przekaż ten link osobiście ({{displayName}}). Działa raz i wygasa {{expiresAt}}.",
       "copy": "Kopiuj link",
-      "copied": "Skopiowano link.",
-      "copyFailed": "Nie udało się skopiować linku. Zaznacz go i skopiuj samodzielnie."
+      "copied": "Skopiowano",
+      "copyFailed": "Nie udało się skopiować linku. Jest zaznaczony, skopiuj go samodzielnie.",
+      "shownOnce": "Widoczny tylko teraz. Skopiuj go przed zamknięciem.",
+      "done": "Gotowe"
     },
     "state": {
-      "active": "Aktywne",
       "setup-pending": "Czeka na konfigurację",
       "disabled": "Wyłączone",
       "removed": "Usunięte"
@@ -151,7 +163,7 @@
     },
     "invitations": {
       "title": "Zaproszenia",
-      "intro": "Utwórz link, przez który ktoś dołączy do rodziny i sam wybierze nazwę użytkownika i hasło. Działa raz.",
+      "intro": "Linki, przez które ktoś dołączy i sam wybierze nazwę użytkownika i hasło. Każdy działa raz.",
       "role": "Dołącza jako",
       "lifetime": "Link działa przez",
       "days_one": "{{count}} dzień",
@@ -163,38 +175,51 @@
       "confirmNeeded": "Potwierdź hasło, aby utworzyć zaproszenie.",
       "link": {
         "title": "Link z zaproszeniem",
-        "body": "Przekaż ten link osobie, która dołączy jako {{role}}. Jest pokazywany tylko teraz, działa raz i wygasa {{expiresAt}}.",
-        "label": "Link z zaproszeniem"
+        "body": "Przekaż ten link osobie, która dołączy jako {{role}}. Działa raz i wygasa {{expiresAt}}."
       },
-      "open": "Otwarte zaproszenia",
-      "empty": "Brak otwartych zaproszeń.",
-      "loadFailed": "Nie udało się wczytać zaproszeń. Spróbuj ponownie.",
+      "empty": "Brak otwartych zaproszeń",
+      "loadFailed": "Nie udało się wczytać zaproszeń.",
       "joinsAs": "Dołącza jako {{role}}",
-      "expires": "Wygasa {{expiresAt}}",
+      "expires": "Wygasa {{expiresAt}} · utworzone przez: {{name}}, {{createdAt}}",
       "revoke": {
         "action": "Unieważnij",
         "title": "Unieważnić to zaproszenie?",
         "body": "Link od razu przestanie działać. Nikt już przez niego nie dołączy.",
         "confirm": "Unieważnij zaproszenie",
         "confirmNeeded": "Potwierdź hasło, aby unieważnić zaproszenie.",
-        "gone": "To zaproszenie zostało już użyte, unieważnione albo wygasło."
-      }
+        "gone": "To zaproszenie zostało już użyte, unieważnione albo wygasło.",
+        "done": "Unieważniono zaproszenie."
+      },
+      "roleHint": "Nigdy jako administrator. Administrator może później nadać te uprawnienia Rodzicowi.",
+      "loading": "Wczytywanie zaproszeń…",
+      "expiresNoMaker": "Wygasa {{expiresAt}} · utworzone {{createdAt}}",
+      "emptyBody": "Zaproszenie to link, przez który ktoś dołączy i sam wybierze nazwę użytkownika i hasło."
+    },
+    "tabs": {
+      "members": "Osoby",
+      "invitations": "Zaproszenia"
+    },
+    "you": "Ty",
+    "loading": "Wczytywanie listy osób…",
+    "tryAgain": "Spróbuj ponownie",
+    "loadFailedHint": "Sprawdź połączenie i spróbuj ponownie.",
+    "onlyYou": {
+      "title": "Na razie tylko ty",
+      "body": "Dodaj resztę rodziny: zaproś ich linkiem albo sam utwórz im konta."
     }
   },
   "member": {
     "backToMembers": "Osoby",
     "notFound": "Nie ma takiej osoby. Mogła zostać usunięta.",
-    "username": "Nazwa użytkownika: {{username}}",
+    "username": "@{{username}}",
     "nothingForSelf": "Swój profil, hasło i sesje znajdziesz na stronach swojego konta.",
     "nothingToManage": "Nie możesz niczego zmienić dla tej osoby.",
     "signIn": {
-      "title": "Logowanie"
+      "password": "Hasło",
+      "sessions": "Sesje"
     },
     "access": {
-      "title": "Dostęp"
-    },
-    "admin": {
-      "title": "Administrator"
+      "account": "Konto"
     },
     "errors": {
       "confirmNeeded": "Potwierdź hasło, aby wprowadzić tę zmianę.",
@@ -206,10 +231,7 @@
     "setupLink": {
       "title": "Nowy link konfiguracyjny",
       "description": "Link, pod którym ta osoba wybierze nowe hasło. Działa raz, przez 24 godziny, a jej starsze linki przestają działać. Dotychczasowe hasło działa, dopóki link nie zostanie użyty.",
-      "action": "Utwórz link konfiguracyjny",
-      "confirmTitle": "Utworzyć link konfiguracyjny dla: {{displayName}}?",
-      "confirmBody": "Wcześniejsze linki konfiguracyjne tej osoby ({{displayName}}) przestaną działać.",
-      "confirm": "Utwórz link"
+      "action": "Utwórz link konfiguracyjny"
     },
     "oneTimePassword": {
       "title": "Hasło jednorazowe",
@@ -219,15 +241,13 @@
       "confirmBody": "Ta osoba ({{displayName}}) zostanie wylogowana ze wszystkich urządzeń i następnym razem zaloguje się tym hasłem.",
       "label": "Hasło jednorazowe",
       "confirm": "Ustaw hasło",
-      "done": "Ustawiono hasło jednorazowe. Przekaż je osobiście ({{displayName}})."
+      "done": "Ustawiono hasło jednorazowe dla: {{displayName}}. Przekaż je osobiście.",
+      "dialogTitle": "Ustaw hasło jednorazowe dla: {{displayName}}"
     },
     "endSessions": {
       "title": "Zakończ wszystkie sesje",
       "description": "Wylogowuje tę osobę ze wszystkich urządzeń.",
       "action": "Zakończ wszystkie sesje",
-      "confirmTitle": "Zakończyć wszystkie sesje osoby {{displayName}}?",
-      "confirmBody": "Wszystkie urządzenia, na których ta osoba jest zalogowana, zostaną od razu wylogowane.",
-      "confirm": "Zakończ wszystkie sesje",
       "done_one": "Zakończono {{count}} sesję.",
       "done_few": "Zakończono {{count}} sesje.",
       "done_many": "Zakończono {{count}} sesji.",
@@ -237,37 +257,25 @@
       "title": "Wyłącz konto",
       "description": "Ta osoba zostanie wylogowana ze wszystkich urządzeń i nie zaloguje się, dopóki konto nie zostanie znów włączone. Nic nie zostanie usunięte.",
       "action": "Wyłącz",
-      "confirmTitle": "Wyłączyć konto osoby {{displayName}}?",
-      "confirmBody": "Ta osoba zostanie wylogowana ze wszystkich urządzeń i nie zaloguje się, dopóki konto nie zostanie znów włączone.",
-      "confirm": "Wyłącz",
       "done": "Wyłączono konto osoby {{displayName}}."
     },
     "enable": {
       "title": "Włącz konto",
       "description": "Ta osoba znów będzie mogła się zalogować.",
       "action": "Włącz",
-      "confirmTitle": "Włączyć konto osoby {{displayName}}?",
-      "confirmBody": "Ta osoba znów zaloguje się swoim hasłem.",
-      "confirm": "Włącz",
       "done": "Włączono konto osoby {{displayName}}."
     },
     "mark": {
       "title": "Uprawnienia administratora",
       "description": "Administrator zarządza wszystkimi osobami, zaprasza nowe i zmienia ustawienia rodziny.",
       "action": "Nadaj uprawnienia administratora",
-      "confirmTitle": "Nadać uprawnienia administratora osobie {{displayName}}?",
-      "confirmBody": "Ta osoba będzie mogła zarządzać wszystkimi osobami, zapraszać nowe i zmieniać ustawienia rodziny.",
-      "confirm": "Nadaj uprawnienia",
-      "done": "Osoba {{displayName}} jest teraz administratorem."
+      "done": "Nadano uprawnienia administratora osobie {{displayName}}."
     },
     "unmark": {
       "title": "Uprawnienia administratora",
       "description": "Osoba {{displayName}} jest administratorem.",
       "action": "Odbierz uprawnienia administratora",
-      "confirmTitle": "Odebrać uprawnienia administratora osobie {{displayName}}?",
-      "confirmBody": "Ta osoba pozostanie Rodzicem, ale nie będzie już zarządzać innymi Rodzicami ani ustawieniami rodziny.",
-      "confirm": "Odbierz uprawnienia",
-      "done": "Osoba {{displayName}} nie jest już administratorem."
+      "done": "Odebrano uprawnienia administratora osobie {{displayName}}."
     },
     "unmarkSelf": {
       "title": "Twoje uprawnienia administratora",
@@ -276,10 +284,7 @@
       "confirmTitle": "Zrezygnować z uprawnień administratora?",
       "confirmBody": "Pozostaniesz Rodzicem, ale nie będziesz już zarządzać innymi Rodzicami ani ustawieniami rodziny. Przywrócić je może tylko inny administrator.",
       "confirm": "Zrezygnuj",
-      "done": "Nie jesteś już administratorem."
-    },
-    "profile": {
-      "title": "Profil"
+      "done": "Zrezygnowano z uprawnień administratora."
     },
     "permissions": {
       "title": "Uprawnienia",
@@ -293,10 +298,14 @@
       "differs": "Inne niż domyślne",
       "reset": "Przywróć domyślne",
       "save": "Zapisz uprawnienia",
-      "saved": "Uprawnienia zapisane",
+      "saved": "Zapisano uprawnienia.",
       "loading": "Wczytywanie uprawnień…",
       "loadFailed": "Nie udało się wczytać uprawnień. Spróbuj ponownie.",
-      "noModules": "Nie ma jeszcze żadnych modułów."
+      "noModules": "Nie ma jeszcze żadnych modułów.",
+      "unsaved_one": "{{count}} niezapisana zmiana",
+      "unsaved_few": "{{count}} niezapisane zmiany",
+      "unsaved_many": "{{count}} niezapisanych zmian",
+      "unsaved_other": "{{count}} niezapisanej zmiany"
     },
     "birthdayTurning": "{{date}} · {{turns}}",
     "ssoLinks": {
@@ -306,18 +315,27 @@
       "onlyMethod": "To jedyny sposób logowania tej osoby ({{displayName}}), więc nie można go odłączyć. Najpierw ustaw hasło jednorazowe.",
       "confirmTitle": "Odłączyć {{name}} od konta: {{displayName}}?",
       "confirmBody": "Ta osoba ({{displayName}}) nie zaloguje się już tym kontem.",
-      "done": "Odłączono {{name}} od konta: {{displayName}}."
+      "done": "Odłączono {{name}} od konta: {{displayName}}.",
+      "intro": "Konta, którymi loguje się {{displayName}}. Własne łączy na stronach swojego konta."
     },
     "remove": {
-      "title": "Usunięcie z rodziny",
-      "rowTitle": "Usuń członka",
+      "rowTitle": "Usunięcie z rodziny",
       "description": "Usuwa prywatne pozycje i pliki tej osoby, jej zdjęcie i sposoby logowania oraz wylogowuje ją ze wszystkich urządzeń. Wspólne pozycje i historia zostają pod jej nazwą, oznaczone jako usunięte.",
-      "action": "Usuń członka",
+      "action": "Usuń z rodziny",
       "confirmTitle": "Usunąć osobę {{displayName}} z rodziny?",
       "confirmBody": "Prywatne pozycje i pliki, zdjęcie, uprawnienia i sposoby logowania tej osoby zostaną usunięte, a ona sama od razu wylogowana ze wszystkich urządzeń. Wspólne pozycje, wiadomości na czacie i historia zostaną pod jej wyświetlaną nazwą, oznaczone jako usunięte. Tego nie można cofnąć.",
-      "confirm": "Usuń członka",
-      "done": "Usunięto osobę {{displayName}} z rodziny."
-    }
+      "confirm": "Usuń z rodziny",
+      "done": "Usunięto osobę {{displayName}} z rodziny.",
+      "zone": "Strefa zagrożenia"
+    },
+    "tabs": {
+      "profile": "Profil",
+      "permissions": "Uprawnienia",
+      "signIn": "Logowanie",
+      "access": "Dostęp"
+    },
+    "openAccount": "Otwórz swoje konto",
+    "undo": "Cofnij"
   },
   "join": {
     "title": "Dołącz do rodziny",
