@@ -39,7 +39,7 @@ describe("Settings › Files", () => {
     );
     await user.click(within(sections).getByRole("link", { name: "Files" }));
 
-    expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/settings/files");
     expect(await screen.findByLabelText("Largest file")).toHaveValue("100");
     expect(screen.getByLabelText("Free-space reserve")).toHaveValue("2");
@@ -57,14 +57,23 @@ describe("Settings › Files", () => {
     expect(await screen.findByText("Free space now: unknown")).toBeVisible();
   });
 
-  it("says when the settings can't be loaded", async () => {
+  it("says when the settings can't be loaded, and loads them on Try again", async () => {
+    let failing = true;
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
-      [`GET ${url}`]: () => problem("/problems/internal", 500),
+      [`GET ${url}`]: () => (failing ? problem("/problems/internal", 500) : defaults),
     });
-    renderApp("/settings/files");
+    const { user } = renderApp("/settings/files");
 
-    expect(await screen.findByText("Couldn't load the file settings. Try again.")).toBeVisible();
+    expect(await screen.findByText("Couldn't load the file settings.")).toBeVisible();
+    failing = false;
+    await user.click(
+      within(screen.getByRole("region", { name: "Upload limits" })).getByRole("button", {
+        name: "Try again",
+      }),
+    );
+
+    expect(await screen.findByLabelText("Largest file")).toHaveValue("100");
   });
 
   it.each([
@@ -98,7 +107,7 @@ describe("Settings › Files", () => {
     },
   );
 
-  it("saves the values in bytes and says the next upload uses them", async () => {
+  it("saves the values in bytes and confirms with a toast", async () => {
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${url}`]: () => defaults,
@@ -118,17 +127,13 @@ describe("Settings › Files", () => {
     await user.type(reserveInput, "4,5");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByText("Saved. The next upload uses the new values.")).toBeVisible();
+    expect(await screen.findByText("Upload limits saved.")).toBeVisible();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       sizeLimitBytes: 262_144_000,
       freeSpaceReserveBytes: 4.5 * GIB,
     });
     expect(sizeLimitInput).toHaveValue("250");
     expect(reserveInput).toHaveValue("4.5");
-
-    // An edit after the save takes "Saved" away, as the values shown are no longer the saved ones.
-    await user.type(sizeLimitInput, "0");
-    expect(screen.queryByText("Saved. The next upload uses the new values.")).toBeNull();
   });
 
   it("asks for the password when the server wants a recent sign-in, then saves", async () => {
@@ -151,7 +156,7 @@ describe("Settings › Files", () => {
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
     await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
 
-    expect(await screen.findByText("Saved. The next upload uses the new values.")).toBeVisible();
+    expect(await screen.findByText("Upload limits saved.")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
   });
@@ -264,8 +269,8 @@ describe("Settings › Files › Storage use", () => {
       ],
     }));
 
-    const card = await screen.findByRole("region", { name: "Storage use" });
-    const table = await within(card).findByRole("table", { name: "Chat" });
+    const table = await screen.findByRole("table", { name: "Chat" });
+    const card = screen.getByRole("region", { name: "Storage use" });
     const rows = within(table)
       .getAllByRole("row")
       .map((row) => Array.from(row.children, (cell) => cell.textContent));
@@ -289,7 +294,7 @@ describe("Settings › Files › Storage use", () => {
   it("says when the storage use can't be loaded", async () => {
     showStorageUse(() => problem("/problems/internal", 500));
 
-    expect(await screen.findByText("Couldn't load the storage use. Try again.")).toBeVisible();
+    expect(await screen.findByText("Couldn't load the storage use.")).toBeVisible();
     // The settings above still show.
     expect(screen.getByLabelText("Largest file")).toHaveValue("100");
   });

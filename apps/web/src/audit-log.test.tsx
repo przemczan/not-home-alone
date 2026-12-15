@@ -139,7 +139,7 @@ describe("Settings › Audit log", () => {
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
     await user.click(within(sections).getByRole("link", { name: "Audit log" }));
 
-    expect(await screen.findByRole("heading", { name: "Audit log", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe("/settings/audit-log");
 
     const today = await screen.findByRole("region", { name: "Today" });
@@ -428,6 +428,20 @@ describe("Settings › Audit log", () => {
     expect(await screen.findByText("Couldn't load the audit log. Try again.")).toBeVisible();
   });
 
+  it("says when the retention can't be loaded, and loads it on Try again", async () => {
+    let failing = true;
+    adminApi({
+      [`GET ${settingsUrl}`]: () => (failing ? problem("/problems/internal", 500) : settings),
+    });
+    const { user } = renderApp("/settings/audit-log");
+
+    expect(await screen.findByText("Couldn't load the retention setting.")).toBeVisible();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByLabelText("Keep entries for")).toHaveValue("365");
+  });
+
   it("saves the retention with the sign-in limits as they are", async () => {
     const calls = adminApi({
       [`PUT ${settingsUrl}`]: () => ({ ...settings, auditRetentionDays: 90 }),
@@ -440,9 +454,7 @@ describe("Settings › Audit log", () => {
     await user.type(days, "90");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(
-      await screen.findByText("Saved. Entries older than this are deleted from now on."),
-    ).toBeVisible();
+    expect(await screen.findByText("Retention saved.")).toBeVisible();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       auditRetentionDays: 90,
       signInFailuresPerMinute: 30,
@@ -485,9 +497,7 @@ describe("Settings › Audit log", () => {
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
     await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
 
-    expect(
-      await screen.findByText("Saved. Entries older than this are deleted from now on."),
-    ).toBeVisible();
+    expect(await screen.findByText("Retention saved.")).toBeVisible();
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
   });
 

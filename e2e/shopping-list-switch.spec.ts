@@ -76,7 +76,7 @@ test("switching the module off hides it from an open screen, and back on leaves 
 
     await admin.goto("/");
     await goTo(admin, "Ustawienia");
-    await expect(admin.getByRole("heading", { name: "Moduły" })).toBeVisible();
+    await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
 
     await test.step("off: B's screen loses the entry and says so", async () => {
       await switchModule(admin, false);

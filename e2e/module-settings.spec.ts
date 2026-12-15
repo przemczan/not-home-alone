@@ -11,7 +11,7 @@ test("Settings › Modules asks for the password when a switch needs it, and Can
   const [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   await admin.goto("/");
   await goTo(admin, "Ustawienia");
-  await expect(admin.getByRole("heading", { name: "Moduły" })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
   const toggle = admin.getByRole("switch", { name: "Lista zakupów" });
   await expect(toggle).toBeChecked();
   await expect(admin.getByRole("switch", { name: "Notatki" })).toBeChecked();

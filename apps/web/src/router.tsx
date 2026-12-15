@@ -30,6 +30,7 @@ import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
+import { validateSignInSettingsSearch } from "./surfaces/settings/sign-in-settings-search.ts";
 import { UpdatesSettingsPage } from "./surfaces/settings/updates-settings-page.tsx";
 import { SetupPage } from "./surfaces/setup/setup-page.tsx";
 import { SignInPage, validateSignInSearch } from "./surfaces/sign-in/sign-in-page.tsx";
@@ -120,8 +121,12 @@ function createRouteTree(
   const signInSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/sign-in",
-    component: SignInSettingsPage,
+    validateSearch: validateSignInSettingsSearch,
+    component: SignInSettingsRoute,
   });
+  function SignInSettingsRoute(): ReactNode {
+    return <SignInSettingsPage adding={signInSettingsRoute.useSearch().add} />;
+  }
   const auditLogSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/audit-log",

@@ -164,7 +164,9 @@ Every screen uses one layout, and its header never moves
     thing puts its picture in `leading` (beside the title) and who it is in
     `details` (under the title, above the tabs), the same on every tab.
   - `Section` is a titled group: an `h2`, an optional description and
-    actions. `Card` is the box; a Card inside a Card draws a hairline.
+    actions. A Section that follows another sits 32px from it, so titled
+    groups read as separate. `Card` is the box; a Card inside a Card draws a
+    hairline.
   - `EmptyState`, `LoadingState` (`rows` of skeletons, a `slowMessage` after
     10 seconds) and `ErrorState` (`onRetry` with `retryLabel`) fill the
     content card's slot.

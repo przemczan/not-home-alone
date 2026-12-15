@@ -807,6 +807,13 @@
     },
     "linked": {
       "title": "Linked sign-ins",
+      "description": "Sign in with an account you already have, instead of your password.",
+      "noProvider": {
+        "title": "No sign-in providers yet",
+        "admin": "Set up Google, GitHub or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here.",
+        "adminAction": "Set up a provider",
+        "member": "Ask an admin to set up Google or another provider. Then you can link it here and sign in with it."
+      },
       "body": "You can also sign in with these accounts.",
       "none": "Link an account with a provider to sign in with it instead of your password.",
       "link": "Link {{name}}",

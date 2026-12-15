@@ -13,7 +13,7 @@ test("Settings › Updates shows the version running and finds the latest releas
 
   await admin.goto("/settings/updates");
 
-  await expect(admin.getByRole("heading", { name: "Aktualizacje" })).toBeVisible();
+  await expect(admin.getByRole("heading", { level: 1, name: "Ustawienia" })).toBeVisible();
   await expect(admin.getByText(release, { exact: true })).toBeVisible();
 
   // The release check asks e2e/support/mock-github-release.ts, which answers MOCK_RELEASE_VERSION.

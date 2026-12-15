@@ -23,9 +23,9 @@ describe("Settings › Family", () => {
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
     await user.click(within(sections).getByRole("link", { name: "Family" }));
 
-    expect(await screen.findByRole("heading", { name: "Family" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/settings/family");
-    expect(await screen.findByLabelText("Family name")).toHaveValue("Kowalscy");
+    expect(await screen.findByLabelText(/^Family name/)).toHaveValue("Kowalscy");
     const timeZone = screen.getByLabelText("Time zone");
     expect(timeZone).toHaveValue("Europe/Warsaw");
     expect(within(timeZone).getByRole("option", { name: "UTC" })).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe("Settings › Family", () => {
     });
     renderApp("/settings/family");
 
-    expect(await screen.findByText("Couldn't load the family settings. Try again.")).toBeVisible();
+    expect(await screen.findByText("Couldn't load the family settings.")).toBeVisible();
   });
 
   it("saves the name and time zone, and the header shows the new name", async () => {
@@ -56,7 +56,7 @@ describe("Settings › Family", () => {
     });
     const { user } = renderApp("/settings/family");
 
-    const nameInput = await screen.findByLabelText("Family name");
+    const nameInput = await screen.findByLabelText(/^Family name/);
     const banner = screen.getByRole("banner");
     expect(nameInput).toHaveValue("");
     expect(within(banner).getByText("NotHomeAlone")).toBeVisible();
@@ -65,17 +65,13 @@ describe("Settings › Family", () => {
     await user.selectOptions(screen.getByLabelText("Time zone"), "UTC");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByText("Saved.")).toBeVisible();
+    expect(await screen.findByText("Family settings saved.")).toBeVisible();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       name: "Nowakowie",
       timeZone: "UTC",
     });
     expect(nameInput).toHaveValue("Nowakowie");
     expect(await within(banner).findByText("Nowakowie")).toBeVisible();
-
-    // An edit after the save takes "Saved" away, as the values shown are no longer the saved ones.
-    await user.type(nameInput, "x");
-    expect(screen.queryByText("Saved.")).toBeNull();
   });
 
   it("sends an empty name to take the family's name away", async () => {
@@ -86,10 +82,10 @@ describe("Settings › Family", () => {
     });
     const { user } = renderApp("/settings/family");
 
-    await user.clear(await screen.findByLabelText("Family name"));
+    await user.clear(await screen.findByLabelText(/^Family name/));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByText("Saved.")).toBeVisible();
+    expect(await screen.findByText("Family settings saved.")).toBeVisible();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       name: "",
       timeZone: "Europe/Warsaw",
@@ -103,7 +99,7 @@ describe("Settings › Family", () => {
     });
     const { user } = renderApp("/settings/family");
 
-    const nameInput = await screen.findByLabelText("Family name");
+    const nameInput = await screen.findByLabelText(/^Family name/);
     await user.clear(nameInput);
     await user.type(nameInput, "x".repeat(61));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -133,7 +129,7 @@ describe("Settings › Family", () => {
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
     await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
 
-    expect(await screen.findByText("Saved.")).toBeVisible();
+    expect(await screen.findByText("Family settings saved.")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
   });
@@ -178,7 +174,7 @@ describe("Settings › Family", () => {
     renderApp("/settings/family");
 
     expect(await screen.findByRole("heading", { name: "Not available" })).toBeVisible();
-    expect(screen.queryByLabelText("Family name")).toBeNull();
+    expect(screen.queryByLabelText(/^Family name/)).toBeNull();
     expect(calls.some((call) => call.path === url)).toBe(false);
   });
 });

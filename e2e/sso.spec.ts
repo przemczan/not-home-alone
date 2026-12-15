@@ -151,27 +151,33 @@ test("an admin adds a generic OpenID Connect provider in Settings › Sign-in", 
 }) => {
   const [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   try {
-    await admin.goto("/settings/sign-in");
-    const providers = admin.getByRole("region", { name: "Dostawcy" });
-    await expect(providers).toBeVisible();
-    await providers.getByRole("button", { name: "Dodaj dostawcę" }).click();
-
-    const dialog = admin.getByRole("dialog", { name: "Dodaj dostawcę" });
+    // A choice card's link, as Settings › Sign-in offers it with no provider yet; the shared
+    // instance may have others already, so the address is opened directly.
+    await admin.goto("/settings/sign-in?add=oidc");
+    const dialog = admin.getByRole("dialog", { name: "Dodaj dostawcę logowania" });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Rodzaj").selectOption("oidc");
-    // The redirect URI to register with the provider is known before the provider is saved.
-    const redirectUri = dialog.getByRole("group", { name: "Adres przekierowania" }).locator("code");
+    await expect(dialog.getByRole("radio", { name: "OpenID Connect" })).toBeChecked();
+    // The callback URL to register with the provider is known before the provider is saved.
+    const redirectUri = dialog
+      .getByRole("group", { name: "Adres zwrotny (przekierowania)" })
+      .locator("code");
     await expect(redirectUri).toHaveText(new RegExp(`^${ORIGIN}/api/v1/sso/[\\w-]+/callback$`));
+    await expect(dialog.getByRole("button", { name: "Kopiuj adres zwrotny" })).toBeVisible();
     const shownRedirectUri = (await redirectUri.textContent()) ?? "";
     await dialog.getByLabel("Nazwa", { exact: true }).fill(PROVIDER_NAME);
-    await dialog.getByLabel("Wystawca").fill(ISSUER);
+    await dialog.getByLabel("Adres URL wystawcy").fill(ISSUER);
     await dialog.getByLabel("Identyfikator klienta").fill(MOCK_OIDC_CLIENT_ID);
     await dialog.getByLabel("Sekret klienta", { exact: true }).fill(MOCK_OIDC_CLIENT_SECRET);
     await expect(dialog.getByRole("switch", { name: "Włączony" })).toBeChecked();
     await dialog.getByRole("button", { name: "Dodaj dostawcę" }).click();
-    await expect(admin.getByText("Dodano dostawcę")).toBeVisible();
+    await expect(admin.getByText(`Dodano: ${PROVIDER_NAME}.`)).toBeVisible();
     await expect(dialog).toBeHidden();
-    await expect(providers.getByRole("switch", { name: `Włącz ${PROVIDER_NAME}` })).toBeChecked();
+    // Closed, the address no longer opens the dialog.
+    await expect(admin).toHaveURL(`${ORIGIN}/settings/sign-in`);
+    const providers = admin.getByRole("region", { name: "Dostawcy logowania" });
+    const row = providers.getByRole("listitem").filter({ hasText: PROVIDER_NAME });
+    await expect(row.getByText("Włączony", { exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: `Edytuj ${PROVIDER_NAME}` })).toBeVisible();
 
     providerId = shownRedirectUri.split("/").at(-2);
     const settings = await admin.request.get("/api/v1/settings/sso-providers");
@@ -429,17 +435,21 @@ test("a disabled provider is hidden on the sign-in and join pages, and signs no 
   const [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   try {
     await admin.goto("/settings/sign-in");
-    const providers = admin.getByRole("region", { name: "Dostawcy" });
-    const enabled = providers.getByRole("switch", { name: `Włącz ${PROVIDER_NAME}` });
+    const providers = admin.getByRole("region", { name: "Dostawcy logowania" });
+    const row = providers.getByRole("listitem").filter({ hasText: PROVIDER_NAME });
+    await expect(row.getByText("Włączony", { exact: true })).toBeVisible();
+    await row.getByRole("button", { name: `Edytuj ${PROVIDER_NAME}` }).click();
+    const dialog = admin.getByRole("dialog", { name: `Edytuj: ${PROVIDER_NAME}` });
+    // Sign-ins are linked to it, so it can only be turned off.
+    await expect(dialog.getByRole("button", { name: "Usuń", exact: true })).toBeDisabled();
+    const enabled = dialog.getByRole("switch", { name: "Włączony" });
     await expect(enabled).toBeChecked();
-    // Sign-ins are linked to it, so it can only be disabled.
-    await expect(providers.getByRole("button", { name: `Usuń ${PROVIDER_NAME}` })).toBeDisabled();
     await enabled.click();
-    await expect(enabled).not.toBeChecked();
+    await dialog.getByRole("button", { name: "Zapisz zmiany" }).click();
+    await expect(admin.getByText(`Zapisano: ${PROVIDER_NAME}.`)).toBeVisible();
+    await expect(dialog).toBeHidden();
     await admin.reload();
-    await expect(
-      providers.getByRole("switch", { name: `Włącz ${PROVIDER_NAME}` }),
-    ).not.toBeChecked();
+    await expect(row.getByText("Wyłączony", { exact: true })).toBeVisible();
 
     const signIn = await signInPage(browser);
     await expect(signIn.getByRole("button", { name: /^Zaloguj się przez / })).toHaveCount(0);

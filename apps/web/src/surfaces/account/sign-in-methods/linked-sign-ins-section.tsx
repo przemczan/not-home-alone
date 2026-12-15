@@ -2,8 +2,10 @@ import { problemTypes, type SignInMethods, type SsoLink } from "@nothomealone/co
 import { Alert, Button, Card, Dialog, Icon, useToast } from "@nothomealone/design-system";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSession } from "../../../api/session.ts";
 import { useEnabledSsoProviders, useStartOwnSsoLink, useUnlinkOwnSso } from "../../../api/sso.ts";
 import { problemTypeOf } from "../../../shell/errors.ts";
+import { RouterButtonLink } from "../../../shell/router-button-link.tsx";
 import { useSsoCallbackError } from "../../../shell/sso-callback-error.ts";
 import { LinkDetails } from "../../../shell/sso-link-details.tsx";
 import { momentFormatter, writeErrorOf } from "./write-error.ts";
@@ -46,13 +48,18 @@ export function LinkedSignInsSection({ methods }: { readonly methods: SignInMeth
   // Leaving for the provider: its button spins until the page goes.
   const leavingFor = startLink.isPending || startLink.isSuccess ? startLink.variables : undefined;
 
-  if (links.length === 0 && linkable.length === 0 && callbackError === undefined) return null;
+  // No provider to link and nothing linked: say where providers come from rather than hide.
+  const noProvider = providers.isSuccess && links.length === 0 && linkable.length === 0;
   return (
-    <Card title={t("signInMethods.linked.title")}>
+    <Card title={t("signInMethods.linked.title")} subtitle={t("signInMethods.linked.description")}>
       <div className="flex min-w-0 flex-col gap-4">
-        <p className="m-0 type-body break-words text-muted-foreground">
-          {links.length === 0 ? t("signInMethods.linked.none") : t("signInMethods.linked.body")}
-        </p>
+        {noProvider ? (
+          <NoProviderHint />
+        ) : (
+          <p className="m-0 type-body break-words text-muted-foreground">
+            {links.length === 0 ? t("signInMethods.linked.none") : t("signInMethods.linked.body")}
+          </p>
+        )}
         {links.length === 0 ? null : (
           <>
             <p id={headingId} className="sr-only">
@@ -137,6 +144,45 @@ export function LinkedSignInsSection({ methods }: { readonly methods: SignInMeth
         }
       />
     </Card>
+  );
+}
+
+/**
+ * Where providers come from, while the family has none enabled: an admin is led to Settings ›
+ * Sign-in to set one up; anyone else is told to ask an admin.
+ */
+function NoProviderHint() {
+  const { t } = useTranslation("accounts");
+  const session = useSession();
+  const isAdmin = session.data?.signedIn === true && session.data.member.isAdmin;
+  return (
+    <div className="flex min-w-0 flex-col gap-3 rounded-md border border-dashed border-border-strong p-4 md:flex-row md:items-center md:gap-4">
+      <div className="flex min-w-0 flex-1 items-start gap-4">
+        <span className="grid size-10 flex-none place-items-center rounded-md bg-secondary text-muted-foreground">
+          <Icon name="globe" size={16} />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="m-0 type-body font-medium break-words text-foreground">
+            {t("signInMethods.linked.noProvider.title")}
+          </p>
+          <p className="m-0 max-w-110 type-body-sm break-words text-muted-foreground">
+            {isAdmin
+              ? t("signInMethods.linked.noProvider.admin")
+              : t("signInMethods.linked.noProvider.member")}
+          </p>
+        </div>
+      </div>
+      {isAdmin ? (
+        <RouterButtonLink
+          to="/settings/sign-in"
+          variant="secondary"
+          iconRight={<Icon name="arrow-right" size={14} />}
+          className="self-start md:self-center"
+        >
+          {t("signInMethods.linked.noProvider.adminAction")}
+        </RouterButtonLink>
+      ) : null}
+    </div>
   );
 }
 

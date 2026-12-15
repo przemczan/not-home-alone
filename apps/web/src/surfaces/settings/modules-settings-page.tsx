@@ -1,11 +1,11 @@
 import { problemTypes, type ModuleEntry } from "@nothomealone/contracts";
-import { Alert, Card, PageHeader, PageLayout, Switch } from "@nothomealone/design-system";
+import { Alert, Card, Switch } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useModules, useSwitchModule } from "../../api/modules.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { SettingsSections } from "./settings-sections.tsx";
+import { SettingsLayout } from "./settings-layout.tsx";
 
 /** Settings › Modules: an admin switches each module on or off for the whole family. */
 export function ModulesSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
@@ -38,10 +38,7 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
           : t(commonErrorKey(error));
 
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("settings.modules.title")} description={t("settings.modules.intro")}>
-        <SettingsSections current="modules" />
-      </PageHeader>
+    <SettingsLayout current="modules" intro={t("settings.modules.intro")}>
       {modules.isError ? <Alert tone="danger">{t("settings.modules.loadFailed")}</Alert> : null}
       {modules.isSuccess && modules.data.modules.length === 0 ? (
         <p className="m-0 type-body text-muted-foreground">{t("settings.modules.empty")}</p>
@@ -71,6 +68,6 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
         </Card>
       ) : null}
       {switchError === undefined ? null : <Alert tone="danger">{switchError}</Alert>}
-    </PageLayout>
+    </SettingsLayout>
   );
 }

@@ -145,5 +145,33 @@ describe("Tabs", () => {
         "/settings/profile",
       );
     });
+
+    it("scroll the strip, not the page, to bring the current one into view", () => {
+      // A 200px strip whose second tab starts at 300px, past its right edge.
+      const boxes = new Map([
+        ["NAV", { x: 0, width: 200 }],
+        ["Profile", { x: 0, width: 100 }],
+        ["Sessions", { x: 300, width: 100 }],
+      ]);
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+        this: Element,
+      ) {
+        const box = boxes.get(this.tagName) ?? boxes.get(this.textContent);
+        return DOMRect.fromRect({ ...box, height: 48 });
+      });
+      const scrollLeft = vi.spyOn(Element.prototype, "scrollLeft", "set");
+      render(<Tabs aria-label="Account" tabs={links} value="sessions" />);
+      // Centred: 300px in, less half the room the 100px tab leaves in the 200px strip.
+      expect(scrollLeft).toHaveBeenCalledExactlyOnceWith(250);
+      expect(scrollLeft.mock.contexts[0]).toBe(screen.getByRole("navigation", { name: "Account" }));
+      vi.restoreAllMocks();
+    });
+
+    it("leave the strip as it is while the current one is in view", () => {
+      const scrollLeft = vi.spyOn(Element.prototype, "scrollLeft", "set");
+      render(<Tabs aria-label="Account" tabs={links} value="profile" />);
+      expect(scrollLeft).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
+    });
   });
 });

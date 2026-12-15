@@ -14,7 +14,7 @@ test("Settings › Backups shows the target as not set and takes a snapshot by h
     .getByRole("link", { name: "Kopie zapasowe" })
     .click();
 
-  await expect(admin.getByRole("heading", { name: "Kopie zapasowe" })).toBeVisible();
+  await expect(admin.getByRole("heading", { level: 1, name: "Ustawienia" })).toBeVisible();
   await expect(admin.getByText("Nie ustawiono")).toBeVisible();
   await expect(admin.getByRole("group", { name: "Polecenie ustawienia folderu" })).toContainText(
     "sudo nothomealone backup-target",

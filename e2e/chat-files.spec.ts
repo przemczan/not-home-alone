@@ -98,7 +98,7 @@ async function openFileSettings(admin: Page): Promise<void> {
     .getByRole("navigation", { name: "Sekcje ustawień" })
     .getByRole("link", { name: "Pliki" })
     .click();
-  await expect(admin.getByRole("heading", { name: "Pliki" })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Limity przesyłania" })).toBeVisible();
 }
 
 test("files sent with no text show live, play or download by their name, count in storage use, and go with their message", async ({
@@ -251,7 +251,7 @@ test("a file over the size limit an admin lowered shows the limit in the compose
   ]);
   const sizeLimit = admin.getByLabel("Największy plik");
   const save = admin.getByRole("button", { name: "Zapisz zmiany" });
-  const saved = admin.getByText("Zapisano. Kolejne przesyłanie użyje nowych wartości.");
+  const saved = admin.getByText("Zapisano limity przesyłania.");
 
   await openFileSettings(admin);
   await expect(sizeLimit).toHaveValue(/^\d+$/);

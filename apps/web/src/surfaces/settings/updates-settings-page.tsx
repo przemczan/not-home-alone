@@ -15,9 +15,8 @@ import {
   CopyField,
   DescriptionList,
   Disclosure,
-  PageHeader,
-  PageLayout,
   ProgressBar,
+  Section,
   type CopyFieldMessages,
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
@@ -41,7 +40,8 @@ import {
   UPDATE_STEP_COUNT,
   updateFromUiOn,
 } from "./update-commands.ts";
-import { SettingsSections } from "./settings-sections.tsx";
+import { SettingsLayout } from "./settings-layout.tsx";
+import { SettingsLoadState } from "./settings-load-state.tsx";
 
 /**
  * Settings › Updates (docs/installation/decisions/0014-updates-screen.md): the release running, the
@@ -60,19 +60,25 @@ function UpdatesSettings() {
   const { t } = useTranslation();
   const updates = useUpdates();
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("settings.updates.title")} description={t("settings.updates.intro")}>
-        <SettingsSections current="updates" />
-      </PageHeader>
-      {updates.isError ? <Alert tone="danger">{t("settings.updates.loadFailed")}</Alert> : null}
-      {updates.isSuccess ? <Updates overview={updates.data} /> : null}
-    </PageLayout>
+    <SettingsLayout current="updates" intro={t("settings.updates.intro")}>
+      {updates.isSuccess ? (
+        <Updates overview={updates.data} />
+      ) : (
+        <SettingsLoadState
+          title={t("settings.updates.release.title")}
+          query={updates}
+          loadFailed={t("settings.updates.loadFailed")}
+          rows={3}
+        />
+      )}
+    </SettingsLayout>
   );
 }
 
 function Updates({ overview }: { readonly overview: UpdatesOverview }) {
   const { t } = useTranslation();
   const install = useInstallUpdate();
+  const check = useCheckForUpdates();
   // Followed from Install update on, or from the page's load when a run is already going.
   const followed = useUpdateRun({
     polling: install.isSuccess || overview.run?.state === "running",
@@ -81,28 +87,39 @@ function Updates({ overview }: { readonly overview: UpdatesOverview }) {
   const restarting = followed.data?.unreachableSince != null;
   const finishedHere = followed.data !== undefined && !restarting && run?.state !== "running";
   return (
-    <Card title={t("settings.updates.release.title")}>
-      <div className="flex min-w-0 flex-col gap-4">
-        <Release overview={overview} run={run} />
-        <CheckNow overview={overview} />
-        <div className="flex min-w-0 flex-col gap-3 border-t border-solid border-border pt-4">
-          {followed.error === null ? null : (
-            <Alert tone="danger">
-              {followed.error instanceof UpdateRunLost
-                ? t("settings.updates.run.lost")
-                : t(commonErrorKey(followed.error))}
-            </Alert>
-          )}
-          {run !== null && (run.state === "running" || restarting) ? (
-            <RunProgress run={run} restarting={restarting} />
-          ) : finishedHere && run !== null ? (
-            <RunResult run={run} />
-          ) : (
-            <Action overview={overview} install={install} />
-          )}
-        </div>
-      </div>
-    </Card>
+    <>
+      <Section
+        title={t("settings.updates.release.title")}
+        actions={<CheckNowButton overview={overview} check={check} />}
+      >
+        <Card>
+          <div className="flex min-w-0 flex-col gap-4">
+            <Release overview={overview} run={run} />
+            <CheckNowStatus overview={overview} check={check} />
+          </div>
+        </Card>
+      </Section>
+      <Section title={t("settings.updates.update.title")}>
+        <Card>
+          <div className="flex min-w-0 flex-col gap-3">
+            {followed.error === null ? null : (
+              <Alert tone="danger">
+                {followed.error instanceof UpdateRunLost
+                  ? t("settings.updates.run.lost")
+                  : t(commonErrorKey(followed.error))}
+              </Alert>
+            )}
+            {run !== null && (run.state === "running" || restarting) ? (
+              <RunProgress run={run} restarting={restarting} />
+            ) : finishedHere && run !== null ? (
+              <RunResult run={run} />
+            ) : (
+              <Action overview={overview} install={install} />
+            )}
+          </div>
+        </Card>
+      </Section>
+    </>
   );
 }
 
@@ -257,32 +274,42 @@ function RunSummary({ run }: { readonly run: UpdateRun }) {
   );
 }
 
-function CheckNow({ overview }: { readonly overview: UpdatesOverview }) {
+function CheckNowButton({
+  overview,
+  check,
+}: {
+  readonly overview: UpdatesOverview;
+  readonly check: ReturnType<typeof useCheckForUpdates>;
+}) {
   const { t } = useTranslation();
-  const check = useCheckForUpdates();
+  if (!overview.check.enabled) return null;
+  return (
+    <Button
+      variant="secondary"
+      disabled={check.isPending}
+      onClick={() => {
+        check.mutate();
+      }}
+    >
+      {check.isPending ? t("settings.updates.check.running") : t("settings.updates.check.button")}
+    </Button>
+  );
+}
+
+function CheckNowStatus({
+  overview,
+  check,
+}: {
+  readonly overview: UpdatesOverview;
+  readonly check: ReturnType<typeof useCheckForUpdates>;
+}) {
+  const { t } = useTranslation();
   if (!overview.check.enabled) {
     return (
       <p className="m-0 type-body-sm text-muted-foreground">{t("settings.updates.check.off")}</p>
     );
   }
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      {check.error === null ? null : <CheckError error={check.error} />}
-      <div>
-        <Button
-          variant="secondary"
-          disabled={check.isPending}
-          onClick={() => {
-            check.mutate();
-          }}
-        >
-          {check.isPending
-            ? t("settings.updates.check.running")
-            : t("settings.updates.check.button")}
-        </Button>
-      </div>
-    </div>
-  );
+  return check.error === null ? null : <CheckError error={check.error} />;
 }
 
 function CheckError({ error }: { readonly error: Error }) {

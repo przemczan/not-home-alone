@@ -1,0 +1,42 @@
+import { problemTypes } from "@nothomealone/contracts";
+import type { TFunction } from "i18next";
+import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+
+/**
+ * What a refused change of the providers says, in the `common` namespace. The issuer's own errors
+ * show on its field instead: see `issuerWriteError`.
+ */
+export function providerWriteError(error: unknown, t: TFunction): string | undefined {
+  if (error === null || error === undefined) return undefined;
+  switch (problemTypeOf(error)) {
+    case problemTypes.forbidden:
+      return t("settings.sso.forbidden");
+    case problemTypes.recentSignInRequired:
+      return t("settings.sso.confirmNeeded");
+    case problemTypes.validationFailed:
+      return t("settings.sso.invalid");
+    case problemTypes.ssoProviderInUse:
+      return t("settings.sso.inUse");
+    default:
+      return t(commonErrorKey(error));
+  }
+}
+
+/** Whether the server refused the issuer itself, which its field then says. */
+export function isIssuerError(error: unknown): boolean {
+  const type = problemTypeOf(error);
+  return type === problemTypes.ssoDiscoveryFailed || type === problemTypes.ssoIssuerLocked;
+}
+
+/** What the issuer field says of a refused issuer, naming the discovery document to check. */
+export function issuerWriteError(error: unknown, issuer: string, t: TFunction): string | undefined {
+  switch (problemTypeOf(error)) {
+    case problemTypes.ssoDiscoveryFailed:
+      // The document sits under the issuer's path, so a trailing slash would double up.
+      return t("settings.sso.discoveryFailed", { issuer: issuer.trim().replace(/\/+$/, "") });
+    case problemTypes.ssoIssuerLocked:
+      return t("settings.sso.issuerLocked");
+    default:
+      return undefined;
+  }
+}

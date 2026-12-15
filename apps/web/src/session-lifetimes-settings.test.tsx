@@ -23,8 +23,10 @@ const securitySettings = {
   signInFailuresPerHour: 100,
 };
 
+/** The loaded group: the one loading is another element, which the form replaces. */
 async function lifetimesGroup(): Promise<HTMLElement> {
-  return screen.findByRole("region", { name: "Session lifetimes" });
+  await screen.findByRole("group", { name: "On a member's own device" });
+  return screen.getByRole("region", { name: "Session lifetimes" });
 }
 
 /** A field by its device's group, the lifetime's label, and for a shared device its unit. */
@@ -104,7 +106,9 @@ describe("Settings › Sign-in › Session lifetimes", () => {
     await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
 
     expect(
-      await within(group).findByText("Saved. The new lifetimes apply to every session at once."),
+      await within(screen.getByRole("region", { name: "Notifications" })).findByText(
+        "Session lifetimes saved.",
+      ),
     ).toBeVisible();
     expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
       changed,

@@ -17,7 +17,8 @@ export interface SectionProps {
 /**
  * A titled group of a page's content, for content that reads as one part but needs no box around
  * it: an `h2` with an optional description and actions, then the content. A page's groups sit
- * 16px apart in its PageLayout.
+ * 16px apart in its PageLayout; a Section that follows another sits 32px from it, so titled
+ * groups read as separate.
  *
  * @example
  * <Section title="Devices" description="Where you are signed in." actions={<Button variant="secondary">Sign out others</Button>}>
@@ -27,8 +28,12 @@ export interface SectionProps {
 export function Section({ title, description, actions, children, className }: SectionProps) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className={cn("flex min-w-0 flex-col gap-3", className)}>
-      <header className="flex items-start gap-3">
+    <section
+      data-slot="section"
+      aria-labelledby={titleId}
+      className={cn("flex min-w-0 flex-col gap-3 [[data-slot=section]+&]:mt-4", className)}
+    >
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="m-0 type-section-title text-foreground">
             {title}
@@ -38,7 +43,7 @@ export function Section({ title, description, actions, children, className }: Se
           )}
         </div>
         {actions != null && <div className="flex flex-none items-center gap-2">{actions}</div>}
-      </header>
+      </div>
       {children}
     </section>
   );

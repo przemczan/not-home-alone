@@ -35,7 +35,7 @@ test("an admin finds their sign-in and a module switch in Settings › Audit log
   const [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   await admin.goto("/");
   await goTo(admin, "Ustawienia");
-  await expect(admin.getByRole("heading", { name: "Moduły" })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
   await switchModule(admin, false);
   await switchModule(admin, true);
 
@@ -43,7 +43,7 @@ test("an admin finds their sign-in and a module switch in Settings › Audit log
     .getByRole("navigation", { name: "Sekcje ustawień" })
     .getByRole("link", { name: "Dziennik zdarzeń" })
     .click();
-  await expect(admin.getByRole("heading", { name: "Dziennik zdarzeń", level: 1 })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
   await expect(admin.getByLabel("Przechowuj wpisy przez")).toHaveValue(/^\d+$/);
 
   // The first admin's events from today: this test's sign-in, and both switches after it.

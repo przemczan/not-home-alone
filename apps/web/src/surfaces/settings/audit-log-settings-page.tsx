@@ -9,15 +9,16 @@ import {
   type SecuritySettings,
 } from "@nothomealone/contracts";
 import {
-  Alert,
   Button,
+  Card,
+  Field,
   Input,
-  PageHeader,
-  PageLayout,
+  Section,
   Select,
+  useToast,
   type SelectOption,
 } from "@nothomealone/design-system";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuditLog, type AuditLogFilters } from "../../api/audit-log.ts";
 import { useMembers } from "../../api/members.ts";
@@ -27,8 +28,9 @@ import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { AuditEntriesList } from "../../shell/audit-entries-list.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
-import { SettingsGroup } from "./settings-group.tsx";
-import { SettingsSections } from "./settings-sections.tsx";
+import { SettingsFormSection } from "./settings-form-section.tsx";
+import { SettingsLayout } from "./settings-layout.tsx";
+import { SettingsLoadState } from "./settings-load-state.tsx";
 
 /** Settings › Audit log: an admin reads the security events, with filters, and sets how long they're kept. */
 export function AuditLogSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
@@ -43,15 +45,21 @@ function AuditLog({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const settings = useSecuritySettings();
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("settings.auditLog.title")} description={t("settings.auditLog.intro")}>
-        <SettingsSections current="audit-log" />
-      </PageHeader>
+    <SettingsLayout current="audit-log" intro={t("settings.auditLog.intro")}>
       {/* Retention first, short, so it isn't under a page or more of events. */}
-      {settings.isError ? <Alert tone="danger">{t("settings.security.loadFailed")}</Alert> : null}
-      {settings.isSuccess ? <Retention settings={settings.data} /> : null}
+      {settings.isSuccess ? (
+        <Retention settings={settings.data} />
+      ) : (
+        <SettingsLoadState
+          title={t("settings.auditLog.retention.title")}
+          description={t("settings.auditLog.retention.description")}
+          query={settings}
+          loadFailed={t("settings.auditLog.retention.loadFailed")}
+          rows={1}
+        />
+      )}
       <AuditEvents surfaces={surfaces} />
-    </PageLayout>
+    </SettingsLayout>
   );
 }
 
@@ -152,90 +160,92 @@ function AuditEvents({ surfaces }: { readonly surfaces: readonly WebSurface[] })
   const filtered = Object.keys(applied).length > 0;
 
   return (
-    <SettingsGroup title={t("settings.auditLog.events")}>
-      <div className="flex min-w-0 flex-col gap-5">
-        <form
-          aria-label={t("settings.auditLog.filters.label")}
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-          className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          <Select
-            label={t("settings.auditLog.filters.event")}
-            value={fields.event}
-            options={eventOptions}
-            onChange={(event) => {
-              change({ event });
+    <Section title={t("settings.auditLog.events")}>
+      <Card>
+        <div className="flex min-w-0 flex-col gap-5">
+          <form
+            aria-label={t("settings.auditLog.filters.label")}
+            onSubmit={(event) => {
+              event.preventDefault();
             }}
+            className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            <Select
+              label={t("settings.auditLog.filters.event")}
+              value={fields.event}
+              options={eventOptions}
+              onChange={(event) => {
+                change({ event });
+              }}
+            />
+            <Select
+              label={t("settings.auditLog.filters.member")}
+              hint={t("settings.auditLog.filters.memberHint")}
+              value={fields.memberId}
+              options={[
+                { value: "", label: t("settings.auditLog.filters.anyMember") },
+                ...memberList.map((member) => ({ value: member.id, label: memberName(member, t) })),
+              ]}
+              onChange={(memberId) => {
+                change({ memberId });
+              }}
+            />
+            <Select
+              label={t("settings.auditLog.filters.outcome")}
+              value={fields.outcome}
+              options={[
+                { value: "", label: t("settings.auditLog.filters.anyOutcome") },
+                ...auditOutcomes.map((outcome) => ({
+                  value: outcome,
+                  label: t(`audit.outcomes.${outcome}`, { ns: "accounts" }),
+                })),
+              ]}
+              onChange={(outcome) => {
+                change({ outcome });
+              }}
+            />
+            <Input
+              type="date"
+              label={t("settings.auditLog.filters.from")}
+              value={fields.from}
+              onChange={(event) => {
+                change({ from: event.target.value });
+              }}
+            />
+            <Input
+              type="date"
+              label={t("settings.auditLog.filters.to")}
+              value={fields.to}
+              onChange={(event) => {
+                change({ to: event.target.value });
+              }}
+              error={toBeforeFrom ? t("settings.auditLog.filters.toBeforeFrom") : undefined}
+            />
+            {Object.values(fields).every((value) => value === "") ? null : (
+              <div className="flex items-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setFields(noFilters);
+                    setApplied({});
+                  }}
+                >
+                  {t("settings.auditLog.filters.clear")}
+                </Button>
+              </div>
+            )}
+          </form>
+          <AuditEntriesList
+            query={log}
+            emptyTitle={t(filtered ? "settings.auditLog.emptyFiltered" : "settings.auditLog.empty")}
+            loadFailed={t("settings.auditLog.loadFailed")}
+            memberName={nameOf}
+            moduleName={moduleName}
           />
-          <Select
-            label={t("settings.auditLog.filters.member")}
-            hint={t("settings.auditLog.filters.memberHint")}
-            value={fields.memberId}
-            options={[
-              { value: "", label: t("settings.auditLog.filters.anyMember") },
-              ...memberList.map((member) => ({ value: member.id, label: memberName(member, t) })),
-            ]}
-            onChange={(memberId) => {
-              change({ memberId });
-            }}
-          />
-          <Select
-            label={t("settings.auditLog.filters.outcome")}
-            value={fields.outcome}
-            options={[
-              { value: "", label: t("settings.auditLog.filters.anyOutcome") },
-              ...auditOutcomes.map((outcome) => ({
-                value: outcome,
-                label: t(`audit.outcomes.${outcome}`, { ns: "accounts" }),
-              })),
-            ]}
-            onChange={(outcome) => {
-              change({ outcome });
-            }}
-          />
-          <Input
-            type="date"
-            label={t("settings.auditLog.filters.from")}
-            value={fields.from}
-            onChange={(event) => {
-              change({ from: event.target.value });
-            }}
-          />
-          <Input
-            type="date"
-            label={t("settings.auditLog.filters.to")}
-            value={fields.to}
-            onChange={(event) => {
-              change({ to: event.target.value });
-            }}
-            error={toBeforeFrom ? t("settings.auditLog.filters.toBeforeFrom") : undefined}
-          />
-          {Object.values(fields).every((value) => value === "") ? null : (
-            <div className="flex items-end">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  setFields(noFilters);
-                  setApplied({});
-                }}
-              >
-                {t("settings.auditLog.filters.clear")}
-              </Button>
-            </div>
-          )}
-        </form>
-        <AuditEntriesList
-          query={log}
-          emptyTitle={t(filtered ? "settings.auditLog.emptyFiltered" : "settings.auditLog.empty")}
-          loadFailed={t("settings.auditLog.loadFailed")}
-          memberName={nameOf}
-          moduleName={moduleName}
-        />
-      </div>
-    </SettingsGroup>
+        </div>
+      </Card>
+    </Section>
   );
 }
 
@@ -244,13 +254,13 @@ const retentionBounds = { min: AUDIT_RETENTION_DAYS_MIN, max: AUDIT_RETENTION_DA
 /** How long entries are kept, sent with the sign-in limits as they are. */
 function Retention({ settings }: { readonly settings: SecuritySettings }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const changeSettings = useChangeSecuritySettings();
   const [days, setDays] = useState(() => String(settings.auditRetentionDays));
   const [checked, setChecked] = useState(false);
   const check = checkWholeNumber(days, retentionBounds.min, retentionBounds.max);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setChecked(true);
     if (!("value" in check)) return;
     changeSettings.mutate(
@@ -263,6 +273,7 @@ function Retention({ settings }: { readonly settings: SecuritySettings }) {
         onSuccess: (saved) => {
           setDays(String(saved.auditRetentionDays));
           setChecked(false);
+          toast.show({ tone: "success", title: t("settings.auditLog.retention.saved") });
         },
       },
     );
@@ -271,13 +282,24 @@ function Retention({ settings }: { readonly settings: SecuritySettings }) {
   const saveError = securitySaveError(changeSettings.error, t);
 
   return (
-    <SettingsGroup
+    <SettingsFormSection
       title={t("settings.auditLog.retention.title")}
       description={t("settings.auditLog.retention.description")}
+      saving={changeSettings.isPending}
+      error={saveError}
+      onSubmit={submit}
     >
-      <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
+      <Field
+        label={t("settings.auditLog.retention.label")}
+        hint={t("settings.auditLog.retention.hint", retentionBounds)}
+        error={
+          checked && "problem" in check
+            ? t(`settings.auditLog.retention.${check.problem}`, retentionBounds)
+            : undefined
+        }
+      >
         <Input
-          label={t("settings.auditLog.retention.label")}
+          className="w-field-xs max-w-full"
           inputMode="numeric"
           autoComplete="off"
           value={days}
@@ -290,23 +312,8 @@ function Retention({ settings }: { readonly settings: SecuritySettings }) {
               {t("settings.auditLog.retention.unit")}
             </span>
           }
-          hint={t("settings.auditLog.retention.hint", retentionBounds)}
-          error={
-            checked && "problem" in check
-              ? t(`settings.auditLog.retention.${check.problem}`, retentionBounds)
-              : undefined
-          }
         />
-        {saveError === undefined ? null : <Alert tone="danger">{saveError}</Alert>}
-        {changeSettings.isSuccess ? (
-          <Alert tone="success">{t("settings.auditLog.retention.saved")}</Alert>
-        ) : null}
-        <div>
-          <Button type="submit" disabled={changeSettings.isPending}>
-            {t("settings.security.save")}
-          </Button>
-        </div>
-      </form>
-    </SettingsGroup>
+      </Field>
+    </SettingsFormSection>
   );
 }

@@ -14,8 +14,8 @@ import {
   Card,
   CopyField,
   DescriptionList,
-  PageHeader,
-  PageLayout,
+  Section,
+  useToast,
   type CopyFieldMessages,
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
@@ -25,7 +25,8 @@ import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
 import { formatSize } from "../../shell/units.ts";
 import { backupTargetCommand, restoreCommand } from "./backup-commands.ts";
-import { SettingsSections } from "./settings-sections.tsx";
+import { SettingsLayout } from "./settings-layout.tsx";
+import { SettingsLoadState } from "./settings-load-state.tsx";
 
 /**
  * Settings › Backups (docs/installation/decisions/0015-backups-screen.md): whether backups work,
@@ -44,13 +45,18 @@ function BackupsSettings() {
   const { t } = useTranslation();
   const backups = useBackups();
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("settings.backups.title")} description={t("settings.backups.intro")}>
-        <SettingsSections current="backups" />
-      </PageHeader>
-      {backups.isError ? <Alert tone="danger">{t("settings.backups.loadFailed")}</Alert> : null}
-      {backups.isSuccess ? <Backups status={backups.data} /> : null}
-    </PageLayout>
+    <SettingsLayout current="backups" intro={t("settings.backups.intro")}>
+      {backups.isSuccess ? (
+        <Backups status={backups.data} />
+      ) : (
+        <SettingsLoadState
+          title={t("settings.backups.onServer.title")}
+          query={backups}
+          loadFailed={t("settings.backups.loadFailed")}
+          rows={3}
+        />
+      )}
+    </SettingsLayout>
   );
 }
 
@@ -119,50 +125,73 @@ function OnTheServer({ status }: { readonly status: BackupStatus }) {
   const { t, i18n } = useTranslation();
   const formatMoment = useFormatMoment();
   const { lastSnapshot, nextRunAt } = status;
+  const takeBackup = useTakeBackup();
+  const toast = useToast();
   return (
-    <Card title={t("settings.backups.onServer.title")}>
-      <div className="flex min-w-0 flex-col gap-4">
-        <DescriptionList
-          items={[
-            {
-              label: t("settings.backups.onServer.lastSnapshot"),
-              value:
-                lastSnapshot === null ? (
-                  t("settings.backups.none")
-                ) : (
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span>
-                        {lastSnapshot.bytes === null
-                          ? formatMoment(lastSnapshot.at)
-                          : t("settings.backups.momentAndSize", {
-                              moment: formatMoment(lastSnapshot.at),
-                              size: formatSize(lastSnapshot.bytes, i18n.language),
-                            })}
+    <Section
+      title={t("settings.backups.onServer.title")}
+      actions={
+        <Button
+          variant="secondary"
+          disabled={takeBackup.isPending}
+          onClick={() => {
+            takeBackup.mutate(undefined, {
+              onSuccess: () => {
+                toast.show({ tone: "success", title: t("settings.backups.backUpNow.done") });
+              },
+            });
+          }}
+        >
+          {takeBackup.isPending
+            ? t("settings.backups.backUpNow.running")
+            : t("settings.backups.backUpNow.button")}
+        </Button>
+      }
+    >
+      <Card>
+        <div className="flex min-w-0 flex-col gap-4">
+          <DescriptionList
+            items={[
+              {
+                label: t("settings.backups.onServer.lastSnapshot"),
+                value:
+                  lastSnapshot === null ? (
+                    t("settings.backups.none")
+                  ) : (
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span>
+                          {lastSnapshot.bytes === null
+                            ? formatMoment(lastSnapshot.at)
+                            : t("settings.backups.momentAndSize", {
+                                moment: formatMoment(lastSnapshot.at),
+                                size: formatSize(lastSnapshot.bytes, i18n.language),
+                              })}
+                        </span>
+                        <OutcomeBadge outcome={lastSnapshot.outcome} />
                       </span>
-                      <OutcomeBadge outcome={lastSnapshot.outcome} />
+                      {lastSnapshot.reason === null ? null : (
+                        <span className="type-body-sm break-words text-muted-foreground">
+                          {lastSnapshot.reason}
+                        </span>
+                      )}
                     </span>
-                    {lastSnapshot.reason === null ? null : (
-                      <span className="type-body-sm break-words text-muted-foreground">
-                        {lastSnapshot.reason}
-                      </span>
-                    )}
-                  </span>
-                ),
-            },
-            {
-              label: t("settings.backups.onServer.nextRun"),
-              value:
-                nextRunAt === null
-                  ? t("settings.backups.onServer.notScheduled")
-                  : formatMoment(nextRunAt),
-            },
-          ]}
-        />
-        <KeptSnapshots snapshots={status.snapshots} installMethod={status.installMethod} />
-        <BackUpNow />
-      </div>
-    </Card>
+                  ),
+              },
+              {
+                label: t("settings.backups.onServer.nextRun"),
+                value:
+                  nextRunAt === null
+                    ? t("settings.backups.onServer.notScheduled")
+                    : formatMoment(nextRunAt),
+              },
+            ]}
+          />
+          <KeptSnapshots snapshots={status.snapshots} installMethod={status.installMethod} />
+          <BackUpNowError error={takeBackup.error} />
+        </div>
+      </Card>
+    </Section>
   );
 }
 
@@ -217,39 +246,19 @@ function KeptSnapshots({
   );
 }
 
-function BackUpNow() {
+function BackUpNowError({ error }: { readonly error: Error | null }) {
   const { t } = useTranslation();
-  const takeBackup = useTakeBackup();
-  const error = takeBackup.error;
+  if (error === null) return null;
   const errorType = problemTypeOf(error);
+  if (errorType === problemTypes.backupBusy) {
+    return <Alert tone="warning">{t("settings.backups.backUpNow.busy")}</Alert>;
+  }
   return (
-    <div className="flex min-w-0 flex-col gap-3 border-t border-solid border-border pt-4">
-      {takeBackup.isSuccess ? (
-        <Alert tone="success">{t("settings.backups.backUpNow.done")}</Alert>
-      ) : null}
-      {error === null ? null : errorType === problemTypes.backupBusy ? (
-        <Alert tone="warning">{t("settings.backups.backUpNow.busy")}</Alert>
-      ) : (
-        <Alert tone="danger">
-          {errorType === problemTypes.backupFailed
-            ? t("settings.backups.backUpNow.failed")
-            : t(commonErrorKey(error))}
-        </Alert>
-      )}
-      <div>
-        <Button
-          variant="secondary"
-          disabled={takeBackup.isPending}
-          onClick={() => {
-            takeBackup.mutate();
-          }}
-        >
-          {takeBackup.isPending
-            ? t("settings.backups.backUpNow.running")
-            : t("settings.backups.backUpNow.button")}
-        </Button>
-      </div>
-    </div>
+    <Alert tone="danger">
+      {errorType === problemTypes.backupFailed
+        ? t("settings.backups.backUpNow.failed")
+        : t(commonErrorKey(error))}
+    </Alert>
   );
 }
 
@@ -267,52 +276,54 @@ function OffTheServer({ status }: { readonly status: BackupStatus }) {
   const { target, lastArchive } = status;
   const reasonKey = lastArchive?.reason == null ? undefined : archiveReasonKeys[lastArchive.reason];
   return (
-    <Card title={t("settings.backups.offServer.title")}>
-      <div className="flex min-w-0 flex-col gap-4">
-        <DescriptionList
-          items={[
-            {
-              label: t("settings.backups.offServer.folder"),
-              value: target === null ? t("settings.backups.offServer.notSet") : target.folder,
-              mono: target !== null,
-            },
-            ...(target === null
-              ? []
-              : [
-                  {
-                    label: t("settings.backups.offServer.freeSpace"),
-                    value:
-                      target.freeBytes === null
-                        ? t("settings.backups.unknown")
-                        : formatSize(target.freeBytes, i18n.language),
-                  },
-                ]),
-            {
-              label: t("settings.backups.offServer.lastCopy"),
-              value:
-                lastArchive === null ? (
-                  t("settings.backups.none")
-                ) : (
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span>{formatMoment(lastArchive.at)}</span>
-                      <OutcomeBadge outcome={lastArchive.outcome} />
-                    </span>
-                    {lastArchive.reason === null ? null : (
-                      <span className="type-body-sm break-words text-muted-foreground">
-                        {reasonKey === undefined
-                          ? lastArchive.reason
-                          : t(`settings.backups.archiveReason.${reasonKey}`)}
+    <Section title={t("settings.backups.offServer.title")}>
+      <Card>
+        <div className="flex min-w-0 flex-col gap-4">
+          <DescriptionList
+            items={[
+              {
+                label: t("settings.backups.offServer.folder"),
+                value: target === null ? t("settings.backups.offServer.notSet") : target.folder,
+                mono: target !== null,
+              },
+              ...(target === null
+                ? []
+                : [
+                    {
+                      label: t("settings.backups.offServer.freeSpace"),
+                      value:
+                        target.freeBytes === null
+                          ? t("settings.backups.unknown")
+                          : formatSize(target.freeBytes, i18n.language),
+                    },
+                  ]),
+              {
+                label: t("settings.backups.offServer.lastCopy"),
+                value:
+                  lastArchive === null ? (
+                    t("settings.backups.none")
+                  ) : (
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span>{formatMoment(lastArchive.at)}</span>
+                        <OutcomeBadge outcome={lastArchive.outcome} />
                       </span>
-                    )}
-                  </span>
-                ),
-            },
-          ]}
-        />
-        {target === null ? <SetTarget installMethod={status.installMethod} /> : null}
-      </div>
-    </Card>
+                      {lastArchive.reason === null ? null : (
+                        <span className="type-body-sm break-words text-muted-foreground">
+                          {reasonKey === undefined
+                            ? lastArchive.reason
+                            : t(`settings.backups.archiveReason.${reasonKey}`)}
+                        </span>
+                      )}
+                    </span>
+                  ),
+              },
+            ]}
+          />
+          {target === null ? <SetTarget installMethod={status.installMethod} /> : null}
+        </div>
+      </Card>
+    </Section>
   );
 }
 
@@ -340,27 +351,29 @@ function DataVolume({ dataVolume }: { readonly dataVolume: BackupStatus["dataVol
   const { freeBytes, reserveBytes } = dataVolume;
   const belowReserve = freeBytes !== null && freeBytes < reserveBytes;
   return (
-    <Card title={t("settings.backups.dataVolume.title")}>
-      <div className="flex min-w-0 flex-col gap-4">
-        <DescriptionList
-          items={[
-            {
-              label: t("settings.backups.dataVolume.free"),
-              value:
-                freeBytes === null
-                  ? t("settings.backups.unknown")
-                  : formatSize(freeBytes, i18n.language),
-            },
-            {
-              label: t("settings.backups.dataVolume.reserve"),
-              value: formatSize(reserveBytes, i18n.language),
-            },
-          ]}
-        />
-        {belowReserve ? (
-          <Alert tone="warning">{t("settings.backups.dataVolume.belowReserve")}</Alert>
-        ) : null}
-      </div>
-    </Card>
+    <Section title={t("settings.backups.dataVolume.title")}>
+      <Card>
+        <div className="flex min-w-0 flex-col gap-4">
+          <DescriptionList
+            items={[
+              {
+                label: t("settings.backups.dataVolume.free"),
+                value:
+                  freeBytes === null
+                    ? t("settings.backups.unknown")
+                    : formatSize(freeBytes, i18n.language),
+              },
+              {
+                label: t("settings.backups.dataVolume.reserve"),
+                value: formatSize(reserveBytes, i18n.language),
+              },
+            ]}
+          />
+          {belowReserve ? (
+            <Alert tone="warning">{t("settings.backups.dataVolume.belowReserve")}</Alert>
+          ) : null}
+        </div>
+      </Card>
+    </Section>
   );
 }

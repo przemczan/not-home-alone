@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotHomeAlone · Settings and sign-in providers</title>
+<style>
+/* ==========================================================================
+   1. Tokens: the --nha-* variables as packages/design-system/src/tokens.css has them
+   (redesign-direction.html, with field-sm at 144px since the calendar redesign).
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --nha-background: #f4f4f2;
+  --nha-foreground: #0f0f0e;
+  --nha-card: #ffffff;
+  --nha-card-foreground: #0f0f0e;
+  --nha-popover: #ffffff;
+  --nha-popover-foreground: #0f0f0e;
+  --nha-primary: #181817;
+  --nha-primary-foreground: #ffffff;
+  --nha-primary-hover: #3a3a37;
+  --nha-primary-pressed: #50504c;
+  --nha-secondary: #e9e9e6;
+  --nha-secondary-foreground: #0f0f0e;
+  --nha-muted: #f4f4f2;
+  --nha-muted-foreground: #50504c;
+  --nha-subtle-foreground: #6b6b66;
+  --nha-accent: #f4f4f2;
+  --nha-accent-pressed: #e9e9e6;
+  --nha-accent-foreground: #0f0f0e;
+  --nha-destructive: #c8102e;
+  --nha-destructive-hover: #aa0d27;
+  --nha-destructive-pressed: #8e0b20;
+  --nha-destructive-foreground: #ffffff;
+  --nha-destructive-text: #8e0b20;
+  --nha-destructive-subtle: #fdeef0;
+  --nha-destructive-border: #fad9dd;
+  --nha-border: #dededa;
+  --nha-border-strong: #d1d1cc;
+  --nha-input: #8a8a84;
+  --nha-ring: #f23d0f;
+  --nha-ring-halo: rgba(242, 61, 15, 0.24);
+  --nha-brand: #cc2f07;
+  --nha-brand-hover: #9e2406;
+  --nha-brand-pressed: #6e1906;
+  --nha-brand-foreground: #ffffff;
+  --nha-brand-subtle: #fff2ed;
+  --nha-brand-subtle-foreground: #9e2406;
+  --nha-indicator: #f23d0f;
+  --nha-success: #1e9e57;
+  --nha-success-subtle: #edf8f1;
+  --nha-success-foreground: #106a3b;
+  --nha-warning: #e5a00d;
+  --nha-warning-subtle: #fff8e6;
+  --nha-warning-foreground: #865b05;
+  --nha-info: #2f6bdb;
+  --nha-info-subtle: #eef3fd;
+  --nha-info-foreground: #1d4699;
+  --nha-sidebar: #ffffff;
+  --nha-sidebar-foreground: #50504c;
+  --nha-sidebar-accent: #f4f4f2;
+  --nha-sidebar-accent-foreground: #0f0f0e;
+  --nha-sidebar-border: #dededa;
+  --nha-overlay: rgba(15, 15, 14, 0.45);
+
+  --nha-member-blue: #2f6bdb; --nha-member-blue-subtle: #e8effc; --nha-member-blue-foreground: #1d4699;
+  --nha-member-violet: #7c5cd6; --nha-member-violet-subtle: #f0ebfc; --nha-member-violet-foreground: #5032a6;
+  --nha-member-green: #2b9149; --nha-member-green-subtle: #e6f6ea; --nha-member-green-foreground: #1b6331;
+
+  --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05);
+  --nha-shadow-sm: 0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06);
+  --nha-shadow-md: 0 10px 28px -8px rgba(16, 16, 15, 0.16), 0 2px 6px rgba(16, 16, 15, 0.06);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(16, 16, 15, 0.28), 0 4px 12px rgba(16, 16, 15, 0.08);
+
+  --nha-radius-xs: 6px;
+  --nha-radius-sm: 8px;
+  --nha-radius-md: 12px;
+  --nha-radius-lg: 16px;
+  --nha-radius-xl: 20px;
+  --nha-radius-full: 999px;
+
+  --nha-control: 44px;
+  --nha-control-lg: 48px;
+  --nha-row: 44px;
+  --nha-row-relaxed: 52px;
+  --nha-app-bar: 56px;
+  --nha-tab-bar: 48px;
+  --nha-bottom-bar: 64px;
+  --nha-sidebar-width: 240px;
+  --nha-field-xs: 112px;
+  --nha-field-sm: 144px;
+  --nha-field-md: 176px;
+  --nha-field-lg: 272px;
+  --nha-form-max: 560px;
+  --nha-content-narrow: 720px;
+  --nha-content-max: 1440px;
+
+  --nha-duration-instant: 80ms;
+  --nha-duration-fast: 120ms;
+  --nha-duration-base: 200ms;
+  --nha-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nha-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --nha-press-scale: 0.97;
+
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --nha-type-page-title: 600 24px/1.25 var(--font-sans);
+  --nha-type-dialog-title: 600 20px/1.3 var(--font-sans);
+  --nha-type-section-title: 600 18px/1.4 var(--font-sans);
+  --nha-type-card-title: 600 16px/1.4 var(--font-sans);
+  --nha-type-body: 400 16px/1.5 var(--font-sans);
+  --nha-type-body-sm: 400 14px/1.45 var(--font-sans);
+  --nha-type-label: 500 14px/1.3 var(--font-sans);
+  --nha-type-caption: 400 14px/1.4 var(--font-sans);
+  --nha-type-mono: 400 14px/1.5 var(--font-mono);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --nha-background: #0f0f0e;
+  --nha-foreground: #f4f4f2;
+  --nha-card: #181817;
+  --nha-card-foreground: #f4f4f2;
+  --nha-popover: #181817;
+  --nha-popover-foreground: #f4f4f2;
+  --nha-primary: #f4f4f2;
+  --nha-primary-foreground: #0f0f0e;
+  --nha-primary-hover: #dededa;
+  --nha-primary-pressed: #d1d1cc;
+  --nha-secondary: #262624;
+  --nha-secondary-foreground: #f4f4f2;
+  --nha-muted: #262624;
+  --nha-muted-foreground: #b1b1ab;
+  --nha-subtle-foreground: #8a8a84;
+  --nha-accent: #262624;
+  --nha-accent-pressed: #3a3a37;
+  --nha-accent-foreground: #f4f4f2;
+  --nha-destructive-text: #ff8a97;
+  --nha-destructive-subtle: rgba(200, 16, 46, 0.2);
+  --nha-destructive-border: rgba(200, 16, 46, 0.36);
+  --nha-border: #262624;
+  --nha-border-strong: #3a3a37;
+  --nha-input: #6b6b66;
+  --nha-ring-halo: rgba(242, 61, 15, 0.32);
+  --nha-brand-subtle: rgba(242, 61, 15, 0.16);
+  --nha-brand-subtle-foreground: #ff9370;
+  --nha-success-subtle: rgba(30, 158, 87, 0.16);
+  --nha-success-foreground: #6fd69b;
+  --nha-warning-subtle: rgba(229, 160, 13, 0.16);
+  --nha-warning-foreground: #ffc266;
+  --nha-info-subtle: rgba(47, 107, 219, 0.18);
+  --nha-info-foreground: #93b5f5;
+  --nha-sidebar: #0f0f0e;
+  --nha-sidebar-foreground: #b1b1ab;
+  --nha-sidebar-accent: #262624;
+  --nha-sidebar-accent-foreground: #f4f4f2;
+  --nha-sidebar-border: #262624;
+  --nha-overlay: rgba(0, 0, 0, 0.65);
+
+  --nha-member-blue: #6a9bf0; --nha-member-blue-subtle: #283242; --nha-member-blue-foreground: #b5cdf8;
+  --nha-member-violet: #a48cf0; --nha-member-violet-subtle: #342f42; --nha-member-violet-foreground: #d2c5f8;
+  --nha-member-green: #4cc472; --nha-member-green-subtle: #223a29; --nha-member-green-foreground: #a3e6b6;
+
+  --nha-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   2. The document around the frames
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: var(--nha-type-body); background: #ebebe8; color: var(--nha-foreground); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p { margin: 0; }
+[hidden] { display: none !important; }
+code, .mono { font: var(--nha-type-mono); }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg.logo { width: 22px; height: 22px; flex: none; }
+
+.doc-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; background: rgba(255, 255, 255, 0.88); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid #dededa; }
+.doc-top .mark { width: 32px; height: 32px; }
+.doc-top strong { font: 600 16px/1.3 var(--font-sans); white-space: nowrap; }
+.doc-top .doc-status { margin-left: auto; }
+.doc-toc { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.doc-toc a { display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 8px; color: #50504c; font: var(--nha-type-label); white-space: nowrap; }
+.doc-toc a:hover { background: #f4f4f2; color: #0f0f0e; }
+.doc { max-width: 1560px; margin: 0 auto; padding: 48px 32px 96px; }
+.doc-hero { display: grid; gap: 16px; max-width: 840px; margin-bottom: 40px; }
+.doc-hero h1 { font: 600 36px/1.15 var(--font-sans); letter-spacing: -0.015em; }
+.doc-hero p { color: #50504c; font-size: 18px; line-height: 1.55; }
+.doc-section { padding-top: 64px; scroll-margin-top: 64px; }
+.doc-section > h2 { font: 600 30px/1.2 var(--font-sans); letter-spacing: -0.015em; margin-bottom: 8px; }
+.doc-section > .lede { color: #50504c; max-width: 840px; margin-bottom: 24px; }
+.doc-section h3.sub { font: 600 20px/1.3 var(--font-sans); margin: 40px 0 8px; }
+.doc-section p.note { color: #50504c; font: var(--nha-type-body-sm); max-width: 840px; margin: 0 0 16px; }
+.doc a.inline { color: #9e2406; text-decoration: underline; text-underline-offset: 3px; }
+.eyebrow { font: 500 14px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #9e2406; }
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.change { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 16px 20px; }
+.change .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.change .tag.keep { background: #edf8f1; color: #106a3b; }
+.change .tag.ask { background: #eef3fd; color: #1d4699; }
+.change p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.change strong { display: block; font: 600 16px/1.4 var(--font-sans); color: #0f0f0e; margin-bottom: 2px; }
+.spec-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #dededa; border-radius: 16px; overflow: hidden; }
+.spec-table th, .spec-table td { padding: 10px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid #e9e9e6; font: var(--nha-type-body-sm); color: #3a3a37; }
+.spec-table tr:last-child td { border-bottom: 0; }
+.spec-table th { font: var(--nha-type-label); color: #50504c; background: #fafaf9; }
+.spec-table td:first-child code { color: #0f0f0e; font-weight: 500; }
+.spec-table .was { display: block; color: #6b6b66; text-decoration: line-through; }
+.stack { display: grid; gap: 24px; }
+.scroll-x { overflow-x: auto; padding-bottom: 8px; }
+.frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.frame-caption { font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; }
+
+/* ==========================================================================
+   3. Components, as the design system draws them
+   ========================================================================== */
+button, a, [role="tab"], [role="radio"], .row-link, .kind-card, [data-copy] { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--nha-control); min-width: var(--nha-control); padding: 0 16px; border-radius: var(--nha-radius-md); border: 1px solid transparent; font: var(--nha-type-label); white-space: nowrap; user-select: none; flex: none; transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out); }
+.btn .i { width: 18px; height: 18px; }
+.btn:not(:disabled):active { transform: scale(var(--nha-press-scale)); }
+.btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; }
+.btn-icon { padding: 0; width: var(--nha-control); }
+.btn-primary { background: var(--nha-primary); color: var(--nha-primary-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-outline { background: var(--nha-card); color: var(--nha-foreground); border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-xs); }
+.btn-ghost { color: var(--nha-foreground); }
+.btn-danger-ghost { color: var(--nha-destructive-text); }
+.btn-copied { background: var(--nha-success-subtle); color: var(--nha-success-foreground); border-color: transparent; box-shadow: none; }
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background: var(--nha-primary-hover); }
+  .btn-outline:not(:disabled):hover, .btn-ghost:not(:disabled):hover { background: var(--nha-accent); }
+  .btn-danger-ghost:not(:disabled):hover { background: var(--nha-destructive-subtle); }
+}
+
+.count { position: absolute; top: 4px; right: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--nha-radius-full); display: grid; place-items: center; background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 14px/1 var(--font-sans); box-shadow: 0 0 0 2px var(--nha-card); }
+.has-count { position: relative; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--nha-radius-full); font: var(--nha-type-label); white-space: nowrap; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.badge.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+.badge.success { background: var(--nha-success-subtle); color: var(--nha-success-foreground); }
+
+.avatar { --m: var(--nha-member-violet); --m-subtle: var(--nha-member-violet-subtle); --m-fg: var(--nha-member-violet-foreground); width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--m-subtle); color: var(--m-fg); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 2px var(--m); }
+.avatar.sm { width: 28px; height: 28px; }
+.m-blue { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); }
+.m-green { --m: var(--nha-member-green); --m-subtle: var(--nha-member-green-subtle); --m-fg: var(--nha-member-green-foreground); }
+
+.card { background: var(--nha-card); color: var(--nha-card-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-sm); min-width: 0; }
+.card-head { padding: 20px 20px 0; display: grid; gap: 4px; }
+.card-title { font: var(--nha-type-card-title); }
+.card-desc { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.card-body { padding: 20px; display: grid; gap: 16px; }
+.card-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--nha-border); }
+.card-foot .foot-note { margin-right: auto; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+
+.field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.label { font: var(--nha-type-label); color: var(--nha-foreground); }
+.label .opt { font-weight: 400; color: var(--nha-subtle-foreground); }
+.help { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.help code, .steps code { font: 500 13.5px/1.4 var(--font-mono); padding: 1px 5px; border-radius: var(--nha-radius-xs); background: var(--nha-secondary); color: var(--nha-foreground); word-break: break-all; }
+.error-text { display: flex; gap: 6px; align-items: flex-start; font: 500 14px/1.4 var(--font-sans); color: var(--nha-destructive-text); }
+.error-text .i { width: 16px; height: 16px; margin-top: 1px; }
+.error-text code { font: 500 13.5px/1.4 var(--font-mono); word-break: break-all; }
+.input, .select { display: flex; align-items: center; gap: 8px; height: var(--nha-control); width: 100%; max-width: 100%; padding: 0 12px; background: var(--nha-card); color: var(--nha-foreground); border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-xs); font: var(--nha-type-body); text-align: left; }
+.input .ph { color: var(--nha-subtle-foreground); }
+.input .grow, .select .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.input .i, .select .i { width: 18px; height: 18px; color: var(--nha-muted-foreground); }
+.input.mono-in .grow { font: var(--nha-type-mono); }
+.input.is-focus { border-color: var(--nha-ring); box-shadow: 0 0 0 3px var(--nha-ring-halo); }
+.input[aria-invalid="true"] { border-color: var(--nha-destructive-text); }
+.input[aria-disabled="true"] { opacity: 0.5; background: var(--nha-muted); }
+.input .caret { display: inline-block; width: 1.5px; height: 20px; background: var(--nha-foreground); margin-left: 1px; vertical-align: -4px; }
+.input .eye { margin-right: -8px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--nha-radius-sm); color: var(--nha-muted-foreground); }
+.input .num { text-align: right; flex: 1; font-variant-numeric: tabular-nums; }
+.w-xs { width: var(--nha-field-xs); }
+.w-sm { width: var(--nha-field-sm); }
+.w-md { width: var(--nha-field-md); }
+.w-lg { width: var(--nha-field-lg); }
+.w-form { max-width: var(--nha-form-max); }
+.with-unit { display: flex; align-items: center; gap: 8px; }
+.with-unit .unit { font: var(--nha-type-body); color: var(--nha-muted-foreground); }
+
+.switch { position: relative; width: 40px; height: 24px; flex: none; border-radius: var(--nha-radius-full); background: var(--nha-input); transition: background-color var(--nha-duration-base) var(--nha-ease-out); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform var(--nha-duration-base) var(--nha-ease-out); }
+.switch[aria-checked="true"] { background: var(--nha-indicator); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.switch-row .row-text { display: grid; gap: 2px; }
+.switch-row .switch { margin-top: 2px; }
+
+.fieldset { border: 0; margin: 0; padding: 24px 0 0; min-width: 0; display: grid; gap: 16px; border-top: 1px solid var(--nha-border); }
+.fieldset.first { border-top: 0; padding-top: 0; }
+.fieldset > legend { float: left; width: 100%; padding: 0; font: var(--nha-type-card-title); }
+.fieldset > legend + * { clear: both; }
+.field-row { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+
+.tabbar { display: flex; gap: 4px; height: var(--nha-tab-bar); border-bottom: 1px solid var(--nha-border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tabbar::-webkit-scrollbar { display: none; }
+.tab { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; font: var(--nha-type-label); color: var(--nha-muted-foreground); white-space: nowrap; border-radius: var(--nha-radius-sm) var(--nha-radius-sm) 0 0; flex: none; transition: color var(--nha-duration-fast) var(--nha-ease-out), background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.tab::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: transparent; }
+.tab[aria-selected="true"] { color: var(--nha-foreground); }
+.tab[aria-selected="true"]::after { background: var(--nha-indicator); }
+.tab:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -4px; border-radius: var(--nha-radius-sm); }
+@media (hover: hover) { .tab:hover { color: var(--nha-foreground); } .tab:not([aria-selected="true"]):hover::after { background: var(--nha-border-strong); } }
+
+.alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--nha-radius-md); border: 1px solid var(--nha-destructive-border); background: var(--nha-destructive-subtle); color: var(--nha-destructive-text); font: var(--nha-type-body-sm); }
+.alert .i { margin-top: 1px; }
+.alert.info { border-color: color-mix(in srgb, var(--nha-info) 30%, transparent); background: var(--nha-info-subtle); color: var(--nha-info-foreground); }
+
+/* Dialogs and sheets, as FormDialog draws them */
+.dialog { display: flex; flex-direction: column; width: 560px; max-width: calc(100% - 32px); background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-xl); box-shadow: var(--nha-shadow-lg); }
+.dialog-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 8px 4px 24px; min-height: 56px; }
+.dialog-head h2 { flex: 1; font: var(--nha-type-dialog-title); padding-top: 8px; }
+.dialog-head .btn-icon { margin-top: -4px; }
+.dialog-desc { padding: 0 24px; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.dialog-body { padding: 16px 24px 24px; display: grid; gap: 24px; align-content: start; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--nha-border); }
+.dialog-foot .left { margin-right: auto; }
+.sheet { display: flex; flex-direction: column; background: var(--nha-popover); color: var(--nha-popover-foreground); border-radius: var(--nha-radius-xl) var(--nha-radius-xl) 0 0; box-shadow: var(--nha-shadow-lg); }
+.sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--nha-border-strong); margin: 8px auto 0; flex: none; }
+.sheet-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 0 16px; min-height: 52px; flex: none; }
+.sheet-head h2 { flex: 1; font: var(--nha-type-dialog-title); }
+.sheet-body { padding: 12px 16px 24px; overflow: auto; flex: 1; min-height: 0; display: grid; gap: 24px; align-content: start; }
+.sheet-foot { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding: 12px 16px 28px; border-top: 1px solid var(--nha-border); background: var(--nha-popover); flex: none; }
+.sheet-foot .btn { width: 100%; }
+
+.toast { display: flex; gap: 12px; align-items: flex-start; width: 356px; max-width: 100%; padding: 14px 12px 14px 16px; background: var(--nha-popover); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-md); }
+.toast > .i { margin-top: 1px; color: var(--nha-success-foreground); }
+.toast .toast-text { flex: 1; min-width: 0; font: 600 14px/1.45 var(--font-sans); padding-top: 1px; }
+.toast .btn-icon { width: 32px; min-width: 32px; min-height: 32px; margin: -6px -4px -6px 0; color: var(--nha-muted-foreground); }
+
+/* ==========================================================================
+   4. App shell and page (as the members and calendar redesigns draw them)
+   ========================================================================== */
+.frame { position: relative; overflow: hidden; flex: none; border: 1px solid #c9c9c4; background: var(--nha-background); color: var(--nha-foreground); box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35); }
+.frame[data-theme="dark"] { border-color: #2b2b29; }
+.frame-desktop { width: 1280px; height: 820px; border-radius: 16px; }
+.frame-desktop.tall { height: 1260px; }
+.frame-phone { width: 360px; height: 760px; border-radius: 32px; }
+.frame-phone.tall { height: 1240px; }
+
+.app { display: grid; grid-template-columns: var(--nha-sidebar-width) 1fr; height: 100%; }
+.sidebar { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--nha-sidebar); border-right: 1px solid var(--nha-sidebar-border); }
+.sb-brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 6px; margin-bottom: 8px; }
+.sb-brand .mark, .app-bar .mark { width: 32px; height: 32px; flex: none; }
+.sb-family { flex: 1; font: 600 16px/1.3 var(--font-sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: grid; gap: 2px; }
+.nav-sep { height: 1px; background: var(--nha-sidebar-border); margin: 8px 6px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-sm); color: var(--nha-sidebar-foreground); font: var(--nha-type-label); }
+.nav-item[aria-current="page"] { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); }
+.nav-item[aria-current="page"] .i { color: var(--nha-indicator); }
+.nav-item .count { position: static; margin-left: auto; box-shadow: none; }
+.sb-foot { margin-top: auto; }
+.sb-foot .nav-item { height: 52px; padding-left: 8px; width: 100%; }
+.sb-foot .nav-item .chev { margin-left: auto; }
+
+.main { position: relative; overflow: hidden; min-width: 0; }
+.page { max-width: calc(var(--nha-content-narrow) + 64px); margin: 0 auto; }
+.page-head { background: var(--nha-background); padding: 24px 32px 0; }
+.title-row { display: flex; align-items: center; gap: 8px; min-height: var(--nha-control); }
+.page-title { flex: 1; min-width: 0; font: var(--nha-type-page-title); letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-head .page-desc { font: var(--nha-type-body); color: var(--nha-muted-foreground); margin-top: 4px; max-width: 720px; }
+.page-head .tabbar { margin-top: 16px; }
+.page-body { padding: 24px 32px 40px; display: grid; gap: 16px; align-content: start; }
+.tab-intro { font: var(--nha-type-body); color: var(--nha-muted-foreground); max-width: 720px; }
+
+.phone-app { display: flex; flex-direction: column; height: 100%; }
+.app-bar { display: flex; align-items: center; gap: 10px; height: var(--nha-app-bar); flex: none; padding: 0 4px 0 16px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); position: relative; z-index: 4; }
+.avatar-btn { width: var(--nha-control); height: var(--nha-control); display: grid; place-items: center; border-radius: 50%; }
+.phone-scroll { flex: 1; overflow: hidden; position: relative; }
+.phone-scroll .page-head { padding: 16px 16px 0; }
+.phone-scroll .page-head .tabbar { margin: 12px -12px 0; padding: 0 4px; }
+.phone-scroll .page-body { padding: 16px 16px 32px; }
+.phone-scroll .card-head, .phone-scroll .card-body, .phone-scroll .card-foot { padding-left: 16px; padding-right: 16px; }
+.bottom-bar { display: grid; grid-template-columns: repeat(5, 1fr); flex: none; height: calc(var(--nha-bottom-bar) + 16px); padding-bottom: 16px; background: var(--nha-card); border-top: 1px solid var(--nha-border); }
+.bb-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--nha-muted-foreground); font: 500 14px/1 var(--font-sans); }
+.bb-item .i { width: 24px; height: 24px; }
+.bb-item[aria-current="page"] { color: var(--nha-foreground); }
+.bb-item[aria-current="page"] .i { color: var(--nha-indicator); }
+
+.scene { position: absolute; inset: 0; z-index: 10; display: flex; }
+.scene.toasts { inset: auto 24px 24px auto; display: grid; gap: 8px; }
+.frame-phone .scene.toasts { inset: auto 12px 92px 12px; }
+.frame-phone .scene.toasts .toast { width: 100%; }
+
+/* A dialog shown on its own, at its whole height, over the overlay colour */
+.stage { position: relative; display: flex; align-items: flex-start; justify-content: center; padding: 32px 24px; border-radius: 16px; background: var(--nha-background); overflow: hidden; }
+.stage::before { content: ""; position: absolute; inset: 0; background: var(--nha-overlay); }
+.stage > * { position: relative; }
+.stage-phone { width: 360px; height: 760px; padding: 0; align-items: flex-end; border-radius: 32px; border: 1px solid #c9c9c4; }
+.stage-phone.tall { height: 1420px; }
+[data-theme="dark"].stage-phone { border-color: #2b2b29; }
+.stage-phone .sheet { width: 100%; max-height: 92%; }
+.stages { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+
+/* ==========================================================================
+   5. Settings and sign-in providers: new in this mockup
+   ========================================================================== */
+/* Section: a titled group (h2, a sentence, actions), then its Card */
+.sec { display: grid; gap: 12px; min-width: 0; }
+.sec + .sec { margin-top: 16px; }
+.sec-head { display: flex; align-items: flex-start; gap: 12px; }
+.sec-head > div { flex: 1; min-width: 0; }
+.sec-title { font: var(--nha-type-section-title); }
+.sec-desc { font: var(--nha-type-body-sm); color: var(--nha-subtle-foreground); margin-top: 2px; }
+
+/* Provider marks: one tile for every kind, a key for OpenID Connect */
+.prov-logo { width: 40px; height: 40px; flex: none; border-radius: var(--nha-radius-md); border: 1px solid var(--nha-border); background: var(--nha-card); display: grid; place-items: center; color: var(--nha-foreground); }
+.prov-logo .i { width: 20px; height: 20px; }
+.prov-logo.oidc { background: var(--nha-brand-subtle); border-color: transparent; color: var(--nha-brand-subtle-foreground); }
+
+/* No provider yet: the empty state, then the three kinds as cards that open the dialog */
+.empty-providers { padding: 28px 20px 20px; display: grid; gap: 20px; }
+.empty-head { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.state-icon { width: 40px; height: 40px; border-radius: var(--nha-radius-md); display: grid; place-items: center; border: 1px solid var(--nha-border); background: var(--nha-muted); color: var(--nha-subtle-foreground); margin-bottom: 4px; }
+.state-title { font: var(--nha-type-card-title); }
+.state-text { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); max-width: 44ch; }
+.kind-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.kind-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; height: 100%; padding: 16px; border: 1px solid var(--nha-border-strong); border-radius: var(--nha-radius-md); background: var(--nha-card); transition: border-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out); }
+.kind-card .prov-logo { margin-bottom: 4px; }
+.kind-card b { font: 600 16px/1.35 var(--font-sans); }
+.kind-card .kind-hint { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.kind-card .go { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font: var(--nha-type-label); color: var(--nha-foreground); }
+.kind-card .go .i { width: 16px; height: 16px; transition: transform var(--nha-duration-fast) var(--nha-ease-out); }
+.kind-card:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.kind-card:active { transform: scale(0.99); }
+.kind-card.is-hover { border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-md); }
+.kind-card.is-hover .go .i { transform: translateX(2px); }
+@media (hover: hover) { .kind-card:hover { box-shadow: var(--nha-shadow-md); } .kind-card:hover .go .i { transform: translateX(2px); } }
+.frame-phone .kind-grid { grid-template-columns: 1fr; gap: 8px; }
+.frame-phone .kind-card { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 12px 8px 12px 12px; }
+.frame-phone .kind-card .prov-logo { grid-row: 1 / span 2; margin: 0; }
+.frame-phone .kind-card b { grid-column: 2; }
+.frame-phone .kind-card .kind-hint { grid-column: 2; }
+.frame-phone .kind-card .go { grid-column: 3; grid-row: 1 / span 2; margin: 0; width: 32px; justify-content: center; color: var(--nha-subtle-foreground); }
+.frame-phone .kind-card .go span { display: none; }
+.frame-phone .empty-providers { padding: 24px 12px 12px; }
+
+/* The providers, once there are some */
+.prov-list { display: grid; gap: 2px; margin: 0; padding: 8px; list-style: none; }
+.prov-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 68px; padding: 10px 8px 10px 12px; border-radius: var(--nha-radius-sm); }
+.prov-text { display: grid; gap: 2px; min-width: 0; }
+.prov-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font: 500 16px/1.35 var(--font-sans); }
+.prov-sub { font: var(--nha-type-body-sm); color: var(--nha-subtle-foreground); }
+.prov-list > li + li { border-top: 1px solid var(--nha-border); }
+
+/* The provider dialog: the kind as three radio tiles */
+.kind-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kind-opt { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 92px; padding: 14px 8px 12px; text-align: center; border: 1px solid var(--nha-border-strong); border-radius: var(--nha-radius-md); background: var(--nha-card); font: var(--nha-type-label); transition: background-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out); }
+.kind-opt .prov-logo { width: 36px; height: 36px; }
+.kind-opt .radio { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--nha-input); display: grid; place-items: center; background: var(--nha-card); }
+.kind-opt .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--nha-brand); transform: scale(0); transition: transform var(--nha-duration-fast) var(--nha-ease-out); }
+.kind-opt[aria-checked="true"] { background: var(--nha-brand-subtle); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--nha-indicator); }
+.kind-opt[aria-checked="true"] .radio { border-color: var(--nha-brand); }
+.kind-opt[aria-checked="true"] .radio::after { transform: scale(1); }
+.kind-opt:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+@media (hover: hover) { .kind-opt:not([aria-checked="true"]):hover { background: var(--nha-accent); } }
+.kind-fixed { display: flex; align-items: center; gap: 12px; }
+.kind-fixed b { display: block; font: 500 16px/1.35 var(--font-sans); }
+
+/* The numbered steps, with the callback URL where step 2 needs it */
+.steps { list-style: none; counter-reset: step; display: grid; gap: 12px; margin: 0; padding: 0; }
+.steps > li { counter-increment: step; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.steps > li::before { content: counter(step); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--nha-secondary); color: var(--nha-foreground); font: 600 14px/1 var(--font-sans); }
+.steps b { font-weight: 500; color: var(--nha-foreground); }
+.tip { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--nha-radius-md); background: var(--nha-muted); font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+[data-theme="dark"] .tip { background: var(--nha-background); }
+.tip .i { width: 16px; height: 16px; margin-top: 2px; color: var(--nha-subtle-foreground); }
+.tip b { font-weight: 500; color: var(--nha-foreground); }
+.copy-field { display: flex; gap: 8px; align-items: flex-start; }
+.copy-value { flex: 1; min-width: 0; min-height: var(--nha-control); padding: 11px 12px; border: 1px solid var(--nha-border-strong); border-radius: var(--nha-radius-md); background: var(--nha-muted); color: var(--nha-foreground); font: var(--nha-type-mono); line-height: 20px; word-break: break-all; user-select: all; }
+[data-theme="dark"] .copy-value { background: var(--nha-background); }
+.copy-field .btn { min-width: 96px; }
+.sheet .copy-field { flex-direction: column; align-items: stretch; }
+.in-use { display: flex; gap: 8px; align-items: flex-start; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.in-use .i { width: 16px; height: 16px; margin-top: 2px; color: var(--nha-subtle-foreground); }
+
+/* Account › Sign-in methods: other sections, drawn as context */
+.action-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 16px 20px; }
+.card-head + .action-row { margin-top: 4px; }
+.action-row b { font: 500 16px/1.35 var(--font-sans); }
+.action-row p { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); grid-column: 1; max-width: 60ch; }
+.action-row > .btn { grid-column: 2; grid-row: 1 / span 2; }
+.frame-phone .action-row { grid-template-columns: 1fr; padding: 16px; }
+.frame-phone .action-row > .btn { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
+.hint-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; margin: 4px 20px 20px; padding: 16px; border: 1px dashed var(--nha-border-strong); border-radius: var(--nha-radius-md); }
+.hint-row .icon-tile { grid-row: 1 / span 2; }
+.hint-row b { font: 500 16px/1.35 var(--font-sans); }
+.hint-row p { grid-column: 2; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); max-width: 56ch; }
+.hint-row > .btn { grid-column: 3; grid-row: 1 / span 2; }
+.frame-phone .hint-row { grid-template-columns: auto minmax(0, 1fr); margin: 4px 16px 16px; padding: 14px; }
+.frame-phone .hint-row > .btn { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 10px; }
+.icon-tile { width: 40px; height: 40px; border-radius: var(--nha-radius-md); display: grid; place-items: center; flex: none; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.icon-tile .i { width: 18px; height: 18px; }
+.passkey-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 8px 16px 20px; }
+.passkey-row .prov-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Storage use (Files), as a plain table in its card */
+.table { width: 100%; border-collapse: collapse; font: var(--nha-type-body-sm); }
+.table th { text-align: left; font: var(--nha-type-label); color: var(--nha-muted-foreground); padding: 12px 20px; border-bottom: 1px solid var(--nha-border); }
+.table td { padding: 12px 20px; border-bottom: 1px solid var(--nha-border); }
+.table tr:last-child td { border-bottom: 0; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table .who { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+
+/* Header comparison: the same header on two tabs, with a guide at the tab bar */
+.crops { display: grid; grid-template-columns: repeat(2, 640px); gap: 24px; }
+.crop { position: relative; width: 640px; height: 330px; overflow: hidden; border: 1px solid #c9c9c4; border-radius: 16px; background: var(--nha-background); color: var(--nha-foreground); }
+.crop[data-theme="dark"] { border-color: #2b2b29; }
+.crop .page-head { padding: 24px 32px 0; }
+.crop .page-body { padding: 20px 32px; }
+.guide { position: absolute; left: 0; right: 0; height: 48px; border-top: 1.5px dashed var(--nha-indicator); border-bottom: 1.5px dashed var(--nha-indicator); background: color-mix(in srgb, var(--nha-indicator) 6%, transparent); pointer-events: none; }
+.guide span { position: absolute; right: 8px; top: -26px; font: 500 14px/1 var(--font-mono); color: var(--nha-brand-subtle-foreground); background: var(--nha-background); padding: 4px 6px; border-radius: 6px; }
+.guide-wrap { position: relative; margin-top: 16px; }
+.guide-wrap > .tabbar { margin-top: 0 !important; }
+.guide-wrap > .guide { top: 0; left: -32px; right: -32px; }
+.guide.moved { border-color: #8a8a84; background: rgba(138, 138, 132, 0.08); }
+.guide.moved span { color: var(--nha-muted-foreground); }
+.crop-label { display: flex; align-items: center; gap: 8px; font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; }
+.crop-label .badge { height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; }
+  .btn:active, .kind-card:active { transform: none !important; }
+}
+@media (max-width: 900px) {
+  .doc { padding: 32px 16px 80px; }
+  .doc-top { padding: 0 16px; }
+  .crops { grid-template-columns: 640px; }
+}
+</style>
+</head>
+<body id="top">
+
+<!-- Icons: Lucide outlines and the Google mark, inlined so the file loads nothing -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" style="fill: var(--nha-background)"/><path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/><circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/></symbol>
+    <symbol id="logo-google" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+    <symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></symbol>
+  </defs>
+</svg>
+
+<!-- ==========================================================================
+     The document
+     ========================================================================== -->
+<header class="doc-top">
+  <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+  <strong>Settings and sign-in providers</strong>
+  <nav class="doc-toc" aria-label="Sections">
+    <a href="#summary">Summary</a>
+    <a href="#frame">Settings frame</a>
+    <a href="#empty">Sign-in, no provider</a>
+    <a href="#providers">Sign-in, with providers</a>
+    <a href="#dialog">Provider dialog</a>
+    <a href="#form">Settings form</a>
+    <a href="#methods">Sign-in methods</a>
+    <a href="#build">For Implement</a>
+  </nav>
+  <span class="badge brand doc-status">For Review the design</span>
+</header>
+
+<main class="doc">
+  <div class="doc-hero">
+    <span class="eyebrow">NotHomeAlone · settings · redesign</span>
+    <h1>One Settings header that never moves, sign-in providers first, and a setup dialog that walks you through Google or your own OpenID Connect provider</h1>
+    <p>Built from the redesign direction (decision 0015) and the App shell Task: <code>PageLayout</code> (narrow, 720px), <code>PageHeader</code> with its fixed 48px tab bar, <code>Section</code>, <code>Card</code>, the shared states, <code>FormDialog</code> and the field widths. No new tokens, and no server or contract change. Every screen is drawn at 1280px and 360px, each in light or dark, and the key screens in both. The family is the Nowaks, as seen by Ola, an admin, on Tuesday 15 December 2026, on <code>https://dom.nowak.pl</code>.</p>
+    <p class="note" style="font-size:14px;margin:0">Every frame is drawn in the page itself. The only script makes the Copy buttons show "Copied" when clicked.</p>
+  </div>
+
+  <section class="doc-section" id="summary" style="padding-top:0">
+    <h2>Summary</h2>
+    <p class="lede">What changes, what stays, and the one choice for you at Review the design.</p>
+    <div class="changes">
+      <div class="change"><span class="tag">frame</span><p><strong>One title, one tab bar</strong>Every tab is titled "Settings" on one line, and the 48px tab bar sits right under it. Each tab's description is now its intro under the tabs, so a long one (Family) and a short one (Sign-in) leave the tabs in the same place.</p></div>
+      <div class="change"><span class="tag">providers</span><p><strong>Sign-in providers come first</strong>Settings › Sign-in opens on "Sign-in providers". While there are none, it shows three cards: Google, GitHub, and OpenID Connect (Zitadel, Authentik, Keycloak and the like). Each card opens the dialog with that kind already chosen. Failed sign-in limits and session lifetimes follow, each in its own Section with its own Save.</p></div>
+      <div class="change"><span class="tag">dialog</span><p><strong>Setup in the order you do it</strong>The order is kind, three numbered steps, the callback URL with Copy, then name, issuer (OpenID Connect only, with a Zitadel example), client ID, secret and Enabled. A failed discovery shows on the issuer field and says which address to check. In edit mode, Remove sits at the far left of the footer.</p></div>
+      <div class="change"><span class="tag">link</span><p><strong>A link that opens the dialog</strong><code>/settings/sign-in?add=google</code> (or <code>github</code>, <code>oidc</code>) opens the dialog with that kind chosen. The three cards are plain links to these addresses, so they also open in a new tab.</p></div>
+      <div class="change"><span class="tag">account</span><p><strong>Sign-in methods no longer hides it</strong>When no provider is enabled, Linked sign-ins stays on the page. An admin sees "Set up a provider", which leads to Settings › Sign-in. Everyone else is told to ask an admin.</p></div>
+      <div class="change"><span class="tag">forms</span><p><strong>Settings forms in the new pattern</strong>Each group is a Section (title and one sentence) holding a Card, with its fields at their widths (numbers <code>field-xs</code>, the time zone <code>field-lg</code>) and Save changes in the card's footer. Success shows as a toast in the past tense, such as "Family settings saved."</p></div>
+      <div class="change"><span class="tag ask">your call</span><p><strong>Turn a provider on and off in the dialog, or on its row?</strong>Today each row has its own switch, Edit and Remove. <b>Recommended:</b> the row shows the state as a badge with one Edit button, and the Enabled switch and Remove live in the dialog. That keeps each row to one action at 360px, and providers change rarely. <b>The alternative</b> keeps the switch on the row, next to Edit.</p></div>
+      <div class="change"><span class="tag keep">kept</span><p><strong>Rules, data and messages</strong>The kinds, the redirect URI, the write-only secret, the locked issuer once sign-ins are linked, and the error mapping (discovery failed, issuer locked, in use, recent sign-in required) all stay as they are. So does Settings › Modules, which the Rewards module Task rebuilds.</p></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       1. SETTINGS FRAME
+       ====================================================================== -->
+  <section class="doc-section" id="frame">
+    <h2>Settings frame</h2>
+    <p class="lede">Today each tab has its own title and puts its description above the tabs, so the tab bar jumps when you switch tabs. The new frame has one title, "Settings", then the tab bar at the same height on every tab, then the tab's intro. From 768px the title row and the tab bar stick together at the top of the content. On phones the title scrolls away and the tab bar sticks under the app bar.</p>
+
+    <h3 class="sub">Today: the tabs move</h3>
+    <p class="note">Family's three-line description pushes the tab bar lower than Sign-in's one line does, so the tabs jump under your pointer as you switch.</p>
+    <div class="scroll-x"><div class="crops">
+      <div><p class="crop-label">Family <span class="badge">today</span></p>
+        <div class="crop" data-theme="light">
+          <div class="page-head" style="padding-bottom:0">
+            <div class="title-row"><h1 class="page-title">Family</h1></div>
+            <p class="page-desc">Name your family and set its time zone. The name shows in the app's header and on invitations, never on the sign-in page. New events and due times take the time zone; ones saved before keep theirs.</p>
+            <div class="guide-wrap"><div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="true">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="false">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div><div class="guide moved"><span>pushed down</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div><p class="crop-label">Sign-in <span class="badge">today</span></p>
+        <div class="crop" data-theme="light">
+          <div class="page-head">
+            <div class="title-row"><h1 class="page-title">Sign-in</h1></div>
+            <p class="page-desc">How the server guards signing in to NotHomeAlone. Changes apply at once.</p>
+            <div class="guide-wrap"><div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="true">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div><div class="guide moved"><span>higher up</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+
+    <h3 class="sub">New: the tabs stay put</h3>
+    <p class="note">The title row is 44px high on every tab. The tab bar always starts 84px from the top of the content, and the intro comes after it.</p>
+    <div class="scroll-x"><div class="crops">
+      <div><p class="crop-label">Family <span class="badge brand">new</span> · light</p>
+        <div class="crop" data-theme="light">
+          <div class="page-head">
+            <div class="title-row"><h1 class="page-title">Settings</h1></div>
+            <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="true">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="false">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+          </div>
+          <div class="page-body"><p class="tab-intro">Name your family and set its time zone. The name shows in the app's header and on invitations, never on the sign-in page. New events and due times take the time zone; ones saved before keep theirs.</p></div>
+          <div class="guide" style="top:84px"><span>tab bar at 84px</span></div>
+        </div>
+      </div>
+      <div><p class="crop-label">Sign-in <span class="badge brand">new</span> · dark</p>
+        <div class="crop" data-theme="dark">
+          <div class="page-head">
+            <div class="title-row"><h1 class="page-title">Settings</h1></div>
+            <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="true">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+          </div>
+          <div class="page-body"><p class="tab-intro">How members sign in, and how the server guards it. Changes apply at once.</p></div>
+          <div class="guide" style="top:84px"><span>tab bar at 84px</span></div>
+        </div>
+      </div>
+    </div></div>
+    <p class="note" style="margin-top:16px">The full Family tab is drawn under <a class="inline" href="#form">Settings form</a> and the Sign-in tab under <a class="inline" href="#empty">Sign-in, no provider</a>. On a phone the tab bar scrolls sideways and keeps the chosen tab in view (Sign-in is drawn scrolled).</p>
+  </section>
+
+  <!-- ======================================================================
+       2. SIGN-IN, NO PROVIDER
+       ====================================================================== -->
+  <section class="doc-section" id="empty">
+    <h2>Settings › Sign-in, no provider yet</h2>
+    <p class="lede">"Sign-in providers" is the first Section. Its card holds the empty state: an icon, a title and one sentence, then the three kinds. Each kind is a card that links to <code>?add=&lt;kind&gt;</code>, which opens the dialog with that kind already chosen. Failed sign-in limits and session lifetimes follow, each a Section with its own Card and its own Save.</p>
+
+    <h3 class="sub">1280px</h3>
+    <p class="note">Light. The OpenID Connect card is drawn in its hover state.</p>
+    <div class="scroll-x">
+      <p class="frame-caption">Light · 1280 × 1260 · scrolled through</p>
+      <div class="frame frame-desktop tall" data-theme="light">
+        <div class="app">
+          <aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#empty" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a></div><nav class="nav" aria-label="Main"><a class="nav-item" href="#empty"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav-item" href="#empty"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="nav-item" href="#empty"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="nav-item" href="#empty"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></a><a class="nav-item" href="#empty"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a><a class="nav-item" href="#empty"><svg class="i"><use href="#i-notes"/></svg>Notes</a><div class="nav-sep"></div><a class="nav-item" href="#empty"><svg class="i"><use href="#i-users"/></svg>Members</a><a class="nav-item" href="#empty" aria-current="page"><svg class="i"><use href="#i-sliders"/></svg>Settings</a></nav><div class="sb-foot"><button class="nav-item"><span class="avatar">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div></aside>
+          <div class="main">
+            <div class="page">
+              <div class="page-head">
+                <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="true">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+              </div>
+              <div class="page-body">
+                <p class="tab-intro">How members sign in, and how the server guards it. Changes apply at once.</p>
+
+                <section class="sec" aria-labelledby="e1-providers">
+                  <div class="sec-head"><div><h2 class="sec-title" id="e1-providers">Sign-in providers</h2><p class="sec-desc">Let members sign in with an account they already have, as well as or instead of their password.</p></div></div>
+                  <div class="card">
+                    <div class="empty-providers">
+                      <div class="empty-head"><span class="state-icon"><svg class="i"><use href="#i-login"/></svg></span><p class="state-title">No sign-in providers yet</p><p class="state-text">Members sign in with their password. Choose a provider to set it up.</p></div>
+                      <ul class="kind-grid" aria-label="Choose a provider">
+                        <li><a class="kind-card" href="#dialog"><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span><b>Google</b><span class="kind-hint">Members sign in with their Google account.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-arrow"/></svg></span></a></li>
+                        <li><a class="kind-card" href="#dialog"><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span><b>GitHub</b><span class="kind-hint">Members sign in with their GitHub account.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-arrow"/></svg></span></a></li>
+                        <li><a class="kind-card is-hover" href="#dialog"><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span><b>OpenID Connect</b><span class="kind-hint">Your own provider, such as Zitadel, Authentik, Keycloak or Authelia.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-arrow"/></svg></span></a></li>
+                      </ul>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="sec" aria-labelledby="e1-limits">
+                  <div class="sec-head"><div><h2 class="sec-title" id="e1-limits">Failed sign-in limits</h2><p class="sec-desc">How many failed sign-ins one address may make before the server makes it wait. Members who are signed in are never affected.</p></div></div>
+                  <form class="card">
+                    <div class="card-body">
+                      <div class="field-row">
+                        <div class="field"><span class="label">Failed sign-ins a minute</span><span class="input w-xs"><span class="num">5</span></span><span class="help">From 1 to 60.</span></div>
+                        <div class="field"><span class="label">Failed sign-ins an hour</span><span class="input w-xs"><span class="num">20</span></span><span class="help">At least the limit a minute, at most 1000.</span></div>
+                      </div>
+                    </div>
+                    <div class="card-foot"><button class="btn btn-primary" type="button">Save changes</button></div>
+                  </form>
+                </section>
+
+                <section class="sec" aria-labelledby="e1-lifetimes">
+                  <div class="sec-head"><div><h2 class="sec-title" id="e1-lifetimes">Session lifetimes</h2><p class="sec-desc">How long members stay signed in. A change applies at once, to sessions already signed in too.</p></div></div>
+                  <form class="card">
+                    <div class="card-body" style="gap:24px">
+                      <fieldset class="fieldset first"><legend>On a member's own device</legend>
+                        <div class="field-row">
+                          <div class="field"><span class="label">Ends when unused for</span><span class="with-unit"><span class="input w-xs"><span class="num">30</span></span><span class="unit">days</span></span><span class="help">From 1 hour to 365 days.</span></div>
+                          <div class="field"><span class="label">Ends at most after</span><span class="with-unit"><span class="input w-xs"><span class="num">365</span></span><span class="unit">days</span></span><span class="help">At least the time unused, at most 3650 days.</span></div>
+                        </div>
+                      </fieldset>
+                      <fieldset class="fieldset"><legend>On a shared device</legend>
+                        <div class="field-row">
+                          <div class="field"><span class="label">Ends when unused for</span><span class="with-unit"><span class="input w-xs"><span class="num">2</span></span><span class="unit">h</span><span class="input w-xs"><span class="num">0</span></span><span class="unit">min</span></span><span class="help">From 5 minutes to 24 hours.</span></div>
+                          <div class="field"><span class="label">Ends at most after</span><span class="with-unit"><span class="input w-xs"><span class="num">24</span></span><span class="unit">h</span><span class="input w-xs"><span class="num">0</span></span><span class="unit">min</span></span><span class="help">At least the time unused, at most 7 days.</span></div>
+                        </div>
+                      </fieldset>
+                    </div>
+                    <div class="card-foot"><button class="btn btn-primary" type="button">Save changes</button></div>
+                  </form>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">360px</h3>
+    <p class="note">On phones the three kinds become rows: the logo, the name and one line, then a chevron. The tab bar is drawn scrolled so Sign-in is in view.</p>
+    <div class="frames">
+      <div><p class="frame-caption">Light · scrolled through</p>
+        <div class="frame frame-phone tall" data-theme="light">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#empty" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a><span class="avatar-btn"><span class="avatar sm">O</span></span></header>
+            <div class="phone-scroll">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                  <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false" style="margin-left:-160px">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="true">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+                </div>
+                <div class="page-body">
+                  <p class="tab-intro">How members sign in, and how the server guards it. Changes apply at once.</p>
+                  <section class="sec">
+                    <div class="sec-head"><div><h2 class="sec-title">Sign-in providers</h2><p class="sec-desc">Let members sign in with an account they already have, as well as or instead of their password.</p></div></div>
+                    <div class="card">
+                      <div class="empty-providers">
+                        <div class="empty-head"><span class="state-icon"><svg class="i"><use href="#i-login"/></svg></span><p class="state-title">No sign-in providers yet</p><p class="state-text">Members sign in with their password. Choose a provider to set it up.</p></div>
+                        <ul class="kind-grid" aria-label="Choose a provider">
+                          <li><a class="kind-card" href="#dialog"><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span><b>Google</b><span class="kind-hint">Sign in with a Google account.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-right"/></svg></span></a></li>
+                          <li><a class="kind-card" href="#dialog"><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span><b>GitHub</b><span class="kind-hint">Sign in with a GitHub account.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-right"/></svg></span></a></li>
+                          <li><a class="kind-card" href="#dialog"><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span><b>OpenID Connect</b><span class="kind-hint">Zitadel, Authentik, Keycloak and the like.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-right"/></svg></span></a></li>
+                        </ul>
+                      </div>
+                    </div>
+                  </section>
+                  <section class="sec">
+                    <div class="sec-head"><div><h2 class="sec-title">Failed sign-in limits</h2><p class="sec-desc">How many failed sign-ins one address may make before the server makes it wait.</p></div></div>
+                    <form class="card">
+                      <div class="card-body">
+                        <div class="field"><span class="label">Failed sign-ins a minute</span><span class="input w-xs"><span class="num">5</span></span><span class="help">From 1 to 60.</span></div>
+                        <div class="field"><span class="label">Failed sign-ins an hour</span><span class="input w-xs"><span class="num">20</span></span><span class="help">At least the limit a minute, at most 1000.</span></div>
+                      </div>
+                      <div class="card-foot"><button class="btn btn-primary" type="button">Save changes</button></div>
+                    </form>
+                  </section>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main"><a class="bb-item" href="#empty"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-chat"/></svg>Chat</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-grid"/></svg>More</a></nav>
+          </div>
+        </div>
+      </div>
+      <div><p class="frame-caption">Dark · first screen</p>
+        <div class="frame frame-phone" data-theme="dark">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#empty" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a><span class="avatar-btn"><span class="avatar sm">O</span></span></header>
+            <div class="phone-scroll">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                  <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false" style="margin-left:-160px">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="true">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+                </div>
+                <div class="page-body">
+                  <p class="tab-intro">How members sign in, and how the server guards it. Changes apply at once.</p>
+                  <section class="sec">
+                    <div class="sec-head"><div><h2 class="sec-title">Sign-in providers</h2><p class="sec-desc">Let members sign in with an account they already have, as well as or instead of their password.</p></div></div>
+                    <div class="card">
+                      <div class="empty-providers">
+                        <div class="empty-head"><span class="state-icon"><svg class="i"><use href="#i-login"/></svg></span><p class="state-title">No sign-in providers yet</p><p class="state-text">Members sign in with their password. Choose a provider to set it up.</p></div>
+                        <ul class="kind-grid" aria-label="Choose a provider">
+                          <li><a class="kind-card" href="#dialog"><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span><b>Google</b><span class="kind-hint">Sign in with a Google account.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-right"/></svg></span></a></li>
+                          <li><a class="kind-card" href="#dialog"><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span><b>GitHub</b><span class="kind-hint">Sign in with a GitHub account.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-right"/></svg></span></a></li>
+                          <li><a class="kind-card" href="#dialog"><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span><b>OpenID Connect</b><span class="kind-hint">Zitadel, Authentik, Keycloak and the like.</span><span class="go"><span>Set up</span><svg class="i"><use href="#i-right"/></svg></span></a></li>
+                        </ul>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main"><a class="bb-item" href="#empty"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-chat"/></svg>Chat</a><a class="bb-item" href="#empty"><svg class="i"><use href="#i-grid"/></svg>More</a></nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       3. SIGN-IN, WITH PROVIDERS
+       ====================================================================== -->
+  <section class="doc-section" id="providers">
+    <h2>Settings › Sign-in, with providers</h2>
+    <p class="lede">Once a provider exists, the card lists them and "Add provider" sits on the Section's title row. Each row shows the logo, the name with an Enabled or Disabled badge, the kind and how many sign-ins are linked, and one Edit button. Turning a provider on or off, and removing it, happen in the dialog (recommended, see the Summary).</p>
+
+    <h3 class="sub">1280px</h3>
+    <p class="note">Dark, just after Zitadel was added: the toast reads "Zitadel added."</p>
+    <div class="scroll-x">
+      <p class="frame-caption">Dark · 1280 × 820</p>
+      <div class="frame frame-desktop" data-theme="dark">
+        <div class="app">
+          <aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#providers" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a></div><nav class="nav" aria-label="Main"><a class="nav-item" href="#providers"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav-item" href="#providers"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="nav-item" href="#providers"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="nav-item" href="#providers"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></a><a class="nav-item" href="#providers"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a><a class="nav-item" href="#providers"><svg class="i"><use href="#i-notes"/></svg>Notes</a><div class="nav-sep"></div><a class="nav-item" href="#providers"><svg class="i"><use href="#i-users"/></svg>Members</a><a class="nav-item" href="#providers" aria-current="page"><svg class="i"><use href="#i-sliders"/></svg>Settings</a></nav><div class="sb-foot"><button class="nav-item"><span class="avatar">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div></aside>
+          <div class="main">
+            <div class="page">
+              <div class="page-head">
+                <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="true">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+              </div>
+              <div class="page-body">
+                <p class="tab-intro">How members sign in, and how the server guards it. Changes apply at once.</p>
+                <section class="sec">
+                  <div class="sec-head"><div><h2 class="sec-title">Sign-in providers</h2><p class="sec-desc">Let members sign in with an account they already have, as well as or instead of their password.</p></div><button class="btn btn-outline"><svg class="i"><use href="#i-plus"/></svg>Add provider</button></div>
+                  <div class="card">
+                    <ul class="prov-list" aria-label="Sign-in providers">
+                      <li class="prov-row"><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span><span class="prov-text"><span class="prov-name">Google <span class="badge success"><span class="dot"></span>Enabled</span></span><span class="prov-sub">Google · 3 linked sign-ins</span></span><button class="btn btn-outline" aria-label="Edit Google">Edit</button></li>
+                      <li class="prov-row"><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span><span class="prov-text"><span class="prov-name">Zitadel <span class="badge success"><span class="dot"></span>Enabled</span></span><span class="prov-sub">OpenID Connect · No linked sign-ins yet</span></span><button class="btn btn-outline" aria-label="Edit Zitadel">Edit</button></li>
+                      <li class="prov-row"><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span><span class="prov-text"><span class="prov-name">GitHub <span class="badge"><span class="dot"></span>Disabled</span></span><span class="prov-sub">GitHub · 1 linked sign-in · members can't sign in with it</span></span><button class="btn btn-outline" aria-label="Edit GitHub">Edit</button></li>
+                    </ul>
+                  </div>
+                </section>
+                <section class="sec">
+                  <div class="sec-head"><div><h2 class="sec-title">Failed sign-in limits</h2><p class="sec-desc">How many failed sign-ins one address may make before the server makes it wait. Members who are signed in are never affected.</p></div></div>
+                  <form class="card">
+                    <div class="card-body">
+                      <div class="field-row">
+                        <div class="field"><span class="label">Failed sign-ins a minute</span><span class="input w-xs"><span class="num">5</span></span><span class="help">From 1 to 60.</span></div>
+                        <div class="field"><span class="label">Failed sign-ins an hour</span><span class="input w-xs"><span class="num">20</span></span><span class="help">At least the limit a minute, at most 1000.</span></div>
+                      </div>
+                    </div>
+                    <div class="card-foot"><button class="btn btn-primary" type="button">Save changes</button></div>
+                  </form>
+                </section>
+              </div>
+            </div>
+            <div class="scene toasts"><div class="toast" role="status"><svg class="i"><use href="#i-check-circle"/></svg><span class="toast-text">Zitadel added.</span><button class="btn btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">360px</h3>
+    <p class="note">The row keeps one button, so the name and badge have room. "Add provider" stays on the Section's title row.</p>
+    <div class="frames">
+      <div><p class="frame-caption">Light</p>
+        <div class="frame frame-phone" data-theme="light">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#providers" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a><span class="avatar-btn"><span class="avatar sm">O</span></span></header>
+            <div class="phone-scroll">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                  <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false" style="margin-left:-160px">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="true">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+                </div>
+                <div class="page-body">
+                  <p class="tab-intro">How members sign in, and how the server guards it. Changes apply at once.</p>
+                  <section class="sec">
+                    <div class="sec-head"><div><h2 class="sec-title">Sign-in providers</h2></div><button class="btn btn-outline"><svg class="i"><use href="#i-plus"/></svg>Add</button></div>
+                    <p class="sec-desc" style="margin-top:-8px">Let members sign in with an account they already have, as well as or instead of their password.</p>
+                    <div class="card">
+                      <ul class="prov-list" aria-label="Sign-in providers">
+                        <li class="prov-row"><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span><span class="prov-text"><span class="prov-name">Google <span class="badge success"><span class="dot"></span>Enabled</span></span><span class="prov-sub">3 linked sign-ins</span></span><button class="btn btn-outline" aria-label="Edit Google">Edit</button></li>
+                        <li class="prov-row"><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span><span class="prov-text"><span class="prov-name">Zitadel <span class="badge success"><span class="dot"></span>Enabled</span></span><span class="prov-sub">OpenID Connect</span></span><button class="btn btn-outline" aria-label="Edit Zitadel">Edit</button></li>
+                        <li class="prov-row"><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span><span class="prov-text"><span class="prov-name">GitHub <span class="badge"><span class="dot"></span>Disabled</span></span><span class="prov-sub">1 linked sign-in</span></span><button class="btn btn-outline" aria-label="Edit GitHub">Edit</button></li>
+                      </ul>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main"><a class="bb-item" href="#providers"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="bb-item" href="#providers"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="bb-item" href="#providers"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="bb-item" href="#providers"><svg class="i"><use href="#i-chat"/></svg>Chat</a><a class="bb-item" href="#providers"><svg class="i"><use href="#i-grid"/></svg>More</a></nav>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:16px">On a phone the Section's description moves under the title row, so "Add" doesn't squeeze the title. "Add" is the short label at 360px; its accessible name stays "Add provider".</p>
+  </section>
+
+  <!-- ======================================================================
+       4. PROVIDER DIALOG
+       ====================================================================== -->
+  <section class="doc-section" id="dialog">
+    <h2>The provider dialog and sheet</h2>
+    <p class="lede"><code>FormDialog</code> is a 560px dialog from 768px and a bottom sheet below that. It has three groups in the order you work: <b>Provider</b> (the kind), <b>Set it up at the provider</b> (three numbered steps, then the callback URL with Copy), and <b>Details</b> (name, issuer for OpenID Connect, client ID, client secret). Enabled comes last. The body scrolls while the footer stays in view. Each dialog is drawn at its whole height here.</p>
+
+    <h3 class="sub">Adding OpenID Connect (Zitadel), and discovery failed</h3>
+    <p class="note">Left, light: filled in for a Zitadel instance, just after Copy (click Copy to see it again). Right, dark: the server couldn't read the issuer's discovery document, so the error sits on the issuer field and names the address to check. Other server errors (recent sign-in required, refused values) show as an Alert above the footer, as they do today.</p>
+    <div class="stages">
+      <div><p class="frame-caption">Light · dialog · OpenID Connect</p>
+        <div class="stage" data-theme="light" style="width:620px">
+          <form class="dialog" role="dialog" aria-labelledby="d1-title">
+            <div class="dialog-head"><h2 id="d1-title">Add a sign-in provider</h2><button class="btn btn-ghost btn-icon" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="dialog-body">
+              <fieldset class="fieldset first"><legend>Provider</legend>
+                <div class="kind-pick" role="radiogroup" aria-label="Provider">
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span>Google</span>
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span>GitHub</span>
+                  <span class="kind-opt" role="radio" aria-checked="true" tabindex="0"><span class="radio"></span><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span>OpenID Connect</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Set it up at the provider</legend>
+                <ol class="steps">
+                  <li><span>At your provider, create a <b>web application</b> that uses the <b>authorization code flow</b> and has a <b>client secret</b> (a confidential client).</span></li>
+                  <li><span>Add the callback URL below as an allowed <b>redirect URI</b>, and allow the scopes <code>openid</code> <code>email</code> <code>profile</code>.</span></li>
+                  <li><span>Enter the provider's issuer, the client ID and the client secret under Details.</span></li>
+                </ol>
+                <p class="tip"><svg class="i"><use href="#i-info"/></svg><span>Using <b>Zitadel</b>? In your project, add a <b>Web</b> application with the authentication method <b>Code</b>.</span></p>
+                <div class="field"><span class="label">Callback (redirect) URL</span>
+                  <div class="copy-field"><span class="copy-value" aria-readonly="true">https://dom.nowak.pl/api/v1/sso/0193f4e2-8c1a-7b3d-9e5f-2a6c4d8b1e07/callback</span><button class="btn btn-copied" type="button" data-copy><svg class="i"><use href="#i-check"/></svg><span>Copied</span></button></div>
+                  <span class="help">Paste it into the provider exactly as it is.</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Details</legend>
+                <div class="field"><span class="label">Name</span><span class="input"><span class="grow">Zitadel</span></span><span class="help">On the sign-in button: "Sign in with Zitadel". Up to 60 characters.</span></div>
+                <div class="field"><span class="label">Issuer URL</span><span class="input mono-in"><span class="grow">https://nowak-home.zitadel.cloud</span></span><span class="help">The provider's address, such as <code>https://&lt;instance&gt;.zitadel.cloud</code> for Zitadel.</span></div>
+                <div class="field"><span class="label">Client ID</span><span class="input mono-in"><span class="grow">301295744538462017</span></span></div>
+                <div class="field"><span class="label">Client secret</span><span class="input is-focus"><span class="grow">••••••••••••••••••••••••<span class="caret"></span></span><span class="eye" aria-label="Show secret"><svg class="i"><use href="#i-eye"/></svg></span></span><span class="help">Stored encrypted and never shown again.</span></div>
+              </fieldset>
+              <div class="switch-row" style="border-top:1px solid var(--nha-border);padding-top:20px"><span class="row-text"><span class="label">Enabled</span><span class="help">Members can sign in with it and link it to their account.</span></span><span class="switch" role="switch" aria-checked="true" aria-label="Enabled"></span></div>
+            </div>
+            <div class="dialog-foot"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Add provider</button></div>
+          </form>
+        </div>
+      </div>
+
+      <div><p class="frame-caption">Dark · dialog · discovery failed</p>
+        <div class="stage" data-theme="dark" style="width:620px">
+          <form class="dialog" role="dialog" aria-labelledby="d2-title">
+            <div class="dialog-head"><h2 id="d2-title">Add a sign-in provider</h2><button class="btn btn-ghost btn-icon" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="dialog-body">
+              <fieldset class="fieldset first"><legend>Provider</legend>
+                <div class="kind-pick" role="radiogroup" aria-label="Provider">
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span>Google</span>
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span>GitHub</span>
+                  <span class="kind-opt" role="radio" aria-checked="true" tabindex="0"><span class="radio"></span><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span>OpenID Connect</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Set it up at the provider</legend>
+                <ol class="steps">
+                  <li><span>At your provider, create a <b>web application</b> that uses the <b>authorization code flow</b> and has a <b>client secret</b> (a confidential client).</span></li>
+                  <li><span>Add the callback URL below as an allowed <b>redirect URI</b>, and allow the scopes <code>openid</code> <code>email</code> <code>profile</code>.</span></li>
+                  <li><span>Enter the provider's issuer, the client ID and the client secret under Details.</span></li>
+                </ol>
+                <p class="tip"><svg class="i"><use href="#i-info"/></svg><span>Using <b>Zitadel</b>? In your project, add a <b>Web</b> application with the authentication method <b>Code</b>.</span></p>
+                <div class="field"><span class="label">Callback (redirect) URL</span>
+                  <div class="copy-field"><span class="copy-value" aria-readonly="true">https://dom.nowak.pl/api/v1/sso/0193f4e2-8c1a-7b3d-9e5f-2a6c4d8b1e07/callback</span><button class="btn btn-outline" type="button" data-copy><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+                  <span class="help">Paste it into the provider exactly as it is.</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Details</legend>
+                <div class="field"><span class="label">Name</span><span class="input"><span class="grow">Zitadel</span></span><span class="help">On the sign-in button: "Sign in with Zitadel". Up to 60 characters.</span></div>
+                <div class="field"><span class="label">Issuer URL</span><span class="input mono-in" aria-invalid="true"><span class="grow">https://nowak-home.zitadel.cloud/oauth/v2</span></span><span class="error-text"><svg class="i"><use href="#i-alert"/></svg><span>The issuer didn't answer as an OpenID Connect provider. Check that <code>https://nowak-home.zitadel.cloud/oauth/v2/.well-known/openid-configuration</code> opens.</span></span></div>
+                <div class="field"><span class="label">Client ID</span><span class="input mono-in"><span class="grow">301295744538462017</span></span></div>
+                <div class="field"><span class="label">Client secret</span><span class="input"><span class="grow">••••••••••••••••••••••••</span><span class="eye" aria-label="Show secret"><svg class="i"><use href="#i-eye"/></svg></span></span><span class="help">Stored encrypted and never shown again.</span></div>
+              </fieldset>
+              <div class="switch-row" style="border-top:1px solid var(--nha-border);padding-top:20px"><span class="row-text"><span class="label">Enabled</span><span class="help">Members can sign in with it and link it to their account.</span></span><span class="switch" role="switch" aria-checked="true" aria-label="Enabled"></span></div>
+            </div>
+            <div class="dialog-foot"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Add provider</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Google, and editing a provider in use</h3>
+    <p class="note">Left, light: Google from <code>?add=google</code>. The name starts as "Google" and there is no issuer field. Right, dark: Edit Zitadel with 2 linked sign-ins. The kind is fixed, the issuer is locked and says why, an empty secret keeps the stored one, and Remove sits at the far left of the footer, turned off, with the reason above the footer.</p>
+    <div class="stages">
+      <div><p class="frame-caption">Light · dialog · Google</p>
+        <div class="stage" data-theme="light" style="width:620px">
+          <form class="dialog" role="dialog" aria-labelledby="d3-title">
+            <div class="dialog-head"><h2 id="d3-title">Add a sign-in provider</h2><button class="btn btn-ghost btn-icon" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="dialog-body">
+              <fieldset class="fieldset first"><legend>Provider</legend>
+                <div class="kind-pick" role="radiogroup" aria-label="Provider">
+                  <span class="kind-opt" role="radio" aria-checked="true" tabindex="0"><span class="radio"></span><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span>Google</span>
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span>GitHub</span>
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span>OpenID Connect</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Set it up at Google</legend>
+                <ol class="steps">
+                  <li><span>In the Google Cloud Console, open <b>APIs &amp; Services › Credentials</b> and create an <b>OAuth client ID</b> of the type <b>Web application</b>.</span></li>
+                  <li><span>Under <b>Authorised redirect URIs</b>, add the callback URL below.</span></li>
+                  <li><span>Copy its client ID and client secret into Details.</span></li>
+                </ol>
+                <div class="field"><span class="label">Callback (redirect) URL</span>
+                  <div class="copy-field"><span class="copy-value" aria-readonly="true">https://dom.nowak.pl/api/v1/sso/0193f4e3-1d02-7c4a-8b6e-5f9a0c2d4e18/callback</span><button class="btn btn-outline" type="button" data-copy><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+                  <span class="help">Paste it into the provider exactly as it is.</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Details</legend>
+                <div class="field"><span class="label">Name</span><span class="input"><span class="grow">Google</span></span><span class="help">On the sign-in button: "Sign in with Google". Up to 60 characters.</span></div>
+                <div class="field"><span class="label">Client ID</span><span class="input"><span class="ph grow">Ends in .apps.googleusercontent.com</span></span></div>
+                <div class="field"><span class="label">Client secret</span><span class="input"><span class="grow"></span><span class="eye" aria-label="Show secret"><svg class="i"><use href="#i-eye"/></svg></span></span><span class="help">Stored encrypted and never shown again.</span></div>
+              </fieldset>
+              <div class="switch-row" style="border-top:1px solid var(--nha-border);padding-top:20px"><span class="row-text"><span class="label">Enabled</span><span class="help">Members can sign in with it and link it to their account.</span></span><span class="switch" role="switch" aria-checked="true" aria-label="Enabled"></span></div>
+            </div>
+            <div class="dialog-foot"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Add provider</button></div>
+          </form>
+        </div>
+      </div>
+
+      <div><p class="frame-caption">Dark · dialog · Edit Zitadel, in use</p>
+        <div class="stage" data-theme="dark" style="width:620px">
+          <form class="dialog" role="dialog" aria-labelledby="d4-title">
+            <div class="dialog-head"><h2 id="d4-title">Edit Zitadel</h2><button class="btn btn-ghost btn-icon" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="dialog-body">
+              <fieldset class="fieldset first"><legend>Provider</legend>
+                <div class="kind-fixed"><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span><span><b>OpenID Connect</b><span class="help">A provider's kind can't change.</span></span></div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Set it up at the provider</legend>
+                <ol class="steps">
+                  <li><span>At your provider, create a <b>web application</b> that uses the <b>authorization code flow</b> and has a <b>client secret</b> (a confidential client).</span></li>
+                  <li><span>Add the callback URL below as an allowed <b>redirect URI</b>, and allow the scopes <code>openid</code> <code>email</code> <code>profile</code>.</span></li>
+                  <li><span>Enter the provider's issuer, the client ID and the client secret under Details.</span></li>
+                </ol>
+                <div class="field"><span class="label">Callback (redirect) URL</span>
+                  <div class="copy-field"><span class="copy-value" aria-readonly="true">https://dom.nowak.pl/api/v1/sso/0193f4e2-8c1a-7b3d-9e5f-2a6c4d8b1e07/callback</span><button class="btn btn-outline" type="button" data-copy><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+                  <span class="help">Paste it into the provider exactly as it is.</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Details</legend>
+                <div class="field"><span class="label">Name</span><span class="input"><span class="grow">Zitadel</span></span><span class="help">On the sign-in button: "Sign in with Zitadel". Up to 60 characters.</span></div>
+                <div class="field"><span class="label">Issuer URL</span><span class="input mono-in" aria-disabled="true"><svg class="i"><use href="#i-lock"/></svg><span class="grow">https://nowak-home.zitadel.cloud</span></span><span class="help">Sign-ins are linked to it, so its issuer can't change.</span></div>
+                <div class="field"><span class="label">Client ID</span><span class="input mono-in"><span class="grow">301295744538462017</span></span></div>
+                <div class="field"><span class="label">Client secret</span><span class="input"><span class="grow"></span><span class="eye" aria-label="Show secret"><svg class="i"><use href="#i-eye"/></svg></span></span><span class="help">A secret is set. Leave this empty to keep it.</span></div>
+              </fieldset>
+              <div class="switch-row" style="border-top:1px solid var(--nha-border);padding-top:20px"><span class="row-text"><span class="label">Enabled</span><span class="help">Members can sign in with it and link it to their account.</span></span><span class="switch" role="switch" aria-checked="true" aria-label="Enabled"></span></div>
+              <p class="in-use" id="d4-in-use"><svg class="i"><use href="#i-info"/></svg><span>2 sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.</span></p>
+            </div>
+            <div class="dialog-foot"><button class="btn btn-danger-ghost left" type="button" disabled aria-describedby="d4-in-use">Remove</button><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Save changes</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">360px: the sheet</h3>
+    <p class="note">The same form in a bottom sheet. The callback URL wraps, and Copy goes full width under it. The footer is sticky, with the primary wider. Left, light: GitHub on the first screen. Right, dark: OpenID Connect scrolled through.</p>
+    <div class="stages">
+      <div><p class="frame-caption">Light · sheet · GitHub, first screen</p>
+        <div class="stage stage-phone" data-theme="light">
+          <form class="sheet" role="dialog" aria-labelledby="s1-title">
+            <span class="sheet-handle"></span>
+            <div class="sheet-head"><h2 id="s1-title">Add a sign-in provider</h2><button class="btn btn-ghost btn-icon" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="sheet-body">
+              <fieldset class="fieldset first"><legend>Provider</legend>
+                <div class="kind-pick" role="radiogroup" aria-label="Provider">
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span>Google</span>
+                  <span class="kind-opt" role="radio" aria-checked="true" tabindex="0"><span class="radio"></span><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span>GitHub</span>
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span>OpenID Connect</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Set it up at GitHub</legend>
+                <ol class="steps">
+                  <li><span>On GitHub, open <b>Settings › Developer settings › OAuth Apps</b> and choose <b>New OAuth app</b>.</span></li>
+                  <li><span>Paste the callback URL below as its <b>Authorization callback URL</b>.</span></li>
+                  <li><span>Copy its client ID, generate a client secret, and enter both under Details.</span></li>
+                </ol>
+                <div class="field"><span class="label">Callback (redirect) URL</span>
+                  <div class="copy-field"><span class="copy-value" aria-readonly="true">https://dom.nowak.pl/api/v1/sso/0193f4e3-5a17-7e21-a0c4-6b8d2e9f1a33/callback</span><button class="btn btn-outline" type="button" data-copy><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+                  <span class="help">Paste it into the provider exactly as it is.</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Details</legend>
+                <div class="field"><span class="label">Name</span><span class="input"><span class="grow">GitHub</span></span></div>
+              </fieldset>
+            </div>
+            <div class="sheet-foot"><button class="btn btn-outline" type="button">Cancel</button><button class="btn btn-primary" type="button">Add provider</button></div>
+          </form>
+        </div>
+      </div>
+
+      <div><p class="frame-caption">Dark · sheet · OpenID Connect, scrolled through</p>
+        <div class="stage stage-phone tall" data-theme="dark">
+          <form class="sheet" role="dialog" aria-labelledby="s2-title" style="max-height:none">
+            <span class="sheet-handle"></span>
+            <div class="sheet-head"><h2 id="s2-title">Add a sign-in provider</h2><button class="btn btn-ghost btn-icon" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="sheet-body">
+              <fieldset class="fieldset first"><legend>Provider</legend>
+                <div class="kind-pick" role="radiogroup" aria-label="Provider">
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="logo"><use href="#logo-google"/></svg></span>Google</span>
+                  <span class="kind-opt" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><span class="prov-logo"><svg class="i"><use href="#i-github"/></svg></span>GitHub</span>
+                  <span class="kind-opt" role="radio" aria-checked="true" tabindex="0"><span class="radio"></span><span class="prov-logo oidc"><svg class="i"><use href="#i-key"/></svg></span>OpenID Connect</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Set it up at the provider</legend>
+                <ol class="steps">
+                  <li><span>At your provider, create a <b>web application</b> that uses the <b>authorization code flow</b> and has a <b>client secret</b> (a confidential client).</span></li>
+                  <li><span>Add the callback URL below as an allowed <b>redirect URI</b>, and allow the scopes <code>openid</code> <code>email</code> <code>profile</code>.</span></li>
+                  <li><span>Enter the provider's issuer, the client ID and the client secret under Details.</span></li>
+                </ol>
+                <p class="tip"><svg class="i"><use href="#i-info"/></svg><span>Using <b>Zitadel</b>? In your project, add a <b>Web</b> application with the authentication method <b>Code</b>.</span></p>
+                <div class="field"><span class="label">Callback (redirect) URL</span>
+                  <div class="copy-field"><span class="copy-value" aria-readonly="true">https://dom.nowak.pl/api/v1/sso/0193f4e2-8c1a-7b3d-9e5f-2a6c4d8b1e07/callback</span><button class="btn btn-outline" type="button" data-copy><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+                  <span class="help">Paste it into the provider exactly as it is.</span>
+                </div>
+              </fieldset>
+              <fieldset class="fieldset"><legend>Details</legend>
+                <div class="field"><span class="label">Name</span><span class="input"><span class="ph grow">Such as Zitadel</span></span><span class="help">On the sign-in button. Up to 60 characters.</span></div>
+                <div class="field"><span class="label">Issuer URL</span><span class="input mono-in"><span class="ph grow">https://&lt;instance&gt;.zitadel.cloud</span></span><span class="help">The provider's address, such as <code>https://&lt;instance&gt;.zitadel.cloud</code> for Zitadel.</span></div>
+                <div class="field"><span class="label">Client ID</span><span class="input"><span class="grow"></span></span></div>
+                <div class="field"><span class="label">Client secret</span><span class="input"><span class="grow"></span><span class="eye" aria-label="Show secret"><svg class="i"><use href="#i-eye"/></svg></span></span><span class="help">Stored encrypted and never shown again.</span></div>
+              </fieldset>
+              <div class="switch-row" style="border-top:1px solid var(--nha-border);padding-top:20px"><span class="row-text"><span class="label">Enabled</span><span class="help">Members can sign in with it and link it to their account.</span></span><span class="switch" role="switch" aria-checked="true" aria-label="Enabled"></span></div>
+            </div>
+            <div class="sheet-foot"><button class="btn btn-outline" type="button">Cancel</button><button class="btn btn-primary" type="button">Add provider</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       5. SETTINGS FORM SAMPLE
+       ====================================================================== -->
+  <section class="doc-section" id="form">
+    <h2>A settings form tab: Family, and Files</h2>
+    <p class="lede">Settings stay on their own page. Each group is a Section holding a Card: its fields at their widths, then "Save changes" in the card's footer, which saves that group only. Success shows as a past-tense toast. Errors stay in the card, as an Alert above the footer. On Settings, add and edit forms open in <code>FormDialog</code>; the provider dialog above is the only one today.</p>
+
+    <h3 class="sub">Family</h3>
+    <p class="note">Left, light at 1280: the full Family tab, just after saving. Right, dark at 360: the time zone list is <code>field-lg</code> and narrows to the full width on a phone.</p>
+    <div class="frames">
+      <div class="scroll-x"><p class="frame-caption">Light · 1280 × 820</p>
+        <div class="frame frame-desktop" data-theme="light">
+          <div class="app">
+            <aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#form" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a></div><nav class="nav" aria-label="Main"><a class="nav-item" href="#form"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></a><a class="nav-item" href="#form"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-notes"/></svg>Notes</a><div class="nav-sep"></div><a class="nav-item" href="#form"><svg class="i"><use href="#i-users"/></svg>Members</a><a class="nav-item" href="#form" aria-current="page"><svg class="i"><use href="#i-sliders"/></svg>Settings</a></nav><div class="sb-foot"><button class="nav-item"><span class="avatar">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div></aside>
+            <div class="main">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                  <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="true">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="false">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+                </div>
+                <div class="page-body">
+                  <p class="tab-intro">Name your family and set its time zone. The name shows in the app's header and on invitations, never on the sign-in page. New events and due times take the time zone; ones saved before keep theirs.</p>
+                  <section class="sec">
+                    <div class="sec-head"><div><h2 class="sec-title">Name and time zone</h2></div></div>
+                    <form class="card">
+                      <div class="card-body">
+                        <div class="field w-form"><span class="label">Family name <span class="opt">(optional)</span></span><span class="input"><span class="grow">The Nowaks</span></span><span class="help">Up to 60 characters. Left empty, the app shows NotHomeAlone.</span></div>
+                        <div class="field"><span class="label">Time zone</span><span class="select w-lg"><span class="value">Europe/Warsaw (UTC+01:00)</span><svg class="i"><use href="#i-down"/></svg></span><span class="help">New events and due times use it.</span></div>
+                      </div>
+                      <div class="card-foot"><button class="btn btn-primary" type="button">Save changes</button></div>
+                    </form>
+                  </section>
+                </div>
+              </div>
+              <div class="scene toasts"><div class="toast" role="status"><svg class="i"><use href="#i-check-circle"/></svg><span class="toast-text">Family settings saved.</span><button class="btn btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div><p class="frame-caption">Dark · 360</p>
+        <div class="frame frame-phone" data-theme="dark">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#form" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a><span class="avatar-btn"><span class="avatar sm">O</span></span></header>
+            <div class="phone-scroll">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                  <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="true">Family</a><a class="tab" role="tab" aria-selected="false">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="false">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+                </div>
+                <div class="page-body">
+                  <p class="tab-intro">Name your family and set its time zone. The name shows in the app's header and on invitations, never on the sign-in page. New events and due times take the time zone; ones saved before keep theirs.</p>
+                  <section class="sec">
+                    <div class="sec-head"><div><h2 class="sec-title">Name and time zone</h2></div></div>
+                    <form class="card">
+                      <div class="card-body">
+                        <div class="field"><span class="label">Family name <span class="opt">(optional)</span></span><span class="input"><span class="grow">The Nowaks</span></span><span class="help">Up to 60 characters. Left empty, the app shows NotHomeAlone.</span></div>
+                        <div class="field"><span class="label">Time zone</span><span class="select"><span class="value">Europe/Warsaw (UTC+01:00)</span><svg class="i"><use href="#i-down"/></svg></span><span class="help">New events and due times use it.</span></div>
+                      </div>
+                      <div class="card-foot"><button class="btn btn-primary" type="button">Save changes</button></div>
+                    </form>
+                  </section>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main"><a class="bb-item" href="#form"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="bb-item" href="#form"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="bb-item" href="#form"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="bb-item" href="#form"><svg class="i"><use href="#i-chat"/></svg>Chat</a><a class="bb-item" href="#form"><svg class="i"><use href="#i-grid"/></svg>More</a></nav>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Files: two groups, one Save each</h3>
+    <p class="note">Dark at 1280. "Upload limits" saves on its own. "Storage use" only shows data, so it has no footer. The same layout serves Backups (On the server, Off the server, Free space), Updates and Audit log (Retention with its Save, then Events).</p>
+    <div class="scroll-x">
+      <p class="frame-caption">Dark · 1280 × 820</p>
+      <div class="frame frame-desktop" data-theme="dark">
+        <div class="app">
+          <aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#form" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a></div><nav class="nav" aria-label="Main"><a class="nav-item" href="#form"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></a><a class="nav-item" href="#form"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a><a class="nav-item" href="#form"><svg class="i"><use href="#i-notes"/></svg>Notes</a><div class="nav-sep"></div><a class="nav-item" href="#form"><svg class="i"><use href="#i-users"/></svg>Members</a><a class="nav-item" href="#form" aria-current="page"><svg class="i"><use href="#i-sliders"/></svg>Settings</a></nav><div class="sb-foot"><button class="nav-item"><span class="avatar">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div></aside>
+          <div class="main">
+            <div class="page">
+              <div class="page-head">
+                <div class="title-row"><h1 class="page-title">Settings</h1></div>
+                <div class="tabbar" role="tablist" aria-label="Settings sections"><a class="tab" role="tab" aria-selected="false">Modules</a><a class="tab" role="tab" aria-selected="false">Family</a><a class="tab" role="tab" aria-selected="true">Files</a><a class="tab" role="tab" aria-selected="false">Backups</a><a class="tab" role="tab" aria-selected="false">Updates</a><a class="tab" role="tab" aria-selected="false">Sign-in</a><a class="tab" role="tab" aria-selected="false">Audit log</a></div>
+              </div>
+              <div class="page-body">
+                <p class="tab-intro">Set the largest file members may upload and the free space uploads must leave for the database and backups. The next upload uses the new values.</p>
+                <section class="sec">
+                  <div class="sec-head"><div><h2 class="sec-title">Upload limits</h2></div></div>
+                  <form class="card">
+                    <div class="card-body">
+                      <div class="field-row">
+                        <div class="field"><span class="label">Largest file</span><span class="with-unit"><span class="input w-xs"><span class="num">100</span></span><span class="unit">MB</span></span><span class="help">From 1 MB to 2048 MB.</span></div>
+                        <div class="field"><span class="label">Free-space reserve</span><span class="with-unit"><span class="input w-xs"><span class="num">5.0</span></span><span class="unit">GB</span></span><span class="help">Uploads stop while free space is under this.</span></div>
+                      </div>
+                    </div>
+                    <div class="card-foot"><span class="foot-note">Free space now: 412.6 GB</span><button class="btn btn-primary" type="button">Save changes</button></div>
+                  </form>
+                </section>
+                <section class="sec">
+                  <div class="sec-head"><div><h2 class="sec-title">Storage use</h2><p class="sec-desc">The files each module keeps, by the member who added them, removed members too.</p></div></div>
+                  <div class="card">
+                    <table class="table">
+                      <thead><tr><th>Member</th><th class="num">Files</th><th class="num">Size</th></tr></thead>
+                      <tbody>
+                        <tr><td><span class="who"><span class="avatar sm">O</span>Ola Nowak</span></td><td class="num">214</td><td class="num">1.8 GB</td></tr>
+                        <tr><td><span class="who"><span class="avatar sm m-blue">P</span>Piotr Nowak</span></td><td class="num">96</td><td class="num">740 MB</td></tr>
+                        <tr><td><span class="who"><span class="avatar sm m-green">J</span>Jan Nowak</span></td><td class="num">12</td><td class="num">38 MB</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       6. ACCOUNT › SIGN-IN METHODS
+       ====================================================================== -->
+  <section class="doc-section" id="methods">
+    <h2>Account › Sign-in methods, no provider</h2>
+    <p class="lede">While no provider is enabled, the Linked sign-ins card stays on the page with a hint in a dashed box where the links would be. An admin gets "Set up a provider", which leads to Settings › Sign-in, where providers come first. Everyone else is told to ask an admin. Password and Passkeys are drawn only as context: they belong to "Redesign the remaining screens".</p>
+
+    <h3 class="sub">1280px</h3>
+    <div class="stack">
+      <div class="scroll-x"><p class="frame-caption">Light · 1280 × 820 · Ola, an admin</p>
+        <div class="frame frame-desktop" data-theme="light">
+          <div class="app">
+            <aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#methods" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a></div><nav class="nav" aria-label="Main"><a class="nav-item" href="#methods"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-notes"/></svg>Notes</a><div class="nav-sep"></div><a class="nav-item" href="#methods"><svg class="i"><use href="#i-users"/></svg>Members</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-sliders"/></svg>Settings</a></nav><div class="sb-foot"><button class="nav-item"><span class="avatar">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div></aside>
+            <div class="main">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Sign-in methods</h1></div>
+                  <p class="page-desc">How you sign in, and the second step that proves it's you.</p>
+                </div>
+                <div class="page-body">
+                  <div class="card"><div class="card-head"><h2 class="card-title">Password</h2></div><div class="action-row"><b>You sign in with your username and password.</b><p>Changed on 2 Nov 2026.</p><button class="btn btn-outline">Change password</button></div></div>
+                  <div class="card"><div class="card-head"><h2 class="card-title">Passkeys</h2></div><div class="passkey-row"><span class="icon-tile"><svg class="i"><use href="#i-fingerprint"/></svg></span><span class="prov-text"><b style="font:500 16px/1.35 var(--font-sans)">Ola's iPhone</b><span class="prov-sub">Added on 14 Oct 2026 · last used today</span></span><button class="btn btn-danger-ghost">Delete</button></div></div>
+                  <div class="card">
+                    <div class="card-head"><h2 class="card-title">Linked sign-ins</h2><p class="card-desc">Sign in with an account you already have, instead of your password.</p></div>
+                    <div class="hint-row"><span class="icon-tile"><svg class="i"><use href="#i-globe"/></svg></span><b>No sign-in providers yet</b><p>Set up Google, GitHub or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here.</p><a class="btn btn-outline" href="#empty">Set up a provider<svg class="i"><use href="#i-arrow"/></svg></a></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="scroll-x"><p class="frame-caption">Dark · 1280 × 820 · Piotr, a Parent who isn't an admin</p>
+        <div class="frame frame-desktop" data-theme="dark">
+          <div class="app">
+            <aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon" href="#methods" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></a></div><nav class="nav" aria-label="Main"><a class="nav-item" href="#methods"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-chat"/></svg>Chat</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-tasks"/></svg>Tasks</a><a class="nav-item" href="#methods"><svg class="i"><use href="#i-notes"/></svg>Notes</a><div class="nav-sep"></div><a class="nav-item" href="#methods"><svg class="i"><use href="#i-users"/></svg>Members</a></nav><div class="sb-foot"><button class="nav-item"><span class="avatar m-blue">P</span>Piotr Nowak<svg class="i chev"><use href="#i-down"/></svg></button></div></aside>
+            <div class="main">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Sign-in methods</h1></div>
+                  <p class="page-desc">How you sign in, and the second step that proves it's you.</p>
+                </div>
+                <div class="page-body">
+                  <div class="card"><div class="card-head"><h2 class="card-title">Password</h2></div><div class="action-row"><b>You sign in with your username and password.</b><p>Changed on 20 Sep 2026.</p><button class="btn btn-outline">Change password</button></div></div>
+                  <div class="card"><div class="card-head"><h2 class="card-title">Passkeys</h2></div><div class="action-row"><b>No passkeys yet</b><p>Sign in with your device's fingerprint, face or screen lock instead of a password.</p><button class="btn btn-outline"><svg class="i"><use href="#i-plus"/></svg>Add a passkey</button></div></div>
+                  <div class="card">
+                    <div class="card-head"><h2 class="card-title">Linked sign-ins</h2><p class="card-desc">Sign in with an account you already have, instead of your password.</p></div>
+                    <div class="hint-row" style="grid-template-columns:auto minmax(0,1fr)"><span class="icon-tile"><svg class="i"><use href="#i-globe"/></svg></span><b>No sign-in providers yet</b><p>Ask an admin to set up Google or another provider. Then you can link it here and sign in with it.</p></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">360px</h3>
+    <div class="frames">
+      <div><p class="frame-caption">Dark · admin</p>
+        <div class="frame frame-phone" data-theme="dark">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#methods" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></a><span class="avatar-btn"><span class="avatar sm">O</span></span></header>
+            <div class="phone-scroll">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Sign-in methods</h1></div>
+                  <p class="page-desc">How you sign in, and the second step that proves it's you.</p>
+                </div>
+                <div class="page-body">
+                  <div class="card"><div class="card-head"><h2 class="card-title">Password</h2></div><div class="action-row"><b>You sign in with your username and password.</b><button class="btn btn-outline">Change password</button></div></div>
+                  <div class="card">
+                    <div class="card-head"><h2 class="card-title">Linked sign-ins</h2><p class="card-desc">Sign in with an account you already have, instead of your password.</p></div>
+                    <div class="hint-row"><span class="icon-tile"><svg class="i"><use href="#i-globe"/></svg></span><b>No sign-in providers yet</b><p>Set up Google, GitHub or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here.</p><a class="btn btn-outline" href="#empty">Set up a provider<svg class="i"><use href="#i-arrow"/></svg></a></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main"><a class="bb-item" href="#methods"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-chat"/></svg>Chat</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-grid"/></svg>More</a></nav>
+          </div>
+        </div>
+      </div>
+      <div><p class="frame-caption">Light · not an admin</p>
+        <div class="frame frame-phone" data-theme="light">
+          <div class="phone-app">
+            <header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon" href="#methods" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></a><span class="avatar-btn"><span class="avatar sm m-blue">P</span></span></header>
+            <div class="phone-scroll">
+              <div class="page">
+                <div class="page-head">
+                  <div class="title-row"><h1 class="page-title">Sign-in methods</h1></div>
+                  <p class="page-desc">How you sign in, and the second step that proves it's you.</p>
+                </div>
+                <div class="page-body">
+                  <div class="card"><div class="card-head"><h2 class="card-title">Password</h2></div><div class="action-row"><b>You sign in with your username and password.</b><button class="btn btn-outline">Change password</button></div></div>
+                  <div class="card">
+                    <div class="card-head"><h2 class="card-title">Linked sign-ins</h2><p class="card-desc">Sign in with an account you already have, instead of your password.</p></div>
+                    <div class="hint-row"><span class="icon-tile"><svg class="i"><use href="#i-globe"/></svg></span><b>No sign-in providers yet</b><p>Ask an admin to set up Google or another provider. Then you can link it here and sign in with it.</p></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <nav class="bottom-bar" aria-label="Main"><a class="bb-item" href="#methods"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-cart"/></svg>Shopping</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-cal"/></svg>Calendar</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-chat"/></svg>Chat</a><a class="bb-item" href="#methods"><svg class="i"><use href="#i-grid"/></svg>More</a></nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       7. FOR IMPLEMENT
+       ====================================================================== -->
+  <section class="doc-section" id="build">
+    <h2>For Implement</h2>
+    <p class="lede">How each part maps onto the design system, and the strings that change. The pl strings follow the same meaning in Polish.</p>
+
+    <h3 class="sub">Components</h3>
+    <table class="spec-table">
+      <thead><tr><th style="width:24%">Part</th><th>Built with</th></tr></thead>
+      <tbody>
+        <tr><td><code>SettingsLayout</code> (new, in <code>surfaces/settings</code>)</td><td><code>PageLayout width="narrow"</code> + <code>PageHeader title="Settings" description={tab intro}</code> with <code>SettingsSections</code> as its children. Every tab renders it with its own intro and content, so the title and tab bar are the same element on every tab. Modules gets the same header but keeps its content as it is.</td></tr>
+        <tr><td>A settings group</td><td><code>Section title description</code> → <code>Card</code> → a <code>&lt;form&gt;</code> with <code>Field</code>s (numbers <code>width="xs"</code> with a unit after them, the time zone <code>width="lg"</code>, free text full width up to <code>form-max</code>), <code>FieldGroup</code> for the session lifetimes (own device, shared device), then the card footer with "Save changes". <code>SettingsGroup</code> goes once nothing uses it.</td></tr>
+        <tr><td>Space between Sections</td><td>32px (PageLayout's 16px gap plus 16px), so titled groups read as separate. <b>Proposed for the design system:</b> a <code>Section</code> that follows another adds <code>mt-4</code>. Members and Calendar don't stack Sections, so nothing else moves.</td></tr>
+        <tr><td>Save feedback</td><td>A Sonner toast in the past tense that names the group ("Failed sign-in limits saved.", "Session lifetimes saved.", "Family settings saved.", "Upload limits saved."). The success <code>Alert</code>s go. Server errors stay in the card as an <code>Alert</code> above the footer.</td></tr>
+        <tr><td>Empty providers</td><td>An <code>EmptyState</code>-style head (icon, title, sentence) in the card, then a list of three link cards (<code>&lt;a href="/settings/sign-in?add=google"&gt;</code> …). The cards are 3 columns from 768px and rows below. Hover: <code>shadow-md</code> and the arrow nudges 2px. Pressed: 0.99.</td></tr>
+        <tr><td>Provider list</td><td>A Card with a <code>ul</code> of rows: the logo tile (40px), the name, a <code>Badge</code> (success "Enabled" or neutral "Disabled", each with a dot), the kind and linked count in <code>body-sm</code>, and one outline "Edit" button labelled "Edit &lt;name&gt;". "Add provider" is the Section's <code>actions</code> ("Add" below 768px).</td></tr>
+        <tr><td>Provider dialog</td><td><code>FormDialog</code>: <code>FieldGroup</code> Provider (a radio group of three tiles when adding, a read-only line when editing), <code>FieldGroup</code> "Set it up at &lt;kind&gt;" (an <code>ol</code> of steps, the Zitadel tip for OpenID Connect, <code>CopyField</code> labelled "Callback (redirect) URL" with help), <code>FieldGroup</code> Details (Name, Issuer URL for OpenID Connect, Client ID, <code>PasswordInput</code> Client secret), then the Enabled <code>Switch</code>. <code>destructive</code> = Remove in edit mode, disabled with the in-use line when sign-ins are linked. Remove still asks first, in the existing confirm dialog.</td></tr>
+        <tr><td>Deep link</td><td>In <code>router.tsx</code>, <code>/settings/sign-in</code> validates the search param <code>add: "google" | "github" | "oidc"</code> (anything else is dropped). With it, the dialog opens with that kind chosen and its default name. Closing the dialog or saving replaces the URL without <code>add</code>, so Back doesn't open it again.</td></tr>
+        <tr><td>Logos</td><td>Google's four-colour G and GitHub's mark (Lucide <code>github</code>) on a neutral tile. OpenID Connect gets Lucide <code>key-round</code> on <code>brand-subtle</code>, since each OIDC provider is the family's own. Each is a small component in <code>surfaces/settings</code>, not a new design-system icon.</td></tr>
+        <tr><td>Linked sign-ins hint</td><td><code>LinkedSignInsSection</code> always renders. With no enabled provider and no links, it shows the dashed hint box: icon, title, sentence, and for an admin (the signed-in member's <code>isAdmin</code>, as <code>AdminGate</code> reads it) an outline <code>Link</code> button to <code>/settings/sign-in</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">Strings (en)</h3>
+    <table class="spec-table">
+      <thead><tr><th style="width:34%">Key</th><th>Text</th></tr></thead>
+      <tbody>
+        <tr><td><code>settings.title</code></td><td>Settings</td></tr>
+        <tr><td><code>settings.signIn.intro</code></td><td>How members sign in, and how the server guards it. Changes apply at once.<span class="was">How the server guards signing in to NotHomeAlone. Changes apply at once.</span></td></tr>
+        <tr><td><code>settings.family.group</code></td><td>Name and time zone</td></tr>
+        <tr><td><code>settings.family.saved</code></td><td>Family settings saved.<span class="was">Saved.</span></td></tr>
+        <tr><td><code>settings.files.group</code></td><td>Upload limits</td></tr>
+        <tr><td><code>settings.files.saved</code></td><td>Upload limits saved.<span class="was">Saved. The next upload uses the new values.</span></td></tr>
+        <tr><td><code>settings.signIn.limits.saved</code></td><td>Failed sign-in limits saved.</td></tr>
+        <tr><td><code>settings.signIn.lifetimes.saved</code></td><td>Session lifetimes saved.</td></tr>
+        <tr><td><code>settings.auditLog.retention.saved</code></td><td>Retention saved.</td></tr>
+        <tr><td><code>settings.sso.title</code></td><td>Sign-in providers<span class="was">Providers</span></td></tr>
+        <tr><td><code>settings.sso.description</code></td><td>Let members sign in with an account they already have, as well as or instead of their password.</td></tr>
+        <tr><td><code>settings.sso.empty.title</code> / <code>.body</code></td><td>No sign-in providers yet / Members sign in with their password. Choose a provider to set it up.</td></tr>
+        <tr><td><code>settings.sso.choose.{google,github,oidc}</code></td><td>Members sign in with their Google account. / Members sign in with their GitHub account. / Your own provider, such as Zitadel, Authentik, Keycloak or Authelia.</td></tr>
+        <tr><td><code>settings.sso.choose.setUp</code></td><td>Set up</td></tr>
+        <tr><td><code>settings.sso.addShort</code></td><td>Add</td></tr>
+        <tr><td><code>settings.sso.enabled</code> / <code>.disabled</code></td><td>Enabled / Disabled</td></tr>
+        <tr><td><code>settings.sso.addTitle</code></td><td>Add a sign-in provider<span class="was">Add a provider</span></td></tr>
+        <tr><td><code>settings.sso.groups.{provider,setUp,setUpAt,details}</code></td><td>Provider / Set it up at the provider / Set it up at {{kind}} / Details</td></tr>
+        <tr><td><code>settings.sso.steps.oidc.1–3</code></td><td>At your provider, create a web application that uses the authorization code flow and has a client secret (a confidential client). / Add the callback URL below as an allowed redirect URI, and allow the scopes openid, email and profile. / Enter the provider's issuer, the client ID and the client secret under Details.</td></tr>
+        <tr><td><code>settings.sso.steps.oidcZitadel</code></td><td>Using Zitadel? In your project, add a Web application with the authentication method Code.</td></tr>
+        <tr><td><code>settings.sso.steps.google.2</code> / <code>.3</code>, <code>github.2</code> / <code>.3</code></td><td>"…under Details" instead of "…into the fields below"; "callback URL" instead of "redirect URI".</td></tr>
+        <tr><td><code>settings.sso.fields.redirectUri</code></td><td>Callback (redirect) URL<span class="was">Redirect URI</span></td></tr>
+        <tr><td><code>settings.sso.fields.redirectUriHint</code></td><td>Paste it into the provider exactly as it is.</td></tr>
+        <tr><td><code>settings.sso.copyRedirectUri</code></td><td>Copy<span class="was">Copy redirect URI</span> (its accessible name stays "Copy callback URL")</td></tr>
+        <tr><td><code>settings.sso.fields.nameHint</code></td><td>On the sign-in button: "Sign in with {{name}}". Up to 60 characters.</td></tr>
+        <tr><td><code>settings.sso.fields.issuer</code> / <code>.issuerHint</code> / <code>.issuerPlaceholder</code></td><td>Issuer URL / The provider's address, such as https://&lt;instance&gt;.zitadel.cloud for Zitadel. / https://&lt;instance&gt;.zitadel.cloud</td></tr>
+        <tr><td><code>settings.sso.fields.clientSecretHint</code></td><td>Stored encrypted and never shown again.<span class="was">Stored sealed and never shown again.</span></td></tr>
+        <tr><td><code>settings.sso.fields.enabledHint</code></td><td>Members can sign in with it and link it to their account.</td></tr>
+        <tr><td><code>settings.sso.discoveryFailed</code></td><td>The issuer didn't answer as an OpenID Connect provider. Check that {{issuer}}/.well-known/openid-configuration opens.</td></tr>
+        <tr><td><code>settings.sso.inUseRemove</code></td><td>{{count}} sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.</td></tr>
+        <tr><td><code>settings.sso.added</code> / <code>.saved</code> / <code>.removed</code></td><td>{{name}} added. / {{name}} saved. / {{name}} removed.</td></tr>
+        <tr><td><code>signInMethods.linked.description</code> (accounts)</td><td>Sign in with an account you already have, instead of your password.</td></tr>
+        <tr><td><code>signInMethods.linked.noProvider.title</code></td><td>No sign-in providers yet</td></tr>
+        <tr><td><code>signInMethods.linked.noProvider.admin</code> / <code>.adminAction</code></td><td>Set up Google, GitHub or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here. / Set up a provider</td></tr>
+        <tr><td><code>signInMethods.linked.noProvider.member</code></td><td>Ask an admin to set up Google or another provider. Then you can link it here and sign in with it.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">States and behaviour to keep</h3>
+    <table class="spec-table">
+      <tbody>
+        <tr><td style="width:24%">Loading</td><td><code>LoadingState</code> in each group's card: three provider rows of skeletons, or skeleton fields, sized like what comes.</td></tr>
+        <tr><td>Load failed</td><td><code>ErrorState</code> with "Try again" in the group's card, using the existing <code>loadFailed</code> strings.</td></tr>
+        <tr><td>Recent sign-in</td><td>The shell's confirm dialog asks first, as today. If it still fails, "Confirm it's you to change the providers." shows as the dialog's Alert above the footer.</td></tr>
+        <tr><td>Issuer locked / in use / refused</td><td>Issuer locked: on the issuer field, as drawn. In use: the line above the footer and Remove turned off. Refused values: the dialog's Alert. Copy failed: the existing Alert under the callback URL.</td></tr>
+        <tr><td>Kind change</td><td>A name the admin didn't type follows the kind (Google → GitHub). The callback URL stays the same, because it belongs to the new provider's id.</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+  // Copy plays its "Copied" state for two seconds; the frames are complete without this.
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-copy]");
+    if (!button) return;
+    var label = button.querySelector("span");
+    var icon = button.querySelector("use");
+    button.classList.remove("btn-outline");
+    button.classList.add("btn-copied");
+    label.textContent = "Copied";
+    icon.setAttribute("href", "#i-check");
+    clearTimeout(button._reset);
+    button._reset = setTimeout(function () {
+      button.classList.remove("btn-copied");
+      button.classList.add("btn-outline");
+      label.textContent = "Copy";
+      icon.setAttribute("href", "#i-copy");
+    }, 2000);
+  });
+</script>
+</body>
+</html>

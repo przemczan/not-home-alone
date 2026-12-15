@@ -3,43 +3,57 @@ import {
   SIGN_IN_FAILURES_PER_MINUTE_MAX,
   SIGN_IN_FAILURES_PER_MINUTE_MIN,
   type SecuritySettings,
+  type SsoProviderKind,
 } from "@nothomealone/contracts";
-import { Alert, Button, Input, PageHeader, PageLayout } from "@nothomealone/design-system";
-import { useState, type FormEvent } from "react";
+import { Field, FieldRow, Input, useToast } from "@nothomealone/design-system";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeSecuritySettings, useSecuritySettings } from "../../api/security-settings.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
 import { SessionLifetimesGroup } from "./session-lifetimes-group.tsx";
-import { SettingsGroup } from "./settings-group.tsx";
-import { SettingsSections } from "./settings-sections.tsx";
+import { SettingsFormSection } from "./settings-form-section.tsx";
+import { SettingsLayout } from "./settings-layout.tsx";
+import { SettingsLoadState } from "./settings-load-state.tsx";
 import { SsoProvidersGroup } from "./sso-providers-group.tsx";
 
+interface SignInSettingsPageProps {
+  /** The kind of provider whose add dialog the address opens, from `?add=`. */
+  readonly adding?: SsoProviderKind | undefined;
+}
+
 /**
- * Settings › Sign-in: how the server guards signing in. Each group saves on its own: the limits on
- * failed sign-ins, the session lifetimes, then the SSO providers members may sign in with.
+ * Settings › Sign-in: how members sign in, and how the server guards it. Each group saves on its
+ * own: the SSO providers members may sign in with, the limits on failed sign-ins, then the session
+ * lifetimes.
  */
-export function SignInSettingsPage() {
+export function SignInSettingsPage({ adding }: SignInSettingsPageProps) {
   return (
     <AdminGate>
-      <SignInSettings />
+      <SignInSettings adding={adding} />
     </AdminGate>
   );
 }
 
-function SignInSettings() {
+function SignInSettings({ adding }: SignInSettingsPageProps) {
   const { t } = useTranslation();
   const settings = useSecuritySettings();
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("settings.signIn.title")} description={t("settings.signIn.intro")}>
-        <SettingsSections current="sign-in" />
-      </PageHeader>
-      {settings.isError ? <Alert tone="danger">{t("settings.security.loadFailed")}</Alert> : null}
-      {settings.isSuccess ? <FailedSignInLimits settings={settings.data} /> : null}
+    <SettingsLayout current="sign-in" intro={t("settings.signIn.intro")}>
+      <SsoProvidersGroup adding={adding} />
+      {settings.isSuccess ? (
+        <FailedSignInLimits settings={settings.data} />
+      ) : (
+        <SettingsLoadState
+          title={t("settings.signIn.limits.title")}
+          description={t("settings.signIn.limits.description")}
+          query={settings}
+          loadFailed={t("settings.security.loadFailed")}
+          rows={1}
+        />
+      )}
       <SessionLifetimesGroup />
-      <SsoProvidersGroup />
-    </PageLayout>
+    </SettingsLayout>
   );
 }
 
@@ -51,6 +65,7 @@ const perMinuteBounds = {
 /** The per-address limits on failed sign-ins, sent with the retention as it is. */
 function FailedSignInLimits({ settings }: { readonly settings: SecuritySettings }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const changeSettings = useChangeSecuritySettings();
   const [perMinute, setPerMinute] = useState(() => String(settings.signInFailuresPerMinute));
   const [perHour, setPerHour] = useState(() => String(settings.signInFailuresPerHour));
@@ -75,13 +90,13 @@ function FailedSignInLimits({ settings }: { readonly settings: SecuritySettings 
           })
       : undefined;
 
+  // An edit clears the last save's error, so it never stands beside values not yet saved.
   function edit(setValue: (value: string) => void, value: string) {
     setValue(value);
     changeSettings.reset();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setChecked(true);
     if (!("value" in perMinuteCheck) || !("value" in perHourCheck)) return;
     changeSettings.mutate(
@@ -95,51 +110,53 @@ function FailedSignInLimits({ settings }: { readonly settings: SecuritySettings 
           setPerMinute(String(saved.signInFailuresPerMinute));
           setPerHour(String(saved.signInFailuresPerHour));
           setChecked(false);
+          toast.show({ tone: "success", title: t("settings.signIn.limits.saved") });
         },
       },
     );
   }
 
-  const saveError = securitySaveError(changeSettings.error, t);
-
   return (
-    <SettingsGroup
+    <SettingsFormSection
       title={t("settings.signIn.limits.title")}
       description={t("settings.signIn.limits.description")}
+      saving={changeSettings.isPending}
+      error={securitySaveError(changeSettings.error, t)}
+      onSubmit={submit}
     >
-      <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-        <Input
+      {/* Side by side from 768px; stacked on a phone, where the two labels wouldn't fit a row. */}
+      <FieldRow className="max-md:flex-col max-md:gap-4">
+        <Field
           label={t("settings.signIn.limits.perMinute.label")}
-          inputMode="numeric"
-          autoComplete="off"
-          value={perMinute}
-          onChange={(event) => {
-            edit(setPerMinute, event.target.value);
-          }}
           hint={t("settings.signIn.limits.perMinute.hint", perMinuteBounds)}
           error={perMinuteError}
-        />
-        <Input
+        >
+          <Input
+            className="w-field-xs max-w-full"
+            inputMode="numeric"
+            autoComplete="off"
+            value={perMinute}
+            onChange={(event) => {
+              edit(setPerMinute, event.target.value);
+            }}
+          />
+        </Field>
+        <Field
           label={t("settings.signIn.limits.perHour.label")}
-          inputMode="numeric"
-          autoComplete="off"
-          value={perHour}
-          onChange={(event) => {
-            edit(setPerHour, event.target.value);
-          }}
           hint={t("settings.signIn.limits.perHour.hint", { max: SIGN_IN_FAILURES_PER_HOUR_MAX })}
           error={perHourError}
-        />
-        {saveError === undefined ? null : <Alert tone="danger">{saveError}</Alert>}
-        {changeSettings.isSuccess ? (
-          <Alert tone="success">{t("settings.signIn.limits.saved")}</Alert>
-        ) : null}
-        <div>
-          <Button type="submit" disabled={changeSettings.isPending}>
-            {t("settings.security.save")}
-          </Button>
-        </div>
-      </form>
-    </SettingsGroup>
+        >
+          <Input
+            className="w-field-xs max-w-full"
+            inputMode="numeric"
+            autoComplete="off"
+            value={perHour}
+            onChange={(event) => {
+              edit(setPerHour, event.target.value);
+            }}
+          />
+        </Field>
+      </FieldRow>
+    </SettingsFormSection>
   );
 }

@@ -76,9 +76,10 @@ describe("Settings › Backups", () => {
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
     await user.click(within(sections).getByRole("link", { name: "Backups" }));
 
-    expect(await screen.findByRole("heading", { name: "Backups" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/settings/backups");
-    const onServer = await screen.findByRole("region", { name: "On the server" });
+    await screen.findByText("Last snapshot");
+    const onServer = screen.getByRole("region", { name: "On the server" });
     expect(within(onServer).getAllByText(/3 GB/).length).toBeGreaterThan(0);
     expect(within(onServer).getByText("OK")).toBeVisible();
     expect(within(onServer).getByText("Daily")).toBeVisible();
@@ -139,7 +140,8 @@ describe("Settings › Backups", () => {
     stubBackups({ ...status, target: null, lastArchive: null });
     renderApp("/settings/backups");
 
-    const offServer = await screen.findByRole("region", { name: "Off the server" });
+    await screen.findByText("Not set");
+    const offServer = screen.getByRole("region", { name: "Off the server" });
     expect(within(offServer).getByText("Not set")).toBeVisible();
     const command = within(offServer).getByLabelText("Command to set the folder");
     expect(commandIn(command)).toBe("sudo nothomealone backup-target <folder>");
@@ -150,10 +152,8 @@ describe("Settings › Backups", () => {
     stubBackups({ ...status, installMethod: "container", target: null });
     renderApp("/settings/backups");
 
-    const offServer = await screen.findByRole("region", { name: "Off the server" });
-    expect(
-      within(offServer).getByText(/optional backup mount from the Compose file/),
-    ).toBeVisible();
+    await screen.findByText(/optional backup mount from the Compose file/);
+    const offServer = screen.getByRole("region", { name: "Off the server" });
     const command = within(offServer).getByLabelText("Command to set the folder");
     expect(commandIn(command)).toBe(
       "docker compose exec nothomealone nothomealone backup-target <folder>",
@@ -185,7 +185,8 @@ describe("Settings › Backups", () => {
     });
     renderApp("/settings/backups");
 
-    const onServer = await screen.findByRole("region", { name: "On the server" });
+    await screen.findByText("Last snapshot");
+    const onServer = screen.getByRole("region", { name: "On the server" });
     expect(within(onServer).getByText("Failed")).toBeVisible();
     expect(within(onServer).getByText("The snapshot failed: disk full")).toBeVisible();
     expect(within(onServer).getByText("Not scheduled")).toBeVisible();
@@ -208,6 +209,7 @@ describe("Settings › Backups", () => {
     await user.click(await screen.findByRole("button", { name: "Back up now" }));
 
     expect(await screen.findByText("Snapshot taken.")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(within(card("On the server")).getByText("By hand")).toBeVisible();
     expect(screen.getAllByLabelText("Restore command")).toHaveLength(3);
     expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
@@ -257,6 +259,7 @@ describe("Settings › Backups", () => {
     stubBackups(status, { [`GET ${url}`]: () => problem("/problems/internal", 500) });
     renderApp("/settings/backups");
 
-    expect(await screen.findByText("Couldn't load the backups. Try again.")).toBeVisible();
+    expect(await screen.findByText("Couldn't load the backups.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
 });

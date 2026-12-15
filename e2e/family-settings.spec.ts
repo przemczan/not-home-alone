@@ -23,7 +23,7 @@ async function openSettingsSection(admin: Page, section: string): Promise<void> 
 async function saveFamilyName(admin: Page, name: string): Promise<void> {
   await admin.getByLabel("Nazwa rodziny").fill(name);
   await admin.getByRole("button", { name: "Zapisz zmiany" }).click();
-  await expect(admin.getByText("Zapisano.")).toBeVisible();
+  await expect(admin.getByText("Zapisano ustawienia rodziny.")).toBeVisible();
 }
 
 test("an admin renames the family in Settings › Family, and the header shows the new name", async ({
@@ -31,9 +31,9 @@ test("an admin renames the family in Settings › Family, and the header shows t
 }) => {
   const [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   await openSettingsSection(admin, "Rodzina");
-  await expect(admin.getByRole("heading", { name: "Rodzina" })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
   await expect(admin.getByLabel("Nazwa rodziny")).toHaveValue(FAMILY_NAME);
-  await expect(admin.getByLabel("Strefa czasowa")).not.toHaveValue("");
+  await expect(admin.getByLabel("Strefa czasowa", { exact: true })).not.toHaveValue("");
   await expectTouchFriendly(admin);
 
   try {
@@ -97,7 +97,7 @@ test("`pnpm reset-admin` signs a locked-out admin out, and its link sets a new p
 
   await test.step("the audit log shows the reset and the link's use", async () => {
     await openSettingsSection(admin, "Dziennik zdarzeń");
-    await expect(admin.getByRole("heading", { name: "Dziennik zdarzeń", level: 1 })).toBeVisible();
+    await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
     const todays = admin.getByRole("region", { name: "Dziś" });
 
     await admin.getByLabel("Zdarzenie").selectOption({ label: "Reset administratora" });

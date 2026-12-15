@@ -11,14 +11,15 @@ import {
 import {
   Alert,
   Avatar,
-  Button,
   Card,
   DataTable,
+  Field,
+  FieldRow,
   Input,
-  PageHeader,
-  PageLayout,
+  Section,
+  useToast,
 } from "@nothomealone/design-system";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeFileSettings, useFileSettings, useStorageUse } from "../../api/file-settings.ts";
 import { useMembers } from "../../api/members.ts";
@@ -26,7 +27,9 @@ import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { SettingsSections } from "./settings-sections.tsx";
+import { SettingsFormSection } from "./settings-form-section.tsx";
+import { SettingsLayout } from "./settings-layout.tsx";
+import { SettingsLoadState } from "./settings-load-state.tsx";
 import {
   formatBytesToRead,
   formatSize,
@@ -51,14 +54,18 @@ function FilesSettings({ surfaces }: { readonly surfaces: readonly WebSurface[] 
   const { t } = useTranslation();
   const settings = useFileSettings();
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("settings.files.title")} description={t("settings.files.intro")}>
-        <SettingsSections current="files" />
-      </PageHeader>
-      {settings.isError ? <Alert tone="danger">{t("settings.files.loadFailed")}</Alert> : null}
-      {settings.isSuccess ? <FileSettingsForm settings={settings.data} /> : null}
-      <StorageUseCard surfaces={surfaces} />
-    </PageLayout>
+    <SettingsLayout current="files" intro={t("settings.files.intro")}>
+      {settings.isSuccess ? (
+        <FileSettingsForm settings={settings.data} />
+      ) : (
+        <SettingsLoadState
+          title={t("settings.files.group")}
+          query={settings}
+          loadFailed={t("settings.files.loadFailed")}
+        />
+      )}
+      <StorageUseSection surfaces={surfaces} />
+    </SettingsLayout>
   );
 }
 
@@ -66,7 +73,7 @@ type ModuleStorageUse = StorageUse["modules"][number];
 type MemberStorageUse = ModuleStorageUse["members"][number];
 
 /** "Storage use": a table per module that keeps files, of the bytes and files each member added. */
-function StorageUseCard({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
+function StorageUseSection({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const storageUse = useStorageUse();
   const members = useMembers();
@@ -76,28 +83,35 @@ function StorageUseCard({ surfaces }: { readonly surfaces: readonly WebSurface[]
     return surface === undefined ? key : t(surface.navLabelKey);
   }
 
+  if (!storageUse.isSuccess) {
+    return (
+      <SettingsLoadState
+        title={t("settings.files.storageUse.title")}
+        description={t("settings.files.storageUse.intro")}
+        query={storageUse}
+        loadFailed={t("settings.files.storageUse.loadFailed")}
+        rows={3}
+      />
+    );
+  }
+
   const memberList = members.data?.members ?? [];
   return (
-    <Card
+    <Section
       title={t("settings.files.storageUse.title")}
-      subtitle={t("settings.files.storageUse.intro")}
+      description={t("settings.files.storageUse.intro")}
     >
-      {storageUse.isError ? (
-        <Alert tone="danger">{t("settings.files.storageUse.loadFailed")}</Alert>
-      ) : null}
-      {storageUse.isSuccess ? (
-        <div className="flex min-w-0 flex-col gap-6">
-          {storageUse.data.modules.map((module) => (
-            <ModuleStorageTable
-              key={module.key}
-              name={nameOf(module.key)}
-              module={module}
-              members={memberList}
-            />
-          ))}
-        </div>
-      ) : null}
-    </Card>
+      <Card padding="none">
+        {storageUse.data.modules.map((module) => (
+          <ModuleStorageTable
+            key={module.key}
+            name={nameOf(module.key)}
+            module={module}
+            members={memberList}
+          />
+        ))}
+      </Card>
+    </Section>
   );
 }
 
@@ -113,8 +127,11 @@ function ModuleStorageTable({
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   return (
-    <section aria-label={name} className="flex min-w-0 flex-col gap-2">
-      <h3 className="m-0 type-card-title text-foreground">{name}</h3>
+    <section
+      aria-label={name}
+      className="flex min-w-0 flex-col gap-2 pt-4 not-first:border-0 not-first:border-t not-first:border-solid not-first:border-border"
+    >
+      <h3 className="m-0 px-4 type-card-title text-foreground">{name}</h3>
       <DataTable<MemberStorageUse>
         caption={name}
         rowKey="memberId"
@@ -165,7 +182,7 @@ function ModuleStorageTable({
         rows={[...module.members]}
       />
       {module.members.length === 0 ? null : (
-        <p className="m-0 type-body-sm text-muted-foreground">
+        <p className="m-0 px-4 pb-4 type-body-sm text-muted-foreground">
           {t("settings.files.storageUse.total", {
             size: formatBytesToRead(module.totalBytes, language),
           })}
@@ -229,6 +246,7 @@ function checkSize(
 function FileSettingsForm({ settings }: { readonly settings: FileSettings }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
+  const toast = useToast();
   const changeSettings = useChangeFileSettings();
   const [sizeLimit, setSizeLimit] = useState(() =>
     sizeInputValue(settings.sizeLimitBytes, sizeLimitField.unit, language),
@@ -246,14 +264,13 @@ function FileSettingsForm({ settings }: { readonly settings: FileSettings }) {
     return t(`settings.files.${field.key}.${check.problem}`, boundsOf(field, language));
   }
 
-  // An edit clears the last save's outcome, so "Saved" never stands beside values not yet saved.
+  // An edit clears the last save's error, so it never stands beside values not yet saved.
   function edit(setValue: (value: string) => void, value: string) {
     setValue(value);
     changeSettings.reset();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setChecked(true);
     if (!("bytes" in sizeLimitCheck) || !("bytes" in reserveCheck)) return;
     changeSettings.mutate(
@@ -263,6 +280,7 @@ function FileSettingsForm({ settings }: { readonly settings: FileSettings }) {
           setSizeLimit(sizeInputValue(saved.sizeLimitBytes, sizeLimitField.unit, language));
           setReserve(sizeInputValue(saved.freeSpaceReserveBytes, reserveField.unit, language));
           setChecked(false);
+          toast.show({ tone: "success", title: t("settings.files.saved") });
         },
       },
     );
@@ -290,25 +308,49 @@ function FileSettingsForm({ settings }: { readonly settings: FileSettings }) {
             : t(commonErrorKey(error));
 
   return (
-    <Card>
-      <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-        <Input
+    <SettingsFormSection
+      title={t("settings.files.group")}
+      saving={changeSettings.isPending}
+      error={saveError}
+      footnote={
+        <span className="type-body-sm text-muted-foreground">
+          {t("settings.files.freeSpaceNow", {
+            size:
+              freeSpaceBytes === null
+                ? t("settings.files.freeSpaceUnknown")
+                : formatSize(freeSpaceBytes, language),
+          })}
+        </span>
+      }
+      onSubmit={submit}
+    >
+      {/* Their hints are long: side by side, they'd squeeze the inputs to nothing on a phone. */}
+      <FieldRow className="max-md:flex-col max-md:gap-4">
+        <Field
           label={t("settings.files.sizeLimit.label")}
-          inputMode="numeric"
-          autoComplete="off"
-          value={sizeLimit}
-          onChange={(event) => {
-            edit(setSizeLimit, event.target.value);
-          }}
-          suffix={
-            <span className="type-body-sm text-subtle-foreground">{sizeLimitField.unit}</span>
-          }
           hint={t("settings.files.sizeLimit.hint", boundsOf(sizeLimitField, language))}
           error={errorOf(sizeLimitCheck, sizeLimitField)}
-        />
-        <div className="flex min-w-0 flex-col gap-2">
+        >
           <Input
-            label={t("settings.files.reserve.label")}
+            className="w-field-xs max-w-full"
+            inputMode="numeric"
+            autoComplete="off"
+            value={sizeLimit}
+            onChange={(event) => {
+              edit(setSizeLimit, event.target.value);
+            }}
+            suffix={
+              <span className="type-body-sm text-subtle-foreground">{sizeLimitField.unit}</span>
+            }
+          />
+        </Field>
+        <Field
+          label={t("settings.files.reserve.label")}
+          hint={t("settings.files.reserve.hint", boundsOf(reserveField, language))}
+          error={errorOf(reserveCheck, reserveField)}
+        >
+          <Input
+            className="w-field-xs max-w-full"
             inputMode="decimal"
             autoComplete="off"
             value={reserve}
@@ -318,31 +360,12 @@ function FileSettingsForm({ settings }: { readonly settings: FileSettings }) {
             suffix={
               <span className="type-body-sm text-subtle-foreground">{reserveField.unit}</span>
             }
-            hint={t("settings.files.reserve.hint", boundsOf(reserveField, language))}
-            error={errorOf(reserveCheck, reserveField)}
           />
-          <p className="m-0 type-body-sm text-muted-foreground">
-            {t("settings.files.freeSpaceNow", {
-              size:
-                freeSpaceBytes === null
-                  ? t("settings.files.freeSpaceUnknown")
-                  : formatSize(freeSpaceBytes, language),
-            })}
-          </p>
-        </div>
-        {reserveTooHigh ? (
-          <Alert tone="warning">{t("settings.files.reserveAboveFreeSpace")}</Alert>
-        ) : null}
-        {saveError === undefined ? null : <Alert tone="danger">{saveError}</Alert>}
-        {changeSettings.isSuccess ? (
-          <Alert tone="success">{t("settings.files.saved")}</Alert>
-        ) : null}
-        <div>
-          <Button type="submit" disabled={changeSettings.isPending}>
-            {t("settings.files.save")}
-          </Button>
-        </div>
-      </form>
-    </Card>
+        </Field>
+      </FieldRow>
+      {reserveTooHigh ? (
+        <Alert tone="warning">{t("settings.files.reserveAboveFreeSpace")}</Alert>
+      ) : null}
+    </SettingsFormSection>
   );
 }

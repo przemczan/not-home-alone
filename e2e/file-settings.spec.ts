@@ -22,7 +22,7 @@ test("Settings › Files shows the limits and the free space, and checks what an
     .click();
   const settings: unknown = await (await loaded).json();
 
-  await expect(admin.getByRole("heading", { name: "Pliki" })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
   const sizeLimit = admin.getByLabel("Największy plik");
   await expect(sizeLimit).toHaveValue(/^\d+$/);
   await expect(admin.getByLabel("Rezerwa wolnego miejsca")).toHaveValue(/^\d+(,\d)?$/);
@@ -39,7 +39,5 @@ test("Settings › Files shows the limits and the free space, and checks what an
   );
   await sizeLimit.fill(saved);
   await admin.getByRole("button", { name: "Zapisz zmiany" }).click();
-  await expect(
-    admin.getByText("Zapisano. Kolejne przesyłanie użyje nowych wartości."),
-  ).toBeVisible();
+  await expect(admin.getByText("Zapisano limity przesyłania.")).toBeVisible();
 });

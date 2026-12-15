@@ -27,7 +27,7 @@ describe("Settings › Sign-in", () => {
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
     await user.click(within(sections).getByRole("link", { name: "Sign-in" }));
 
-    expect(await screen.findByRole("heading", { name: "Sign-in", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe("/settings/sign-in");
     const limits = await screen.findByRole("region", { name: "Failed sign-in limits" });
     expect(within(limits).getByLabelText("Failed sign-ins a minute")).toHaveValue("30");
@@ -54,16 +54,13 @@ describe("Settings › Sign-in", () => {
     await user.type(perHour, "50");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByText("Saved. The new limits apply at once.")).toBeVisible();
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Failed sign-in limits saved.")).toBeVisible();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       auditRetentionDays: 365,
       signInFailuresPerMinute: 10,
       signInFailuresPerHour: 50,
     });
-
-    // An edit after the save takes "Saved" away.
-    await user.type(perHour, "0");
-    expect(screen.queryByText("Saved. The new limits apply at once.")).toBeNull();
   });
 
   it.each([
@@ -111,7 +108,7 @@ describe("Settings › Sign-in", () => {
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
     await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
 
-    expect(await screen.findByText("Saved. The new limits apply at once.")).toBeVisible();
+    expect(await screen.findByText("Failed sign-in limits saved.")).toBeVisible();
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
   });
 
@@ -137,9 +134,11 @@ describe("Settings › Sign-in", () => {
     });
     renderApp("/settings/sign-in");
 
+    const limits = await screen.findByRole("region", { name: "Failed sign-in limits" });
     expect(
-      await screen.findByText("Couldn't load the security settings. Try again."),
+      await within(limits).findByText("Couldn't load the failed sign-in limits."),
     ).toBeVisible();
+    expect(within(limits).getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
   it("is not available to a member who isn't an admin", async () => {

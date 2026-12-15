@@ -111,9 +111,10 @@ describe("Settings › Updates", () => {
     expect(tabs.indexOf("Updates")).toBe(tabs.indexOf("Backups") + 1);
     await user.click(within(sections).getByRole("link", { name: "Updates" }));
 
-    expect(await screen.findByRole("heading", { name: "Updates" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/settings/updates");
-    const release = await screen.findByRole("region", { name: "Release" });
+    await screen.findByText("1.3.0");
+    const release = screen.getByRole("region", { name: "Release" });
     expect(within(release).getByText("1.3.0")).toBeVisible();
     expect(within(release).getByText("1.4.0")).toBeVisible();
     expect(within(release).getByRole("link", { name: "Release notes on GitHub" })).toHaveAttribute(
@@ -125,7 +126,8 @@ describe("Settings › Updates", () => {
     expect(release.querySelector("b")).toBeNull();
     expect(within(release).getByText("None yet")).toBeVisible();
     expect(within(release).getByRole("button", { name: "Check now" })).toBeEnabled();
-    expect(within(release).getByRole("button", { name: "Install update" })).toBeEnabled();
+    const update = screen.getByRole("region", { name: "Update" });
+    expect(within(update).getByRole("button", { name: "Install update" })).toBeEnabled();
   });
 
   it("says Never before the first check, and why the last one failed", async () => {
@@ -398,7 +400,8 @@ describe("Settings › Updates", () => {
     stubUpdates({ ...overview, run: runAt("restarting", state) });
     renderApp("/settings/updates");
 
-    const release = await screen.findByRole("region", { name: "Release" });
+    await screen.findByText("Last update");
+    const release = screen.getByRole("region", { name: "Release" });
     expect(within(release).getByText(badge)).toBeVisible();
   });
 
@@ -471,6 +474,7 @@ describe("Settings › Updates", () => {
     stubUpdates(overview, { [`GET ${url}`]: () => problem("/problems/internal", 500) });
     renderApp("/settings/updates");
 
-    expect(await screen.findByText("Couldn't load the updates. Try again.")).toBeVisible();
+    expect(await screen.findByText("Couldn't load the updates.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
 });

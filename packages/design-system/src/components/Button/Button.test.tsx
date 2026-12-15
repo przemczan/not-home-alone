@@ -123,6 +123,17 @@ describe("ButtonLink", () => {
     expect(link.firstElementChild).toBe(screen.getByTestId("icon"));
   });
 
+  it("renders iconRight after the label, beside it rather than inside it", () => {
+    render(
+      <ButtonLink href="/next" iconRight={<span data-testid="right" />}>
+        Continue
+      </ButtonLink>,
+    );
+    const link = screen.getByRole("link", { name: "Continue" });
+    expect(link.lastElementChild).toBe(screen.getByTestId("right"));
+    expect(screen.getByText("Continue").contains(screen.getByTestId("right"))).toBe(false);
+  });
+
   it("is primary and md by default", () => {
     render(<ButtonLink href="/next">Continue</ButtonLink>);
     const { classList } = screen.getByRole("link");

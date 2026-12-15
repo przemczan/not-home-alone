@@ -169,6 +169,8 @@ export interface ButtonLinkProps extends Omit<
   size?: "md" | "lg";
   /** Shown before the label, usually `<Icon size={14} />`. */
   iconLeft?: React.ReactNode;
+  /** Shown after the label, such as an arrow to the page it leads to. */
+  iconRight?: React.ReactNode;
   /**
    * Stretches the link to the width of its container.
    * @defaultValue false
@@ -189,6 +191,7 @@ export function ButtonLink({
   variant = "primary",
   size = "md",
   iconLeft,
+  iconRight,
   fullWidth = false,
   className,
   children,
@@ -204,6 +207,7 @@ export function ButtonLink({
       {children != null && (
         <span className={size === "lg" ? "font-medium" : undefined}>{children}</span>
       )}
+      {iconRight}
     </motion.a>
   );
 }

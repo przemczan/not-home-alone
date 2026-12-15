@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { Tabs as TabsPrimitive } from "radix-ui";
-import { Fragment, useId } from "react";
+import { Fragment, useId, useLayoutEffect, useRef } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 import { interactive } from "../../lib/interactive.ts";
@@ -72,13 +72,35 @@ function normalize(tab: string | TabItem): TabItem {
 }
 
 /**
+ * Scrolls the strip, never the page, so its active tab is in view: on a phone, Settings' seventh
+ * tab would otherwise sit off-screen. Centred, so the tabs either side show there is more to
+ * scroll to; a tab already in view stays where it is.
+ */
+function scrollTabIntoView(indicator: HTMLElement) {
+  const strip = indicator.closest<HTMLElement>('[data-slot="tab-strip"]');
+  const tab = indicator.closest('[data-slot="tab-strip"] > *');
+  if (strip == null || tab == null) return;
+  const stripBox = strip.getBoundingClientRect();
+  const tabBox = tab.getBoundingClientRect();
+  if (tabBox.left >= stripBox.left && tabBox.right <= stripBox.right) return;
+  const tabLeft = tabBox.left - stripBox.left + strip.scrollLeft;
+  strip.scrollLeft = tabLeft - (stripBox.width - tabBox.width) / 2;
+}
+
+/**
  * The 2px `indicator` line under the active tab. One per strip, by `layoutId`, so it slides to
  * the tab chosen next on `snappy` (spec.md › Interaction states); at once under reduced motion.
+ * Each active tab mounts its own, which then brings that tab into view.
  */
 function ActiveIndicator({ layoutId }: { readonly layoutId: string }) {
   const transition = useMotionTransition(snappy);
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current != null) scrollTabIntoView(ref.current);
+  }, []);
   return (
     <motion.span
+      ref={ref}
       layoutId={layoutId}
       transition={transition}
       aria-hidden
@@ -150,7 +172,7 @@ export function Tabs({
 
   if (items.length > 0 && items.every((item) => item.href != null)) {
     return (
-      <nav aria-label={ariaLabel} className={stripClasses}>
+      <nav data-slot="tab-strip" aria-label={ariaLabel} className={stripClasses}>
         {items.map((item) => {
           const active = item.value === value;
           return (
@@ -178,7 +200,7 @@ export function Tabs({
       value={selected?.value ?? ""}
       onValueChange={(next) => onChange?.(next)}
     >
-      <TabsPrimitive.List aria-label={ariaLabel} className={stripClasses}>
+      <TabsPrimitive.List data-slot="tab-strip" aria-label={ariaLabel} className={stripClasses}>
         {items.map((item) => {
           const active = item === selected;
           const ids = tabIds(base, item.value);

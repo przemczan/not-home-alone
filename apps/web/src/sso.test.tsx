@@ -235,30 +235,137 @@ const providerSettings: SsoProvidersSettings = {
   newRedirectUri: `https://home.example/api/v1/sso/${newProviderId}/callback`,
 };
 
-describe("Settings › Sign-in › Providers", () => {
-  it("lists the providers, and keeps one with linked sign-ins", async () => {
+describe("Settings › Sign-in › Sign-in providers", () => {
+  it("offers the three kinds while there is none, each a link that opens its dialog", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => ({ ...providerSettings, providers: [] }),
+    });
+    renderApp("/settings/sign-in");
+
+    // The loaded group replaces the one loading.
+    expect(await screen.findByText("No sign-in providers yet")).toBeVisible();
+    const group = screen.getByRole("region", { name: "Sign-in providers" });
+    const choices = within(group).getByRole("list", { name: "Choose a provider" });
+    expect(within(choices).getByRole("link", { name: "Set up Google" })).toHaveAttribute(
+      "href",
+      "/settings/sign-in?add=google",
+    );
+    expect(within(choices).getByRole("link", { name: "Set up GitHub" })).toHaveAttribute(
+      "href",
+      "/settings/sign-in?add=github",
+    );
+    const oidc = within(choices).getByRole("link", { name: "Set up OpenID Connect" });
+    expect(oidc).toHaveAttribute("href", "/settings/sign-in?add=oidc");
+    expect(oidc).toHaveAccessibleDescription(
+      "Your own provider, such as Zitadel, Authentik, Keycloak or Authelia.",
+    );
+    // With no provider to add to, the kinds stand in for "Add provider".
+    expect(within(group).queryByRole("button", { name: "Add provider" })).toBeNull();
+  });
+
+  it("lists the providers with their state, and edits one with its Edit button", async () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => providerSettings,
     });
-    renderApp("/settings/sign-in");
+    const { user } = renderApp("/settings/sign-in");
 
-    const group = await screen.findByRole("region", { name: "Providers" });
-    const list = await within(group).findByRole("list", { name: "Providers" });
-    expect(within(list).getByText("2 linked sign-ins")).toBeVisible();
-    expect(within(list).getByText("OpenID Connect")).toBeVisible();
-    expect(within(list).getByRole("switch", { name: "Enable Google" })).toBeChecked();
-    expect(within(list).getByRole("switch", { name: "Enable Authentik" })).not.toBeChecked();
-    const remove = within(list).getByRole("button", { name: "Remove Google" });
-    expect(remove).toBeDisabled();
-    expect(remove).toHaveAccessibleDescription(
-      "Sign-ins are linked to it, so it can't be removed. Disable it instead.",
-    );
-    expect(within(list).getByRole("button", { name: "Remove Authentik" })).toBeEnabled();
+    const list = await screen.findByRole("list", { name: "Sign-in providers" });
+    const group = screen.getByRole("region", { name: "Sign-in providers" });
+    const [googleRow, authentikRow] = within(list).getAllByRole("listitem");
+    expect(within(googleRow!).getByText("Enabled")).toBeVisible();
+    expect(within(googleRow!).getByText("Google · 2 linked sign-ins")).toBeVisible();
+    expect(within(authentikRow!).getByText("Disabled")).toBeVisible();
+    expect(
+      within(authentikRow!).getByText("OpenID Connect · No linked sign-ins yet"),
+    ).toBeVisible();
+    expect(within(group).getByRole("button", { name: "Add provider" })).toBeVisible();
+
+    await user.click(within(list).getByRole("button", { name: "Edit Authentik" }));
+    expect(await screen.findByRole("dialog", { name: "Edit Authentik" })).toBeVisible();
   });
 
-  it("adds a generic provider, showing its redirect URI and steps before it is saved", async () => {
+  it.each([
+    ["oidc", "Set it up at the provider", /authorization code flow/],
+    ["google", "Set it up at Google", /Google Cloud Console/],
+  ] as const)(
+    "opens the add dialog from ?add=%s with that kind chosen, and drops it on close",
+    async (kind, setUp, step) => {
+      stubApi({
+        "GET /api/v1/session": () => signedInAs(),
+        [`GET ${providersUrl}`]: () => providerSettings,
+      });
+      const { user, router } = renderApp(`/settings/sign-in?add=${kind}`);
+
+      const dialog = await screen.findByRole("dialog", { name: "Add a sign-in provider" });
+      const picker = within(dialog).getByRole("radiogroup", { name: "Provider" });
+      expect(
+        within(picker).getByRole("radio", {
+          name: kind === "oidc" ? "OpenID Connect" : "Google",
+        }),
+      ).toBeChecked();
+      expect(within(dialog).getByRole("group", { name: setUp })).toBeVisible();
+      expect(within(dialog).getByText(step)).toBeVisible();
+      expect(within(dialog).getByLabelText("Name")).toHaveValue(kind === "oidc" ? "" : "Google");
+
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await vi.waitFor(() => {
+        expect(router.state.location.searchStr).toBe("");
+      });
+      expect(screen.queryByRole("dialog", { name: "Add a sign-in provider" })).toBeNull();
+    },
+  );
+
+  it("opens nothing for a kind it doesn't know", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => providerSettings,
+    });
+    renderApp("/settings/sign-in?add=facebook");
+
+    expect(await screen.findByRole("list", { name: "Sign-in providers" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the steps, the callback URL with Copy, and for OpenID Connect the issuer", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => providerSettings,
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Add provider" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a sign-in provider" });
+    const callback = within(dialog).getByRole("group", { name: "Callback (redirect) URL" });
+    expect(within(callback).getByText(providerSettings.newRedirectUri)).toBeVisible();
+    expect(within(callback).getByRole("button", { name: "Copy callback URL" })).toBeVisible();
+    expect(within(dialog).getByText("Paste it into the provider exactly as it is.")).toBeVisible();
+    expect(within(dialog).queryByLabelText("Issuer URL")).toBeNull();
+    expect(within(dialog).getByLabelText("Name")).toHaveAccessibleDescription(
+      'On the sign-in button: "Sign in with Google". Up to 60 characters.',
+    );
+
+    await user.click(within(dialog).getByRole("radio", { name: "OpenID Connect" }));
+    expect(
+      within(dialog).getByText(
+        "Using Zitadel? In your project, add a Web application with the authentication method Code.",
+      ),
+    ).toBeVisible();
+    const issuer = within(dialog).getByLabelText("Issuer URL");
+    expect(issuer).toHaveAttribute("placeholder", "https://<instance>.zitadel.cloud");
+    expect(issuer).toHaveAccessibleDescription(
+      "The provider's address, such as https://<instance>.zitadel.cloud for Zitadel.",
+    );
+    // The callback URL belongs to the new provider's id, whatever its kind.
+    expect(within(dialog).getByText(providerSettings.newRedirectUri)).toBeVisible();
+    // A name the admin didn't type follows the kind.
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("");
+  });
+
+  it("adds a Zitadel instance, saying on the issuer field when discovery failed", async () => {
     let discovered = false;
+    const zitadel = "https://nowak-home.zitadel.cloud/";
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => providerSettings,
@@ -267,85 +374,46 @@ describe("Settings › Sign-in › Providers", () => {
           discovered = true;
           return problem(problemTypes.ssoDiscoveryFailed, 422);
         }
-        return Response.json(authentik, { status: 201 });
+        return Response.json({ ...authentik, name: "Zitadel" }, { status: 201 });
       },
     });
-    const { user } = renderApp("/settings/sign-in");
+    const { user, router } = renderApp("/settings/sign-in?add=oidc");
 
-    await user.click(await screen.findByRole("button", { name: "Add provider" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add a provider" });
-    expect(within(dialog).getByText(providerSettings.newRedirectUri)).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Copy redirect URI" })).toBeVisible();
-    expect(within(dialog).getByText(/Google Cloud Console/)).toBeVisible();
-    expect(within(dialog).getByLabelText("Name")).toHaveValue("Google");
-    expect(within(dialog).queryByLabelText("Issuer")).toBeNull();
-
-    await user.selectOptions(within(dialog).getByLabelText("Kind"), "oidc");
-    expect(within(dialog).getByText(/register a confidential client/)).toBeVisible();
-    expect(within(dialog).getByLabelText("Name")).toHaveValue("");
-    await user.type(within(dialog).getByLabelText("Name"), "Authentik");
-    await user.type(
-      within(dialog).getByLabelText("Issuer"),
-      "https://auth.example/application/o/home/",
-    );
-    await user.type(within(dialog).getByLabelText("Client ID"), "authentik-client");
+    const dialog = await screen.findByRole("dialog", { name: "Add a sign-in provider" });
+    await user.type(within(dialog).getByLabelText("Name"), "Zitadel");
+    await user.type(within(dialog).getByLabelText("Issuer URL"), zitadel);
+    await user.type(within(dialog).getByLabelText("Client ID"), "301295744538462017");
     await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
     expect(await within(dialog).findByText("Enter the client secret.")).toBeVisible();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
 
     await user.type(within(dialog).getByLabelText("Client secret"), "s3cret");
     await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
-    expect(
-      await within(dialog).findByText(
-        "The issuer didn't answer as an OpenID Connect provider. Check the address.",
-      ),
-    ).toBeVisible();
+    const issuer = within(dialog).getByLabelText("Issuer URL");
+    await vi.waitFor(() => {
+      expect(issuer).toHaveAccessibleDescription(
+        "The issuer didn't answer as an OpenID Connect provider. Check that https://nowak-home.zitadel.cloud/.well-known/openid-configuration opens.",
+      );
+    });
+    expect(issuer).toHaveAttribute("aria-invalid", "true");
 
     await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
     const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Provider added")).toBeVisible();
-    expect(screen.queryByRole("dialog", { name: "Add a provider" })).toBeNull();
+    expect(await within(notifications).findByText("Zitadel added.")).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Add a sign-in provider" })).toBeNull();
+    expect(router.state.location.searchStr).toBe("");
     expect(calls.filter((call) => call.method === "POST").at(-1)?.body).toEqual({
       id: newProviderId,
       kind: "oidc",
-      name: "Authentik",
-      issuer: "https://auth.example/application/o/home/",
-      clientId: "authentik-client",
+      name: "Zitadel",
+      issuer: zitadel,
+      clientId: "301295744538462017",
       clientSecret: "s3cret",
       enabled: true,
     });
   });
 
-  it("keeps the stored secret when the field is left empty", async () => {
-    const calls = stubApi({
-      "GET /api/v1/session": () => signedInAs(),
-      [`GET ${providersUrl}`]: () => providerSettings,
-      [`PUT ${providersUrl}/${google.id}`]: () => googleProvider,
-    });
-    const { user } = renderApp("/settings/sign-in");
-
-    await user.click(await screen.findByRole("button", { name: "Edit Google" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit Google" });
-    expect(within(dialog).getByText(googleProvider.redirectUri)).toBeVisible();
-    expect(within(dialog).getByLabelText("Kind")).toBeDisabled();
-    const secret = within(dialog).getByLabelText("Client secret");
-    expect(secret).toHaveValue("");
-    expect(secret).toHaveAccessibleDescription("A secret is set. Leave this empty to keep it.");
-    const clientId = within(dialog).getByLabelText("Client ID");
-    await user.clear(clientId);
-    await user.type(clientId, "new-client");
-    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
-
-    const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Provider saved")).toBeVisible();
-    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
-      name: "Google",
-      clientId: "new-client",
-      enabled: true,
-    });
-  });
-
-  it("disables a provider with its switch", async () => {
+  it("keeps the stored secret when the field is left empty, and turns a provider off", async () => {
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => providerSettings,
@@ -353,41 +421,102 @@ describe("Settings › Sign-in › Providers", () => {
     });
     const { user } = renderApp("/settings/sign-in");
 
-    await user.click(await screen.findByRole("switch", { name: "Enable Google" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Google" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Google" });
+    expect(within(dialog).getByText(googleProvider.redirectUri)).toBeVisible();
+    expect(within(dialog).queryByRole("radiogroup")).toBeNull();
+    expect(within(dialog).getByText("A provider's kind can't change.")).toBeVisible();
+    const secret = within(dialog).getByLabelText("Client secret");
+    expect(secret).toHaveValue("");
+    expect(secret).toHaveAccessibleDescription("A secret is set. Leave this empty to keep it.");
+    const clientId = within(dialog).getByLabelText("Client ID");
+    await user.clear(clientId);
+    await user.type(clientId, "new-client");
+    await user.click(within(dialog).getByRole("switch", { name: "Enabled" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
-    await vi.waitFor(() => {
-      expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
-        name: "Google",
-        clientId: "google-client",
-        enabled: false,
-      });
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Google saved.")).toBeVisible();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      name: "Google",
+      clientId: "new-client",
+      enabled: false,
     });
   });
 
-  it("removes a provider once confirmed, and says why the server kept one in use", async () => {
-    const calls = stubApi({
+  it("turns Remove off while sign-ins are linked, saying why", async () => {
+    stubApi({
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => providerSettings,
-      // A sign-in was linked to it since the page loaded.
-      [`DELETE ${providersUrl}/${authentik.id}`]: () => problem(problemTypes.ssoProviderInUse, 409),
     });
     const { user } = renderApp("/settings/sign-in");
 
-    await user.click(await screen.findByRole("button", { name: "Remove Authentik" }));
-    const dialog = await screen.findByRole("dialog", { name: "Remove Authentik?" });
-    await user.click(within(dialog).getByRole("button", { name: "Remove provider" }));
-
-    // Google's note, and what the server said of Authentik.
-    const group = screen.getByRole("region", { name: "Providers" });
-    expect(
-      await within(group).findAllByText(
-        "Sign-ins are linked to it, so it can't be removed. Disable it instead.",
-      ),
-    ).toHaveLength(2);
-    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+    await user.click(await screen.findByRole("button", { name: "Edit Google" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Google" });
+    const remove = within(dialog).getByRole("button", { name: "Remove" });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAccessibleDescription(
+      "2 sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.",
+    );
   });
 
-  it("says a change needs a recent sign-in when the admin cancels", async () => {
+  it("keeps the issuer of a provider with linked sign-ins, and says so when the server does", async () => {
+    const linked: SsoProvider = { ...authentik, linkCount: 1 };
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => ({ ...providerSettings, providers: [linked] }),
+      [`PUT ${providersUrl}/${authentik.id}`]: () => problem(problemTypes.ssoIssuerLocked, 409),
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Edit Authentik" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Authentik" });
+    const issuer = within(dialog).getByLabelText("Issuer URL");
+    expect(issuer).toBeDisabled();
+    expect(issuer).toHaveAccessibleDescription(
+      "Sign-ins are linked to it, so its issuer can't change.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(() => {
+      expect(issuer).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(issuer).toHaveAccessibleDescription(
+      "Sign-ins are linked to it, so its issuer can't change.",
+    );
+  });
+
+  it("removes a provider once confirmed, and says why the server kept one in use", async () => {
+    let linkedSince = true;
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => providerSettings,
+      [`DELETE ${providersUrl}/${authentik.id}`]: () => {
+        if (!linkedSince) return noContent();
+        // A sign-in was linked to it since the page loaded.
+        linkedSince = false;
+        return problem(problemTypes.ssoProviderInUse, 409);
+      },
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Edit Authentik" }));
+    const edit = await screen.findByRole("dialog", { name: "Edit Authentik" });
+    await user.click(within(edit).getByRole("button", { name: "Remove" }));
+    const confirm = await screen.findByRole("dialog", { name: "Remove Authentik?" });
+    await user.click(within(confirm).getByRole("button", { name: "Remove provider" }));
+    expect(
+      await within(confirm).findByText(
+        "Sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.",
+      ),
+    ).toBeVisible();
+
+    await user.click(within(confirm).getByRole("button", { name: "Remove provider" }));
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Authentik removed.")).toBeVisible();
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(2);
+  });
+
+  it("asks for a recent sign-in first, and says a change needs one when the admin cancels", async () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => providerSettings,
@@ -396,11 +525,15 @@ describe("Settings › Sign-in › Providers", () => {
     });
     const { user } = renderApp("/settings/sign-in");
 
-    await user.click(await screen.findByRole("switch", { name: "Enable Google" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Google" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Google" });
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     const confirm = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
 
-    expect(await screen.findByText("Confirm it's you to change the providers.")).toBeVisible();
+    expect(
+      await within(dialog).findByText("Confirm it's you to change the providers."),
+    ).toBeVisible();
   });
 });
 
@@ -567,6 +700,42 @@ describe("a member's linked sign-ins", () => {
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(2);
   });
 
+  it("leads an admin to Settings › Sign-in while no provider is enabled", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${methodsUrl}`]: () => withPassword,
+      "GET /api/v1/sso/providers": () => ({ providers: [] }),
+      "GET /api/v1/settings/security": () => ({
+        auditRetentionDays: 90,
+        signInFailuresPerMinute: 5,
+        signInFailuresPerHour: 20,
+      }),
+    });
+    const { user, router } = renderApp("/account/sign-in-methods");
+
+    const section = await screen.findByRole("region", { name: "Linked sign-ins" });
+    expect(await within(section).findByText("No sign-in providers yet")).toBeVisible();
+    expect(within(section).getByText(/^Set up Google, GitHub or your own/)).toBeVisible();
+    await user.click(within(section).getByRole("link", { name: "Set up a provider" }));
+
+    expect(router.state.location.pathname).toBe("/settings/sign-in");
+  });
+
+  it("tells a member who isn't an admin to ask one while no provider is enabled", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs({ isAdmin: false }),
+      [`GET ${methodsUrl}`]: () => withPassword,
+      "GET /api/v1/sso/providers": () => ({ providers: [] }),
+    });
+    renderApp("/account/sign-in-methods");
+
+    const section = await screen.findByRole("region", { name: "Linked sign-ins" });
+    expect(
+      await within(section).findByText(/^Ask an admin to set up Google or another provider\./),
+    ).toBeVisible();
+    expect(within(section).queryByRole("link")).toBeNull();
+  });
+
   it("isn't shown on a member's own page", async () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs({ id: anna.id }),
@@ -641,7 +810,9 @@ describe("confirming it's you with a provider", () => {
     });
     const { user } = renderApp("/settings/sign-in");
 
-    await user.click(await screen.findByRole("switch", { name: "Enable Google" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Google" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Google" });
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     const confirm = await screen.findByRole("dialog", { name: "Confirm your password" });
     expect(within(confirm).getByLabelText("Password")).toBeVisible();
     expect(

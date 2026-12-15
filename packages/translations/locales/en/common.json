@@ -53,6 +53,14 @@
     }
   },
   "settings": {
+    "title": "Settings",
+    "save": "Save changes",
+    "optional": "(optional)",
+    "states": {
+      "loading": "Loading {{what}}",
+      "slow": "This is taking longer than usual.",
+      "tryAgain": "Try again"
+    },
     "sections": {
       "label": "Settings sections",
       "modules": "Modules",
@@ -74,26 +82,25 @@
       "confirmNeeded": "Confirm your password to switch a module on or off."
     },
     "family": {
-      "title": "Family",
       "intro": "Name your family and set its time zone. The name shows in the app's header and on invitations, never on the sign-in page. New events and due times take the time zone; ones saved before keep theirs.",
+      "group": "Name and time zone",
       "name": {
         "label": "Family name",
-        "hint": "Optional. Up to {{max}} characters. Left empty, the app shows NotHomeAlone.",
+        "hint": "Up to {{max}} characters. Left empty, the app shows NotHomeAlone.",
         "tooLong": "Use at most {{max}} characters."
       },
       "timeZone": {
         "label": "Time zone",
         "hint": "New events and due times use it."
       },
-      "save": "Save changes",
-      "saved": "Saved.",
-      "loadFailed": "Couldn't load the family settings. Try again.",
+      "saved": "Family settings saved.",
+      "loadFailed": "Couldn't load the family settings.",
       "forbidden": "Only an admin can change the family settings.",
       "confirmNeeded": "Confirm your password to change the family settings.",
       "invalid": "The server refused these values. Check them and try again."
     },
     "files": {
-      "title": "Files",
+      "group": "Upload limits",
       "intro": "Set the largest file members may upload and the free space uploads must leave for the database and backups. The next upload uses the new values.",
       "sizeLimit": {
         "label": "Largest file",
@@ -112,9 +119,8 @@
       "freeSpaceNow": "Free space now: {{size}}",
       "freeSpaceUnknown": "unknown",
       "reserveAboveFreeSpace": "Uploads will be refused until more space is free.",
-      "save": "Save changes",
-      "saved": "Saved. The next upload uses the new values.",
-      "loadFailed": "Couldn't load the file settings. Try again.",
+      "saved": "Upload limits saved.",
+      "loadFailed": "Couldn't load the file settings.",
       "forbidden": "Only an admin can change the file settings.",
       "confirmNeeded": "Confirm your password to change the file settings.",
       "invalid": "The server refused these values. Check them and try again.",
@@ -127,13 +133,12 @@
         "total": "Total: {{size}}",
         "empty": "No files yet",
         "unknownMember": "Unknown member",
-        "loadFailed": "Couldn't load the storage use. Try again."
+        "loadFailed": "Couldn't load the storage use."
       }
     },
     "backups": {
-      "title": "Backups",
       "intro": "The server takes a snapshot every night at 03:00 and copies it to a folder off the server, once one is set. See whether backups work, and take one now.",
-      "loadFailed": "Couldn't load the backups. Try again.",
+      "loadFailed": "Couldn't load the backups.",
       "none": "None yet",
       "unknown": "Unknown",
       "momentAndSize": "{{moment}}, {{size}}",
@@ -200,9 +205,11 @@
       }
     },
     "updates": {
-      "title": "Updates",
       "intro": "Which release runs on the server, whether a newer one is out, and how to install it on this server.",
-      "loadFailed": "Couldn't load the updates. Try again.",
+      "loadFailed": "Couldn't load the updates.",
+      "update": {
+        "title": "Update"
+      },
       "copyCommand": "Copy command",
       "copied": "Copied",
       "copyFailed": "Copying didn't work. Select the command and copy it by hand.",
@@ -313,8 +320,7 @@
       }
     },
     "signIn": {
-      "title": "Sign-in",
-      "intro": "How the server guards signing in to NotHomeAlone. Changes apply at once.",
+      "intro": "How members sign in, and how the server guards it. Changes apply at once.",
       "limits": {
         "title": "Failed sign-in limits",
         "description": "How many failed sign-ins one address may make before the server makes it wait. Members who are signed in are never affected.",
@@ -330,12 +336,12 @@
         "tooSmall": "Enter at least {{min}}.",
         "tooLarge": "Enter at most {{max}}.",
         "belowPerMinute": "Enter at least the limit a minute, {{min}}.",
-        "saved": "Saved. The new limits apply at once."
+        "saved": "Failed sign-in limits saved."
       },
       "lifetimes": {
         "title": "Session lifetimes",
         "description": "How long members stay signed in. A change applies at once, to sessions already signed in too.",
-        "loadFailed": "Couldn't load the session lifetimes. Try again.",
+        "loadFailed": "Couldn't load the session lifetimes.",
         "own": {
           "title": "On a member's own device",
           "idleHint": "From 1 hour to 365 days.",
@@ -356,11 +362,10 @@
         "notANumberDays": "Enter a number of days, with two decimals at most.",
         "notANumberHours": "Enter whole hours and minutes.",
         "outOfRange": "Enter from {{min}} to {{max}}.",
-        "saved": "Saved. The new lifetimes apply to every session at once."
+        "saved": "Session lifetimes saved."
       }
     },
     "auditLog": {
-      "title": "Audit log",
       "intro": "Security events: sign-ins, ended sessions, set-up links, module switches and settings changes. Never what members do in modules.",
       "events": "Events",
       "filters": {
@@ -389,46 +394,67 @@
         "notANumber": "Enter a whole number of days.",
         "tooSmall": "Enter at least {{min}} days.",
         "tooLarge": "Enter at most {{max}} days.",
-        "saved": "Saved. Entries older than this are deleted from now on."
+        "saved": "Retention saved.",
+        "loadFailed": "Couldn't load the retention setting."
       }
     },
     "security": {
-      "loadFailed": "Couldn't load the security settings. Try again.",
-      "save": "Save changes",
+      "loadFailed": "Couldn't load the failed sign-in limits.",
       "forbidden": "Only an admin can change the security settings.",
       "confirmNeeded": "Confirm your password to change the security settings.",
       "invalid": "The server refused these values. Check them and try again."
     },
     "sso": {
-      "title": "Providers",
-      "description": "Let members sign in with Google, GitHub or another OpenID Connect provider, as well as or instead of a password.",
-      "loadFailed": "Couldn't load the providers. Try again.",
-      "none": "No providers yet. Members sign in with their password.",
+      "title": "Sign-in providers",
+      "description": "Let members sign in with an account they already have, as well as or instead of their password.",
+      "loadFailed": "Couldn't load the sign-in providers.",
+      "empty": {
+        "title": "No sign-in providers yet",
+        "body": "Members sign in with their password. Choose a provider to set it up."
+      },
+      "choose": {
+        "label": "Choose a provider",
+        "google": "Members sign in with their Google account.",
+        "github": "Members sign in with their GitHub account.",
+        "oidc": "Your own provider, such as Zitadel, Authentik, Keycloak or Authelia.",
+        "setUp": "Set up",
+        "setUpNamed": "Set up {{kind}}"
+      },
       "add": "Add provider",
-      "addTitle": "Add a provider",
+      "addShort": "Add",
+      "addTitle": "Add a sign-in provider",
       "editTitle": "Edit {{name}}",
       "edit": "Edit",
       "editNamed": "Edit {{name}}",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
       "remove": "Remove",
-      "removeNamed": "Remove {{name}}",
-      "enabledNamed": "Enable {{name}}",
       "save": "Save changes",
       "cancel": "Cancel",
       "close": "Close",
-      "added": "Provider added",
-      "saved": "Provider saved",
-      "removed": "Provider removed",
+      "added": "{{name}} added.",
+      "saved": "{{name}} saved.",
+      "removed": "{{name}} removed.",
+      "noLinks": "No linked sign-ins yet",
       "linkCount_one": "{{count}} linked sign-in",
       "linkCount_other": "{{count}} linked sign-ins",
-      "inUse": "Sign-ins are linked to it, so it can't be removed. Disable it instead.",
+      "inUse": "Sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.",
+      "inUseRemove_one": "{{count}} sign-in is linked to it, so it can't be removed. Turn off Enabled instead.",
+      "inUseRemove_other": "{{count}} sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.",
       "issuerLocked": "Sign-ins are linked to it, so its issuer can't change.",
-      "discoveryFailed": "The issuer didn't answer as an OpenID Connect provider. Check the address.",
+      "discoveryFailed": "The issuer didn't answer as an OpenID Connect provider. Check that {{issuer}}/.well-known/openid-configuration opens.",
       "forbidden": "Only an admin can change the providers.",
       "confirmNeeded": "Confirm it's you to change the providers.",
       "invalid": "The server refused these values. Check them; each provider needs its own issuer.",
-      "copyRedirectUri": "Copy redirect URI",
+      "copyRedirectUri": "Copy callback URL",
       "copied": "Copied",
-      "copyFailed": "Copying didn't work. Select the redirect URI and copy it by hand.",
+      "copyFailed": "Copying didn't work. Select the callback URL and copy it by hand.",
+      "groups": {
+        "provider": "Provider",
+        "setUp": "Set it up at the provider",
+        "setUpAt": "Set it up at {{kind}}",
+        "details": "Details"
+      },
       "removeDialog": {
         "title": "Remove {{name}}?",
         "body": "Members can no longer sign in with it, and its settings are deleted.",
@@ -440,41 +466,43 @@
         "oidc": "OpenID Connect"
       },
       "fields": {
-        "kind": "Kind",
         "kindFixed": "A provider's kind can't change.",
-        "redirectUri": "Redirect URI",
+        "redirectUri": "Callback (redirect) URL",
+        "redirectUriHint": "Paste it into the provider exactly as it is.",
         "name": "Name",
-        "nameHint": "Shown on the sign-in page's button, up to 60 characters.",
+        "nameHint": "On the sign-in button: \"Sign in with {{name}}\". Up to 60 characters.",
+        "nameHintEmpty": "On the sign-in button. Up to 60 characters.",
         "nameInvalid": "Enter a name of up to 60 characters.",
-        "issuer": "Issuer",
-        "issuerHint": "The provider's issuer address, an https address exactly as its discovery document names it.",
+        "issuer": "Issuer URL",
+        "issuerHint": "The provider's address, such as https://<instance>.zitadel.cloud for Zitadel.",
+        "issuerPlaceholder": "https://<instance>.zitadel.cloud",
         "issuerInvalid": "Enter an https:// address without a query or fragment.",
         "clientId": "Client ID",
         "clientIdRequired": "Enter the client ID.",
         "clientSecret": "Client secret",
-        "clientSecretHint": "Stored sealed and never shown again.",
+        "clientSecretHint": "Stored encrypted and never shown again.",
         "clientSecretSet": "A secret is set. Leave this empty to keep it.",
         "clientSecretRequired": "Enter the client secret.",
         "enabled": "Enabled",
-        "enabledHint": "Members can sign in with it and link it."
+        "enabledHint": "Members can sign in with it and link it to their account."
       },
       "steps": {
-        "title": "How to set it up",
         "google": {
           "1": "In the Google Cloud Console, open APIs & Services › Credentials and create an OAuth client ID of the type “Web application”.",
-          "2": "Add the redirect URI below as an authorised redirect URI.",
-          "3": "Copy its client ID and client secret into the fields below."
+          "2": "Under Authorised redirect URIs, add the callback URL below.",
+          "3": "Copy its client ID and client secret into Details."
         },
         "github": {
-          "1": "On GitHub, open Settings › Developer settings › OAuth Apps and register a new OAuth app.",
-          "2": "Enter the redirect URI below as its authorization callback URL.",
-          "3": "Copy its client ID, generate a client secret, and enter both below."
+          "1": "On GitHub, open Settings › Developer settings › OAuth Apps and choose New OAuth app.",
+          "2": "Paste the callback URL below as its Authorization callback URL.",
+          "3": "Copy its client ID, generate a client secret, and enter both under Details."
         },
         "oidc": {
-          "1": "At your provider, register a confidential client (one with a client secret) that uses the authorization code flow.",
-          "2": "Add the redirect URI below as one of its allowed redirect URIs.",
-          "3": "Enter the provider's issuer, the client ID and the client secret below."
-        }
+          "1": "At your provider, create a web application that uses the authorization code flow and has a client secret (a confidential client).",
+          "2": "Add the callback URL below as an allowed redirect URI, and allow the scopes openid, email and profile.",
+          "3": "Enter the provider's issuer, the client ID and the client secret under Details."
+        },
+        "oidcZitadel": "Using Zitadel? In your project, add a Web application with the authentication method Code."
       }
     }
   },
