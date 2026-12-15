@@ -222,10 +222,11 @@ It holds:
 
 These are not build parts. A later Initiative picks each one up:
 
-- **The native mobile app**, with its push question
-  ([notifications README › Later: mobile app](notifications/README.md#later-mobile-app)),
+- **The native mobile app**, with its push
+  ([notifications 0008](notifications/decisions/0008-mobile-app-push.md)),
   [architecture/spec.md › The mobile app](architecture/spec.md#the-mobile-app)
   and [live-updates/spec.md › The mobile app](live-updates/spec.md#the-mobile-app).
+  Its foundations are decided in [mobile-app](mobile-app/README.md).
 - **Webhooks and Home Assistant**
   ([architecture 0018](architecture/decisions/0018-webhooks-and-home-assistant-later.md)).
 - **Integration sessions**

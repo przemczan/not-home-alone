@@ -65,3 +65,4 @@ later; the design only keeps it possible.
 - [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
 - [installation](installation/README.md): the install script and the helper service, like not-unreachable's.
+- [mobile-app](mobile-app/README.md): the native mobile app's foundations: Kotlin Multiplatform, Compose Unstyled, the generated API client, and Play and F-Droid builds.

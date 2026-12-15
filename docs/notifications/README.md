@@ -15,10 +15,11 @@ reminders.
 - [0005-web-push.md](decisions/0005-web-push.md): VAPID keys derived from `secret.key`; one subscription per session; queued sending; service worker.
 - [0006-reminders-as-built.md](decisions/0006-reminders-as-built.md): reminders port and `nextReminders` hook; one timer; at most once, never over 15 minutes late.
 - [0007-settings-as-built.md](decisions/0007-settings-as-built.md): settings per type and quiet hours in the member's own time zone, one gate.
+- [0008-mobile-app-push.md](decisions/0008-mobile-app-push.md): the mobile app's push is web push to UnifiedPush, FCM's embedded distributor in the Play build, an APNs relay for iOS later.
 
 ## Research
 
-None yet.
+- [mobile-push-delivery.md](research/mobile-push-delivery.md): FCM, APNs, UnifiedPush and how other self-hosted products relay push.
 
 ## Links
 
@@ -35,9 +36,6 @@ None.
 
 ## Later: mobile app
 
-The native mobile app is out of scope for now, and web push is decided
-([0001](decisions/0001-notifications-domain.md)). This question is left for
-whatever Initiative builds the native app
-([build plan](../build-plan.md#left-for-later)):
-
-- How does the native mobile app's push reach phones from a self-hosted server, when Apple's and Google's push need the app publisher's keys: a relay run by the publisher, or UnifiedPush?
+How the native mobile app's push reaches phones from a self-hosted server is
+answered by [0008](decisions/0008-mobile-app-push.md): UnifiedPush on
+Android with no relay, and a publisher relay for iOS later.

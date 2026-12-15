@@ -33,7 +33,8 @@ future native mobile app share. What only code can answer is in the
 
 ## Layout
 
-- `apps/server`, `apps/web`, and later the mobile app as another `apps/*`.
+- `apps/server`, `apps/web`, and `apps/mobile`, the mobile app's Gradle
+  build ([mobile-app 0001](../mobile-app/decisions/0001-kmp-project-layout.md)).
 - `packages/contracts` (route table, event shapes, committed OpenAPI file),
   `packages/translations`, and the design system package
   ([design-system](../design-system/README.md)).
@@ -121,7 +122,9 @@ A native mobile app comes later; its code is out of scope. It uses the same
 file, a bearer token on the same sessions, the same live updates socket and
 tus uploads ([0006](decisions/0006-api-shape-and-versioning.md#how-a-native-mobile-app-uses-it)).
 At start it checks `GET /api/meta` and tells the member to update the app or
-the server when they share no API version.
+the server when they share no API version. Its stack and how it does each of
+these is in [mobile-app/spec.md](../mobile-app/spec.md); how push reaches it
+is in [notifications 0008](../notifications/decisions/0008-mobile-app-push.md).
 
 ## Extension points, later
 

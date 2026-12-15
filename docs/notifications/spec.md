@@ -86,7 +86,9 @@ From [0001](decisions/0001-notifications-domain.md):
 - **Web push:** VAPID, a subscription per device; the encrypted payload
   carries the notification's short text
   ([web push](#web-push)).
-- **Later:** the native mobile app's push, as another channel.
+- **The mobile app's push:** web push to UnifiedPush endpoints, through the
+  same channel, with an APNs relay for iOS later
+  ([0008](decisions/0008-mobile-app-push.md)).
 - **No email** now ([chat 0006](../chat/decisions/0006-no-email.md) for chat).
 
 ### In the app
