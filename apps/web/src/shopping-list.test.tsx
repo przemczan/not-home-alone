@@ -142,7 +142,7 @@ it("is the app's registered surface", () => {
 });
 
 describe("the lists screen", () => {
-  it("shows each list with its open item count, and makes a list", async () => {
+  it("shows each list with its open item count, and makes a list in a dialog that opens it", async () => {
     let lists = [
       list({ openItemCount: 1 }),
       list({ id: OTHER_LIST_ID, name: "DIY", openItemCount: 3 }),
@@ -159,6 +159,10 @@ describe("the lists screen", () => {
         lists = [...lists, made];
         return Response.json(made, { status: 201 });
       },
+      "GET /api/v1/shopping-list/lists/72d0b485-93a4-4c23-9465-708192a3b4c5": () => ({
+        list: list({ id: "72d0b485-93a4-4c23-9465-708192a3b4c5", name: "Party" }),
+        items: [],
+      }),
     });
     const { user } = renderApp("/shopping-list", surfaces);
 
@@ -170,18 +174,81 @@ describe("the lists screen", () => {
     expect(within(shown).getByText("1 item to buy")).toBeVisible();
     expect(within(shown).getByText("3 items to buy")).toBeVisible();
 
-    const field = screen.getByRole("textbox", { name: "List name" });
+    expect(screen.queryByRole("textbox", { name: "List name" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "New list" }));
+    const dialog = screen.getByRole("dialog", { name: "New list" });
+    const field = within(dialog).getByRole("textbox", { name: "List name" });
     expect(field).toHaveAttribute("maxLength", "80");
     await user.type(field, "  Party  ");
-    await user.click(screen.getByRole("button", { name: "Make the list" }));
+    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
 
-    expect(await within(shown).findByRole("link", { name: /^Party/ })).toBeVisible();
-    expect(within(shown).getByText("0 items to buy")).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Party" })).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "New list" })).toBeNull();
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       name: "Party",
       private: false,
     });
+  });
+
+  it("makes nothing on Cancel, and asks for a name rather than send an empty one", async () => {
+    const calls = stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({ lists: [list()] }),
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "New list" }));
+    let dialog = screen.getByRole("dialog", { name: "New list" });
+    await user.type(within(dialog).getByRole("textbox", { name: "List name" }), "Party");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "New list" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "New list" }));
+    dialog = screen.getByRole("dialog", { name: "New list" });
+    const field = within(dialog).getByRole("textbox", { name: "List name" });
     expect(field).toHaveValue("");
+    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
+    expect(field).toHaveAccessibleDescription("Give the list a name.");
+    expect(field).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "New list" })).toBeNull();
+
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("shows a server error inside the dialog", async () => {
+    stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({ lists: [list()] }),
+      "POST /api/v1/shopping-list/lists": () => new Response(null, { status: 500 }),
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "New list" }));
+    const dialog = screen.getByRole("dialog", { name: "New list" });
+    await user.type(within(dialog).getByRole("textbox", { name: "List name" }), "Party");
+    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
+
+    expect(await within(dialog).findByRole("alert")).toBeVisible();
+  });
+
+  it("sends nothing from the dialog once the connection drops, and says why", async () => {
+    const calls = stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({ lists: [list()] }),
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "New list" }));
+    const dialog = screen.getByRole("dialog", { name: "New list" });
+    await user.type(within(dialog).getByRole("textbox", { name: "List name" }), "Party");
+    goOffline();
+    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
+
+    expect(within(dialog).getByText("Needs a connection")).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "New list" })).toBeVisible();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    goOnline();
   });
 
   it("makes a private list", async () => {
@@ -193,7 +260,9 @@ describe("the lists screen", () => {
     });
     const { user } = renderApp("/shopping-list", surfaces);
 
-    await user.type(await screen.findByRole("textbox", { name: "List name" }), "Gifts");
+    // With no lists, the empty state offers it too.
+    await user.click((await screen.findAllByRole("button", { name: "New list" }))[0]!);
+    await user.type(screen.getByRole("textbox", { name: "List name" }), "Gifts");
     const checkbox = screen.getByRole("checkbox", { name: "Private list" });
     expect(checkbox).toHaveAccessibleDescription(
       "Only you will see it. You can share it with the family later.",
@@ -202,7 +271,7 @@ describe("the lists screen", () => {
     await user.click(screen.getByRole("button", { name: "Make the list" }));
 
     await waitFor(() => {
-      expect(checkbox).not.toBeChecked();
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
     });
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       name: "Gifts",
@@ -248,7 +317,8 @@ describe("the lists screen", () => {
     stubApi({ ...platform(), "GET /api/v1/shopping-list/lists": () => ({ lists: [] }) });
     renderApp("/shopping-list", surfaces);
 
-    expect(await screen.findByText("There are no lists yet. Make the first one.")).toBeVisible();
+    expect(await screen.findByText("No lists yet")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "New list" })).toHaveLength(2);
   });
 });
 
@@ -370,15 +440,18 @@ describe("the list screen", () => {
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
     await user.click(await screen.findByRole("button", { name: "Rename the list" }));
-    const nameField = screen.getByRole("textbox", { name: "List name" });
+    const renameDialog = screen.getByRole("dialog", { name: "Rename the list" });
+    const nameField = within(renameDialog).getByRole("textbox", { name: "List name" });
+    expect(nameField).toHaveValue("Groceries");
     await user.clear(nameField);
     await user.type(nameField, "Weekend");
-    await user.click(screen.getByRole("button", { name: "Save the name" }));
+    await user.click(within(renameDialog).getByRole("button", { name: "Save the name" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Weekend" })).toBeVisible();
-    expect(screen.queryByLabelText("List name")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Rename the list" })).toBeNull();
 
     const itemField = screen.getByRole("combobox", { name: "Item name" });
     await user.type(itemField, "Milk{Enter}");
+    expect(itemField).toHaveFocus();
 
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toBeVisible();
     expect(await screen.findByRole("img", { name: "Added by Anna" })).toBeVisible();
@@ -397,7 +470,7 @@ describe("the list screen", () => {
     stubApi(platform());
     renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("There is no such list.");
+    expect(await screen.findByText("There is no such list.")).toBeVisible();
   });
 });
 
@@ -509,9 +582,7 @@ describe("an item's details", () => {
     await user.type(quantity, "0,1234");
     await user.click(within(details).getByRole("button", { name: "Save the item" }));
 
-    expect(quantity).toHaveAccessibleDescription(
-      "Give a number above 0 and up to 9999, with at most 3 decimal places.",
-    );
+    expect(quantity).toHaveAccessibleDescription("Use 0.001 to 9999.");
     expect(calls.some((call) => call.method === "PATCH")).toBe(false);
   });
 
@@ -871,7 +942,7 @@ describe("a member who may only view", () => {
     await user.click(screen.getByRole("link", { name: "All lists" }));
     expect(await screen.findByRole("list", { name: "Shopping lists" })).toBeVisible();
     expect(screen.queryByLabelText("List name")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Make the list" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New list" })).toBeNull();
   });
 });
 
@@ -1596,7 +1667,7 @@ describe("offline", () => {
     expect(moveDown).toHaveAccessibleDescription("Needs a connection");
 
     await user.click(screen.getByRole("link", { name: "All lists" }));
-    const make = await screen.findByRole("button", { name: "Make the list" });
+    const make = await screen.findByRole("button", { name: "New list" });
     expect(make).toBeDisabled();
     expect(make).toHaveAccessibleDescription("Needs a connection");
 

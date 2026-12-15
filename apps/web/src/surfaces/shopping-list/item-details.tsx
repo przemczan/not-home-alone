@@ -4,12 +4,13 @@ import {
   Button,
   DescriptionList,
   Dialog,
+  FormDialog,
   Icon,
   Input,
   type DescriptionItem,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
-import { useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useDeleteShoppingItem,
@@ -20,6 +21,7 @@ import {
 } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { useOnline } from "../../shell/use-online.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { changesOf, draftOf, ItemFields, readDraft } from "./item-form.tsx";
 import { amountOf, formatQuantity } from "./item-text.ts";
 import { listErrorText } from "./list-errors.ts";
@@ -46,45 +48,24 @@ export function ItemDetails(props: ItemDetailsProps) {
   const { listId, item, onClose } = props;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteItem = useDeleteShoppingItem(listId);
-  const online = useOnline();
 
+  // Deleting can't be undone: the server has no way to bring an item back as it was.
   if (confirmingDelete) {
     return (
-      <Dialog
-        tone="danger"
+      <ConfirmDialog
         title={t("item.deleteConfirmTitle", { name: item.name })}
-        description={t("item.deleteConfirmBody")}
-        closeLabel={t("item.close")}
-        onClose={onClose}
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setConfirmingDelete(false);
-              }}
-            >
-              {t("item.deleteCancel")}
-            </Button>
-            <NeedsConnection offline={!online}>
-              <Button
-                variant="danger"
-                loading={deleteItem.isPending}
-                disabled={!online}
-                onClick={() => {
-                  deleteItem.mutate(item.id, { onSuccess: onClose });
-                }}
-              >
-                {t("item.deleteConfirm")}
-              </Button>
-            </NeedsConnection>
-          </>
-        }
-      >
-        {deleteItem.isError ? (
-          <Alert tone="danger">{listErrorText(deleteItem.error, t)}</Alert>
-        ) : null}
-      </Dialog>
+        body={t("item.deleteConfirmBody")}
+        cancelLabel={t("item.deleteCancel")}
+        confirmLabel={t("item.deleteConfirm")}
+        pending={deleteItem.isPending}
+        error={deleteItem.error}
+        onConfirm={() => {
+          deleteItem.mutate(item.id, { onSuccess: onClose });
+        }}
+        onClose={() => {
+          setConfirmingDelete(false);
+        }}
+      />
     );
   }
   return props.canEdit ? (
@@ -140,7 +121,6 @@ function EditDetails({
   onDelete,
 }: ItemDetailsProps & { readonly onDelete: () => void }) {
   const { t, i18n } = useTranslation("shopping-list");
-  const formId = useId();
   const editItem = useEditShoppingItem(listId);
   const mayDelete = useMayDelete(item.addedBy);
   const online = useOnline();
@@ -151,9 +131,9 @@ function EditDetails({
   const [draft, setDraft] = useState(() => draftOf(item, i18n.language));
   const [tried, setTried] = useState(false);
   const fields = readDraft(draft);
+  const needsName = tried && name.trim() === "";
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setTried(true);
     const trimmed = name.trim();
     if (trimmed === "" || fields === undefined) return;
@@ -167,54 +147,47 @@ function EditDetails({
   }
 
   return (
-    <Dialog
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       title={item.name}
+      primary={{ label: t("item.save"), loading: editItem.isPending }}
+      cancelLabel={t("item.cancel")}
       closeLabel={t("item.close")}
-      onClose={onClose}
-      actions={
-        <>
-          {mayDelete ? (
-            <div className="mr-auto flex">
-              <NeedsConnection offline={!online}>
-                <Button variant="danger-ghost" disabled={!online} onClick={onDelete}>
-                  {t("item.delete")}
-                </Button>
-              </NeedsConnection>
-            </div>
-          ) : null}
-          {/* Kept together: on a phone, Delete wraps above them rather than off the dialog. */}
-          <div className="ml-auto flex gap-2">
-            <Button variant="secondary" onClick={onClose}>
-              {t("item.cancel")}
+      destructive={
+        mayDelete ? (
+          <NeedsConnection offline={!online}>
+            <Button variant="danger-ghost" disabled={!online} onClick={onDelete}>
+              {t("item.delete")}
             </Button>
-            <Button type="submit" form={formId} loading={editItem.isPending}>
-              {t("item.save")}
-            </Button>
-          </div>
-        </>
+          </NeedsConnection>
+        ) : undefined
       }
+      error={
+        editItem.isError ? <Alert tone="danger">{listErrorText(editItem.error, t)}</Alert> : null
+      }
+      onSubmit={submit}
     >
-      <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
-        {whoLines(item, members, t)}
-        <FavouriteToggle name={item.name} />
-        <Input
-          label={t("item.name")}
-          autoComplete="off"
-          maxLength={ITEM_NAME_MAX_LENGTH}
-          required
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-          }}
-        />
-        <ItemFields
-          draft={draft}
-          onChange={setDraft}
-          quantityInvalid={tried && fields === undefined}
-        />
-        {editItem.isError ? <Alert tone="danger">{listErrorText(editItem.error, t)}</Alert> : null}
-      </form>
-    </Dialog>
+      {whoLines(item, members, t)}
+      <FavouriteToggle name={item.name} />
+      <Input
+        label={t("item.name")}
+        autoComplete="off"
+        maxLength={ITEM_NAME_MAX_LENGTH}
+        value={name}
+        error={needsName ? t("item.needsName") : undefined}
+        onChange={(event) => {
+          setName(event.target.value);
+        }}
+      />
+      <ItemFields
+        draft={draft}
+        onChange={setDraft}
+        quantityInvalid={tried && fields === undefined}
+      />
+    </FormDialog>
   );
 }
 

@@ -1,9 +1,9 @@
-import { Alert, Button, Dialog, Icon } from "@nothomealone/design-system";
+import { Button, Icon } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClearBoughtItems } from "../../api/shopping-list.ts";
 import { useOnline } from "../../shell/use-online.ts";
-import { listErrorText } from "./list-errors.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { NeedsConnection } from "./needs-connection.tsx";
 
 /**
@@ -41,35 +41,20 @@ export function ClearBought({
           {t("clearBought.button")}
         </Button>
       </NeedsConnection>
-      <Dialog
+      {/* Cleared items can't be brought back, so it asks first. */}
+      <ConfirmDialog
         open={confirming}
-        tone="danger"
         title={t("clearBought.title", { count })}
-        description={t("clearBought.body")}
-        closeLabel={t("item.close")}
+        body={t("clearBought.body")}
+        cancelLabel={t("clearBought.cancel")}
+        confirmLabel={t("clearBought.confirm")}
+        pending={clear.isPending}
+        error={clear.error}
+        onConfirm={() => {
+          clear.mutate(undefined, { onSuccess: close });
+        }}
         onClose={close}
-        actions={
-          <>
-            <Button variant="secondary" onClick={close}>
-              {t("clearBought.cancel")}
-            </Button>
-            <NeedsConnection offline={!online}>
-              <Button
-                variant="danger"
-                loading={clear.isPending}
-                disabled={!online}
-                onClick={() => {
-                  clear.mutate(undefined, { onSuccess: close });
-                }}
-              >
-                {t("clearBought.confirm")}
-              </Button>
-            </NeedsConnection>
-          </>
-        }
-      >
-        {clear.isError ? <Alert tone="danger">{listErrorText(clear.error, t)}</Alert> : null}
-      </Dialog>
+      />
     </>
   );
 }

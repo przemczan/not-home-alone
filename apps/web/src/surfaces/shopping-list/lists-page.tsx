@@ -1,24 +1,29 @@
-import { LIST_NAME_MAX_LENGTH, type ShoppingList } from "@nothomealone/contracts";
+import type { ShoppingList } from "@nothomealone/contracts";
 import {
-  Alert,
   Button,
-  Card,
-  Checkbox,
+  cn,
   Disclosure,
   EmptyState,
   Icon,
-  Input,
   PageHeader,
   PageLayout,
   type IconName,
 } from "@nothomealone/design-system";
-import { Link } from "@tanstack/react-router";
-import { useId, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCreateShoppingList, useShoppingLists } from "../../api/shopping-list.ts";
-import { commonErrorKey } from "../../shell/errors.ts";
+import { useShoppingLists } from "../../api/shopping-list.ts";
 import { useOnline } from "../../shell/use-online.ts";
+import {
+  clickableRowClasses,
+  ContentCard,
+  LoadFailed,
+  LoadingRows,
+  rowClasses,
+  RowList,
+} from "./content-card.tsx";
 import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
+import { NewListDialog } from "./list-dialogs.tsx";
 import { NeedsConnection } from "./needs-connection.tsx";
 import { OfflineBanner } from "./offline-banner.tsx";
 import { categoryOrderPath, historyPath, listPath } from "./paths.ts";
@@ -26,20 +31,67 @@ import { useCanEdit } from "./use-can-edit.ts";
 
 /**
  * The lists the member sees, each leading to its screen: those they pinned first, then the rest,
- * oldest first; the archived ones folded away below. Then a form to make another.
+ * oldest first; the archived ones folded away below. A member who may edit makes another in a
+ * dialog, which opens the new list once made.
  */
 export function ListsPage() {
   const { t } = useTranslation("shopping-list");
+  const navigate = useNavigate();
   const headingId = useId();
   const archivedHeadingId = useId();
   const lists = useShoppingLists();
   const canEdit = useCanEdit();
+  const [making, setMaking] = useState(false);
   const all = lists.data?.lists ?? [];
   // The server gives them oldest first; a stable sort keeps that order within each group.
   const current = all
     .filter((list) => list.archivedAt === null)
     .toSorted((a, b) => Number(b.pinned) - Number(a.pinned));
   const archived = all.filter((list) => list.archivedAt !== null);
+  const newList = canEdit ? (
+    <NewListButton
+      onClick={() => {
+        setMaking(true);
+      }}
+    />
+  ) : null;
+
+  function content() {
+    if (lists.data === undefined) {
+      return lists.isError ? (
+        <LoadFailed
+          title={t("lists.loadFailed")}
+          retrying={lists.isFetching}
+          onRetry={() => {
+            void lists.refetch();
+          }}
+        />
+      ) : (
+        <LoadingRows label={t("lists.loading")} />
+      );
+    }
+    if (all.length === 0) {
+      return (
+        <EmptyState
+          icon="list-checks"
+          title={t("lists.empty")}
+          description={t(canEdit ? "lists.emptyDescription" : "lists.emptyViewOnly")}
+          action={newList}
+        />
+      );
+    }
+    // Only archived lists: the card says so, and the archived ones show below it.
+    if (current.length === 0) {
+      return <EmptyState icon="list-checks" title={t("lists.noCurrent")} compact />;
+    }
+    return (
+      <RowList labelledBy={headingId}>
+        {current.map((list) => (
+          <ListRow key={list.id} list={list} />
+        ))}
+      </RowList>
+    );
+  }
 
   return (
     <PageLayout>
@@ -53,43 +105,55 @@ export function ListsPage() {
               icon="sliders-horizontal"
               label={t("lists.categoryOrder")}
             />
+            {newList}
           </>
         }
       />
       <OfflineBanner />
       <DroppedChangesNotice />
-      {lists.isError && lists.data === undefined ? (
-        <Alert tone="danger">{t("lists.loadFailed")}</Alert>
-      ) : null}
-      {lists.data !== undefined && all.length === 0 ? (
-        <Card padding="none">
-          <EmptyState icon="list-checks" title={t("lists.empty")} compact />
-        </Card>
-      ) : null}
-      {current.length > 0 ? (
-        <Card padding="none">
-          <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
-            {current.map((list) => (
-              <ListRow key={list.id} list={list} />
-            ))}
-          </ul>
-        </Card>
-      ) : null}
+      <ContentCard>{content()}</ContentCard>
       {archived.length > 0 ? (
         <Disclosure title={<span id={archivedHeadingId}>{t("lists.archived")}</span>}>
-          <ul aria-labelledby={archivedHeadingId} className="m-0 flex list-none flex-col p-0">
+          <RowList labelledBy={archivedHeadingId}>
             {archived.map((list) => (
               <ListRow key={list.id} list={list} />
             ))}
-          </ul>
+          </RowList>
         </Disclosure>
       ) : null}
-      {canEdit ? <NewListForm /> : null}
+      {making ? (
+        <NewListDialog
+          onClose={() => {
+            setMaking(false);
+          }}
+          onMade={(list) => {
+            setMaking(false);
+            // Items are usually added next, so the new list opens at once.
+            void navigate({ to: listPath(list.id) });
+          }}
+        />
+      ) : null}
     </PageLayout>
   );
 }
 
-/** A link to another of the module's screens, beside the title. */
+/** Opens the new-list dialog; making a list needs a connection, so offline it is disabled. */
+function NewListButton({ onClick }: { readonly onClick: () => void }) {
+  const { t } = useTranslation("shopping-list");
+  const online = useOnline();
+  return (
+    <NeedsConnection offline={!online}>
+      <Button iconLeft={<Icon name="plus" size={14} />} disabled={!online} onClick={onClick}>
+        {t("lists.newList")}
+      </Button>
+    </NeedsConnection>
+  );
+}
+
+/**
+ * A link to another of the module's screens, beside the title. Under 768px only its icon shows,
+ * so the title row keeps room for New list; its label stays its accessible name.
+ */
 function HeaderLink({
   to,
   icon,
@@ -102,10 +166,11 @@ function HeaderLink({
   return (
     <Link
       to={to}
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground"
+      title={label}
+      className="inline-flex min-h-control-md min-w-control-md items-center justify-center gap-1.5 rounded-md px-2 type-label text-muted-foreground no-underline hover:text-foreground"
     >
       <Icon name={icon} size={16} />
-      {label}
+      <span className="sr-only md:not-sr-only">{label}</span>
     </Link>
   );
 }
@@ -117,10 +182,13 @@ function HeaderLink({
 function ListRow({ list }: { readonly list: ShoppingList }) {
   const { t } = useTranslation("shopping-list");
   return (
-    <li className="border-t border-solid border-border first:border-t-0">
+    <li className={cn(rowClasses, "flex")}>
       <Link
         to={listPath(list.id)}
-        className="flex min-h-row items-center gap-3 px-4 py-2.5 text-foreground no-underline hover:bg-accent focus-ring-inset"
+        className={cn(
+          clickableRowClasses,
+          "flex min-h-row flex-1 items-center gap-3 px-4 py-2.5 text-foreground no-underline",
+        )}
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -144,72 +212,5 @@ function Mark({ icon, label }: { readonly icon: IconName; readonly label: string
     <span role="img" aria-label={label} className="grid flex-none text-subtle-foreground">
       <Icon name={icon} size={14} />
     </span>
-  );
-}
-
-function NewListForm() {
-  const { t } = useTranslation("shopping-list");
-  const headingId = useId();
-  const createList = useCreateShoppingList();
-  const online = useOnline();
-  const [name, setName] = useState("");
-  const [isPrivate, setIsPrivate] = useState(false);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = name.trim();
-    if (trimmed === "" || !online) return;
-    createList.mutate(
-      { name: trimmed, private: isPrivate },
-      {
-        onSuccess: () => {
-          setName("");
-          setIsPrivate(false);
-        },
-      },
-    );
-  }
-
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-foreground">
-        {t("newList.title")}
-      </h2>
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <Input
-              label={t("newList.name")}
-              autoComplete="off"
-              maxLength={LIST_NAME_MAX_LENGTH}
-              required
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-          </div>
-          <NeedsConnection offline={!online}>
-            <Button
-              type="submit"
-              loading={createList.isPending}
-              disabled={!online}
-              className="flex-none"
-            >
-              {t("newList.create")}
-            </Button>
-          </NeedsConnection>
-        </div>
-        <Checkbox
-          label={t("newList.private")}
-          description={t("newList.privateHint")}
-          checked={isPrivate}
-          onChange={setIsPrivate}
-        />
-        {createList.isError ? (
-          <Alert tone="danger">{t(commonErrorKey(createList.error), { ns: "common" })}</Alert>
-        ) : null}
-      </form>
-    </section>
   );
 }

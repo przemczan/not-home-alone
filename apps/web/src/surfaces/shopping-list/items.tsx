@@ -1,9 +1,10 @@
-import { Alert, Card, EmptyState } from "@nothomealone/design-system";
+import { Alert, EmptyState, Section } from "@nothomealone/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ShownItem } from "../../api/offline/overlay.ts";
 import { useShoppingCategoryOrder, useTickShoppingItem } from "../../api/shopping-list.ts";
 import { ClearBought } from "./clear-bought.tsx";
+import { ContentCard, LoadingRows, RowList } from "./content-card.tsx";
 import { ItemDetails } from "./item-details.tsx";
 import { ItemRow } from "./item-row.tsx";
 import { groupByCategory } from "./item-text.ts";
@@ -29,7 +30,6 @@ export interface ItemsProps {
  */
 export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: ItemsProps) {
   const { t } = useTranslation("shopping-list");
-  const headingId = useId();
   const members = useMemberLookup();
   const order = useShoppingCategoryOrder();
   const tick = useTickShoppingItem(listId);
@@ -60,18 +60,21 @@ export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: Ite
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-foreground">
-        {t("list.items")}
-      </h2>
+    <Section title={t("list.items")}>
       {items.length === 0 ? (
-        <Card padding="none">
+        <ContentCard>
           <EmptyState
             icon="shopping-cart"
-            title={t(canEdit ? "list.empty" : "list.emptyViewOnly")}
+            title={t("list.emptyTitle")}
+            description={t(canEdit ? "list.empty" : "list.emptyViewOnly")}
             compact
           />
-        </Card>
+        </ContentCard>
+      ) : null}
+      {order.isPending && toBuy.length > 0 ? (
+        <ContentCard>
+          <LoadingRows label={t("list.loading")} rows={Math.min(toBuy.length, 5)} />
+        </ContentCard>
       ) : null}
       {/* Grouped once the order is in, or failed to come, so the groups don't jump about. */}
       {(order.isPending ? [] : groupByCategory(toBuy, order.data?.categories)).map((group) => (
@@ -108,7 +111,7 @@ export function Items({ listId, items, canEdit, showBought, isNew, onSeen }: Ite
           }}
         />
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -131,11 +134,9 @@ function Group({
         </h3>
         {action}
       </div>
-      <Card padding="none">
-        <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
-          {children}
-        </ul>
-      </Card>
+      <ContentCard>
+        <RowList labelledBy={headingId}>{children}</RowList>
+      </ContentCard>
     </div>
   );
 }

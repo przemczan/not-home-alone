@@ -1,7 +1,14 @@
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { displayNameOf, itemRow, openDetails, openLive, unique } from "./support/shopping-list.ts";
+import {
+  displayNameOf,
+  itemRow,
+  makeListOnScreen,
+  openDetails,
+  openLive,
+  unique,
+} from "./support/shopping-list.ts";
 
 test("two Parents see each other's changes to a list without reloading", async ({ browser }) => {
   const [anna, ben] = await signedInFamily(browser, [{ role: "parent" }, { role: "parent" }]);
@@ -15,16 +22,15 @@ test("two Parents see each other's changes to a list without reloading", async (
   await expect(ben.getByRole("heading", { name: "Listy zakupów" })).toBeVisible();
 
   await test.step("A makes a list, which shows on B's lists screen", async () => {
-    await anna.getByLabel("Nazwa listy").fill(listName);
-    await anna.getByRole("button", { name: "Utwórz listę" }).click();
+    await makeListOnScreen(anna, listName);
     const lists = ben.getByRole("list", { name: "Listy zakupów" });
     await expect(lists.getByRole("link", { name: listName })).toBeVisible();
     await expectTouchFriendly(ben);
   });
 
+  // A is on it already: a list opens once made.
   await test.step("both open it", async () => {
     await ben.getByRole("link", { name: listName }).click();
-    await anna.getByRole("link", { name: listName }).click();
     await expect(ben.getByRole("heading", { level: 1, name: listName })).toBeVisible();
     await expect(anna.getByRole("heading", { level: 1, name: listName })).toBeVisible();
   });

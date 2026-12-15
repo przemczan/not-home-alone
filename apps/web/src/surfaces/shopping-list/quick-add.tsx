@@ -1,6 +1,14 @@
 import { ITEM_NAME_MAX_LENGTH, QUICK_ADD_MAX_NAMES } from "@nothomealone/contracts";
-import { Alert, Button, Disclosure, Icon, Textarea } from "@nothomealone/design-system";
-import { useId, useState, type FormEvent } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  Disclosure,
+  Icon,
+  Section,
+  Textarea,
+} from "@nothomealone/design-system";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { quickAddNames, useAddShoppingItem, useAddShoppingItems } from "../../api/shopping-list.ts";
 import {
@@ -19,15 +27,12 @@ import { listErrorText } from "./list-errors.ts";
  */
 export function QuickAdd({ listId }: { readonly listId: string }) {
   const { t } = useTranslation("shopping-list");
-  const headingId = useId();
   const [several, setSeveral] = useState(false);
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={headingId} className="m-0 type-section-title text-foreground">
-          {t("list.addItem")}
-        </h2>
+    <Section
+      title={t("list.addItem")}
+      actions={
         <Button
           variant="ghost"
           onClick={() => {
@@ -36,9 +41,12 @@ export function QuickAdd({ listId }: { readonly listId: string }) {
         >
           {t(several ? "quickAdd.one" : "quickAdd.several")}
         </Button>
-      </div>
-      {several ? <AddSeveralForm listId={listId} /> : <AddOneForm listId={listId} />}
-    </section>
+      }
+    >
+      <Card padding="sm">
+        {several ? <AddSeveralForm listId={listId} /> : <AddOneForm listId={listId} />}
+      </Card>
+    </Section>
   );
 }
 

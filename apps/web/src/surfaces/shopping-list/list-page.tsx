@@ -1,29 +1,27 @@
-import { LIST_NAME_MAX_LENGTH, problemTypes, type ShoppingList } from "@nothomealone/contracts";
+import { problemTypes, type ShoppingList } from "@nothomealone/contracts";
 import {
   Alert,
   Button,
+  Card,
+  EmptyState,
   Icon,
-  Input,
   PageHeader,
   PageLayout,
   Switch,
 } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ShownList } from "../../api/offline/overlay.ts";
-import {
-  shoppingListQueryKey,
-  useRenameShoppingList,
-  useShoppingList,
-} from "../../api/shopping-list.ts";
+import { shoppingListQueryKey, useShoppingList } from "../../api/shopping-list.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { useOnline } from "../../shell/use-online.ts";
 import { BackLink } from "./back-link.tsx";
+import { ContentCard, LoadFailed, LoadingRows } from "./content-card.tsx";
 import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
 import { Items } from "./items.tsx";
-import { listErrorText } from "./list-errors.ts";
+import { RenameListDialog } from "./list-dialogs.tsx";
 import { ListMenu } from "./list-menu.tsx";
 import { NeedsConnection } from "./needs-connection.tsx";
 import { OfflineBanner } from "./offline-banner.tsx";
@@ -57,16 +55,28 @@ export function ListPage({ listId }: { readonly listId: string }) {
     );
   }, [gone, listId, navigate, queryClient]);
 
-  if (gone) return <PageLayout>{backLink}</PageLayout>;
+  if (gone)
+    return <PageLayout header={<PageHeader eyebrow={backLink} title={t("list.title")} />} />;
   // A list kept in the offline copy shows even when reading it again failed.
   if (details.data === undefined) {
     return (
-      <PageLayout>
-        {backLink}
+      <PageLayout header={<PageHeader eyebrow={backLink} title={t("list.title")} />}>
         <OfflineBanner />
-        {details.isError ? (
-          <Alert tone="danger">{t(notFound ? "list.notFound" : "list.loadFailed")}</Alert>
-        ) : null}
+        <ContentCard>
+          {!details.isError ? (
+            <LoadingRows label={t("list.loading")} />
+          ) : notFound ? (
+            <EmptyState icon="search-x" title={t("list.notFound")} />
+          ) : (
+            <LoadFailed
+              title={t("list.loadFailed")}
+              retrying={details.isFetching}
+              onRetry={() => {
+                void details.refetch();
+              }}
+            />
+          )}
+        </ContentCard>
       </PageLayout>
     );
   }
@@ -76,13 +86,16 @@ export function ListPage({ listId }: { readonly listId: string }) {
   const canChange = canEdit && !archived;
 
   return (
-    <PageLayout>
-      <ListHeading
-        list={list}
-        canEdit={canChange}
-        backLink={backLink}
-        menu={<ListMenu list={list} canEdit={canEdit} />}
-      />
+    <PageLayout
+      header={
+        <ListHeading
+          list={list}
+          canEdit={canChange}
+          backLink={backLink}
+          menu={<ListMenu list={list} canEdit={canEdit} />}
+        />
+      }
+    >
       <OfflineBanner />
       <DroppedChangesNotice />
       {archived ? <Alert tone="info">{t("list.archivedNotice")}</Alert> : null}
@@ -108,7 +121,7 @@ function ListView({
 
   return (
     <>
-      <div className="flex flex-col">
+      <Card padding="sm" bodyClassName="flex flex-col">
         <Switch label={t("showBought.label")} checked={showBought} onChange={setShowBought} />
         <Switch
           label={t("shoppingMode.label")}
@@ -116,7 +129,7 @@ function ListView({
           checked={shoppingMode.on}
           onChange={shoppingMode.turn}
         />
-      </div>
+      </Card>
       <Items
         listId={listId}
         items={items}
@@ -129,7 +142,10 @@ function ListView({
   );
 }
 
-/** The list's name, which a member who may edit renames in place, who made it, and its menu. */
+/**
+ * The list's name, who made it, and its actions: renaming it in a dialog, for a member who may
+ * edit, and its menu.
+ */
 function ListHeading({
   list,
   canEdit,
@@ -143,29 +159,16 @@ function ListHeading({
 }) {
   const { t } = useTranslation("shopping-list");
   const members = useMemberLookup();
-  const rename = useRenameShoppingList(list.id);
   const online = useOnline();
-  const [draft, setDraft] = useState<string | undefined>(undefined);
-  const title = <span className="wrap-anywhere">{list.name}</span>;
+  const [renaming, setRenaming] = useState(false);
   // Named once the members load: an owner not found before then isn't one who left.
   const madeBy = members.ready ? t("list.madeBy", { name: members.nameOf(list.ownerId) }) : null;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = draft?.trim() ?? "";
-    if (trimmed === "" || !online) return;
-    rename.mutate(trimmed, {
-      onSuccess: () => {
-        setDraft(undefined);
-      },
-    });
-  }
-
-  if (draft === undefined) {
-    return (
+  return (
+    <>
       <PageHeader
         eyebrow={backLink}
-        title={title}
+        title={list.name}
         description={madeBy}
         actions={
           <>
@@ -176,8 +179,7 @@ function ListHeading({
                   iconLeft={<Icon name="pencil" size={14} />}
                   disabled={!online}
                   onClick={() => {
-                    rename.reset();
-                    setDraft(list.name);
+                    setRenaming(true);
                   }}
                 >
                   {t("list.rename")}
@@ -188,43 +190,14 @@ function ListHeading({
           </>
         }
       />
-    );
-  }
-
-  // While renaming, the heading stays as it is now, so the page keeps its title for screen readers.
-  return (
-    <>
-      <PageHeader eyebrow={backLink} title={title} description={madeBy} />
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <Input
-          label={t("list.name")}
-          autoComplete="off"
-          // The member just asked to rename it, so the field takes the focus from the button.
-          autoFocus
-          maxLength={LIST_NAME_MAX_LENGTH}
-          required
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
+      {renaming ? (
+        <RenameListDialog
+          list={list}
+          onClose={() => {
+            setRenaming(false);
           }}
         />
-        {rename.isError ? <Alert tone="danger">{listErrorText(rename.error, t)}</Alert> : null}
-        <div className="flex flex-wrap gap-3">
-          <NeedsConnection offline={!online}>
-            <Button type="submit" loading={rename.isPending} disabled={!online}>
-              {t("list.save")}
-            </Button>
-          </NeedsConnection>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setDraft(undefined);
-            }}
-          >
-            {t("list.cancel")}
-          </Button>
-        </div>
-      </form>
+      ) : null}
     </>
   );
 }

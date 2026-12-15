@@ -73,6 +73,24 @@ export async function makeList(page: Page, name: string): Promise<string> {
   throw new Error("The list made has no id");
 }
 
+/**
+ * Makes a list through the lists screen's New list form, which the page is on; the list then
+ * opens, so the page ends on it.
+ */
+export async function makeListOnScreen(
+  page: Page,
+  name: string,
+  { private: isPrivate = false }: { readonly private?: boolean } = {},
+): Promise<void> {
+  await page.getByRole("button", { name: "Nowa lista" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Nowa lista" });
+  await dialog.getByRole("textbox", { name: "Nazwa listy" }).fill(name);
+  if (isPrivate) await dialog.getByRole("checkbox", { name: "Lista prywatna" }).check();
+  await dialog.getByRole("button", { name: "Utwórz listę" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
 /** An item's fields but its name, as the API takes them; those left out take their defaults. */
 export interface ItemFields {
   readonly quantity?: number;

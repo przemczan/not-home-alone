@@ -285,6 +285,20 @@
   }
 }
 
+@utility rounded-inherit {
+  border-radius: inherit;
+}
+
+@utility rounded-t-inherit {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+@utility rounded-b-inherit {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
 @utility pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }

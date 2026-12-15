@@ -11,7 +11,15 @@ import {
   type ShoppingSuggestion,
   type UnitKey,
 } from "@nothomealone/contracts";
-import { Combobox, Icon, Input, Select, Textarea } from "@nothomealone/design-system";
+import {
+  Combobox,
+  Field,
+  FieldRow,
+  Icon,
+  Input,
+  Select,
+  Textarea,
+} from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useShoppingSuggestions, type NewShoppingItem } from "../../api/shopping-list.ts";
 import { formatQuantity, parseQuantity, unitOptions } from "./item-text.ts";
@@ -178,39 +186,45 @@ export function ItemFields({
 }) {
   const { t } = useTranslation("shopping-list");
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3">
-        <Input
+    <div className="flex flex-col gap-4">
+      {/* Each field as wide as what it holds (docs/design-system/spec.md › Forms). */}
+      <FieldRow>
+        <Field
           label={t("item.quantity")}
-          autoComplete="off"
-          inputMode="decimal"
-          required
-          value={draft.quantity}
+          width="xs"
           error={quantityInvalid ? t("item.quantityInvalid") : undefined}
-          onChange={(event) => {
-            onChange({ ...draft, quantity: event.target.value });
-          }}
-        />
+        >
+          <Input
+            autoComplete="off"
+            inputMode="decimal"
+            value={draft.quantity}
+            onChange={(event) => {
+              onChange({ ...draft, quantity: event.target.value });
+            }}
+          />
+        </Field>
+        <Field label={t("item.unit")} width="sm">
+          <Select
+            options={unitOptions(t, UNIT_KEYS)}
+            value={draft.unit}
+            onChange={(value) => {
+              onChange({ ...draft, unit: UNIT_KEYS.find((key) => key === value) ?? "" });
+            }}
+          />
+        </Field>
+      </FieldRow>
+      <Field label={t("item.category")} width="md">
         <Select
-          label={t("item.unit")}
-          options={unitOptions(t, UNIT_KEYS)}
-          value={draft.unit}
+          options={CATEGORY_KEYS.map((key) => ({ value: key, label: t(`categories.${key}`) }))}
+          value={draft.category}
           onChange={(value) => {
-            onChange({ ...draft, unit: UNIT_KEYS.find((key) => key === value) ?? "" });
+            onChange({
+              ...draft,
+              category: CATEGORY_KEYS.find((key) => key === value) ?? DEFAULT_CATEGORY,
+            });
           }}
         />
-      </div>
-      <Select
-        label={t("item.category")}
-        options={CATEGORY_KEYS.map((key) => ({ value: key, label: t(`categories.${key}`) }))}
-        value={draft.category}
-        onChange={(value) => {
-          onChange({
-            ...draft,
-            category: CATEGORY_KEYS.find((key) => key === value) ?? DEFAULT_CATEGORY,
-          });
-        }}
-      />
+      </Field>
       <Textarea
         label={t("item.note")}
         rows={2}

@@ -154,6 +154,26 @@ const hitAreaUtility = `@utility hit-area {
 }`;
 
 /**
+ * Corners from the parent, so a row's fill follows its card's radius without `overflow: hidden`,
+ * which would clip focus rings (spec.md › Interaction states): each box between the card and the
+ * row takes `rounded-inherit`, and the first and last rows `first:rounded-t-inherit
+ * last:rounded-b-inherit`.
+ */
+const inheritedCornerUtilities = `@utility rounded-inherit {
+  border-radius: inherit;
+}
+
+@utility rounded-t-inherit {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+@utility rounded-b-inherit {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}`;
+
+/**
  * The focus ring drawn 2px inside the element, for things in a scroll container that would clip it
  * outside (tabs, rows, nav items).
  */
@@ -320,6 +340,8 @@ export function renderThemeCss(source: TokenSource): string {
     hitAreaUtility,
     "",
     focusRingInsetUtility,
+    "",
+    inheritedCornerUtilities,
     "",
     safeAreaUtilities,
     "",

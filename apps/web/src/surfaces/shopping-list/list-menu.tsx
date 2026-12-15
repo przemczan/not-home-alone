@@ -1,8 +1,6 @@
 import type { ShoppingList } from "@nothomealone/contracts";
 import {
-  Alert,
   Button,
-  Dialog,
   Icon,
   IconButton,
   Menu,
@@ -19,8 +17,8 @@ import {
   useShareShoppingList,
 } from "../../api/shopping-list.ts";
 import { useOnline } from "../../shell/use-online.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { listErrorText } from "./list-errors.ts";
-import { NeedsConnection } from "./needs-connection.tsx";
 import { useMayDelete } from "./use-may-delete.ts";
 
 /**
@@ -65,6 +63,26 @@ export function ListMenu({
     toast.show({ tone: "danger", title: listErrorText(error, t) });
   }
 
+  // Archiving can be undone, so it happens at once and offers Undo (docs/design-system/spec.md ›
+  // Feedback).
+  function showArchived() {
+    const id = toast.show({
+      tone: "success",
+      title: t("listMenu.archivedToast", { name: list.name }),
+      action: (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            toast.dismiss(id);
+            archive.mutate(false, { onError: showError });
+          }}
+        >
+          {t("listMenu.undo")}
+        </Button>
+      ),
+    });
+  }
+
   function close() {
     setConfirming(undefined);
   }
@@ -98,7 +116,8 @@ export function ListMenu({
             icon: <Icon name={archived ? "archive-restore" : "archive"} size={14} />,
             disabled: !online || archive.isPending,
             onSelect: () => {
-              archive.mutate(!archived, { onError: showError });
+              if (archived) archive.mutate(false, { onError: showError });
+              else archive.mutate(true, { onError: showError, onSuccess: showArchived });
             },
           },
         ]
@@ -134,63 +153,34 @@ export function ListMenu({
           />
         }
       />
-      <Dialog
+      <ConfirmDialog
         open={confirming === "share"}
+        destructive={false}
         title={t("shareList.title", { name: list.name })}
-        description={t("shareList.body")}
-        closeLabel={t("item.close")}
+        body={t("shareList.body")}
+        cancelLabel={t("shareList.cancel")}
+        confirmLabel={t("shareList.confirm")}
+        pending={share.isPending}
+        error={share.error}
+        onConfirm={() => {
+          share.mutate(undefined, { onSuccess: close });
+        }}
         onClose={close}
-        actions={
-          <>
-            <Button variant="secondary" onClick={close}>
-              {t("shareList.cancel")}
-            </Button>
-            <NeedsConnection offline={!online}>
-              <Button
-                loading={share.isPending}
-                disabled={!online}
-                onClick={() => {
-                  share.mutate(undefined, { onSuccess: close });
-                }}
-              >
-                {t("shareList.confirm")}
-              </Button>
-            </NeedsConnection>
-          </>
-        }
-      >
-        {share.isError ? <Alert tone="danger">{listErrorText(share.error, t)}</Alert> : null}
-      </Dialog>
+      />
       {/* Once deleted, the list's screen finds it gone and goes back to the lists. */}
-      <Dialog
+      <ConfirmDialog
         open={confirming === "delete"}
-        tone="danger"
         title={t("deleteList.title", { name: list.name })}
-        description={t("deleteList.body")}
-        closeLabel={t("item.close")}
+        body={t("deleteList.body")}
+        cancelLabel={t("deleteList.cancel")}
+        confirmLabel={t("deleteList.confirm")}
+        pending={remove.isPending}
+        error={remove.error}
+        onConfirm={() => {
+          remove.mutate();
+        }}
         onClose={close}
-        actions={
-          <>
-            <Button variant="secondary" onClick={close}>
-              {t("deleteList.cancel")}
-            </Button>
-            <NeedsConnection offline={!online}>
-              <Button
-                variant="danger"
-                loading={remove.isPending}
-                disabled={!online}
-                onClick={() => {
-                  remove.mutate();
-                }}
-              >
-                {t("deleteList.confirm")}
-              </Button>
-            </NeedsConnection>
-          </>
-        }
-      >
-        {remove.isError ? <Alert tone="danger">{listErrorText(remove.error, t)}</Alert> : null}
-      </Dialog>
+      />
     </>
   );
 }

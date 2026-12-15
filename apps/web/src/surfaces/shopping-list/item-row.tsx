@@ -1,6 +1,7 @@
 import { Avatar, Badge, Checkbox, cn, Icon, IconButton } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import type { ShownItem } from "../../api/offline/overlay.ts";
+import { rowClasses } from "./content-card.tsx";
 import { amountOf } from "./item-text.ts";
 import type { MemberLookup } from "./use-member-lookup.ts";
 
@@ -31,8 +32,9 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
   return (
     <li
       className={cn(
-        "flex items-center gap-2 border-t border-solid border-border pr-2 first:border-t-0",
-        highlighted && "bg-brand-subtle",
+        rowClasses,
+        "flex items-center gap-2 pr-2 transition-colors duration-fast ease-out",
+        highlighted ? "bg-brand-subtle" : "hover:bg-accent",
       )}
     >
       {/* The label alone names the checkbox; the amount and note only describe it. */}

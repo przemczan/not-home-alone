@@ -1,7 +1,7 @@
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { makeList, openLive, unique } from "./support/shopping-list.ts";
+import { makeList, makeListOnScreen, openLive, unique } from "./support/shopping-list.ts";
 
 test("a private list shows only for its owner until shared, then archives for both", async ({
   browser,
@@ -14,10 +14,10 @@ test("a private list shows only for its owner until shared, then archives for bo
   await expect(ben.getByRole("heading", { name: "Listy zakupów" })).toBeVisible();
 
   await test.step("A makes a private list, which B doesn't see", async () => {
-    await anna.getByLabel("Nazwa listy").fill(listName);
-    await anna.getByRole("checkbox", { name: "Lista prywatna" }).check();
+    await makeListOnScreen(anna, listName, { private: true });
+    // The list opens once made; back on the lists screen, its row says it is private.
+    await anna.getByRole("link", { name: "Wszystkie listy" }).click();
     await expectTouchFriendly(anna);
-    await anna.getByRole("button", { name: "Utwórz listę" }).click();
     const annasLists = anna.getByRole("list", { name: "Listy zakupów" });
     const link = annasLists.getByRole("link", { name: listName });
     await expect(link).toBeVisible();

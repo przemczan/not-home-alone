@@ -2,19 +2,23 @@
   "name": "Shopping list",
   "lists": {
     "title": "Shopping lists",
-    "empty": "There are no lists yet. Make the first one.",
+    "empty": "No lists yet",
     "openItemCount_one": "{{count}} item to buy",
     "openItemCount_other": "{{count}} items to buy",
-    "loadFailed": "The lists couldn't be loaded. Try again.",
+    "loadFailed": "The lists couldn't be loaded.",
     "categoryOrder": "Category order",
     "pinned": "Pinned",
     "private": "Private",
     "archived": "Archived",
-    "history": "History and favourites"
+    "history": "History and favourites",
+    "newList": "New list",
+    "loading": "Loading the lists",
+    "emptyDescription": "Make the first one to start shopping together.",
+    "emptyViewOnly": "Lists the family makes show here.",
+    "noCurrent": "Every list is archived."
   },
   "newList": {
     "title": "New list",
-    "name": "List name",
     "private": "Private list",
     "privateHint": "Only you will see it. You can share it with the family later.",
     "create": "Make the list"
@@ -24,9 +28,6 @@
     "rename": "Rename the list",
     "madeBy": "Made by {{name}}",
     "archivedNotice": "This list is archived. Restore it to change it.",
-    "name": "List name",
-    "save": "Save the name",
-    "cancel": "Cancel",
     "addItem": "Add an item",
     "itemName": "Item name",
     "empty": "Nothing to buy yet. Add the first item and everyone sees it at once.",
@@ -36,9 +37,12 @@
     "boughtBy": "Bought by {{name}}",
     "unknownMember": "someone no longer in the family",
     "notFound": "There is no such list.",
-    "loadFailed": "The list couldn't be loaded. Try again.",
+    "loadFailed": "The list couldn't be loaded.",
     "bought": "Bought",
-    "newBadge": "New"
+    "newBadge": "New",
+    "title": "Shopping list",
+    "loading": "Loading the list",
+    "emptyTitle": "Nothing to buy"
   },
   "listMenu": {
     "label": "List actions",
@@ -47,7 +51,9 @@
     "share": "Share with the family",
     "archive": "Archive",
     "restore": "Restore",
-    "delete": "Delete the list"
+    "delete": "Delete the list",
+    "archivedToast": "{{name}} archived.",
+    "undo": "Undo"
   },
   "shareList": {
     "title": "Share {{name}} with the family?",
@@ -68,7 +74,7 @@
     "boughtBy": "Bought by {{name}}",
     "name": "Item name",
     "quantity": "Quantity",
-    "quantityInvalid": "Give a number above 0 and up to 9999, with at most 3 decimal places.",
+    "quantityInvalid": "Use 0.001 to 9999.",
     "unit": "Unit",
     "noUnit": "No unit",
     "category": "Category",
@@ -80,7 +86,8 @@
     "deleteConfirmTitle": "Delete {{name}}?",
     "deleteConfirmBody": "It leaves the list for good, for everyone.",
     "deleteConfirm": "Delete",
-    "deleteCancel": "Keep it"
+    "deleteCancel": "Keep it",
+    "needsName": "Give the item a name."
   },
   "units": {
     "pieces": "pieces",
@@ -161,7 +168,8 @@
     "viewOnly": "Only members who may change the shopping list can reorder the categories.",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
-    "loadFailed": "The category order couldn't be loaded. Try again."
+    "loadFailed": "The category order couldn't be loaded.",
+    "loading": "Loading the category order"
   },
   "history": {
     "title": "History and favourites",
@@ -178,7 +186,8 @@
     "removeBodyFavourite": "Its times bought are forgotten. It stays a favourite.",
     "removeConfirm": "Remove",
     "removeCancel": "Keep it",
-    "loadFailed": "The history couldn't be loaded. Try again."
+    "loadFailed": "The history couldn't be loaded.",
+    "loading": "Loading the history"
   },
   "favourites": {
     "title": "Favourites",
@@ -206,5 +215,19 @@
     "message_one": "{{count}} offline change couldn't be applied: {{names}}",
     "message_other": "{{count}} offline changes couldn't be applied: {{names}}",
     "dismiss": "Dismiss"
+  },
+  "listDialog": {
+    "name": "List name",
+    "needsName": "Give the list a name.",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "renameList": {
+    "title": "Rename the list",
+    "save": "Save the name"
+  },
+  "states": {
+    "tryAgain": "Try again",
+    "slow": "This is taking longer than usual."
   }
 }

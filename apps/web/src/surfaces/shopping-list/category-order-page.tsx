@@ -1,5 +1,5 @@
 import type { CategoryKey } from "@nothomealone/contracts";
-import { Alert, Card, Icon, IconButton, PageHeader, PageLayout } from "@nothomealone/design-system";
+import { Alert, cn, Icon, IconButton, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,6 +9,7 @@ import {
 import { commonErrorKey } from "../../shell/errors.ts";
 import { useOnline } from "../../shell/use-online.ts";
 import { BackLink } from "./back-link.tsx";
+import { ContentCard, LoadFailed, LoadingRows, rowClasses, RowList } from "./content-card.tsx";
 import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
 import { orderedCategories } from "./item-text.ts";
 import { NeedsConnection } from "./needs-connection.tsx";
@@ -37,30 +38,40 @@ export function CategoryOrderPage() {
   const categories = orderedCategories(order.data?.categories);
 
   return (
-    <PageLayout width="narrow">
-      <PageHeader
-        eyebrow={<BackLink />}
-        title={<span id={headingId}>{t("categoryOrder.title")}</span>}
-        description={t("categoryOrder.description")}
-      />
+    <PageLayout
+      width="narrow"
+      header={
+        <PageHeader
+          eyebrow={<BackLink />}
+          title={<span id={headingId}>{t("categoryOrder.title")}</span>}
+          description={t("categoryOrder.description")}
+        />
+      }
+    >
       <OfflineBanner />
       <DroppedChangesNotice />
-      {order.isError && order.data === undefined ? (
-        <Alert tone="danger">{t("categoryOrder.loadFailed")}</Alert>
-      ) : null}
       {!canEdit && order.data !== undefined ? (
         <p className="m-0 type-body-sm text-subtle-foreground">{t("categoryOrder.viewOnly")}</p>
       ) : null}
-      {order.data === undefined ? null : (
-        <Card padding="none">
-          <ol aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
+      <ContentCard>
+        {order.data === undefined ? (
+          order.isError ? (
+            <LoadFailed
+              title={t("categoryOrder.loadFailed")}
+              retrying={order.isFetching}
+              onRetry={() => {
+                void order.refetch();
+              }}
+            />
+          ) : (
+            <LoadingRows label={t("categoryOrder.loading")} rows={6} />
+          )
+        ) : (
+          <RowList labelledBy={headingId} ordered>
             {categories.map((category, index) => {
               const name = t(`categories.${category}`);
               return (
-                <li
-                  key={category}
-                  className="flex min-h-row items-center gap-2 border-t border-solid border-border px-4 py-1 first:border-t-0"
-                >
+                <li key={category} className={cn(rowClasses, "flex items-center gap-2 px-4 py-1")}>
                   <span className="min-w-0 flex-1 type-body text-foreground">{name}</span>
                   {canEdit ? (
                     <>
@@ -89,9 +100,9 @@ export function CategoryOrderPage() {
                 </li>
               );
             })}
-          </ol>
-        </Card>
-      )}
+          </RowList>
+        )}
+      </ContentCard>
       {change.isError ? (
         <Alert tone="danger">{t(commonErrorKey(change.error), { ns: "common" })}</Alert>
       ) : null}

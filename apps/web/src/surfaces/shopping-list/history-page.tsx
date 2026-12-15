@@ -1,14 +1,13 @@
 import type { ShoppingSuggestion } from "@nothomealone/contracts";
 import {
   Alert,
-  Button,
-  Card,
-  Dialog,
+  cn,
   EmptyState,
   Icon,
   IconButton,
   PageHeader,
   PageLayout,
+  Section,
   type IconName,
 } from "@nothomealone/design-system";
 import { useId, useState, type ReactNode } from "react";
@@ -22,6 +21,8 @@ import {
 import { commonErrorKey } from "../../shell/errors.ts";
 import { useOnline } from "../../shell/use-online.ts";
 import { BackLink } from "./back-link.tsx";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { ContentCard, LoadFailed, LoadingRows, rowClasses, RowList } from "./content-card.tsx";
 import { DroppedChangesNotice } from "./dropped-changes-notice.tsx";
 import { NeedsConnection } from "./needs-connection.tsx";
 import { OfflineBanner } from "./offline-banner.tsx";
@@ -72,23 +73,37 @@ export function HistoryPage() {
   }
 
   return (
-    <PageLayout>
-      <PageHeader
-        eyebrow={<BackLink />}
-        title={t("history.title")}
-        description={t("history.description")}
-      />
+    <PageLayout
+      header={
+        <PageHeader
+          eyebrow={<BackLink />}
+          title={t("history.title")}
+          description={t("history.description")}
+        />
+      }
+    >
       <OfflineBanner />
       <DroppedChangesNotice />
-      {suggestions.isError && suggestions.data === undefined ? (
-        <Alert tone="danger">{t("history.loadFailed")}</Alert>
-      ) : null}
       {failed === null ? null : (
         <Alert tone="danger">{t(commonErrorKey(failed), { ns: "common" })}</Alert>
       )}
-      {suggestions.data === undefined ? null : (
+      {suggestions.data === undefined ? (
+        <ContentCard>
+          {suggestions.isError ? (
+            <LoadFailed
+              title={t("history.loadFailed")}
+              retrying={suggestions.isFetching}
+              onRetry={() => {
+                void suggestions.refetch();
+              }}
+            />
+          ) : (
+            <LoadingRows label={t("history.loading")} />
+          )}
+        </ContentCard>
+      ) : (
         <>
-          <Section
+          <RowsSection
             title={t("favourites.title")}
             empty={favourites.length === 0 ? t("favourites.empty") : undefined}
             emptyIcon="star"
@@ -100,8 +115,8 @@ export function HistoryPage() {
                 actions={canEdit ? favouriteButton(suggestion) : null}
               />
             ))}
-          </Section>
-          <Section
+          </RowsSection>
+          <RowsSection
             title={t("history.heading")}
             empty={history.length === 0 ? t("history.empty") : undefined}
             emptyIcon="history"
@@ -136,7 +151,7 @@ export function HistoryPage() {
                 }
               />
             ))}
-          </Section>
+          </RowsSection>
         </>
       )}
       {removing === undefined ? null : (
@@ -151,8 +166,8 @@ export function HistoryPage() {
   );
 }
 
-/** A heading and its rows, or why there are none. */
-function Section({
+/** A titled group and its rows, or why there are none, in its card. */
+function RowsSection({
   title,
   empty,
   emptyIcon,
@@ -166,20 +181,15 @@ function Section({
 }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 type-section-title text-foreground">
-        {title}
-      </h2>
-      <Card padding="none">
+    <Section title={<span id={headingId}>{title}</span>}>
+      <ContentCard>
         {empty === undefined ? (
-          <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
-            {children}
-          </ul>
+          <RowList labelledBy={headingId}>{children}</RowList>
         ) : (
           <EmptyState icon={emptyIcon} title={empty} compact />
         )}
-      </Card>
-    </section>
+      </ContentCard>
+    </Section>
   );
 }
 
@@ -193,7 +203,7 @@ function Row({
   readonly actions: ReactNode;
 }) {
   return (
-    <li className="flex min-h-row items-center gap-2 border-t border-solid border-border px-4 py-1 first:border-t-0">
+    <li className={cn(rowClasses, "flex items-center gap-2 px-4 py-1")}>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
         <span className="type-body text-foreground wrap-anywhere">{name}</span>
         {detail === undefined ? null : (
@@ -231,7 +241,10 @@ function RowButton({
   );
 }
 
-/** Removes a history entry after a confirmation; a favourite of the same name stays. */
+/**
+ * Removes a history entry after a confirmation, as it can't be brought back; a favourite of the
+ * same name stays.
+ */
 function RemoveEntry({
   entry,
   onClose,
@@ -241,38 +254,19 @@ function RemoveEntry({
 }) {
   const { t } = useTranslation("shopping-list");
   const remove = useRemoveHistoryEntry();
-  const online = useOnline();
   const { historyId } = entry;
   return (
-    <Dialog
-      tone="danger"
+    <ConfirmDialog
       title={t("history.removeTitle", { name: entry.name })}
-      description={t(entry.favourite ? "history.removeBodyFavourite" : "history.removeBody")}
-      closeLabel={t("item.close")}
+      body={t(entry.favourite ? "history.removeBodyFavourite" : "history.removeBody")}
+      cancelLabel={t("history.removeCancel")}
+      confirmLabel={t("history.removeConfirm")}
+      pending={remove.isPending}
+      error={remove.error}
+      onConfirm={() => {
+        if (historyId !== null) remove.mutate(historyId, { onSuccess: onClose });
+      }}
       onClose={onClose}
-      actions={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t("history.removeCancel")}
-          </Button>
-          <NeedsConnection offline={!online}>
-            <Button
-              variant="danger"
-              loading={remove.isPending}
-              disabled={!online}
-              onClick={() => {
-                if (historyId !== null) remove.mutate(historyId, { onSuccess: onClose });
-              }}
-            >
-              {t("history.removeConfirm")}
-            </Button>
-          </NeedsConnection>
-        </>
-      }
-    >
-      {remove.isError ? (
-        <Alert tone="danger">{t(commonErrorKey(remove.error), { ns: "common" })}</Alert>
-      ) : null}
-    </Dialog>
+    />
   );
 }
