@@ -30,7 +30,20 @@ the same time, version history, and who may do what.
 - Notes aren't shared with chosen members.
 - A note has a title of up to 200 characters, once trimmed, and Markdown text
   of up to 100,000 characters. Either may be empty, never both: text of only
-  spaces counts as empty.
+  spaces counts as empty. A note made with checklist items may have neither.
+- **A new note is a draft until it is saved.** "New note" and "New checklist"
+  open one page, `/notes/new`, in its note or checklist mode
+  (`?checklist=1`); neither sends anything. The draft holds a title, the text
+  and the checklist items, the one the mode doesn't open folded away. Save
+  drops empty items and makes the note in one request, its items in their
+  order with their indents, then opens it; a checklist left without a title
+  saves as "Checklist". Cancel, Back or a link elsewhere make nothing; with a
+  title, text or an item in the draft they ask "Leave this draft?" first, and
+  a reload asks through the browser.
+- New and edited notes are the one form on a full page, with a sticky footer
+  ([design-system spec](../design-system/spec.md), Forms). An open note shows
+  the footer only while its title or text has changes not saved, and leaving
+  it then asks first.
 - A private note shows only for its owner everywhere: search and links.
 - When a member is removed, their private notes and their folders go; their
   shared notes stay under their name marked removed, and their filing of
@@ -91,8 +104,9 @@ the same time, version history, and who may do what.
 - Every note has a title, Markdown text and a checklist of 0 or more items;
   there are no separate checklist notes. A note with items shows its
   checklist under the text; one without offers "Add checklist". "New
-  checklist" on the notes page makes a note titled "Checklist", with empty
-  text, and opens it ready for its first item.
+  checklist" on the notes page opens a draft (Private and shared notes), its
+  first item focused; the note and its items are made together on Save, so
+  its version 1 holds them.
 - A checklist's items are rows of their own, not Markdown. Each item saves on
   its own (text, tick, order, indent), outside the version check, so ticks
   never clash. Item changes and ticks don't change the note's version or its
@@ -102,6 +116,7 @@ the same time, version history, and who may do what.
 - Items are reordered with Move up and Move down in the item's menu, or
   Alt+↑ and Alt+↓. Enter adds an item below at the same indent, Tab and
   Shift+Tab indent and outdent, and Backspace in an empty item deletes it.
+  A draft's items take the same keys.
 - Ticking needs edit, like any other change to a note; a member with view
   sees the items read-only. Cards show how many items are done ("3 of 5
   done").

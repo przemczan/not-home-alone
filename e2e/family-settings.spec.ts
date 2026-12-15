@@ -23,7 +23,11 @@ async function openSettingsSection(admin: Page, section: string): Promise<void> 
 async function saveFamilyName(admin: Page, name: string): Promise<void> {
   await admin.getByLabel("Nazwa rodziny").fill(name);
   await admin.getByRole("button", { name: "Zapisz zmiany" }).click();
-  await expect(admin.getByText("Zapisano ustawienia rodziny.")).toBeVisible();
+  const saved = admin.getByText("Zapisano ustawienia rodziny.");
+  await expect(saved).toBeVisible();
+  // Dismissed, so the toast of the next save stands alone.
+  await admin.getByRole("button", { name: "Dismiss" }).click();
+  await expect(saved).toBeHidden();
 }
 
 test("an admin renames the family in Settings › Family, and the header shows the new name", async ({

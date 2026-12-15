@@ -6,6 +6,7 @@ import {
   checklistItemMovedEvent,
   checklistItemTickedEvent,
   checklistItemUntickedEvent,
+  CHECKLIST_MAX_ITEMS,
   folderDeletedEvent,
   folderSavedEvent,
   noteCreatedEvent,
@@ -98,6 +99,14 @@ const calls = {
     method: "POST",
     url: "/api/v1/notes/notes",
     payload: { title, text },
+  }),
+  createNoteWithChecklist: (
+    title: string,
+    checklist: readonly { readonly text: string; readonly indent?: number }[],
+  ): Call => ({
+    method: "POST",
+    url: "/api/v1/notes/notes",
+    payload: { title, text: "", checklist },
   }),
   getNote: (noteId: string): Call => ({ method: "GET", url: `/api/v1/notes/notes/${noteId}` }),
   saveNote: (noteId: string, title: string, text = "", baseVersion = 1): Call => ({
@@ -1187,6 +1196,64 @@ describe("a note's checklist", () => {
       expectProblem(await call(family, owner, refused), 400, problemTypes.validationFailed);
     }
     expect(await itemsOf(family, owner, note.id)).toEqual([item]);
+  });
+
+  it("is made with its note in one request, in its order, and version 1 holds it", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "child" });
+
+    const note = await answered<Note>(
+      call(
+        family,
+        owner,
+        calls.createNoteWithChecklist("Packing", [
+          { text: " Socks ", indent: 0 },
+          { text: "Wool", indent: 1 },
+          { text: "Shoes" },
+        ]),
+      ),
+      201,
+    );
+    expect(note.version).toBe(1);
+    expect((await itemsOf(family, owner, note.id)).map((item) => [item.text, item.indent])).toEqual(
+      [
+        ["Socks", 0],
+        ["Wool", 1],
+        ["Shoes", 0],
+      ],
+    );
+    const [first] = await versionsOf(family, owner, note.id);
+    const version = await answered<NoteVersionDetails>(
+      call(family, owner, calls.getNoteVersion(note.id, first?.id ?? "")),
+    );
+    expect(version.number).toBe(1);
+    expect(version.checklistItems.map((item) => [item.text, item.indent, item.position])).toEqual([
+      ["Socks", 0, 0],
+      ["Wool", 1, 1],
+      ["Shoes", 0, 2],
+    ]);
+
+    const untitled = await answered<Note>(
+      call(family, owner, calls.createNoteWithChecklist("", [{ text: "Milk" }])),
+      201,
+    );
+    expect(untitled.title).toBe("");
+  });
+
+  it("refuses a new note's checklist over 200 items or with an item empty, making no note", async () => {
+    const family = await notesFamily();
+    const owner = await family.makeSignedInMember({ role: "parent" });
+    const tooMany = Array.from({ length: CHECKLIST_MAX_ITEMS + 1 }, () => ({ text: "x" }));
+
+    for (const refused of [
+      calls.createNoteWithChecklist("Too many", tooMany),
+      calls.createNoteWithChecklist("Empty item", [{ text: "Milk" }, { text: "  " }]),
+      calls.createNoteWithChecklist("Too deep", [{ text: "Milk", indent: 2 }]),
+      calls.createNoteWithChecklist("", []),
+    ]) {
+      expectProblem(await call(family, owner, refused), 400, problemTypes.validationFailed);
+    }
+    expect(await listedTitles(family, owner)).toEqual([]);
   });
 
   it("answers an unknown item not-found", async () => {

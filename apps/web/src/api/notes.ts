@@ -3,6 +3,7 @@ import {
   problemTypes,
   type ChecklistItem,
   type FolderColour,
+  type NewNote,
   type Note,
   type NoteColour,
 } from "@nothomealone/contracts";
@@ -96,11 +97,11 @@ export interface NoteContent {
   readonly text: string;
 }
 
-/** Makes a private note owned by the member. */
+/** Makes a private note owned by the member, with its checklist items when the draft has any. */
 export function useCreateNote() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (content: NoteContent) => callRoute(notesRoutes.createNote, { body: content }),
+    mutationFn: (note: NewNote) => callRoute(notesRoutes.createNote, { body: note }),
     onSuccess: () => refreshNotes(queryClient),
   });
 }
@@ -326,12 +327,11 @@ export function useDeleteChecklistItem(noteId: string) {
   });
 }
 
-/** A note's versions, newest first; loaded only while `enabled`, as the history panel is open. */
-export function useNoteVersions(noteId: string, enabled = true) {
+/** A note's versions, newest first. */
+export function useNoteVersions(noteId: string) {
   return useQuery({
     queryKey: noteVersionsQueryKey(noteId),
     queryFn: () => callRoute(notesRoutes.listNoteVersions, { params: { noteId } }),
-    enabled,
   });
 }
 

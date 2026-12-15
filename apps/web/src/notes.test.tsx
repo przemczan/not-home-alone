@@ -20,7 +20,7 @@ import {
   type NoteSummary,
   type Permission,
 } from "@nothomealone/contracts";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
@@ -188,21 +188,30 @@ it("is the app's registered surface, after the shopping list, the calendar, chat
   expect(surfaces).toContain(notesSurface);
 });
 
+/** Noon of the day `days` before today, as the server writes a moment. */
+function daysAgo(days: number): string {
+  const today = new Date();
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() - days, 12).toISOString();
+}
+
 describe("the notes screen", () => {
-  it("shows each note with its title, preview, sharing and owner", async () => {
+  it("shows each note as a card with its title, preview, owner or sharing, and when it was saved", async () => {
     const cleos = note({
       id: CLEO_NOTE_ID,
       ownerId: GONE,
       title: "Recipes",
       text: "",
       shared: true,
+      updatedAt: "2025-03-04T12:00:00.000Z",
     });
     stubApi({
       ...platform(),
       [`GET ${NOTES}`]: () => ({
-        notes: [note({ title: "" }), bensNote({ text: "Chess, then cards" }), cleos].map((shown) =>
-          summary(shown),
-        ),
+        notes: [
+          note({ title: "", updatedAt: daysAgo(1) }),
+          bensNote({ text: "Chess, then cards", updatedAt: daysAgo(0) }),
+          cleos,
+        ].map((shown) => summary(shown)),
       }),
     });
     renderApp("/notes", surfaces);
@@ -213,30 +222,60 @@ describe("the notes screen", () => {
 
     const own = within(cards[0]!).getByRole("link");
     expect(own).toHaveAttribute("href", `/notes/${NOTE_ID}`);
-    expect(own).toHaveTextContent(/^Untitled/);
+    expect(within(own).getByRole("heading", { level: 3, name: "Untitled" })).toBeVisible();
     expect(within(own).getByText("Book the train")).toBeVisible();
-    expect(within(own).getByText("Private")).toBeInTheDocument();
-    expect(within(own).queryByText(/^by /)).toBeNull();
+    expect(within(own).getByText("Private")).toBeVisible();
+    expect(within(own).getByText("Yesterday")).toBeVisible();
+    expect(within(cards[0]!).getByRole("button", { name: "Note actions" })).toBeVisible();
 
+    // Someone else's note names its owner rather than its sharing.
     const bens = within(cards[1]!).getByRole("link");
-    expect(bens).toHaveTextContent(/^Games/);
+    expect(within(bens).getByRole("heading", { level: 3, name: "Games" })).toBeVisible();
     expect(within(bens).getByText("Chess, then cards")).toBeVisible();
-    expect(within(bens).getByText("Shared with the family")).toBeInTheDocument();
-    expect(await within(bens).findByText("by Ben")).toBeVisible();
+    expect(await within(bens).findByText("Ben")).toBeVisible();
+    expect(within(bens).queryByText("Shared")).toBeNull();
+    expect(within(bens).getByText(/^\d{1,2}[:.]\d{2}/)).toBeVisible();
 
-    expect(within(cards[2]!).getByText("by Cleo (removed)")).toBeVisible();
+    expect(within(cards[2]!).getByText("Cleo (removed)")).toBeVisible();
+    expect(within(cards[2]!).getByText(/2025/)).toHaveAttribute(
+      "datetime",
+      "2025-03-04T12:00:00.000Z",
+    );
     expect(screen.getByRole("link", { name: "New note" })).toHaveAttribute("href", "/notes/new");
+    expect(screen.getByRole("link", { name: "New checklist" })).toHaveAttribute(
+      "href",
+      "/notes/new?checklist=1",
+    );
   });
 
-  it("says when there are no notes yet", async () => {
+  it("says when there are no notes yet, and offers to make one", async () => {
     stubApi({ ...platform(), [`GET ${NOTES}`]: () => ({ notes: [] }) });
     renderApp("/notes", surfaces);
 
+    expect(await screen.findByText("No notes yet")).toBeVisible();
     expect(
-      await screen.findByText(
-        "There are no notes yet. A new note is private until you share it with the family.",
-      ),
+      screen.getByText("A new note is private until you share it with the family."),
     ).toBeVisible();
+    // The header's and the empty list's.
+    expect(screen.getAllByRole("link", { name: "New note" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "New checklist" })).toHaveLength(2);
+  });
+
+  it("says when the notes couldn't be loaded, and tries again", async () => {
+    let failing = true;
+    stubApi({
+      ...platform(),
+      // Not found, which the notes aren't tried again on, so the failure shows at once.
+      [`GET ${NOTES}`]: () =>
+        failing ? problem("/problems/not-found", 404) : { notes: [summary(note())] },
+    });
+    const { user } = renderApp("/notes", surfaces);
+
+    const failed = await screen.findByRole("alert");
+    expect(failed).toHaveTextContent("The notes couldn't be loaded.");
+    failing = false;
+    await user.click(within(failed).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("link", { name: /^Holidays/ })).toBeVisible();
   });
 });
 
@@ -253,13 +292,16 @@ describe("a new note", () => {
     });
     const { user, router } = renderApp("/notes/new", surfaces);
 
-    const title = await screen.findByRole("textbox", { name: "Title" });
+    expect(await screen.findByRole("heading", { level: 1, name: "New note" })).toBeVisible();
+    const title = screen.getByRole("textbox", { name: /^Title/ });
     expect(title).toHaveAttribute("maxLength", "200");
+    expect(title).toHaveFocus();
     expect(screen.getByRole("textbox", { name: "Text" })).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Items" })).toBeNull();
 
     await user.type(title, "   ");
     await user.click(screen.getByRole("button", { name: "Save the note" }));
-    expect(await screen.findByText("Give the note a title or some text.")).toBeVisible();
+    expect(title).toHaveAccessibleDescription("Give the note a title, some text or an item.");
     expect(calls.some((call) => call.method === "POST")).toBe(false);
 
     await user.type(title, "Shopping ideas ");
@@ -267,9 +309,35 @@ describe("a new note", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Shopping ideas" })).toBeVisible();
     expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+      { title: "Shopping ideas", text: "" },
+    ]);
+  });
+
+  it("adds a checklist under the text", async () => {
+    let made: Note | undefined;
+    const calls = stubApi({
+      ...platform(),
+      [`POST ${NOTES}`]: () => {
+        made = note({ title: "Party", text: "" });
+        return Response.json(made, { status: 201 });
+      },
+      [`GET ${NOTES}/${NOTE_ID}`]: () => made ?? problem("/problems/not-found", 404),
+    });
+    const { user } = renderApp("/notes/new", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: /^Add checklist/ }));
+    const [first] = screen.getAllByRole("textbox", { name: "Item text" });
+    expect(first).toHaveFocus();
+    await user.type(first!, "Balloons");
+    await user.click(screen.getByRole("button", { name: "Save the note" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Party" })).toBeVisible();
+    // A note's blank title stays blank: only a checklist is named "Checklist".
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
-      title: "Shopping ideas",
+      title: "",
       text: "",
+      checklist: [{ text: "Balloons", indent: 0 }],
     });
   });
 });
@@ -299,12 +367,12 @@ describe("the note screen", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Games" })).toBeVisible();
     expect(await screen.findByText(/^Saved by Ben, /)).toBeVisible();
-    const save = screen.getByRole("button", { name: "Save" });
-    expect(save).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
 
     const title = screen.getByRole("textbox", { name: "Title" });
     await user.clear(title);
     await user.type(title, "Board games");
+    const save = screen.getByRole("button", { name: "Save changes" });
 
     // Ben recolours it meanwhile: the note refetches, and the draft stays.
     current = bensNote({ colour: "red" });
@@ -325,7 +393,7 @@ describe("the note screen", () => {
       text: "Book the train",
       baseVersion: 1,
     });
-    expect(save).toBeDisabled();
+    expect(save).not.toBeInTheDocument();
   });
 
   it("shares the owner's note and makes it private again", async () => {
@@ -363,7 +431,7 @@ describe("the note screen", () => {
     ).toEqual(["PUT", "DELETE"]);
   });
 
-  it("deletes the note once confirmed, and leads back to the notes", async () => {
+  it("deletes the note from its menu once confirmed, and leads back to the notes", async () => {
     let deleted = false;
     const calls = stubApi({
       ...platform(),
@@ -376,31 +444,34 @@ describe("the note screen", () => {
     });
     const { user, router } = renderApp(`/notes/${NOTE_ID}`, surfaces);
 
-    await user.click(await screen.findByRole("button", { name: "Delete the note" }));
-    const dialog = screen.getByRole("dialog", { name: "Delete this note?" });
+    await user.click(await screen.findByRole("button", { name: "Note actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete the note" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Holidays?" });
     expect(dialog).toHaveAccessibleDescription(
-      "Deleting is final: the note doesn't go to a bin and can't be brought back.",
+      "Deleting is final: the note and its history don't go to a bin and can't be brought back.",
     );
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(calls.some((call) => call.method === "DELETE")).toBe(false);
 
-    await user.click(screen.getByRole("button", { name: "Delete the note" }));
+    await user.click(screen.getByRole("button", { name: "Note actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete the note" }));
     await user.click(
-      within(screen.getByRole("dialog", { name: "Delete this note?" })).getByRole("button", {
-        name: "Delete",
+      within(await screen.findByRole("dialog", { name: "Delete Holidays?" })).getByRole("button", {
+        name: "Delete the note",
       }),
     );
 
-    expect(await screen.findByText(/^There are no notes yet/)).toBeVisible();
+    expect(await screen.findByText("No notes yet")).toBeVisible();
     expect(router.state.location.pathname).toBe("/notes");
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 
   it("lets a Parent delete another's shared note, never share it", async () => {
     stubApi({ ...platform(), [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => bensNote() });
-    renderApp(`/notes/${BEN_NOTE_ID}`, surfaces);
+    const { user } = renderApp(`/notes/${BEN_NOTE_ID}`, surfaces);
 
-    expect(await screen.findByRole("button", { name: "Delete the note" })).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Note actions" }));
+    expect(screen.getByRole("menuitem", { name: "Delete the note" })).toBeVisible();
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
@@ -409,11 +480,123 @@ describe("the note screen", () => {
       ...platform("edit", signedInAs(ben)),
       [`GET ${NOTES}/${NOTE_ID}`]: () => note({ shared: true }),
     });
-    renderApp(`/notes/${NOTE_ID}`, surfaces);
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
 
     expect(await screen.findByRole("textbox", { name: "Title" })).toHaveValue("Holidays");
-    expect(screen.queryByRole("button", { name: "Delete the note" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Note actions" }));
+    expect(screen.getByRole("menuitem", { name: "Archive" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Delete the note" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("offers to save or discard only while changed, and Discard goes back to the saved note", async () => {
+    const calls = stubApi({ ...platform(), [`GET ${NOTES}/${NOTE_ID}`]: () => note() });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
+    await user.type(title, " in June");
+    expect(screen.getByText("Changes not saved")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save changes" })).toHaveAttribute("type", "submit");
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(title).toHaveValue("Holidays");
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.queryByText("Changes not saved")).toBeNull();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("asks before leaving changes not saved, and leaves at once with none", async () => {
+    stubApi({
+      ...platform(),
+      [`GET ${NOTES}`]: () => ({ notes: [summary(note())] }),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+    });
+    const { user, router } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await user.type(title, " in June");
+    await user.click(screen.getByRole("link", { name: "All notes" }));
+    const leave = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    expect(leave).toHaveAccessibleDescription(
+      "Your changes to this note aren't saved. Leaving discards them.",
+    );
+    expect(within(leave).getByRole("button", { name: "Keep editing" })).toHaveFocus();
+    await user.click(within(leave).getByRole("button", { name: "Keep editing" }));
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
+    expect(title).toHaveValue("Holidays in June");
+
+    await user.click(screen.getByRole("link", { name: "All notes" }));
+    await user.click(
+      within(await screen.findByRole("dialog", { name: "Leave without saving?" })).getByRole(
+        "button",
+        { name: "Discard the changes" },
+      ),
+    );
+    expect(await screen.findByRole("list", { name: "Notes" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/notes");
+
+    await user.click(screen.getByRole("link", { name: /^Holidays/ }));
+    await screen.findByRole("textbox", { name: "Title" });
+    await user.click(screen.getByRole("link", { name: "All notes" }));
+    expect(await screen.findByRole("list", { name: "Notes" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("tells its owner about the note: its sharing, colour, their folder and who made it", async () => {
+    const trips = { id: FOLDER_ID, name: "Trips", colour: "teal", noteCount: 1 } as const;
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${FOLDERS}`]: () => ({ folders: [trips] }),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note({ folderId: FOLDER_ID }),
+      [`PUT ${NOTES}/${NOTE_ID}/pin`]: () => note({ folderId: FOLDER_ID, pinned: true }),
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    const about = await screen.findByRole("region", { name: "About this note" });
+    expect(within(about).getByRole("switch", { name: "Share with the family" })).toBeVisible();
+    expect(within(about).getByRole("radiogroup", { name: "Colour" })).toHaveAccessibleDescription(
+      "Everyone who sees the note sees its colour.",
+    );
+    expect(await within(about).findByText("Trips")).toBeVisible();
+    expect(within(about).getByText("Only you see your folders.")).toBeVisible();
+    expect(await within(about).findByText(/^Made by you, /)).toBeVisible();
+
+    await user.click(within(about).getByRole("button", { name: "Move to folder" }));
+    const dialog = await screen.findByRole("dialog", { name: "Move to folder" });
+    expect(within(dialog).getByRole("radio", { name: "Trips" })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    const pin = screen.getByRole("button", { name: "Pin" });
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    await user.click(pin);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Pin" })).toHaveAttribute("aria-pressed", "true");
+    });
+    expect(calls.filter((call) => call.method === "PUT").map((call) => call.path)).toEqual([
+      `${NOTES}/${NOTE_ID}/pin`,
+    ]);
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      `/notes/${NOTE_ID}/history`,
+    );
+  });
+
+  it("names who made another's note, and shows a member who may only view their folder alone", async () => {
+    stubApi({ ...platform(), [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => bensNote() });
+    renderApp(`/notes/${BEN_NOTE_ID}`, surfaces);
+    const about = await screen.findByRole("region", { name: "About this note" });
+    expect(await within(about).findByText(/^Made by Ben, /)).toBeVisible();
+    expect(within(about).queryByRole("switch")).toBeNull();
+    cleanup();
+
+    stubApi({ ...platform("view"), [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => bensNote() });
+    renderApp(`/notes/${BEN_NOTE_ID}`, surfaces);
+    const viewed = await screen.findByRole("region", { name: "About this note" });
+    expect(await within(viewed).findByText("No folder")).toBeVisible();
+    expect(within(viewed).getByRole("button", { name: "Move to folder" })).toBeVisible();
+    expect(within(viewed).queryByRole("radiogroup")).toBeNull();
+    expect(within(viewed).queryByText(/^Made by/)).toBeNull();
   });
 
   it("says when there is no such note", async () => {
@@ -496,7 +679,7 @@ describe("a member who may only view", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Games" })).toBeVisible();
     expect((await screen.findByText("Chess")).tagName).toBe("STRONG");
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete the note" })).toBeNull();
 
     await user.click(screen.getByRole("link", { name: "All notes" }));
@@ -597,7 +780,7 @@ describe("folders, pins and archive", () => {
     { id: OTHER_FOLDER_ID, name: "School", colour: "pink", noteCount: 0 },
   ] as const;
 
-  it("shows the folder bar, and the pinned notes under Pinned before the Other ones", async () => {
+  it("shows the folders as tabs, and the pinned notes under Pinned before the Other ones", async () => {
     const calls = stubApi({
       ...platform(),
       [`GET ${FOLDERS}`]: () => ({ folders }),
@@ -608,34 +791,42 @@ describe("folders, pins and archive", () => {
     });
     const { user } = renderApp("/notes", surfaces);
 
-    const bar = await screen.findByRole("navigation", { name: "Folders" });
-    expect(await within(bar).findByRole("link", { name: "Trips" })).toBeVisible();
+    const tabs = await screen.findByRole("navigation", { name: "Folders" });
+    expect(await within(tabs).findByRole("link", { name: /^Trips/ })).toBeVisible();
     expect(
-      within(bar)
+      within(tabs)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["All notes", "No folder", "Trips", "School", "Archive"]);
-    expect(within(bar).getByRole("link", { name: "All notes" })).toHaveAttribute(
+    ).toEqual(["All notes", "No folder", "Trips1", "School0", "Archive"]);
+    expect(within(tabs).getByRole("link", { name: "All notes" })).toHaveAttribute(
       "aria-current",
       "page",
+    );
+    expect(within(tabs).getByRole("link", { name: "Archive" })).toHaveAttribute(
+      "href",
+      "/notes?archived=1",
     );
 
     const pinned = await screen.findByRole("region", { name: "Pinned" });
     const bens = within(pinned).getByRole("link", { name: /^Games/ });
-    expect(within(bens).getByText("Pinned")).toBeInTheDocument();
     expect(bens.parentElement).toHaveClass("bg-member-red-subtle");
     const other = screen.getByRole("region", { name: "Other" });
     expect(within(other).getByRole("link", { name: /^Holidays/ }).parentElement).toHaveClass(
       "bg-card",
     );
     expect(calls.find((call) => call.path === NOTES)?.query.get("archived")).toBe("false");
+    expect(screen.queryByRole("heading", { level: 2, name: "Trips" })).toBeNull();
 
-    await user.click(within(bar).getByRole("link", { name: "Trips" }));
+    await user.click(within(tabs).getByRole("link", { name: /^Trips/ }));
     expect(await screen.findByRole("list", { name: "Notes" })).toBeVisible();
-    expect(within(bar).getByRole("link", { name: "Trips" })).toHaveAttribute(
+    expect(within(tabs).getByRole("link", { name: /^Trips/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
+    // The chosen folder's intro, with its menu.
+    expect(screen.getByRole("heading", { level: 2, name: "Trips" })).toBeVisible();
+    expect(screen.getByText("1 note · Only you see this folder.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Folder Trips" })).toBeVisible();
     expect(
       calls
         .filter((call) => call.path === NOTES)
@@ -651,7 +842,12 @@ describe("folders, pins and archive", () => {
     });
     renderApp("/notes?archived=1", surfaces);
 
-    expect(await screen.findByText("There are no archived notes.")).toBeVisible();
+    expect(await screen.findByText("Nothing archived")).toBeVisible();
+    expect(
+      screen.getByText("Archived notes wait here, out of your list, until you bring them back."),
+    ).toBeVisible();
+    // Only All notes offers to make a note; the header still does.
+    expect(screen.getAllByRole("link", { name: "New note" })).toHaveLength(1);
     expect(calls.find((call) => call.path === NOTES)?.query.get("archived")).toBe("true");
   });
 
@@ -659,10 +855,10 @@ describe("folders, pins and archive", () => {
     let made = false;
     const calls = stubApi({
       ...platform(),
-      [`GET ${FOLDERS}`]: () => ({ folders: made ? [folders[0]] : [] }),
+      [`GET ${FOLDERS}`]: () => ({ folders: made ? [{ ...folders[0], noteCount: 0 }] : [] }),
       [`POST ${FOLDERS}`]: () => {
         made = true;
-        return new Response(JSON.stringify(folders[0]), {
+        return new Response(JSON.stringify({ ...folders[0], noteCount: 0 }), {
           status: 201,
           headers: { "content-type": "application/json" },
         });
@@ -687,10 +883,12 @@ describe("folders, pins and archive", () => {
       name: "Trips",
       colour: "teal",
     });
-    expect(await screen.findByText("There are no notes here yet.")).toBeVisible();
+    expect(await screen.findByText("Nothing in Trips")).toBeVisible();
+    expect(screen.getByText("Move a note here from its ⋯ menu.")).toBeVisible();
+    expect(screen.getByText("0 notes · Only you see this folder.")).toBeVisible();
   });
 
-  it("deletes a folder once told its notes move to No folder", async () => {
+  it("deletes a folder from its intro once told its notes move to No folder", async () => {
     let deleted = false;
     const calls = stubApi({
       ...platform(),
@@ -720,15 +918,18 @@ describe("folders, pins and archive", () => {
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 
-  it("pins, archives and moves a note from its card, with no colour for a member who may only view", async () => {
+  it("pins, archives and moves a note from its card, with no colour nor delete for a member who may only view", async () => {
     let filed = note({ ownerId: BEN, shared: true });
     const calls = stubApi({
       ...platform("view"),
       [`GET ${FOLDERS}`]: () => ({ folders }),
-      [`GET ${NOTES}`]: () => ({ notes: [summary(filed)] }),
+      [`GET ${NOTES}`]: (call) => ({
+        notes: filed.archived === (call.query.get("archived") === "true") ? [summary(filed)] : [],
+      }),
       [`PUT ${NOTES}/${NOTE_ID}/pin`]: () => (filed = { ...filed, pinned: true }),
       [`PUT ${NOTES}/${NOTE_ID}/archived`]: () =>
         (filed = { ...filed, pinned: false, archived: true }),
+      [`DELETE ${NOTES}/${NOTE_ID}/archived`]: () => (filed = { ...filed, archived: false }),
       [`PUT ${NOTES}/${NOTE_ID}/folder`]: (call) =>
         (filed = {
           ...filed,
@@ -739,12 +940,16 @@ describe("folders, pins and archive", () => {
 
     await user.click(await screen.findByRole("button", { name: "Note actions" }));
     expect(screen.queryByRole("menuitem", { name: "Colour" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete the note" })).toBeNull();
     await user.click(screen.getByRole("menuitem", { name: "Pin" }));
     expect(await screen.findByRole("region", { name: "Pinned" })).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Note actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Move to folder" }));
     const dialog = await screen.findByRole("dialog", { name: "Move to folder" });
+    expect(dialog).toHaveAccessibleDescription(
+      "Only you see your folders. Everyone else keeps the note where they filed it.",
+    );
     expect(within(dialog).getByRole("radio", { name: "No folder" })).toBeChecked();
     await user.click(await within(dialog).findByRole("radio", { name: "School" }));
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
@@ -757,14 +962,67 @@ describe("folders, pins and archive", () => {
     await waitFor(() => {
       expect(screen.queryByRole("region", { name: "Pinned" })).toBeNull();
     });
+    expect(screen.queryByRole("link", { name: /^Holidays/ })).toBeNull();
+
+    // The toast undoes it, and the note is back, unpinned as archiving left it.
+    expect(await screen.findByText("Holidays archived.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("link", { name: /^Holidays/ })).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByText("Holidays archived.")).toBeNull();
+    });
 
     expect(
-      calls.filter((call) => call.method === "PUT").map((call) => [call.path, call.body]),
+      calls
+        .filter((call) => call.path.startsWith(`${NOTES}/`))
+        .map((call) => [call.method, call.path, call.body]),
     ).toEqual([
-      [`${NOTES}/${NOTE_ID}/pin`, undefined],
-      [`${NOTES}/${NOTE_ID}/folder`, { folderId: OTHER_FOLDER_ID }],
-      [`${NOTES}/${NOTE_ID}/archived`, undefined],
+      ["PUT", `${NOTES}/${NOTE_ID}/pin`, undefined],
+      ["PUT", `${NOTES}/${NOTE_ID}/folder`, { folderId: OTHER_FOLDER_ID }],
+      ["PUT", `${NOTES}/${NOTE_ID}/archived`, undefined],
+      ["DELETE", `${NOTES}/${NOTE_ID}/archived`, undefined],
     ]);
+  });
+
+  it("brings a note back from the Archive, and says so", async () => {
+    let filed = note({ archived: true });
+    stubApi({
+      ...platform(),
+      [`GET ${NOTES}`]: (call) => ({
+        notes: filed.archived === (call.query.get("archived") === "true") ? [summary(filed)] : [],
+      }),
+      [`DELETE ${NOTES}/${NOTE_ID}/archived`]: () => (filed = { ...filed, archived: false }),
+    });
+    const { user } = renderApp("/notes?archived=1", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Note actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Pin" })).toBeNull();
+    await user.click(screen.getByRole("menuitem", { name: "Unarchive" }));
+
+    expect(await screen.findByText("Holidays is back in your notes.")).toBeVisible();
+    expect(await screen.findByText("Nothing archived")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
+  });
+
+  it("deletes the member's own note from its card once confirmed", async () => {
+    let deleted = false;
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${NOTES}`]: () => ({ notes: deleted ? [] : [summary(note())] }),
+      [`DELETE ${NOTES}/${NOTE_ID}`]: () => {
+        deleted = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    const { user } = renderApp("/notes", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Note actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete the note" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Holidays?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete the note" }));
+
+    expect(await screen.findByText("No notes yet")).toBeVisible();
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 });
 
@@ -801,7 +1059,9 @@ describe("a note's colour", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Games" })).toBeVisible();
     expect(screen.queryByRole("radiogroup", { name: "Colour" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Note actions" }));
-    expect(screen.getByRole("menuitem", { name: "Pin" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Move to folder" })).toBeVisible();
+    // Pin has its own button in the note's header, so the menu leaves it out.
+    expect(screen.queryByRole("menuitem", { name: "Pin" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Colour" })).toBeNull();
   });
 });
@@ -897,7 +1157,7 @@ async function conflict(extra: ApiRoutes = {}) {
   await user.type(title, "Board games");
 
   current = bensNote({ title: "Games night", text: "Monopoly", version: 2 });
-  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
 
   const panel = await screen.findByRole("region", {
     name: "This note was saved while you were editing",
@@ -914,7 +1174,8 @@ describe("a save refused as saved since", () => {
     expect(within(panel).getByText("Monopoly")).toBeVisible();
     expect(within(panel).queryByRole("textbox")).toBeNull();
     expect(title).toHaveValue("Board games");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    // The panel's choices stand in for the footer's.
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
   it("saves the member's own over it, from the newer version", async () => {
@@ -957,7 +1218,7 @@ describe("a save refused as saved since", () => {
     expect(title).toHaveValue("Games night");
     expect(screen.getByRole("heading", { level: 1, name: "Games night" })).toBeVisible();
     expect(screen.queryByRole("region", { name: /^This note was saved/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
   });
 });
@@ -1280,32 +1541,6 @@ describe("a note's checklist", () => {
     expect(screen.queryByRole("button", { name: "Add checklist" })).toBeNull();
   });
 
-  it("is made from the notes screen as a new note, ready for its first item", async () => {
-    let made: Note | undefined;
-    const calls = stubApi({
-      ...platform(),
-      [`GET ${NOTES}`]: () => ({ notes: [] }),
-      [`POST ${NOTES}`]: () => {
-        made = note({ title: "Checklist", text: "" });
-        return Response.json(made, { status: 201 });
-      },
-      [`GET ${NOTES}/${NOTE_ID}`]: () => made ?? problem("/problems/not-found", 404),
-    });
-    const { user, router } = renderApp("/notes", surfaces);
-
-    await user.click(await screen.findByRole("button", { name: "New checklist" }));
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Checklist" })).toBeVisible();
-    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
-    await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Add an item" })).toHaveFocus();
-    });
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
-      title: "Checklist",
-      text: "",
-    });
-  });
-
   it("is counted on the note's card", async () => {
     stubApi({
       ...platform(),
@@ -1317,5 +1552,198 @@ describe("a note's checklist", () => {
 
     expect(await screen.findByText("1 of 3 done")).toBeVisible();
     expect(screen.getAllByText(/ done$/)).toHaveLength(1);
+  });
+});
+
+/** The text inputs of a new checklist's items, in their order. */
+function draftItems(): HTMLElement[] {
+  return within(screen.getByRole("list", { name: "Items" })).getAllByRole("textbox", {
+    name: "Item text",
+  });
+}
+
+/** Each item of a new checklist as its text and indent. */
+function shownDraft(): [string | null, number][] {
+  return draftItems().map((input) => [
+    input instanceof HTMLInputElement ? input.value : null,
+    input.closest("li")?.classList.contains("pl-8") === true ? 1 : 0,
+  ]);
+}
+
+/** The server for a new checklist, which answers its save with Anna's note. */
+function newChecklistServer() {
+  let made: Note | undefined;
+  return stubApi({
+    ...platform(),
+    [`GET ${NOTES}`]: () => ({ notes: [] }),
+    [`POST ${NOTES}`]: () => {
+      made = note({ title: "Packing", text: "" });
+      return Response.json(made, { status: 201 });
+    },
+    [`GET ${NOTES}/${NOTE_ID}`]: () => made ?? problem("/problems/not-found", 404),
+  });
+}
+
+describe("a new checklist", () => {
+  it("is a draft until saved, sent as one note with its items, in place of the draft", async () => {
+    const calls = newChecklistServer();
+    const { user, router } = renderApp("/notes", surfaces);
+
+    // The header's, first: the empty list offers one too.
+    await user.click((await screen.findAllByRole("link", { name: "New checklist" }))[0]!);
+    expect(await screen.findByRole("heading", { level: 1, name: "New checklist" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/notes/new");
+    expect(router.state.location.search).toEqual({ checklist: true });
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    expect(screen.getByRole("textbox", { name: /^Title/ })).toHaveAccessibleDescription(
+      'Left blank, it\'s saved as "Checklist".',
+    );
+    expect(screen.queryByRole("textbox", { name: "Text" })).toBeNull();
+    await waitFor(() => {
+      expect(draftItems()[0]).toHaveFocus();
+    });
+
+    await user.type(screen.getByRole("textbox", { name: /^Title/ }), " Packing ");
+    await user.click(draftItems()[0]!);
+    await user.keyboard("Jackets{Enter}{Tab}Scarf{Enter}{Shift>}{Tab}{/Shift}Gloves{Enter}");
+    expect(shownDraft()).toEqual([
+      ["Jackets", 0],
+      ["Scarf", 1],
+      ["Gloves", 0],
+      ["", 0],
+    ]);
+    expect(screen.getByText("3 items")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save the checklist" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Packing" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+      {
+        title: "Packing",
+        text: "",
+        checklist: [
+          { text: "Jackets", indent: 0 },
+          { text: "Scarf", indent: 1 },
+          { text: "Gloves", indent: 0 },
+        ],
+      },
+    ]);
+
+    // The note took the draft's place, so Back leads to the notes.
+    act(() => {
+      router.history.back();
+    });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/notes");
+    });
+  });
+
+  it('saves a blank title as "Checklist", and refuses an empty draft', async () => {
+    const calls = newChecklistServer();
+    const { user } = renderApp("/notes/new?checklist=1", surfaces);
+    await screen.findByRole("heading", { level: 1, name: "New checklist" });
+
+    await user.click(screen.getByRole("button", { name: "Save the checklist" }));
+    expect(screen.getByRole("textbox", { name: /^Title/ })).toHaveAccessibleDescription(
+      "Give the note a title, some text or an item.",
+    );
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: /^Add text/ }));
+    // Opened, the text takes the focus.
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus();
+    });
+    await user.type(draftItems()[0]!, "  Milk  ");
+    await user.click(screen.getByRole("button", { name: "Save the checklist" }));
+
+    await screen.findByRole("heading", { level: 1, name: "Packing" });
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+      { title: "Checklist", text: "", checklist: [{ text: "Milk", indent: 0 }] },
+    ]);
+  });
+
+  it("is left at once while empty, and asks first with something in it", async () => {
+    const calls = newChecklistServer();
+    const { user, router } = renderApp("/notes/new?checklist=1", surfaces);
+    await screen.findByRole("heading", { level: 1, name: "New checklist" });
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/notes");
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // The header's, first: the empty list offers one too.
+    await user.click((await screen.findAllByRole("link", { name: "New checklist" }))[0]!);
+    await waitFor(() => {
+      expect(draftItems()[0]).toHaveFocus();
+    });
+    await user.keyboard("Milk");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    const ask = await screen.findByRole("dialog", { name: "Leave this draft?" });
+    expect(ask).toHaveAccessibleDescription("Your checklist isn't saved. Leaving discards it.");
+    expect(within(ask).getByRole("button", { name: "Keep editing" })).toHaveFocus();
+    await user.click(within(ask).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(router.state.location.pathname).toBe("/notes/new");
+    expect(draftItems()[0]).toHaveValue("Milk");
+
+    // A link out asks too.
+    await user.click(screen.getByRole("link", { name: "All notes" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard the draft" }),
+    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/notes");
+    });
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("is driven by the keyboard: Enter, Tab, Shift+Tab, Alt+arrows and Backspace", async () => {
+    newChecklistServer();
+    const { user } = renderApp("/notes/new?checklist=1", surfaces);
+    await waitFor(() => {
+      expect(draftItems()[0]).toHaveFocus();
+    });
+
+    // Enter adds an item under this one, at its indent.
+    await user.keyboard("Milk{Tab}{Enter}");
+    expect(draftItems()[1]).toHaveFocus();
+    await user.keyboard("Eggs{Shift>}{Tab}{/Shift}{Enter}Bread");
+    expect(shownDraft()).toEqual([
+      ["Milk", 1],
+      ["Eggs", 0],
+      ["Bread", 0],
+    ]);
+
+    await user.keyboard("{Alt>}{ArrowUp}{ArrowUp}{/Alt}");
+    expect(shownDraft().map(([text]) => text)).toEqual(["Bread", "Milk", "Eggs"]);
+    expect(draftItems()[0]).toHaveFocus();
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(shownDraft().map(([text]) => text)).toEqual(["Milk", "Bread", "Eggs"]);
+    expect(draftItems()[1]).toHaveFocus();
+
+    // Backspace deletes an emptied item, the focus going to the one before it.
+    await user.clear(draftItems()[1]!);
+    await user.keyboard("{Backspace}");
+    expect(shownDraft()).toEqual([
+      ["Milk", 1],
+      ["Eggs", 0],
+    ]);
+    expect(draftItems()[0]).toHaveFocus();
+    expect(screen.getByText("2 items")).toBeVisible();
+
+    // The first item too, the focus going to the one after it; the only one stays.
+    await user.clear(draftItems()[0]!);
+    await user.keyboard("{Backspace}");
+    expect(shownDraft()).toEqual([["Eggs", 0]]);
+    expect(draftItems()[0]).toHaveFocus();
+    await user.clear(draftItems()[0]!);
+    await user.keyboard("{Backspace}");
+    expect(shownDraft()).toEqual([["", 0]]);
   });
 });

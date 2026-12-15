@@ -18,6 +18,7 @@ import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
@@ -146,57 +147,78 @@ function liveServer() {
   return { createClient, send };
 }
 
-/** Opens the note's history once the note is shown, and answers the panel. */
+/** Plays a screen as wide as a laptop's, where the chosen version shows beside the list. */
+function onAWideScreen() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+    Object.assign(matchMedia(query), {
+      matches: query === "(min-width: 768px)" || query === "(min-width: 1024px)",
+    }),
+  );
+}
+
+/** Opens the note's history from the note, once the note is shown. */
 async function openHistory(user: ReturnType<typeof renderApp>["user"]) {
   await screen.findByRole("heading", { level: 1, name: "Holidays" });
-  await user.click(screen.getByRole("button", { name: "History" }));
-  return screen.findByRole("dialog", { name: "History" });
+  await user.click(screen.getByRole("link", { name: "History" }));
+  return screen.findByRole("heading", { level: 1, name: "History" });
 }
 
 /** The version list's entries, once loaded. */
-async function entriesOf(panel: HTMLElement) {
-  const list = await within(panel).findByRole("list", { name: "Versions" });
-  return within(list).getAllByRole("button");
+async function entries() {
+  const list = await screen.findByRole("list", { name: "Versions" });
+  return within(list).getAllByRole("link");
 }
 
 describe("a note's history", () => {
   it("lists the versions newest first, the newest current, with who saved each", async () => {
     stubApi({ ...platform(), [`GET ${NOTE}`]: () => note() });
-    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+    const { user, router } = renderApp(`/notes/${NOTE_ID}`, surfaces);
 
-    const panel = await openHistory(user);
-    const entries = await entriesOf(panel);
-    expect(entries).toHaveLength(3);
+    await openHistory(user);
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}/history`);
+    expect(
+      screen.getByText(
+        "The last 20 versions. Restoring one adds a new version, so nothing is lost.",
+      ),
+    ).toBeVisible();
+    const shown = await entries();
+    expect(shown).toHaveLength(3);
 
-    expect(entries[0]).toHaveTextContent(/^Version 3Current/);
-    expect(within(entries[0]!).getByText("Restored version 1")).toBeVisible();
-    expect(within(entries[0]!).getByText(/^Saved by Anna, /)).toBeVisible();
+    expect(shown[0]).toHaveTextContent(/^Version 3Current/);
+    expect(within(shown[0]!).getByText("Restored version 1")).toBeVisible();
+    expect(within(shown[0]!).getByText(/^Saved by Anna, /)).toBeVisible();
 
-    expect(entries[1]).toHaveTextContent(/^Version 2Untitled/);
-    expect(within(entries[1]!).queryByText("Current")).toBeNull();
-    expect(within(entries[1]!).queryByText(/^Restored version/)).toBeNull();
-    expect(within(entries[1]!).getByText(/^Saved by Cleo \(removed\), /)).toBeVisible();
+    expect(shown[1]).toHaveTextContent(/^Version 2Untitled/);
+    expect(within(shown[1]!).queryByText("Current")).toBeNull();
+    expect(within(shown[1]!).queryByText(/^Restored version/)).toBeNull();
+    expect(within(shown[1]!).getByText(/^Saved by Cleo \(removed\), /)).toBeVisible();
 
-    expect(entries[2]).toHaveTextContent(/^Version 1Trip/);
-    expect(within(entries[2]!).getByText(/^Saved by Ben, /)).toBeVisible();
+    expect(shown[2]).toHaveTextContent(/^Version 1Trip/);
+    expect(within(shown[2]!).getByText(/^Saved by Ben, /)).toBeVisible();
 
-    await user.click(within(panel).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog", { name: "History" })).toBeNull();
+    // On a phone the list is the page; no version shows beside it.
+    expect(screen.queryByRole("heading", { name: "Trip" })).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Holidays" }));
+    expect(await screen.findByRole("textbox", { name: "Title" })).toHaveValue("Holidays");
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
   });
 
-  it("shows a version's title, text and checklist, read-only", async () => {
+  it("shows a version's title, text and checklist, read-only, as a page of its own on a phone", async () => {
     stubApi({ ...platform(), [`GET ${NOTE}`]: () => note() });
-    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
-    const panel = await openHistory(user);
-    await user.click((await entriesOf(panel))[2]!);
+    const { user, router } = renderApp(`/notes/${NOTE_ID}/history`, surfaces);
+    await user.click((await entries())[2]!);
 
-    expect(await within(panel).findByRole("heading", { level: 3, name: "Trip" })).toBeVisible();
-    expect(within(panel).getByText("Version 1")).toBeVisible();
-    expect(within(panel).getByText(/^Saved by Ben, /)).toBeVisible();
-    expect(within(panel).getByText("ferry").tagName).toBe("STRONG");
-    expect(within(panel).queryByRole("textbox")).toBeNull();
+    expect(await screen.findByRole("heading", { level: 2, name: "Trip" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}/history/${VERSION_IDS[0]}`);
+    expect(screen.getByRole("heading", { level: 1, name: "Version 1" })).toBeVisible();
+    expect(screen.getByText(/^Saved by Ben, /)).toBeVisible();
+    expect(screen.getByText("ferry").tagName).toBe("STRONG");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Versions" })).toBeNull();
+    expect(screen.getByText("The note is at version 3 now.")).toBeVisible();
 
-    const checklist = within(panel).getByRole("list", { name: "Checklist" });
+    const checklist = screen.getByRole("list", { name: "Checklist" });
     const tickets = within(checklist).getByRole("checkbox", { name: "Tickets" });
     expect(tickets).not.toBeChecked();
     expect(tickets).toBeDisabled();
@@ -206,8 +228,36 @@ describe("a note's history", () => {
     expect(passports).toBeDisabled();
     expect(passports.closest("li")).toHaveClass("pl-8");
 
-    await user.click(within(panel).getByRole("button", { name: "Back to the history" }));
-    expect(await entriesOf(panel)).toHaveLength(3);
+    await user.click(screen.getByRole("link", { name: "History" }));
+    expect(await entries()).toHaveLength(3);
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}/history`);
+  });
+
+  it("shows the chosen version beside the list on a wide screen, the newest until one is chosen", async () => {
+    onAWideScreen();
+    stubApi({
+      ...platform(),
+      [`GET ${NOTE}`]: () => note(),
+      [`GET ${VERSIONS}/${VERSION_IDS[2]}`]: () => ({
+        ...versions[0]!,
+        text: "Book the train",
+        checklistItems: [],
+      }),
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}/history`, surfaces);
+
+    const newest = await screen.findByRole("region", { name: /^Version 3\s*Current$/ });
+    expect(within(newest).getByRole("heading", { level: 4, name: "Holidays" })).toBeVisible();
+    expect(within(newest).getByText("This is the note as it is now.")).toBeVisible();
+    expect(within(newest).queryByRole("button", { name: "Restore this version" })).toBeNull();
+
+    await user.click((await entries())[2]!);
+    const first = await screen.findByRole("region", { name: "Version 1" });
+    expect(within(first).getByRole("heading", { level: 4, name: "Trip" })).toBeVisible();
+    expect(within(first).getByRole("button", { name: "Restore this version" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
+    expect((await entries())[2]).toHaveAttribute("aria-current", "page");
+    expect((await entries())[0]).not.toHaveAttribute("aria-current");
   });
 
   it("offers no restore of the current version", async () => {
@@ -220,13 +270,13 @@ describe("a note's history", () => {
         checklistItems: [],
       }),
     });
-    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
-    const panel = await openHistory(user);
-    await user.click((await entriesOf(panel))[0]!);
+    const { user } = renderApp(`/notes/${NOTE_ID}/history`, surfaces);
+    await user.click((await entries())[0]!);
 
-    expect(await within(panel).findByRole("heading", { level: 3, name: "Holidays" })).toBeVisible();
-    expect(within(panel).getByText("Current")).toBeVisible();
-    expect(within(panel).queryByRole("button", { name: "Restore this version" })).toBeNull();
+    expect(await screen.findByRole("heading", { level: 2, name: "Holidays" })).toBeVisible();
+    expect(screen.getByText("Current")).toBeVisible();
+    expect(screen.getByText("This is the note as it is now.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Restore this version" })).toBeNull();
   });
 
   it("says when a version is no longer in the history", async () => {
@@ -235,27 +285,23 @@ describe("a note's history", () => {
       [`GET ${NOTE}`]: () => note(),
       [`GET ${VERSIONS}/${VERSION_IDS[0]}`]: () => problem("/problems/not-found", 404),
     });
-    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
-    const panel = await openHistory(user);
-    await user.click((await entriesOf(panel))[2]!);
+    renderApp(`/notes/${NOTE_ID}/history/${VERSION_IDS[0]}`, surfaces);
 
-    expect(
-      await within(panel).findByText("This version is no longer in the history."),
-    ).toBeVisible();
-    expect(within(panel).queryByRole("button", { name: "Restore this version" })).toBeNull();
+    expect(await screen.findByText("This version is no longer in the history.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Restore this version" })).toBeNull();
   });
 
   it("offers no restore to a member who may only view", async () => {
     stubApi({ ...platform("view"), [`GET ${NOTE}`]: () => note() });
     const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
-    const panel = await openHistory(user);
-    await user.click((await entriesOf(panel))[2]!);
+    await openHistory(user);
+    await user.click((await entries())[2]!);
 
-    expect(await within(panel).findByRole("heading", { level: 3, name: "Trip" })).toBeVisible();
-    expect(within(panel).queryByRole("button", { name: "Restore this version" })).toBeNull();
+    expect(await screen.findByRole("heading", { level: 2, name: "Trip" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Restore this version" })).toBeNull();
   });
 
-  it("refetches as the note is saved, and closes with the page as the note is deleted", async () => {
+  it("refetches as the note is saved, and gives way as the note is deleted", async () => {
     let shown: readonly NoteVersionEntry[] = versions;
     stubApi({
       ...platform(),
@@ -263,9 +309,8 @@ describe("a note's history", () => {
       [`GET ${VERSIONS}`]: () => ({ versions: shown }),
     });
     const live = liveServer();
-    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces, live.createClient);
-    const panel = await openHistory(user);
-    expect(await entriesOf(panel)).toHaveLength(3);
+    renderApp(`/notes/${NOTE_ID}/history`, surfaces, live.createClient);
+    expect(await entries()).toHaveLength(3);
 
     shown = [
       { ...versions[0]!, id: ITEM_IDS[0], number: 4, kind: "save", restoredFromNumber: null },
@@ -280,13 +325,13 @@ describe("a note's history", () => {
       version: 4,
     });
     await waitFor(async () => {
-      expect(await entriesOf(panel)).toHaveLength(4);
+      expect(await entries()).toHaveLength(4);
     });
-    expect((await entriesOf(panel))[0]).toHaveTextContent(/^Version 4Current/);
+    expect((await entries())[0]).toHaveTextContent(/^Version 4Current/);
 
     live.send({ type: noteDeletedEvent.type, occurredAt: AT, sequence: 6, noteId: NOTE_ID });
     expect(await screen.findByRole("heading", { name: "This note was deleted." })).toBeVisible();
-    expect(screen.queryByRole("dialog", { name: "History" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Versions" })).toBeNull();
   });
 });
 
@@ -322,18 +367,16 @@ function restorable(answer?: () => Response) {
   return calls;
 }
 
-/** Opens the first version and asks to restore it; answers the confirmation. */
+/** Asks to restore the first version, open on its page; answers the confirmation. */
 async function confirmRestore(user: ReturnType<typeof renderApp>["user"]) {
-  const panel = await openHistory(user);
-  await user.click((await entriesOf(panel))[2]!);
-  await user.click(await within(panel).findByRole("button", { name: "Restore this version" }));
+  await user.click(await screen.findByRole("button", { name: "Restore this version" }));
   return screen.findByRole("dialog", { name: "Restore this version?" });
 }
 
 describe("restoring a version", () => {
   it("asks first, and does nothing when cancelled", async () => {
     const calls = restorable();
-    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+    const { user, router } = renderApp(`/notes/${NOTE_ID}/history/${VERSION_IDS[0]}`, surfaces);
     const confirm = await confirmRestore(user);
 
     expect(confirm).toHaveAccessibleDescription(
@@ -342,31 +385,41 @@ describe("restoring a version", () => {
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("dialog", { name: "Restore this version?" })).toBeNull();
-    expect(screen.getByRole("dialog", { name: "History" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Version 1" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}/history/${VERSION_IDS[0]}`);
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 
-  it("restores once confirmed, dropping the member's unsaved changes", async () => {
+  it("restores once confirmed and opens the note, the member's changes left behind", async () => {
     const calls = restorable();
     const live = liveServer();
-    const { user, queryClient } = renderApp(`/notes/${NOTE_ID}`, surfaces, live.createClient);
+    const { user, queryClient, router } = renderApp(
+      `/notes/${NOTE_ID}`,
+      surfaces,
+      live.createClient,
+    );
     const title = await screen.findByRole("textbox", { name: "Title" });
     await user.clear(title);
     await user.type(title, "Summer");
 
+    // The history is another page, so the changes are left first.
+    await user.click(screen.getByRole("link", { name: "History" }));
+    const leave = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await user.click(within(leave).getByRole("button", { name: "Discard the changes" }));
+    await user.click((await entries())[2]!);
     const confirm = await confirmRestore(user);
     await user.click(within(confirm).getByRole("button", { name: "Restore" }));
 
     expect(await screen.findByText("Version restored")).toBeVisible();
-    expect(screen.queryByRole("dialog", { name: "History" })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Restore this version?" })).toBeNull();
     expect(calls.filter((call) => call.method === "POST").map((call) => call.path)).toEqual([
       `${VERSIONS}/${VERSION_IDS[0]}/restore`,
     ]);
     expect(await screen.findByRole("heading", { level: 1, name: "Trip" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Trip");
     expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent("Take the ferry");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(queryClient.getQueryData<Note>(noteQueryKey(NOTE_ID))?.version).toBe(4);
     expect(await screen.findByRole("checkbox", { name: "Tickets" })).toBeVisible();
 
@@ -385,7 +438,8 @@ describe("restoring a version", () => {
 
   it("says when the version was dropped meanwhile", async () => {
     const calls = restorable(() => problem("/problems/not-found", 404));
-    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+    const { user } = renderApp(`/notes/${NOTE_ID}/history/${VERSION_IDS[0]}`, surfaces);
+    await screen.findByRole("heading", { level: 2, name: "Trip" });
     const confirm = await confirmRestore(user);
     const loads = calls.filter((call) => call.path === VERSIONS).length;
     await user.click(within(confirm).getByRole("button", { name: "Restore" }));

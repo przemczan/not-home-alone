@@ -78,19 +78,23 @@ export interface NoteContent {
   readonly text: string;
 }
 
-/** A new private note, owned by the member who made it, its content checked against the rules. */
+/**
+ * A new private note, owned by the member who made it, its content checked against the rules. A
+ * note made with checklist items may have neither a title nor text.
+ */
 export function newNote(details: {
   readonly id: string;
   readonly familyId: string;
   readonly ownerId: string;
   readonly content: NoteContent;
+  readonly hasChecklist?: boolean;
   readonly at: Date;
 }): Note {
   return {
     id: details.id,
     familyId: details.familyId,
     ownerId: details.ownerId,
-    ...checkedContent(details.content),
+    ...checkedContent(details.content, { mayBeEmpty: details.hasChecklist === true }),
     shared: false,
     createdAt: details.at,
     updatedAt: details.at,
@@ -166,8 +170,14 @@ export function canDelete(note: Note, member: NoteMember): boolean {
   return note.shared && (member.role === "parent" || member.isAdmin);
 }
 
-/** A note's content as stored: the title trimmed, each within its length, never both empty. */
-function checkedContent(content: NoteContent): NoteContent {
+/**
+ * A note's content as stored: the title trimmed, each within its length, never both empty unless
+ * the note has checklist items.
+ */
+function checkedContent(
+  content: NoteContent,
+  options: { readonly mayBeEmpty: boolean } = { mayBeEmpty: false },
+): NoteContent {
   const title = content.title.trim();
   if (title.length > NOTE_TITLE_MAX_LENGTH) {
     throw new InvalidNote(
@@ -177,7 +187,7 @@ function checkedContent(content: NoteContent): NoteContent {
   if (content.text.length > NOTE_TEXT_MAX_LENGTH) {
     throw new InvalidNote(`A note's text has at most ${String(NOTE_TEXT_MAX_LENGTH)} characters.`);
   }
-  if (title === "" && content.text.trim() === "") {
+  if (!options.mayBeEmpty && title === "" && content.text.trim() === "") {
     throw new InvalidNote("A note has a title or some text.");
   }
   return { title, text: content.text };

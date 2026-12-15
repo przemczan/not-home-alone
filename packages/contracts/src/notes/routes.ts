@@ -55,10 +55,6 @@ export const noteTextSchema = z
     "The note's text in Markdown, up to 100,000 characters; may be empty when it has a title.",
   );
 
-const noteContentSchema = z
-  .strictObject({ title: noteTitleSchema, text: noteTextSchema })
-  .describe("The note's title and text; at least one of them is not empty.");
-
 export const noteVersionSchema = z
   .int()
   .min(1)
@@ -90,6 +86,28 @@ export const checklistIndentSchema = z
   .min(0)
   .max(CHECKLIST_MAX_INDENT)
   .describe("How far the item is indented: 0 for none, 1 for one level.");
+
+const newChecklistItemSchema = z
+  .strictObject({ text: checklistItemTextSchema, indent: checklistIndentSchema.default(0) })
+  .describe("A checklist item as a new note's draft holds it.");
+
+export type NewChecklistItem = z.input<typeof newChecklistItemSchema>;
+
+const newNoteSchema = z
+  .strictObject({
+    title: noteTitleSchema,
+    text: noteTextSchema,
+    checklist: z
+      .array(newChecklistItemSchema)
+      .max(CHECKLIST_MAX_ITEMS)
+      .optional()
+      .describe("The note's checklist items in their order, up to 200; none when left out."),
+  })
+  .describe(
+    "The note's title, text and checklist; at least one of them is not empty, a title, some text or an item.",
+  );
+
+export type NewNote = z.input<typeof newNoteSchema>;
 
 const afterItemIdSchema = checklistItemIdSchema
   .nullable()
@@ -291,10 +309,11 @@ export const notesRoutes = {
     method: "post",
     path: "/api/v1/notes/notes",
     operationId: "createNote",
-    description: "Makes a note owned by the caller; a new note is private.",
+    description:
+      "Makes a note owned by the caller, with its checklist items when given; a new note is private, and its version 1 holds the items.",
     module: NOTES_MODULE_KEY,
     access: "edit",
-    request: { body: noteContentSchema },
+    request: { body: newNoteSchema },
     responses: { 201: noteSchema.describe("The note made.") },
   }),
   getNote: defineRoute({

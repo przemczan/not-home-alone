@@ -33,9 +33,10 @@ test("a note is private until shared, then another member edits it live, until i
     await expect(ben.getByRole("heading", { level: 1, name: "Notatki" })).toBeVisible();
 
     await test.step("A writes a note, which is private", async () => {
-      await anna.getByRole("link", { name: "Nowa notatka" }).click();
+      // The empty list offers "Nowa notatka" too; the header's comes first.
+      await anna.getByRole("link", { name: "Nowa notatka" }).first().click();
       await expect(anna.getByRole("heading", { level: 1, name: "Nowa notatka" })).toBeVisible();
-      await anna.getByLabel("Tytuł", { exact: true }).fill(title);
+      await anna.getByLabel(/^Tytuł/).fill(title);
       await anna.getByRole("textbox", { name: "Treść" }).click();
       await anna.keyboard.type(text);
       await expectTouchFriendly(anna);
@@ -77,7 +78,7 @@ test("a note is private until shared, then another member edits it live, until i
       await benNote.keyboard.press("ControlOrMeta+End");
       await benNote.keyboard.press("Enter");
       await benNote.keyboard.type(addition);
-      await benNote.getByRole("button", { name: "Zapisz", exact: true }).click();
+      await benNote.getByRole("button", { name: "Zapisz zmiany", exact: true }).click();
       await expect(benNote.getByRole("status").getByText("Zapisano")).toBeVisible();
 
       await expect(anna.getByRole("textbox", { name: "Treść" })).toContainText(addition);
@@ -98,11 +99,12 @@ test("a note is private until shared, then another member edits it live, until i
     });
 
     await test.step("A deletes it once they confirm, and lands on the notes without it", async () => {
-      await anna.getByRole("button", { name: "Usuń notatkę" }).click();
-      const dialog = anna.getByRole("dialog", { name: "Usunąć tę notatkę?" });
+      await anna.getByRole("button", { name: "Działania na notatce" }).click();
+      await anna.getByRole("menuitem", { name: "Usuń notatkę" }).click();
+      const dialog = anna.getByRole("dialog", { name: `Usunąć notatkę ${title}?` });
       await expect(dialog).toBeVisible();
       await expectTouchFriendly(anna);
-      await dialog.getByRole("button", { name: "Usuń", exact: true }).click();
+      await dialog.getByRole("button", { name: "Usuń notatkę" }).click();
       await expect(anna).toHaveURL(`${ORIGIN}/notes`);
       await expect(anna.getByRole("heading", { level: 1, name: "Notatki" })).toBeVisible();
       await expect(noteLink(anna, title)).toHaveCount(0);

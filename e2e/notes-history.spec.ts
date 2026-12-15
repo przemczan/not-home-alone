@@ -16,17 +16,31 @@ function savedByBanner(page: Page, name: string) {
   return page.getByRole("status").getByText(`Zapisał(a) ${name}`, { exact: true });
 }
 
-/** The History panel, opened from the note's own button. */
-function historyPanel(page: Page) {
-  return page.getByRole("dialog", { name: "Historia" });
+/** The note's History link: a button with its name from 768px, an icon button below. */
+function historyLink(page: Page) {
+  return page.getByRole("link", { name: "Historia", exact: true });
 }
 
-/** A version's entry in the History panel's list, a button named by its number first. */
+/** The history page's list of versions. */
+function versionList(page: Page) {
+  return page.getByRole("list", { name: "Wersje" });
+}
+
+/** A version's entry in the history's list, a link named by its number first. */
 function versionEntry(page: Page, number: number) {
-  return historyPanel(page)
-    .getByRole("list", { name: "Wersje" })
+  return versionList(page)
     .getByRole("listitem")
-    .getByRole("button", { name: new RegExp(`^Wersja ${String(number)}(?!\\d)`) });
+    .getByRole("link", { name: new RegExp(`^Wersja ${String(number)}(?!\\d)`) });
+}
+
+/**
+ * Back from a version to the note. On a phone a version is a page of its own under the list,
+ * whose back link leads to the note; from 1024px it shows beside the list.
+ */
+async function backToNote(page: Page, title: string): Promise<void> {
+  const toNote = page.getByRole("link", { name: title, exact: true });
+  if (!(await toNote.isVisible())) await historyLink(page).click();
+  await toNote.click();
 }
 
 /** A string's characters, each matched as itself in a regular expression. */
@@ -53,15 +67,15 @@ test("a Parent restores an earlier version of a shared note, and the other's ope
     await ben.keyboard.press("ControlOrMeta+End");
     await ben.keyboard.press("Enter");
     await ben.keyboard.type(benText);
-    await ben.getByRole("button", { name: "Zapisz", exact: true }).click();
+    await ben.getByRole("button", { name: "Zapisz zmiany", exact: true }).click();
     await expect(ben.getByRole("status").getByText("Zapisano")).toBeVisible();
   });
 
   await test.step("A opens the history: B's save is the current version, under B's name", async () => {
     await openLive(anna, `/notes/${noteId}`);
     await expect(textEditor(anna)).toContainText(benText);
-    await anna.getByRole("button", { name: "Historia", exact: true }).click();
-    await expect(historyPanel(anna)).toBeVisible();
+    await historyLink(anna).click();
+    await expect(anna.getByRole("heading", { level: 1, name: "Historia" })).toBeVisible();
 
     const benVersion = versionEntry(anna, 2);
     await expect(benVersion).toHaveAccessibleName(
@@ -73,19 +87,18 @@ test("a Parent restores an earlier version of a shared note, and the other's ope
     await expect(annaVersion).toHaveAccessibleName(
       new RegExp(`^Wersja 1\\s*${escaped(title)}\\s*Zapisał\\(a\\) ${escaped(annaName)}, `),
     );
-    await expect(historyPanel(anna).getByRole("listitem")).toHaveCount(2);
+    await expect(versionList(anna).getByRole("listitem")).toHaveCount(2);
     await expectTouchFriendly(anna);
   });
 
   await test.step("A reads their own earlier version and restores it", async () => {
     await versionEntry(anna, 1).click();
-    const panel = historyPanel(anna);
-    await expect(panel.getByRole("button", { name: "Wróć do historii" })).toBeVisible();
-    await expect(panel.getByRole("heading", { level: 3, name: title })).toBeVisible();
-    await expect(panel.getByText(annaText)).toBeVisible();
-    await expect(panel.getByText(benText)).toHaveCount(0);
+    await expect(anna).toHaveURL(new RegExp(`/notes/${noteId}/history/[^/]+$`));
+    await expect(anna.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(anna.getByText(annaText)).toBeVisible();
+    await expect(anna.getByText(benText)).toHaveCount(0);
 
-    await panel.getByRole("button", { name: "Przywróć tę wersję" }).click();
+    await anna.getByRole("button", { name: "Przywróć tę wersję" }).click();
     const confirm = anna.getByRole("dialog", { name: "Przywrócić tę wersję?" });
     await expect(confirm).toBeVisible();
     await expect(confirm.getByRole("button", { name: "Anuluj" })).toBeVisible();
@@ -93,27 +106,27 @@ test("a Parent restores an earlier version of a shared note, and the other's ope
 
     await expect(anna.getByText("Przywrócono wersję", { exact: true })).toBeVisible();
     await expect(confirm).toBeHidden();
-    await expect(historyPanel(anna)).toBeHidden();
+    // The note opens once restored.
+    await expect(anna).toHaveURL(new RegExp(`/notes/${noteId}$`));
     await expect(textEditor(anna)).toContainText(annaText);
     await expect(textEditor(anna)).not.toContainText(benText);
   });
 
   await test.step("the history lists the restore as the current version", async () => {
-    await anna.getByRole("button", { name: "Historia", exact: true }).click();
+    await historyLink(anna).click();
     await expect(versionEntry(anna, 3)).toHaveAccessibleName(
       new RegExp(
         `^Wersja 3\\s*Bieżąca\\s*${escaped(title)}\\s*Przywrócono wersję 1\\s*Zapisał\\(a\\) ${escaped(annaName)}, `,
       ),
     );
-    await expect(historyPanel(anna).getByRole("listitem")).toHaveCount(3);
+    await expect(versionList(anna).getByRole("listitem")).toHaveCount(3);
     // The current version restores nothing.
     await versionEntry(anna, 3).click();
-    await expect(historyPanel(anna).getByRole("heading", { level: 3, name: title })).toBeVisible();
-    await expect(
-      historyPanel(anna).getByRole("button", { name: "Przywróć tę wersję" }),
-    ).toHaveCount(0);
-    await historyPanel(anna).getByRole("button", { name: "Zamknij" }).click();
-    await expect(historyPanel(anna)).toBeHidden();
+    await expect(anna.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(anna.getByText("Tak notatka wygląda teraz.")).toBeVisible();
+    await expect(anna.getByRole("button", { name: "Przywróć tę wersję" })).toHaveCount(0);
+    await backToNote(anna, title);
+    await expect(textEditor(anna)).toContainText(annaText);
   });
 
   await test.step("B's open note shows the restored text and who restored it", async () => {
@@ -128,7 +141,7 @@ test("a Parent restores an earlier version of a shared note, and the other's ope
     await expect(
       ben.getByRole("heading", { name: "Ta notatka nie jest już udostępniona." }),
     ).toBeVisible();
-    await expect(ben.getByRole("button", { name: "Historia", exact: true })).toHaveCount(0);
+    await expect(historyLink(ben)).toHaveCount(0);
 
     const versions = await ben.request.get(`/api/v1/notes/notes/${noteId}/versions`, {
       headers: apiHeaders,

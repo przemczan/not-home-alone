@@ -1,8 +1,4 @@
-import {
-  CHECKLIST_ITEM_TEXT_MAX_LENGTH,
-  CHECKLIST_MAX_INDENT,
-  type ChecklistItem,
-} from "@nothomealone/contracts";
+import { CHECKLIST_ITEM_TEXT_MAX_LENGTH, type ChecklistItem } from "@nothomealone/contracts";
 import {
   Checkbox,
   cn,
@@ -13,7 +9,7 @@ import {
   useToast,
   type MenuItem,
 } from "@nothomealone/design-system";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useChangeChecklistItem,
@@ -22,6 +18,7 @@ import {
   useTickChecklistItem,
 } from "../../api/notes.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { useChecklistKeys } from "./use-checklist-keys.ts";
 
 export interface ChecklistItemRowProps {
   readonly item: ChecklistItem;
@@ -116,29 +113,27 @@ export function ChecklistItemRow({
     remove.mutate(item.id, { onSuccess: onDeleted, onError: showError });
   }
 
-  const canIndent = item.indent < CHECKLIST_MAX_INDENT;
-  const canOutdent = item.indent > 0;
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      // The new item's input takes the focus, so this text saves as it loses it.
-      onAddBelow();
-    } else if (event.key === "Tab" && (event.shiftKey ? canOutdent : canIndent)) {
-      // At the edge, Tab moves the focus on as it always does.
-      event.preventDefault();
-      indent(event.shiftKey ? -1 : 1);
-    } else if (event.key === "Backspace" && shown === "") {
-      event.preventDefault();
-      deleteItem();
-    } else if (event.altKey && event.key === "ArrowUp" && moveUpAfter !== undefined) {
-      event.preventDefault();
-      moveAfter(moveUpAfter);
-    } else if (event.altKey && event.key === "ArrowDown" && moveDownAfter !== undefined) {
-      event.preventDefault();
-      moveAfter(moveDownAfter);
-    }
-  }
+  const { onKeyDown, canIndent, canOutdent } = useChecklistKeys({
+    text: shown,
+    indent: item.indent,
+    canMoveUp: moveUpAfter !== undefined,
+    canMoveDown: moveDownAfter !== undefined,
+    // The new item's input takes the focus, so this text saves as it loses it.
+    onAddBelow,
+    onIndent: () => {
+      indent(1);
+    },
+    onOutdent: () => {
+      indent(-1);
+    },
+    onDeleteEmpty: deleteItem,
+    onMoveUp: () => {
+      if (moveUpAfter !== undefined) moveAfter(moveUpAfter);
+    },
+    onMoveDown: () => {
+      if (moveDownAfter !== undefined) moveAfter(moveDownAfter);
+    },
+  });
 
   const items: MenuItem[] = [
     {
@@ -213,7 +208,7 @@ export function ChecklistItemRow({
             }}
             onBlur={saveText}
             onKeyDown={onKeyDown}
-            className="border-transparent bg-transparent"
+            className="border-transparent bg-transparent shadow-none"
             inputClassName={textClass}
           />
         ) : (

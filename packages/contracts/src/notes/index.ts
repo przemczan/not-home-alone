@@ -52,6 +52,8 @@ export {
   noteVersionSchema,
   type ChecklistItem,
   type FolderColour,
+  type NewChecklistItem,
+  type NewNote,
   type Note,
   type NoteColour,
   type NoteFolder,

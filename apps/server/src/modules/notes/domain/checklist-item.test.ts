@@ -4,6 +4,7 @@ import {
   CHECKLIST_MAX_ITEMS,
   insertAfter,
   moveAfter,
+  newChecklist,
   newChecklistItem,
   tick,
   untick,
@@ -162,5 +163,39 @@ describe("a checklist's order", () => {
     const left = withoutItem(checklist("a", "b", "c"), "a");
     expect(order(left)).toEqual(["b", "c"]);
     expect(positions(left)).toEqual([0, 1]);
+  });
+});
+
+/** A new note's checklist of `items`, their ids numbered from item-0. */
+function newChecklistOf(items: readonly { readonly text: string; readonly indent: number }[]) {
+  let next = 0;
+  return newChecklist({
+    familyId: "family",
+    noteId: "note",
+    items,
+    newId: () => `item-${String(next++)}`,
+    by: "owner",
+    at,
+  });
+}
+
+describe("a new note's checklist", () => {
+  it("keeps the items in their order, numbered 0 to n-1, their text trimmed", () => {
+    const items = newChecklistOf([
+      { text: " Socks ", indent: 0 },
+      { text: "Wool", indent: 1 },
+    ]);
+    expect(items.map((each) => [each.id, each.text, each.indent, each.position])).toEqual([
+      ["item-0", "Socks", 0, 0],
+      ["item-1", "Wool", 1, 1],
+    ]);
+  });
+
+  it("holds at most 200 items, each checked as a new item is", () => {
+    const full = Array.from({ length: CHECKLIST_MAX_ITEMS }, () => ({ text: "x", indent: 0 }));
+    expect(newChecklistOf(full)).toHaveLength(CHECKLIST_MAX_ITEMS);
+    expect(() => newChecklistOf([...full, { text: "x", indent: 0 }])).toThrow(InvalidChecklistItem);
+    expect(() => newChecklistOf([{ text: " ", indent: 0 }])).toThrow(InvalidChecklistItem);
+    expect(() => newChecklistOf([{ text: "x", indent: 2 }])).toThrow(InvalidChecklistItem);
   });
 });

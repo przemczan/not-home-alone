@@ -1,198 +1,210 @@
 import {
   NOTE_TITLE_MAX_LENGTH,
-  noteDeletedEvent,
-  noteHiddenEvent,
   problemTypes,
   type Note,
   type SignedInMember,
 } from "@nothomealone/contracts";
 import {
   Alert,
+  Avatar,
   Button,
-  Dialog,
+  Card,
+  cn,
   Icon,
+  IconButton,
   Input,
   MarkdownEditor,
   MarkdownView,
   PageHeader,
   PageLayout,
   Switch,
+  useMediaQuery,
+  useToast,
 } from "@nothomealone/design-system";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { Fragment, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import {
-  checklistQueryKey,
   useCreateNote,
-  useDeleteNote,
-  useNote,
+  useNoteFolders,
+  usePinNote,
   useRecolourNote,
   useSaveNote,
   useShareNote,
   type NoteContent,
   type NoteSave,
 } from "../../api/notes.ts";
-import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { useLiveEvent } from "../../shell/live-updates-provider.tsx";
 import { useMarkdownEditorLabels } from "../../shell/markdown-editor-labels.ts";
 import { memberName } from "../../shell/member-name.ts";
-import { RouterButtonLink } from "../../shell/router-button-link.tsx";
+import { memberColourSwatches } from "../../shell/profile/colour-field.tsx";
+import { RouterButtonLink, RouterIconButtonLink } from "../../shell/router-button-link.tsx";
+import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { BackLink } from "./back-link.tsx";
 import { Checklist } from "./checklist.tsx";
 import { NoteColourField } from "./colour-field.tsx";
+import { FormFooter } from "./form-footer.tsx";
+import { LeaveDialog, useLeaveGuard } from "./leave-guard.tsx";
+import { MoveToFolderDialog } from "./move-to-folder-dialog.tsx";
 import { NoteActionsMenu } from "./note-actions-menu.tsx";
-import { NoteHistory } from "./note-history.tsx";
-import { notePath, notesPath, type NoteSearch } from "./paths.ts";
+import { NoteUnavailable, useOpenNote } from "./open-note.tsx";
+import { noteHistoryPath, notePath, notesPath } from "./paths.ts";
 import { SaveConflictPanel } from "./save-conflict-panel.tsx";
 import { SavedByBanner } from "./saved-by-banner.tsx";
 import { useCanEdit } from "./use-can-edit.ts";
 
-/** Reads a note screen's search: `checklist=1` for a new checklist; anything else is left out. */
-export function validateNoteSearch(search: Record<string, unknown>): NoteSearch {
-  const checklist = search["checklist"];
-  return checklist === 1 || checklist === "1" ? { checklist: true } : {};
+/**
+ * One note: its title and text, which a member who may edit changes in place and saves, who saved
+ * it last, its checklist, the member's own pin, archive and folder for it, and, for whoever may, its
+ * colour, sharing and deleting it. It gives way to a message when the note is made private or
+ * deleted while open, and drops its checklist then.
+ */
+export function NotePage({ noteId }: { readonly noteId: string }) {
+  const open = useOpenNote(noteId);
+  if (open.state !== "open") return <NoteUnavailable open={open} />;
+  return <NoteDetails note={open.note} viewer={open.viewer} />;
 }
 
-/** Why an open note left the member's screen while they had it open. */
-type Gone = "noLongerShared" | "deleted";
+/** The parts of the note's page around its text, the same however the text is shown. */
+interface NoteParts {
+  readonly header: ReactNode;
+  readonly checklist: ReactNode;
+  readonly about: ReactNode;
+}
+
+function NoteDetails({ note, viewer }: { readonly note: Note; readonly viewer: SignedInMember }) {
+  const canEdit = useCanEdit();
+  const navigate = useNavigate();
+  const parts: NoteParts = {
+    header: (
+      <NoteHeader
+        note={note}
+        onDeleted={() => {
+          // Whatever wasn't saved went with the note.
+          void navigate({ to: notesPath, ignoreBlocker: true });
+        }}
+      />
+    ),
+    checklist: <Checklist noteId={note.id} canEdit={canEdit} />,
+    about: <AboutNote note={note} viewerId={viewer.id} canEdit={canEdit} />,
+  };
+  if (canEdit) return <EditableNote note={note} viewerId={viewer.id} parts={parts} />;
+  return (
+    <NoteLayout
+      parts={parts}
+      above={
+        <SavedByBanner
+          noteId={note.id}
+          viewerId={viewer.id}
+          version={note.version}
+          baseVersion={note.version}
+          dirty={false}
+        />
+      }
+    >
+      <Card>
+        <MarkdownView value={note.text} />
+      </Card>
+    </NoteLayout>
+  );
+}
 
 /**
- * One note: its title and text, which a member who may edit changes and saves, who saved it last,
- * its checklist, the member's own pin, archive and folder for it, and, for whoever may, its colour,
- * sharing and deleting it. It gives way to a message when the note is made private or deleted
- * while open, and drops its checklist then. `newChecklist` starts its checklist at once.
+ * The page: the header, then the note and its checklist, with "About this note" on the right from
+ * 1280px and under the checklist below that.
  */
-export function NotePage({
-  noteId,
-  newChecklist = false,
+function NoteLayout({
+  parts,
+  above,
+  children,
 }: {
-  readonly noteId: string;
-  readonly newChecklist?: boolean;
+  readonly parts: NoteParts;
+  /** The banners above the note's card. */
+  readonly above: ReactNode;
+  /** The note's card. */
+  readonly children: ReactNode;
 }) {
-  const { t } = useTranslation("notes");
-  const details = useNote(noteId);
-  const session = useSession();
-  const queryClient = useQueryClient();
-  const viewer = session.data?.signedIn === true ? session.data.member : undefined;
-  const [gone, setGone] = useState<Gone | undefined>(undefined);
-  const notFound = problemTypeOf(details.error) === problemTypes.notFound;
-
-  function leave(why: Gone) {
-    setGone(why);
-    queryClient.removeQueries({ queryKey: checklistQueryKey(noteId) });
-  }
-
-  // Its owner still sees a note they made private, on another device say.
-  useLiveEvent(noteHiddenEvent.type, (event) => {
-    const parsed = noteHiddenEvent.schema.safeParse(event);
-    const ownerId = details.data?.ownerId;
-    if (parsed.success && parsed.data.noteId === noteId && ownerId !== viewer?.id) {
-      leave("noLongerShared");
-    }
-  });
-  useLiveEvent(noteDeletedEvent.type, (event) => {
-    const parsed = noteDeletedEvent.schema.safeParse(event);
-    if (parsed.success && parsed.data.noteId === noteId) leave("deleted");
-  });
-  useEffect(() => {
-    if (notFound) queryClient.removeQueries({ queryKey: checklistQueryKey(noteId) });
-  }, [notFound, queryClient, noteId]);
-
-  if (gone !== undefined) {
-    return (
-      <PageLayout>
-        <PageHeader title={t(`note.${gone}`)} />
-        <div>
-          <RouterButtonLink
-            to={notesPath}
-            variant="secondary"
-            iconLeft={<Icon name="arrow-left" size={14} />}
-          >
-            {t("note.backToNotes")}
-          </RouterButtonLink>
-        </div>
-      </PageLayout>
-    );
-  }
-  if (details.isError) {
-    return (
-      <PageLayout>
-        <BackLink />
-        <Alert tone="danger">{t(notFound ? "note.notFound" : "note.loadFailed")}</Alert>
-      </PageLayout>
-    );
-  }
-  if (!details.isSuccess || viewer === undefined) {
-    return (
-      <PageLayout>
-        <BackLink />
-      </PageLayout>
-    );
-  }
-  return <NoteDetails note={details.data} viewer={viewer} newChecklist={newChecklist} />;
-}
-
-function NoteDetails({
-  note,
-  viewer,
-  newChecklist,
-}: {
-  readonly note: Note;
-  readonly viewer: SignedInMember;
-  readonly newChecklist: boolean;
-}) {
-  const { t } = useTranslation("notes");
-  const canEdit = useCanEdit();
-  const owner = note.ownerId === viewer.id;
-  // An admin is always a Parent, so the role alone says whether they may delete a shared note.
-  const canDelete = canEdit && (owner || (note.shared && viewer.role === "parent"));
-  // Undefined while nothing is changed: the form then shows the note as the server has it.
-  const [draft, setDraft] = useState<NoteSave | undefined>(undefined);
-  // Counts restores: each starts the form afresh from the restored note, its draft and any save
-  // refused as saved since dropped, as the restore's confirmation said.
-  const [restores, setRestores] = useState(0);
-
-  function restored() {
-    setDraft(undefined);
-    setRestores((count) => count + 1);
-  }
-
   return (
     <PageLayout>
-      <PageHeader
-        eyebrow={<BackLink />}
-        title={
-          <span className="wrap-anywhere">{note.title === "" ? t("untitled") : note.title}</span>
-        }
-        description={<SavedBy note={note} />}
-        actions={
-          <>
-            <NoteHistory noteId={note.id} canRestore={canEdit} onRestored={restored} />
-            {canDelete ? <DeleteNote noteId={note.id} /> : null}
-            {/* The colour has its own field below, so the menu leaves it out. */}
-            <NoteActionsMenu note={note} canRecolour={false} />
-          </>
-        }
-      />
-      <SavedByBanner
-        noteId={note.id}
-        viewerId={viewer.id}
-        version={note.version}
-        baseVersion={draft?.baseVersion ?? note.version}
-        dirty={draft !== undefined}
-      />
-      {owner && canEdit ? <ShareSwitch note={note} /> : null}
-      {canEdit ? <ColourPicker note={note} /> : null}
-      {canEdit ? (
-        <NoteForm key={restores} note={note} draft={draft} onDraftChange={setDraft} />
-      ) : (
-        <MarkdownView value={note.text} />
-      )}
-      <Checklist noteId={note.id} canEdit={canEdit} startNew={newChecklist} />
+      {parts.header}
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {above}
+          {children}
+          {parts.checklist}
+        </div>
+        <div className="xl:w-72 xl:flex-none">{parts.about}</div>
+      </div>
     </PageLayout>
+  );
+}
+
+/** The title, who saved it last, and the member's actions: Pin, History and the ⋯ menu. */
+function NoteHeader({ note, onDeleted }: { readonly note: Note; readonly onDeleted: () => void }) {
+  const { t } = useTranslation("notes");
+  const wide = useMediaQuery(SIDE_BAR_QUERY);
+  return (
+    <PageHeader
+      eyebrow={<BackLink />}
+      title={
+        <span className="wrap-anywhere">{note.title === "" ? t("untitled") : note.title}</span>
+      }
+      description={<SavedBy note={note} />}
+      actions={
+        <>
+          {/* An archived note is never pinned: it is brought back first. */}
+          {note.archived ? null : <PinButton noteId={note.id} pinned={note.pinned} />}
+          {wide ? (
+            <RouterButtonLink
+              to={noteHistoryPath(note.id)}
+              variant="secondary"
+              iconLeft={<Icon name="history" size={14} />}
+            >
+              {t("history.open")}
+            </RouterButtonLink>
+          ) : (
+            <RouterIconButtonLink
+              to={noteHistoryPath(note.id)}
+              variant="secondary"
+              label={t("history.open")}
+              icon={<Icon name="history" size={16} />}
+            />
+          )}
+          {/* The colour has its own field in "About this note", so the menu leaves it out. */}
+          <NoteActionsMenu
+            note={note}
+            canRecolour={false}
+            offersPin={false}
+            onDeleted={onDeleted}
+          />
+        </>
+      }
+    />
+  );
+}
+
+/** The member's own pin of the note, a toggle; a failure shows as a toast. */
+function PinButton({ noteId, pinned }: { readonly noteId: string; readonly pinned: boolean }) {
+  const { t } = useTranslation("notes");
+  const toast = useToast();
+  const pin = usePinNote(noteId);
+  return (
+    <IconButton
+      variant="secondary"
+      label={t("filing.pin")}
+      aria-pressed={pinned}
+      disabled={pin.isPending}
+      icon={<Icon name="pin" size={16} />}
+      className={cn(pinned && "bg-accent")}
+      onClick={() => {
+        pin.mutate(!pinned, {
+          onError: (error) => {
+            toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
+          },
+        });
+      }}
+    />
   );
 }
 
@@ -213,31 +225,36 @@ function SavedBy({ note }: { readonly note: Note }) {
 }
 
 /**
- * The title and text, saved when the member says so, from the version their edit started. While
- * they have changes not saved, a refetch, such as a change to the note's sharing sets off, leaves
- * them as they are. A save refused because the note was saved since shows the newer version beside
+ * The title and text, edited in place and saved when the member says so, from the version their
+ * edit started. While they have changes not saved, a footer offers to save or discard them, a
+ * refetch, such as a change to the note's sharing sets off, leaves them as they are, and leaving the
+ * page asks first. A save refused because the note was saved since shows the newer version above
  * the member's own, to save theirs over it, keep theirs as a new note or take the newer one.
  */
-function NoteForm({
+function EditableNote({
   note,
-  draft,
-  onDraftChange,
+  viewerId,
+  parts,
 }: {
   readonly note: Note;
-  readonly draft: NoteSave | undefined;
-  readonly onDraftChange: Dispatch<SetStateAction<NoteSave | undefined>>;
+  readonly viewerId: string;
+  readonly parts: NoteParts;
 }) {
   const { t } = useTranslation("notes");
+  // Undefined while nothing is changed: the form then shows the note as the server has it.
+  const [draft, setDraft] = useState<NoteSave | undefined>(undefined);
   const save = useSaveNote(note.id);
   const createNote = useCreateNote();
   const navigate = useNavigate();
   const editorLabels = useMarkdownEditorLabels();
+  const formId = useId();
   const [needsContent, setNeedsContent] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const guard = useLeaveGuard(draft !== undefined);
   const shown = draft ?? { title: note.title, text: note.text, baseVersion: note.version };
 
   function change(content: NoteContent) {
-    onDraftChange({ ...content, baseVersion: shown.baseVersion });
+    setDraft({ ...content, baseVersion: shown.baseVersion });
     setNeedsContent(false);
     save.reset();
   }
@@ -252,7 +269,7 @@ function NoteForm({
       // What was typed while saving stays a change not saved yet, now from the version saved.
       onSuccess: (saved) => {
         setConflict(false);
-        onDraftChange((current) =>
+        setDraft((current) =>
           current === edited || current === undefined
             ? undefined
             : { ...current, baseVersion: saved.version },
@@ -266,13 +283,13 @@ function NoteForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (draft !== undefined) send(draft);
+    if (draft !== undefined && !conflict && !save.isPending) send(draft);
   }
 
   function saveMine() {
     if (draft === undefined) return;
     const rebased = { ...draft, baseVersion: note.version };
-    onDraftChange(rebased);
+    setDraft(rebased);
     send(rebased);
   }
 
@@ -282,65 +299,130 @@ function NoteForm({
       { title: draft.title.trim(), text: draft.text },
       {
         onSuccess: (made) => {
-          onDraftChange(undefined);
-          void navigate({ to: notePath(made.id) });
+          setDraft(undefined);
+          void navigate({ to: notePath(made.id), ignoreBlocker: true });
         },
       },
     );
   }
 
-  function discardMine() {
-    onDraftChange(undefined);
+  function discard() {
+    setDraft(undefined);
+    setNeedsContent(false);
     setConflict(false);
     save.reset();
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <Input
-        label={t("note.noteTitle")}
-        autoComplete="off"
-        maxLength={NOTE_TITLE_MAX_LENGTH}
-        value={shown.title}
-        onChange={(event) => {
-          change({ ...shown, title: event.target.value });
-        }}
-      />
-      <MarkdownEditor
-        label={t("note.text")}
-        value={shown.text}
-        onChange={(text) => {
-          change({ ...shown, text });
-        }}
-        labels={editorLabels}
-      />
-      {needsContent ? <Alert tone="danger">{t("note.needsContent")}</Alert> : null}
-      {conflict && draft !== undefined ? (
-        <SaveConflictPanel
-          note={note}
-          busy={save.isPending ? "save" : createNote.isPending ? "keep" : undefined}
-          onSaveMine={saveMine}
-          onKeepMine={keepMine}
-          onDiscardMine={discardMine}
+    <>
+      <NoteLayout
+        parts={parts}
+        above={
+          <>
+            <SavedByBanner
+              noteId={note.id}
+              viewerId={viewerId}
+              version={note.version}
+              baseVersion={draft?.baseVersion ?? note.version}
+              dirty={draft !== undefined}
+            />
+            {conflict && draft !== undefined ? (
+              <SaveConflictPanel
+                note={note}
+                busy={save.isPending ? "save" : createNote.isPending ? "keep" : undefined}
+                onSaveMine={saveMine}
+                onKeepMine={keepMine}
+                onDiscardMine={discard}
+              />
+            ) : null}
+          </>
+        }
+      >
+        <Card>
+          <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+            <Input
+              label={t("note.noteTitle")}
+              autoComplete="off"
+              maxLength={NOTE_TITLE_MAX_LENGTH}
+              value={shown.title}
+              onChange={(event) => {
+                change({ ...shown, title: event.target.value });
+              }}
+            />
+            <MarkdownEditor
+              label={t("note.text")}
+              value={shown.text}
+              onChange={(text) => {
+                change({ ...shown, text });
+              }}
+              labels={editorLabels}
+              // The edge of a change not saved yet, as the focus draws it.
+              className={cn(draft !== undefined && "border-ring shadow-halo")}
+            />
+            {needsContent ? <Alert tone="danger">{t("note.needsContent")}</Alert> : null}
+            {save.isError && !conflict ? <Alert tone="danger">{t("note.saveFailed")}</Alert> : null}
+            {createNote.isError ? (
+              <Alert tone="danger">{t(commonErrorKey(createNote.error), { ns: "common" })}</Alert>
+            ) : null}
+            <p role="status" className="m-0 type-body-sm text-subtle-foreground empty:hidden">
+              {save.isSuccess && draft === undefined ? t("note.saved") : null}
+            </p>
+          </form>
+        </Card>
+      </NoteLayout>
+      {/* The conflict's own choices stand in for the footer's while it shows. */}
+      {draft !== undefined && !conflict ? (
+        <FormFooter
+          status={t("note.unsaved")}
+          secondaryLabel={t("note.discard")}
+          onSecondary={discard}
+          primaryLabel={t("note.save")}
+          form={formId}
+          saving={save.isPending}
+          width="wide"
+          replacesBottomBar={false}
         />
       ) : null}
-      {save.isError && !conflict ? <Alert tone="danger">{t("note.saveFailed")}</Alert> : null}
-      {createNote.isError ? (
-        <Alert tone="danger">{t(commonErrorKey(createNote.error), { ns: "common" })}</Alert>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="submit"
-          loading={save.isPending && !conflict}
-          disabled={draft === undefined || conflict}
-        >
-          {t("note.save")}
-        </Button>
-        <p role="status" className="m-0 type-body-sm text-subtle-foreground">
-          {save.isSuccess && draft === undefined ? t("note.saved") : null}
-        </p>
+      <LeaveDialog guard={guard} subject="changes" />
+    </>
+  );
+}
+
+/**
+ * "About this note": its sharing, for its owner; its colour, for a member who may change it; the
+ * member's own folder for it; and who made it, when. A member who may only view sees their folder
+ * alone.
+ */
+function AboutNote({
+  note,
+  viewerId,
+  canEdit,
+}: {
+  readonly note: Note;
+  readonly viewerId: string;
+  readonly canEdit: boolean;
+}) {
+  const { t } = useTranslation("notes");
+  const owner = note.ownerId === viewerId;
+  const shown = [
+    owner && canEdit ? <ShareSwitch key="share" note={note} /> : null,
+    canEdit ? <ColourPicker key="colour" note={note} /> : null,
+    <YourFolder key="folder" note={note} />,
+    canEdit ? <MadeBy key="made" note={note} owner={owner} /> : null,
+  ].filter((part) => part !== null);
+  return (
+    <Card title={t("note.about")}>
+      <div className="flex flex-col gap-4">
+        {shown.map((part, index) => (
+          <Fragment key={part.key}>
+            {index === 0 ? null : (
+              <hr className="m-0 border-0 border-t border-solid border-border" />
+            )}
+            {part}
+          </Fragment>
+        ))}
       </div>
-    </form>
+    </Card>
   );
 }
 
@@ -375,6 +457,7 @@ function ColourPicker({ note }: { readonly note: Note }) {
       <NoteColourField
         value={recolour.isPending ? recolour.variables : note.colour}
         disabled={recolour.isPending}
+        hint={t("colour.hint")}
         onChange={(colour) => {
           recolour.mutate(colour);
         }}
@@ -386,61 +469,101 @@ function ColourPicker({ note }: { readonly note: Note }) {
   );
 }
 
-/** Deletes the note once the member confirms, then leads back to the notes. */
-function DeleteNote({ noteId }: { readonly noteId: string }) {
+/** The member's own folder for the note, which only they see, moved through Move to folder. */
+function YourFolder({ note }: { readonly note: Note }) {
   const { t } = useTranslation("notes");
-  const deleteNote = useDeleteNote(noteId);
-  const navigate = useNavigate();
-  const [confirming, setConfirming] = useState(false);
-
-  function close() {
-    setConfirming(false);
-    deleteNote.reset();
-  }
+  const folders = useNoteFolders();
+  const labelId = useId();
+  const [moving, setMoving] = useState(false);
+  const folder =
+    note.folderId === null
+      ? undefined
+      : folders.data?.folders.find((candidate) => candidate.id === note.folderId);
+  // A folder not loaded yet isn't No folder.
+  const known = note.folderId === null || folders.isSuccess;
 
   return (
-    <>
-      <Button
-        variant="danger-ghost"
-        iconLeft={<Icon name="trash-2" size={14} />}
-        onClick={() => {
-          setConfirming(true);
-        }}
-      >
-        {t("delete.action")}
-      </Button>
-      <Dialog
-        open={confirming}
-        tone="danger"
-        title={t("delete.title")}
-        description={t("delete.body")}
-        closeLabel={t("delete.close")}
-        onClose={close}
-        actions={
-          <>
-            <Button variant="secondary" onClick={close}>
-              {t("delete.cancel")}
-            </Button>
-            <Button
-              variant="danger"
-              loading={deleteNote.isPending}
-              onClick={() => {
-                // Not mutate's onSuccess: the note's own deleted event may reach this tab before
-                // the answer does and replace this screen, and an unmounted mutate calls nothing.
-                void deleteNote.mutateAsync().then(
-                  () => navigate({ to: notesPath }),
-                  // The dialog shows the failure.
-                  () => undefined,
-                );
-              }}
-            >
-              {t("delete.confirm")}
-            </Button>
-          </>
-        }
-      >
-        {deleteNote.isError ? <Alert tone="danger">{t("delete.failed")}</Alert> : null}
-      </Dialog>
-    </>
+    <div className="flex flex-col gap-0.5">
+      <span id={labelId} className="type-label text-foreground">
+        {t("note.yourFolder")}
+      </span>
+      <div className="flex min-h-control-md items-center gap-2.5">
+        <span
+          aria-labelledby={labelId}
+          className="flex min-w-0 flex-1 items-center gap-2 type-body text-foreground"
+        >
+          {!known ? null : folder === undefined ? (
+            <>
+              <Icon name="inbox" size={16} className="flex-none text-muted-foreground" />
+              {t("filing.noFolder")}
+            </>
+          ) : (
+            <>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2.5 flex-none rounded-full",
+                  memberColourSwatches[folder.colour],
+                )}
+              />
+              <span className="min-w-0 truncate">{folder.name}</span>
+            </>
+          )}
+        </span>
+        <Button
+          variant="ghost"
+          aria-label={t("filing.moveTo")}
+          onClick={() => {
+            setMoving(true);
+          }}
+        >
+          {t("filing.move")}
+        </Button>
+      </div>
+      <p className="m-0 type-body-sm text-subtle-foreground">{t("note.folderHint")}</p>
+      {moving ? (
+        <MoveToFolderDialog
+          noteId={note.id}
+          folderId={note.folderId}
+          onClose={() => {
+            setMoving(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** "Made by <name>, <day>", with their avatar; named once the members load. */
+function MadeBy({ note, owner }: { readonly note: Note; readonly owner: boolean }) {
+  const { t, i18n } = useTranslation("notes");
+  const members = useMembers();
+  if (!members.isSuccess) return null;
+  const maker = members.data.members.find((member) => member.id === note.ownerId);
+  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(
+    new Date(note.createdAt),
+  );
+  return (
+    <p className="m-0 flex items-center gap-2.5 type-body-sm text-muted-foreground">
+      {maker === undefined ? null : (
+        // The words beside it say who it is; the avatar is decoration here.
+        <span aria-hidden="true" className="grid flex-none">
+          <Avatar
+            name={maker.displayName}
+            color={maker.colour}
+            size="sm"
+            {...(maker.avatarUrl === null ? {} : { src: maker.avatarUrl })}
+          />
+        </span>
+      )}
+      <span className="min-w-0">
+        {owner
+          ? t("note.madeByYou", { date })
+          : t("note.madeBy", {
+              name: maker === undefined ? t("note.unknownMember") : memberName(maker, t),
+              date,
+            })}
+      </span>
+    </p>
   );
 }

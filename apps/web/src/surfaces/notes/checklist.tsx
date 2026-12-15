@@ -3,8 +3,17 @@ import {
   CHECKLIST_MAX_INDENT,
   type ChecklistItem,
 } from "@nothomealone/contracts";
-import { Alert, Button, cn, Icon, Input, useToast } from "@nothomealone/design-system";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  cn,
+  Icon,
+  Input,
+  ProgressBar,
+  useToast,
+} from "@nothomealone/design-system";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddChecklistItem, useChecklist } from "../../api/notes.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
@@ -20,23 +29,21 @@ interface Insertion {
 }
 
 /**
- * A note's checklist under its text, each item saved on its own. A note with none offers to start
- * one to a member who may edit; `startNew` starts it at once, its new item's input focused.
+ * A note's checklist in a card under its text, with how many of its items are done, each item saved
+ * on its own. A note with none offers to start one to a member who may edit, its new item's input
+ * focused.
  */
 export function Checklist({
   noteId,
   canEdit,
-  startNew,
 }: {
   readonly noteId: string;
   readonly canEdit: boolean;
-  readonly startNew: boolean;
 }) {
   const { t } = useTranslation("notes");
   const checklist = useChecklist(noteId);
   const nameOf = useMemberName();
-  const headingId = useId();
-  const [started, setStarted] = useState(startNew);
+  const [started, setStarted] = useState(false);
   const [insertion, setInsertion] = useState<Insertion | undefined>(undefined);
   const [focusItemId, setFocusItemId] = useState<string | undefined>(undefined);
 
@@ -67,12 +74,24 @@ export function Checklist({
     }));
   }
 
+  const ticked = items.filter((item) => item.tickedBy !== null).length;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId} className="m-0 type-label text-subtle-foreground">
-        {t("checklist.label")}
-      </h2>
-      <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
+    <Card
+      title={t("checklist.label")}
+      padding="none"
+      actions={
+        items.length === 0 ? null : (
+          <span className="flex items-center gap-2.5 type-body-sm whitespace-nowrap text-muted-foreground tabular-nums">
+            {/* The words beside it say how far along it is; under 768px they keep the title's room alone. */}
+            <span aria-hidden="true" className="hidden w-24 md:block">
+              <ProgressBar value={ticked} max={items.length} />
+            </span>
+            {t("checklist.done", { ticked, count: items.length })}
+          </span>
+        )
+      }
+    >
+      <ul aria-label={t("checklist.label")} className="m-0 flex list-none flex-col px-2 py-1">
         {items.flatMap((item, index) => [
           <ChecklistItemRow
             key={item.id}
@@ -113,13 +132,15 @@ export function Checklist({
         ])}
       </ul>
       {canEdit ? (
-        <NewItemInput
-          noteId={noteId}
-          startIndent={0}
-          focusRequest={started && items.length === 0 ? 1 : 0}
-        />
+        <div className="px-2 pb-1">
+          <NewItemInput
+            noteId={noteId}
+            startIndent={0}
+            focusRequest={started && items.length === 0 ? 1 : 0}
+          />
+        </div>
       ) : null}
-    </section>
+    </Card>
   );
 }
 

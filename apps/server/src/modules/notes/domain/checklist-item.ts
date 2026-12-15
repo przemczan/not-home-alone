@@ -72,6 +72,36 @@ export function newChecklistItem(details: {
   };
 }
 
+/**
+ * A new note's checklist, its items in the order given and numbered 0 to n-1, each checked as
+ * {@link newChecklistItem} checks it. Throws `InvalidChecklistItem` for more than
+ * {@link CHECKLIST_MAX_ITEMS} items.
+ */
+export function newChecklist(details: {
+  readonly familyId: string;
+  readonly noteId: string;
+  readonly items: readonly { readonly text: string; readonly indent: number }[];
+  readonly newId: () => string;
+  readonly by: string;
+  readonly at: Date;
+}): ChecklistItem[] {
+  if (details.items.length > CHECKLIST_MAX_ITEMS) {
+    throw new InvalidChecklistItem(`A checklist has at most ${String(CHECKLIST_MAX_ITEMS)} items.`);
+  }
+  return details.items.map((item, position) => ({
+    ...newChecklistItem({
+      id: details.newId(),
+      familyId: details.familyId,
+      noteId: details.noteId,
+      text: item.text,
+      indent: item.indent,
+      by: details.by,
+      at: details.at,
+    }),
+    position,
+  }));
+}
+
 /** An item's text as stored: trimmed, 1 to 200 characters. */
 export function checklistText(text: string): string {
   const trimmed = text.trim();

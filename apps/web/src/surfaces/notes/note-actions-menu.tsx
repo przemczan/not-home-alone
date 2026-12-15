@@ -11,39 +11,47 @@ import {
 } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useArchiveNote, usePinNote, useRecolourNote } from "../../api/notes.ts";
+import { usePinNote, useRecolourNote } from "../../api/notes.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { NoteColourField } from "./colour-field.tsx";
+import { DeleteNoteDialog, useCanDelete } from "./delete-note-dialog.tsx";
 import { MoveToFolderDialog } from "./move-to-folder-dialog.tsx";
+import { useArchiveWithUndo } from "./use-archive-with-undo.tsx";
 
-/** What the menu reads of a note: the member's own filing of it, and its colour. */
+/** What the menu reads of a note: the member's own filing of it, its colour, and who may delete it. */
 export type NoteForActions = Pick<
   NoteSummary,
-  "id" | "folderId" | "pinned" | "archived" | "colour"
+  "id" | "title" | "ownerId" | "shared" | "folderId" | "pinned" | "archived" | "colour"
 >;
 
 /**
  * A note's actions for the member (docs/notes/spec.md › Folders, pins and archive): pinning,
  * archiving and filing it in a folder are theirs alone and need only view; its colour is the same
- * for everyone, so it is offered only to a member who may change the note.
+ * for everyone, so it is offered only to a member who may change the note; deleting it only to
+ * whoever may (useCanDelete), once confirmed. Archiving says so in a toast with Undo.
  */
 export function NoteActionsMenu({
   note,
   canRecolour,
+  offersPin = true,
+  onDeleted,
+  className,
 }: {
   readonly note: NoteForActions;
   readonly canRecolour: boolean;
+  /** False where Pin has a button of its own beside the menu, as in the note's header. */
+  readonly offersPin?: boolean;
+  /** Called once the note is deleted, such as to leave its screen. */
+  readonly onDeleted?: () => void;
+  /** Classes for the wrapper around the ⋯ button. */
+  readonly className?: string;
 }) {
   const { t } = useTranslation("notes");
   const toast = useToast();
   const pin = usePinNote(note.id);
-  const archive = useArchiveNote(note.id);
-  const [open, setOpen] = useState<"move" | "colour" | undefined>(undefined);
-
-  // Pinning and archiving take no confirmation, so a failure shows as a toast.
-  function showError(error: unknown) {
-    toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
-  }
+  const archive = useArchiveWithUndo(note);
+  const canDelete = useCanDelete(note);
+  const [open, setOpen] = useState<"move" | "colour" | "delete" | undefined>(undefined);
 
   function close() {
     setOpen(undefined);
@@ -51,7 +59,7 @@ export function NoteActionsMenu({
 
   const items: MenuItem[] = [
     // An archived note shows only in Archive, never pinned: it is brought back first.
-    ...(note.archived
+    ...(note.archived || !offersPin
       ? []
       : [
           {
@@ -59,24 +67,27 @@ export function NoteActionsMenu({
             icon: <Icon name={note.pinned ? "pin-off" : "pin"} size={14} />,
             disabled: pin.isPending,
             onSelect: () => {
-              pin.mutate(!note.pinned, { onError: showError });
+              // Pinning takes no confirmation, so a failure shows as a toast.
+              pin.mutate(!note.pinned, {
+                onError: (error) => {
+                  toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
+                },
+              });
             },
           },
         ]),
-    {
-      label: t(note.archived ? "filing.unarchive" : "filing.archive"),
-      icon: <Icon name={note.archived ? "archive-restore" : "archive"} size={14} />,
-      disabled: archive.isPending,
-      onSelect: () => {
-        archive.mutate(!note.archived, { onError: showError });
-      },
-    },
     {
       label: t("filing.moveTo"),
       icon: <Icon name="folder-input" size={14} />,
       onSelect: () => {
         setOpen("move");
       },
+    },
+    {
+      label: t(note.archived ? "filing.unarchive" : "filing.archive"),
+      icon: <Icon name={note.archived ? "archive-restore" : "archive"} size={14} />,
+      disabled: archive.isPending,
+      onSelect: archive.toggle,
     },
     ...(canRecolour
       ? [
@@ -89,6 +100,19 @@ export function NoteActionsMenu({
           },
         ]
       : []),
+    ...(canDelete
+      ? [
+          { divider: true },
+          {
+            label: t("delete.action"),
+            icon: <Icon name="trash-2" size={14} />,
+            danger: true,
+            onSelect: () => {
+              setOpen("delete");
+            },
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -97,6 +121,7 @@ export function NoteActionsMenu({
         align="end"
         width={220}
         items={items}
+        {...(className === undefined ? {} : { className })}
         trigger={
           <IconButton
             label={t("filing.menu")}
@@ -110,6 +135,13 @@ export function NoteActionsMenu({
       ) : null}
       {open === "colour" ? (
         <NoteColourDialog noteId={note.id} colour={note.colour} onClose={close} />
+      ) : null}
+      {open === "delete" ? (
+        <DeleteNoteDialog
+          note={note}
+          onClose={close}
+          {...(onDeleted === undefined ? {} : { onDeleted })}
+        />
       ) : null}
     </>
   );

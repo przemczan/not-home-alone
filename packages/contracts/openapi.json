@@ -41735,12 +41735,12 @@
       },
       "post": {
         "operationId": "createNote",
-        "description": "Makes a note owned by the caller; a new note is private.",
+        "description": "Makes a note owned by the caller, with its checklist items when given; a new note is private, and its version 1 holds the items.",
         "x-module": "notes",
         "x-access": "edit",
         "requestBody": {
           "required": true,
-          "description": "The note's title and text; at least one of them is not empty.",
+          "description": "The note's title, text and checklist; at least one of them is not empty, a title, some text or an item.",
           "content": {
             "application/json": {
               "schema": {
@@ -41755,11 +41755,37 @@
                     "type": "string",
                     "maxLength": 100000,
                     "description": "The note's text in Markdown, up to 100,000 characters; may be empty when it has a title."
+                  },
+                  "checklist": {
+                    "description": "The note's checklist items in their order, up to 200; none when left out.",
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "The item's text, 1 to 200 characters once trimmed."
+                        },
+                        "indent": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "How far the item is indented: 0 for none, 1 for one level."
+                        }
+                      },
+                      "required": ["text"],
+                      "additionalProperties": false,
+                      "description": "A checklist item as a new note's draft holds it."
+                    }
                   }
                 },
                 "required": ["title", "text"],
                 "additionalProperties": false,
-                "description": "The note's title and text; at least one of them is not empty."
+                "description": "The note's title, text and checklist; at least one of them is not empty, a title, some text or an item."
               }
             }
           }

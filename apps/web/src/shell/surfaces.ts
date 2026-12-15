@@ -96,5 +96,10 @@ declare module "@tanstack/react-router" {
      * scrolls its own parts, as a chat conversation with its own header and back arrow does.
      */
     readonly fullScreenOnPhone?: boolean;
+    /**
+     * Under 768px the page's own footer takes the bottom bar's place, as a full-page form's
+     * actions do while something new is made; the page pads the safe area itself.
+     */
+    readonly ownFooterOnPhone?: boolean;
   }
 }

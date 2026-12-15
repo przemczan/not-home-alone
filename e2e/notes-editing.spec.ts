@@ -21,7 +21,7 @@ async function appendText(page: Page, text: string): Promise<void> {
 
 /** Saves the note's title and text with the form's own button. */
 async function saveNote(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await page.getByRole("button", { name: "Zapisz zmiany", exact: true }).click();
 }
 
 /** The banner naming the member whose save of the open note reached this screen. */
@@ -192,7 +192,7 @@ test("a checklist's items are saved one by one, live to the other member, and ne
     await openLive(ben, `/notes/${noteId}`);
     await expect(checklist(anna)).toHaveCount(0);
     await anna.getByRole("button", { name: "Dodaj listę kontrolną" }).click();
-    await expect(anna.getByRole("heading", { level: 2, name: "Lista kontrolna" })).toBeVisible();
+    await expect(anna.getByRole("heading", { level: 3, name: "Lista kontrolna" })).toBeVisible();
     const newItem = anna.getByRole("textbox", { name: "Dodaj punkt" });
     await expect(newItem).toBeFocused();
     for (const item of ["Mleko", "Chleb", "Masło"]) {

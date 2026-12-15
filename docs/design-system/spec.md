@@ -225,6 +225,11 @@ One pattern for every form
     sending a chat message or a comment. Enter submits and the field stays
     focused.
   - **Its own page** for settings, where each card saves on its own.
+  - **A full page** only for a note's editor, new or edited, since the
+    Markdown editor needs the room. Its actions sit in a sticky footer at
+    the page's foot: Cancel and the primary on the right, what isn't saved
+    on the left. Under 768px the footer takes the bottom bar's place while
+    something new is made. Leaving with changes asks first.
 - **Fields:** the label above (14px, medium), "(optional)" instead of
   asterisks, help under the field (14px), which an error replaces.
 - **Widths** follow the content: number `field-xs`, time `field-sm`, date and

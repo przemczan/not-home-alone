@@ -4,26 +4,64 @@
   "list": {
     "title": "Notes",
     "newNote": "New note",
-    "empty": "There are no notes yet. A new note is private until you share it with the family.",
-    "emptyViewOnly": "There are no notes to see yet.",
-    "by": "by {{name}}",
+    "newChecklist": "New checklist",
+    "emptyTitle": "No notes yet",
+    "empty": "A new note is private until you share it with the family.",
     "private": "Private",
-    "shared": "Shared with the family",
-    "loadFailed": "The notes couldn't be loaded. Try again.",
-    "newChecklist": "New checklist"
+    "shared": "Shared",
+    "loading": "Loading notes",
+    "slow": "This is taking longer than usual.",
+    "loadFailed": "The notes couldn't be loaded.",
+    "loadFailedHint": "Check your connection, then try again.",
+    "retry": "Try again",
+    "edited": {
+      "yesterday": "Yesterday"
+    }
   },
   "newNote": {
     "title": "New note",
+    "checklistTitle": "New checklist",
     "noteTitle": "Title",
+    "optional": "(optional)",
+    "titleHint": "Left blank, it's saved as \"Checklist\".",
     "text": "Text",
+    "addText": "Add text",
+    "addTextHint": "Above the list",
+    "addChecklist": "Add checklist",
+    "addChecklistHint": "Under the text",
+    "items": "Items",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "moreForEmpty": "More for this item",
+    "keys": {
+      "newItem": "new item",
+      "indent": "indent",
+      "outdent": "outdent",
+      "move": "move",
+      "deleteEmpty": "on an empty item, delete it"
+    },
     "create": "Save the note",
-    "needsContent": "Give the note a title or some text."
+    "createChecklist": "Save the checklist",
+    "notSaved": "Not saved yet",
+    "cancel": "Cancel",
+    "needsContent": "Give the note a title, some text or an item."
+  },
+  "leave": {
+    "title": "Leave this draft?",
+    "checklistBody": "Your checklist isn't saved. Leaving discards it.",
+    "noteBody": "Your note isn't saved. Leaving discards it.",
+    "changesTitle": "Leave without saving?",
+    "changesBody": "Your changes to this note aren't saved. Leaving discards them.",
+    "stay": "Keep editing",
+    "discard": "Discard the draft",
+    "discardChanges": "Discard the changes",
+    "close": "Close"
   },
   "note": {
     "backToNotes": "All notes",
     "noteTitle": "Title",
     "text": "Text",
-    "save": "Save",
+    "save": "Save changes",
     "saved": "Saved",
     "savedBy": "Saved by {{name}}, {{time}}",
     "unknownMember": "someone no longer in the family",
@@ -32,7 +70,14 @@
     "notFound": "There is no such note, or it isn't shared with you.",
     "loadFailed": "The note couldn't be loaded. Try again.",
     "noLongerShared": "This note is no longer shared.",
-    "deleted": "This note was deleted."
+    "deleted": "This note was deleted.",
+    "unsaved": "Changes not saved",
+    "discard": "Discard",
+    "about": "About this note",
+    "yourFolder": "Your folder",
+    "folderHint": "Only you see your folders.",
+    "madeBy": "Made by {{name}}, {{date}}",
+    "madeByYou": "Made by you, {{date}}"
   },
   "share": {
     "label": "Share with the family",
@@ -41,9 +86,9 @@
   },
   "delete": {
     "action": "Delete the note",
-    "title": "Delete this note?",
-    "body": "Deleting is final: the note doesn't go to a bin and can't be brought back.",
-    "confirm": "Delete",
+    "title": "Delete {{title}}?",
+    "body": "Deleting is final: the note and its history don't go to a bin and can't be brought back.",
+    "confirm": "Delete the note",
     "cancel": "Cancel",
     "close": "Close",
     "failed": "The note couldn't be deleted. Try again."
@@ -67,7 +112,10 @@
     "deleteBody": "Its notes move to No folder; none of them is deleted.",
     "deleteConfirm": "Delete",
     "loadFailed": "Your folders couldn't be loaded. Try again.",
-    "notFound": "This folder no longer exists."
+    "notFound": "This folder no longer exists.",
+    "count_one": "{{count}} note",
+    "count_other": "{{count}} notes",
+    "private": "Only you see this folder."
   },
   "filing": {
     "menu": "Note actions",
@@ -81,10 +129,17 @@
     "unarchive": "Unarchive",
     "archiveView": "Archive",
     "pinned": "Pinned",
-    "pinnedMark": "Pinned",
     "other": "Other",
-    "emptyFolder": "There are no notes here yet.",
-    "emptyArchive": "There are no archived notes."
+    "moveHint": "Only you see your folders. Everyone else keeps the note where they filed it.",
+    "emptyFolderTitle": "Nothing in {{name}}",
+    "emptyFolder": "Move a note here from its ⋯ menu.",
+    "emptyNoFolderTitle": "Every note is in a folder",
+    "emptyNoFolder": "Notes outside your folders show here.",
+    "emptyArchiveTitle": "Nothing archived",
+    "emptyArchive": "Archived notes wait here, out of your list, until you bring them back.",
+    "archived": "{{title}} archived.",
+    "unarchived": "{{title}} is back in your notes.",
+    "undo": "Undo"
   },
   "colour": {
     "label": "Colour",
@@ -134,7 +189,6 @@
     "restoredFrom": "Restored version {{number}}",
     "empty": "There are no versions yet.",
     "loadFailed": "The history couldn't be loaded. Try again.",
-    "back": "Back to the history",
     "notFound": "This version is no longer in the history.",
     "versionLoadFailed": "This version couldn't be loaded. Try again.",
     "restore": "Restore this version",
@@ -142,6 +196,9 @@
     "restoreBody": "The current one stays in the history. Unsaved changes are lost.",
     "restoreConfirm": "Restore",
     "cancel": "Cancel",
-    "restored": "Version restored"
+    "restored": "Version restored",
+    "description": "The last 20 versions. Restoring one adds a new version, so nothing is lost.",
+    "isCurrent": "This is the note as it is now.",
+    "nowAt": "The note is at version {{number}} now."
   }
 }

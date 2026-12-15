@@ -6,7 +6,7 @@ import { expectTouchFriendly, isPhone } from "./support/layout.ts";
 import { makeNote, noteCard, shareNote } from "./support/notes.ts";
 import { displayNameOf, openLive, unique } from "./support/shopping-list.ts";
 
-/** The places of a member's notebook: All notes, No folder, their folders and Archive. */
+/** The tabs of a member's notebook: All notes, No folder, their folders and Archive. */
 function folderBar(page: Page) {
   return page.getByRole("navigation", { name: "Foldery" });
 }
@@ -16,7 +16,8 @@ function folderBar(page: Page) {
  * phone, a dialog in the middle from 768px. The screen then shows it.
  */
 async function makeFolder(page: Page, name: string, colour: string): Promise<void> {
-  await folderBar(page).getByRole("button", { name: "Nowy folder" }).click();
+  // Beside the tabs, as an icon alone on a phone, its name its label.
+  await page.getByRole("button", { name: "Nowy folder" }).click();
   const dialog = page.getByRole("dialog", { name: "Nowy folder" });
   await expect(dialog).toBeVisible();
   // Measured once the sheet or dialog has finished opening.
@@ -88,7 +89,7 @@ test("one member files a shared note for themselves alone, and its owner's colou
 
   await test.step("B makes a folder, files A's note in it, pins it and archives a note of their own", async () => {
     await makeFolder(ben, folder, "Zielony");
-    await expect(ben.getByText("Nie ma tu jeszcze notatek.")).toBeVisible();
+    await expect(ben.getByText(`Folder ${folder} jest pusty`)).toBeVisible();
 
     await folderBar(ben).getByRole("link", { name: "Wszystkie notatki" }).click();
     await moveToFolder(ben, title, folder);
@@ -102,6 +103,7 @@ test("one member files a shared note for themselves alone, and its owner's colou
     await openNoteActions(ben, benOwn);
     await ben.getByRole("menuitem", { name: "Archiwizuj" }).click();
     await expect(ben.getByRole("link", { name: benOwn })).toHaveCount(0);
+    await expect(ben.getByText(`Zarchiwizowano notatkę ${benOwn}.`)).toBeVisible();
     await folderBar(ben).getByRole("link", { name: "Archiwum" }).click();
     await expect(folderBar(ben).getByRole("link", { name: "Archiwum" })).toHaveAttribute(
       "aria-current",
@@ -122,9 +124,8 @@ test("one member files a shared note for themselves alone, and its owner's colou
       anna.getByRole("list", { name: "Notatki" }).getByRole("link", { name: title }),
     ).toBeVisible();
     await expect(anna.getByRole("region", { name: "Przypięte" })).toHaveCount(0);
-    await expect(noteCard(anna, title).getByText("Przypięta")).toHaveCount(0);
     await expect(folderBar(anna).getByRole("link", { name: folder })).toHaveCount(0);
-    await expect(folderBar(anna).getByRole("button", { name: `Folder ${folder}` })).toHaveCount(0);
+    await expect(anna.getByRole("button", { name: `Folder ${folder}` })).toHaveCount(0);
   });
 
   await test.step("A recolours the note, and B's card takes the colour without a reload", async () => {

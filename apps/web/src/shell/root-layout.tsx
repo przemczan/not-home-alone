@@ -73,7 +73,8 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     session.data?.signedIn === true ? (session.data.family.name ?? undefined) : undefined;
   const signedIn = session.data?.signedIn === true;
   const online = useOnline();
-  const fullScreenOnPhone = useFullScreenOnPhone();
+  const fullScreenOnPhone = useStaticFlag("fullScreenOnPhone");
+  const ownFooterOnPhone = useStaticFlag("ownFooterOnPhone");
   useOutboxSender();
 
   useEffect(() => {
@@ -156,6 +157,7 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
                 surfaces={surfaces}
                 theme={theme}
                 fullScreenOnPhone={fullScreenOnPhone}
+                ownFooterOnPhone={ownFooterOnPhone}
               >
                 {content}
               </SignedInFrame>
@@ -169,10 +171,10 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   );
 }
 
-/** Whether the page open asks for the whole phone screen (StaticDataRouteOption in surfaces.ts). */
-function useFullScreenOnPhone(): boolean {
+/** Whether the page open asks for a change to the frame (StaticDataRouteOption in surfaces.ts). */
+function useStaticFlag(flag: "fullScreenOnPhone" | "ownFooterOnPhone"): boolean {
   return useMatches({
-    select: (matches) => matches.some((match) => match.staticData.fullScreenOnPhone === true),
+    select: (matches) => matches.some((match) => match.staticData[flag] === true),
   });
 }
 
@@ -183,6 +185,8 @@ interface SignedInFrameProps {
   readonly theme: UseThemeResult;
   /** On phones, the page alone: no app bar, no bottom bar, and only its own parts scroll. */
   readonly fullScreenOnPhone: boolean;
+  /** On phones, no bottom bar: the page's footer takes its place. */
+  readonly ownFooterOnPhone: boolean;
   readonly children: ReactNode;
 }
 
@@ -196,6 +200,7 @@ function SignedInFrame({
   surfaces,
   theme,
   fullScreenOnPhone,
+  ownFooterOnPhone,
   children,
 }: SignedInFrameProps) {
   const modules = useModules();
@@ -225,7 +230,7 @@ function SignedInFrame({
         <main
           className={cn(
             "flex min-w-0 flex-1 flex-col pr-safe pl-safe md:overflow-y-auto md:pb-0",
-            fullScreenOnPhone ? "min-h-0 pb-safe" : "pb-safe-bottom-bar",
+            fullScreenOnPhone ? "min-h-0 pb-safe" : !ownFooterOnPhone && "pb-safe-bottom-bar",
           )}
         >
           {/* A page that fills the height scrolls its own panes, so this column keeps to main's height. */}
@@ -240,7 +245,7 @@ function SignedInFrame({
           </div>
         </main>
       </div>
-      {!wide && !fullScreenOnPhone && (
+      {!wide && !fullScreenOnPhone && !ownFooterOnPhone && (
         <BottomBar navigation={navigation} unreadCounts={unreadCounts} />
       )}
     </>

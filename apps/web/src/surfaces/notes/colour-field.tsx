@@ -1,5 +1,6 @@
 import { memberColours, type MemberColour, type NoteColour } from "@nothomealone/contracts";
 import { RadioGroup, cn } from "@nothomealone/design-system";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { memberColourSwatches } from "../../shell/profile/colour-field.tsx";
 
@@ -20,21 +21,25 @@ const NO_COLOUR = "none";
 
 /**
  * A note's colour (docs/notes/spec.md › Folders, pins and archive): "No colour" and the eight
- * member colours, each a named radio with its swatch.
+ * member colours, each a named radio with its swatch, and help under them when given.
  */
 export function NoteColourField({
   value,
   onChange,
   disabled,
+  hint,
 }: {
   readonly value: NoteColour;
   readonly onChange: (colour: NoteColour) => void;
   readonly disabled?: boolean;
+  readonly hint?: string;
 }) {
   const { t } = useTranslation("notes");
-  return (
+  const hintId = useId();
+  const field = (
     <RadioGroup
       label={t("colour.label")}
+      aria-describedby={hint === undefined ? undefined : hintId}
       direction="row"
       value={value ?? NO_COLOUR}
       disabled={disabled === true}
@@ -74,5 +79,14 @@ export function NoteColourField({
         })),
       ]}
     />
+  );
+  if (hint === undefined) return field;
+  return (
+    <div className="flex flex-col gap-1">
+      {field}
+      <p id={hintId} className="m-0 type-body-sm text-subtle-foreground">
+        {hint}
+      </p>
+    </div>
   );
 }

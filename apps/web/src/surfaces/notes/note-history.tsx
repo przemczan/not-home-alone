@@ -1,133 +1,200 @@
-import type { NoteVersionEntry } from "@nothomealone/contracts";
-import { Alert, Button, Drawer, Icon, useMediaQuery } from "@nothomealone/design-system";
-import { useState } from "react";
+import type { Note, NoteVersionEntry } from "@nothomealone/contracts";
+import {
+  Alert,
+  breakpointQueries,
+  Card,
+  cn,
+  Icon,
+  PageHeader,
+  PageLayout,
+  useMediaQuery,
+} from "@nothomealone/design-system";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useNoteVersions } from "../../api/notes.ts";
-import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
+import { BackLink } from "./back-link.tsx";
 import { NoteVersionView, VersionLabel, VersionSaved } from "./note-version-view.tsx";
+import { NoteUnavailable, useOpenNote } from "./open-note.tsx";
+import { noteHistoryPath, notePath, noteVersionPath } from "./paths.ts";
+import { useCanEdit } from "./use-can-edit.ts";
 
 /**
- * The note's History button and the panel it opens: the note's versions, newest first, each with
- * who saved it and when, which open one by one to read and, for a member who may edit, to restore.
- * The history loads while the panel is open and refetches as the note or its checklist changes
- * (notes-surface.tsx); the panel goes with the page when the note is deleted or hidden.
+ * A note's history, `/notes/<id>/history`: its versions, newest first, each with who saved it and
+ * when, which open one by one to read and, for a member who may edit, to restore. From 1024px the
+ * chosen version, the newest until one is, shows beside the list; below that the list is a page,
+ * and a version (`/notes/<id>/history/<version id>`) another. The history refetches as the note or
+ * its checklist changes (notes-surface.tsx), and gives way to a message as the note is deleted or
+ * made private.
  */
-export function NoteHistory({
+export function NoteHistoryPage({
   noteId,
-  canRestore,
-  onRestored,
+  versionId,
 }: {
   readonly noteId: string;
-  readonly canRestore: boolean;
-  /** Called once a restore is done, the note in the cache as it made it, and the panel closed. */
-  readonly onRestored: () => void;
+  /** The version chosen; none for the list alone. */
+  readonly versionId: string | undefined;
+}) {
+  const open = useOpenNote(noteId);
+  if (open.state !== "open") return <NoteUnavailable open={open} />;
+  return <History note={open.note} versionId={versionId} />;
+}
+
+function History({
+  note,
+  versionId,
+}: {
+  readonly note: Note;
+  readonly versionId: string | undefined;
 }) {
   const { t } = useTranslation("notes");
-  const wide = useMediaQuery(SIDE_BAR_QUERY);
-  const [open, setOpen] = useState(false);
-  // The version being read; the list while undefined.
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
-  const versions = useNoteVersions(noteId, open);
-  const currentId = versions.data?.versions[0]?.id;
+  const wide = useMediaQuery(breakpointQueries.lg);
+  const canRestore = useCanEdit();
+  const versions = useNoteVersions(note.id);
+  const newest = versions.data?.versions[0];
+  const chosenId = versionId ?? (wide ? newest?.id : undefined);
 
-  function close() {
-    setOpen(false);
-    setChosen(undefined);
+  function versionView(chosen: string, page?: Parameters<typeof NoteVersionView>[0]["page"]) {
+    return (
+      <NoteVersionView
+        // Keyed by the version, so a restore's confirmation never carries over to another.
+        key={chosen}
+        noteId={note.id}
+        versionId={chosen}
+        current={chosen === newest?.id}
+        currentNumber={newest?.number}
+        canRestore={canRestore}
+        {...(page === undefined ? {} : { page })}
+      />
+    );
   }
 
+  if (!wide && chosenId !== undefined) {
+    return (
+      <PageLayout>
+        {versionView(chosenId, {
+          eyebrow: <BackLink to={noteHistoryPath(note.id)} label={t("history.title")} />,
+        })}
+      </PageLayout>
+    );
+  }
   return (
-    <>
-      <Button
-        variant="secondary"
-        iconLeft={<Icon name="history" size={14} />}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {t("history.open")}
-      </Button>
-      <Drawer
-        open={open}
+    <PageLayout>
+      <PageHeader
+        eyebrow={
+          <BackLink to={notePath(note.id)} label={note.title === "" ? t("untitled") : note.title} />
+        }
         title={t("history.title")}
-        closeLabel={t("history.close")}
-        onClose={close}
-        placement={wide ? "right" : "bottom"}
-      >
-        {chosen === undefined ? (
-          <VersionList versions={versions} onChoose={setChosen} />
-        ) : (
-          <NoteVersionView
-            noteId={noteId}
-            versionId={chosen}
-            current={chosen === currentId}
-            canRestore={canRestore}
-            onBack={() => {
-              setChosen(undefined);
-            }}
-            onRestored={() => {
-              close();
-              onRestored();
-            }}
-          />
-        )}
-      </Drawer>
-    </>
+        description={t("history.description")}
+      />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <VersionList
+          noteId={note.id}
+          versions={versions}
+          chosenId={chosenId}
+          className="lg:w-85 lg:flex-none"
+        />
+        {chosenId === undefined ? null : versionView(chosenId)}
+      </div>
+    </PageLayout>
   );
 }
 
 /** The versions, newest first, the newest marked Current; each opens to read. */
 function VersionList({
+  noteId,
   versions,
-  onChoose,
+  chosenId,
+  className,
 }: {
+  readonly noteId: string;
   readonly versions: ReturnType<typeof useNoteVersions>;
-  readonly onChoose: (versionId: string) => void;
+  /** The version shown beside the list, if any. */
+  readonly chosenId: string | undefined;
+  readonly className: string;
 }) {
   const { t } = useTranslation("notes");
-  if (versions.isError) return <Alert tone="danger">{t("history.loadFailed")}</Alert>;
-  if (!versions.isSuccess) return null;
-  if (versions.data.versions.length === 0) {
-    return <p className="m-0 type-body text-subtle-foreground">{t("history.empty")}</p>;
+  if (versions.isError) {
+    return (
+      <div className={className}>
+        <Alert tone="danger">{t("history.loadFailed")}</Alert>
+      </div>
+    );
   }
+  if (!versions.isSuccess) return null;
+  const shown = versions.data.versions;
   return (
-    <ul aria-label={t("history.versions")} className="m-0 flex list-none flex-col gap-0.5 p-0">
-      {versions.data.versions.map((version, index) => (
-        <li key={version.id}>
-          <VersionEntry
-            version={version}
-            current={index === 0}
-            onChoose={() => {
-              onChoose(version.id);
-            }}
-          />
-        </li>
-      ))}
-    </ul>
+    <Card
+      title={t("history.versions")}
+      actions={
+        <span className="type-body-sm text-muted-foreground tabular-nums">{shown.length}</span>
+      }
+      padding="none"
+      className={className}
+    >
+      {shown.length === 0 ? (
+        <p className="m-0 p-4 type-body text-subtle-foreground">{t("history.empty")}</p>
+      ) : (
+        <ul
+          aria-label={t("history.versions")}
+          className="m-0 flex list-none flex-col gap-0.5 p-1.5"
+        >
+          {shown.map((version, index) => (
+            <li key={version.id}>
+              <VersionEntry
+                noteId={noteId}
+                version={version}
+                current={index === 0}
+                chosen={version.id === chosenId}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
-/** One version in the list: its number, its title, and who saved it when. */
+/** One version in the list: its number, its title, and who saved it when; it opens the version. */
 function VersionEntry({
+  noteId,
   version,
   current,
-  onChoose,
+  chosen,
 }: {
+  readonly noteId: string;
   readonly version: NoteVersionEntry;
   readonly current: boolean;
-  readonly onChoose: () => void;
+  readonly chosen: boolean;
 }) {
   const { t } = useTranslation("notes");
   return (
-    <button
-      type="button"
-      onClick={onChoose}
-      className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-md border-0 bg-transparent px-2.5 py-2 text-left text-foreground transition-colors duration-fast ease-out hover:bg-accent focus-ring-inset"
+    <Link
+      to={noteVersionPath(noteId, version.id)}
+      aria-current={chosen ? "page" : undefined}
+      className={cn(
+        "relative flex w-full flex-col items-start gap-0.5 rounded-md py-2.5 pr-10 pl-3.5 text-foreground no-underline transition-colors duration-fast ease-out focus-ring-inset lg:pr-3",
+        chosen ? "bg-brand-subtle" : "hover:bg-accent",
+      )}
     >
-      <VersionLabel version={version} current={current} />
-      <span className="type-body wrap-anywhere">
+      {chosen ? (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-2.5 left-0 w-0.75 rounded-full bg-indicator"
+        />
+      ) : null}
+      <span className="type-label">
+        <VersionLabel version={version} current={current} />
+      </span>
+      <span className="w-full truncate type-body">
         {version.title === "" ? t("untitled") : version.title}
       </span>
       <VersionSaved version={version} />
-    </button>
+      {/* Below 1024px each version opens a page of its own. */}
+      <Icon
+        name="chevron-right"
+        size={16}
+        className="absolute top-1/2 right-3 -translate-y-1/2 text-subtle-foreground lg:hidden"
+      />
+    </Link>
   );
 }

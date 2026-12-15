@@ -65,8 +65,9 @@ test("an admin removes a Child, whose item and shared note stay marked removed a
 
     await test.step("the Child's shared note stays, under their name marked removed", async () => {
       await admin.goto("/notes");
+      // The card of someone else's note names its owner.
       await expect(admin.getByRole("link", { name: noteTitle })).toContainText(
-        `napisana przez ${displayName} (konto usunięte)`,
+        `${displayName} (konto usunięte)`,
       );
     });
   } finally {

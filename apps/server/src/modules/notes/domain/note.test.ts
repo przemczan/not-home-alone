@@ -55,6 +55,18 @@ describe("a note", () => {
     expect(() => note("", " \n ")).toThrow(InvalidNote);
   });
 
+  it("may have neither a title nor text when it is made with checklist items", () => {
+    const made = newNote({
+      id: "note",
+      familyId: "family",
+      ownerId: owner.memberId,
+      content: { title: " ", text: "" },
+      hasChecklist: true,
+      at,
+    });
+    expect(made.title).toBe("");
+  });
+
   it("keeps its title to 200 characters once trimmed, and its text to 100,000", () => {
     expect(note(` ${"x".repeat(200)} `).title).toHaveLength(200);
     expect(() => note("x".repeat(201))).toThrow(InvalidNote);

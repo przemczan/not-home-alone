@@ -7,76 +7,130 @@ import {
   Alert,
   Badge,
   Button,
+  Card,
   Checkbox,
   cn,
   Dialog,
   Icon,
   MarkdownView,
+  PageHeader,
   useToast,
 } from "@nothomealone/design-system";
-import { useId, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNoteVersion, useRestoreNoteVersion } from "../../api/notes.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
+import { notePath } from "./paths.ts";
 import { useMemberName } from "./use-member-name.ts";
 
 /**
  * One version of a note from its history, read-only: its title, its text and its checklist, ticked
- * items ticked. A member who may edit the note restores it, unless it is the current one.
+ * items ticked. A member who may edit the note restores it, unless it is the current one; the note
+ * then opens. Beside the versions it is a card with its number and who saved it; on its own page,
+ * as on phones, those head the page under `eyebrow`.
  */
 export function NoteVersionView({
   noteId,
   versionId,
   current,
+  currentNumber,
   canRestore,
-  onBack,
-  onRestored,
+  page,
 }: {
   readonly noteId: string;
   readonly versionId: string;
   /** Whether it is the newest version, which the note is now. */
   readonly current: boolean;
+  /** The newest version's number, once the history loads. */
+  readonly currentNumber: number | undefined;
   readonly canRestore: boolean;
-  readonly onBack: () => void;
-  /** Called once the version is restored, the note in the cache as the restore made it. */
-  readonly onRestored: () => void;
+  /** On its own page: the back link heading it. Beside the versions when left out. */
+  readonly page?: { readonly eyebrow: ReactNode };
 }) {
   const { t } = useTranslation("notes");
   const version = useNoteVersion(noteId, versionId);
-  const headingId = useId();
   const notFound = problemTypeOf(version.error) === problemTypes.notFound;
+  const label = version.isSuccess ? (
+    <VersionLabel version={version.data} current={current} />
+  ) : null;
+  const saved = version.isSuccess ? <VersionSaved version={version.data} /> : null;
 
+  const failure = version.isError ? (
+    <Alert tone="danger">{t(notFound ? "history.notFound" : "history.versionLoadFailed")}</Alert>
+  ) : null;
+  const body = version.isSuccess ? (
+    <Card
+      {...(page === undefined
+        ? { title: label, subtitle: <span className="flex flex-col">{saved}</span> }
+        : {})}
+      footer={
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="m-0 min-w-0 flex-1">
+            {current
+              ? t("history.isCurrent")
+              : currentNumber === undefined
+                ? null
+                : t("history.nowAt", { number: currentNumber })}
+          </p>
+          {canRestore && !current ? <RestoreVersion noteId={noteId} versionId={versionId} /> : null}
+        </div>
+      }
+    >
+      <VersionContent
+        title={version.data.title}
+        text={version.data.text}
+        items={version.data.checklistItems}
+        titleLevel={page === undefined ? "h4" : "h2"}
+      />
+    </Card>
+  ) : null;
+
+  if (page === undefined) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        {failure}
+        {body}
+      </div>
+    );
+  }
+  return (
+    <>
+      <PageHeader
+        eyebrow={page.eyebrow}
+        title={label ?? t("history.title")}
+        description={saved === null ? undefined : <span className="flex flex-col">{saved}</span>}
+      />
+      {failure}
+      {body}
+    </>
+  );
+}
+
+/** The version's title, its text, and its checklist when it had one. */
+function VersionContent({
+  title,
+  text,
+  items,
+  titleLevel: Title,
+}: {
+  readonly title: string;
+  readonly text: string;
+  readonly items: readonly NoteVersionChecklistItem[];
+  /** Under the page's title, or under the card's beside the versions. */
+  readonly titleLevel: "h2" | "h4";
+}) {
+  const { t } = useTranslation("notes");
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <Button variant="ghost" iconLeft={<Icon name="arrow-left" size={14} />} onClick={onBack}>
-          {t("history.back")}
-        </Button>
+      <div className="flex flex-col gap-2">
+        <Title className="m-0 type-section-title wrap-anywhere">
+          {title === "" ? t("untitled") : title}
+        </Title>
+        <MarkdownView value={text} />
       </div>
-      {version.isError ? (
-        <Alert tone="danger">
-          {t(notFound ? "history.notFound" : "history.versionLoadFailed")}
-        </Alert>
-      ) : null}
-      {version.isSuccess ? (
-        <article aria-labelledby={headingId} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <VersionLabel version={version.data} current={current} />
-            <h3 id={headingId} className="m-0 type-section-title wrap-anywhere">
-              {version.data.title === "" ? t("untitled") : version.data.title}
-            </h3>
-            <VersionSaved version={version.data} />
-          </div>
-          <MarkdownView value={version.data.text} />
-          {version.data.checklistItems.length > 0 ? (
-            <VersionChecklist items={version.data.checklistItems} />
-          ) : null}
-          {canRestore && !current ? (
-            <RestoreVersion noteId={noteId} versionId={versionId} onRestored={onRestored} />
-          ) : null}
-        </article>
-      ) : null}
+      {items.length > 0 ? <VersionChecklist items={items} /> : null}
     </div>
   );
 }
@@ -91,7 +145,7 @@ export function VersionLabel({
 }) {
   const { t } = useTranslation("notes");
   return (
-    <span className="flex flex-wrap items-center gap-2 type-label text-foreground">
+    <span className="flex flex-wrap items-center gap-2">
       {t("history.version", { number: version.number })}
       {current ? (
         <Badge tone="accent" size="sm">
@@ -111,11 +165,12 @@ export function VersionSaved({ version }: { readonly version: NoteVersionEntry }
   return (
     <>
       {version.restoredFromNumber === null ? null : (
-        <span className="type-body-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1 type-caption text-muted-foreground">
+          <Icon name="undo-2" size={14} />
           {t("history.restoredFrom", { number: version.restoredFromNumber })}
         </span>
       )}
-      <span className="type-body-sm text-subtle-foreground">
+      <span className="type-caption text-subtle-foreground">
         {nameOf === undefined ? time : t("note.savedBy", { name: nameOf(version.savedBy), time })}
       </span>
     </>
@@ -127,10 +182,10 @@ function VersionChecklist({ items }: { readonly items: readonly NoteVersionCheck
   const { t } = useTranslation("notes");
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h4 id={headingId} className="m-0 type-label text-subtle-foreground">
+    <div className="flex flex-col gap-2">
+      <p id={headingId} className="m-0 type-label text-subtle-foreground">
         {t("checklist.label")}
-      </h4>
+      </p>
       <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
         {items.map((item) => (
           <li
@@ -158,25 +213,24 @@ function VersionChecklist({ items }: { readonly items: readonly NoteVersionCheck
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 
 /**
- * Restores the version once the member confirms: the note takes its title, text and checklist, and
- * the version it was stays in the history.
+ * Restores the version once the member confirms: the note takes its title, text and checklist, the
+ * version it was stays in the history, and the note opens.
  */
 function RestoreVersion({
   noteId,
   versionId,
-  onRestored,
 }: {
   readonly noteId: string;
   readonly versionId: string;
-  readonly onRestored: () => void;
 }) {
   const { t } = useTranslation("notes");
   const toast = useToast();
+  const navigate = useNavigate();
   const restore = useRestoreNoteVersion(noteId);
   const [confirming, setConfirming] = useState(false);
   const notFound = problemTypeOf(restore.error) === problemTypes.notFound;
@@ -187,9 +241,8 @@ function RestoreVersion({
   }
 
   return (
-    <div>
+    <>
       <Button
-        variant="secondary"
         iconLeft={<Icon name="undo-2" size={14} />}
         onClick={() => {
           setConfirming(true);
@@ -215,7 +268,7 @@ function RestoreVersion({
                 restore.mutate(versionId, {
                   onSuccess: () => {
                     toast.show({ tone: "success", title: t("history.restored") });
-                    onRestored();
+                    void navigate({ to: notePath(noteId) });
                   },
                 });
               }}
@@ -231,6 +284,6 @@ function RestoreVersion({
           </Alert>
         ) : null}
       </Dialog>
-    </div>
+    </>
   );
 }

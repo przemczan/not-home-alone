@@ -4,26 +4,66 @@
   "list": {
     "title": "Notatki",
     "newNote": "Nowa notatka",
-    "empty": "Nie ma jeszcze notatek. Nowa notatka jest prywatna, dopóki nie udostępnisz jej rodzinie.",
-    "emptyViewOnly": "Nie ma jeszcze notatek do obejrzenia.",
-    "by": "napisana przez {{name}}",
+    "newChecklist": "Nowa lista kontrolna",
+    "emptyTitle": "Nie ma jeszcze notatek",
+    "empty": "Nowa notatka jest prywatna, dopóki nie udostępnisz jej rodzinie.",
     "private": "Prywatna",
-    "shared": "Udostępniona rodzinie",
-    "loadFailed": "Nie udało się wczytać notatek. Spróbuj ponownie.",
-    "newChecklist": "Nowa lista kontrolna"
+    "shared": "Udostępniona",
+    "loading": "Wczytywanie notatek",
+    "slow": "Trwa to dłużej niż zwykle.",
+    "loadFailed": "Nie udało się wczytać notatek.",
+    "loadFailedHint": "Sprawdź połączenie i spróbuj ponownie.",
+    "retry": "Spróbuj ponownie",
+    "edited": {
+      "yesterday": "Wczoraj"
+    }
   },
   "newNote": {
     "title": "Nowa notatka",
+    "checklistTitle": "Nowa lista kontrolna",
     "noteTitle": "Tytuł",
+    "optional": "(opcjonalnie)",
+    "titleHint": "Pusty tytuł zapisze się jako „Lista kontrolna”.",
     "text": "Treść",
+    "addText": "Dodaj treść",
+    "addTextHint": "Nad listą",
+    "addChecklist": "Dodaj listę kontrolną",
+    "addChecklistHint": "Pod treścią",
+    "items": "Punkty",
+    "itemCount_one": "{{count}} punkt",
+    "itemCount_few": "{{count}} punkty",
+    "itemCount_many": "{{count}} punktów",
+    "itemCount_other": "{{count}} punktu",
+    "moreForEmpty": "Więcej: ten punkt",
+    "keys": {
+      "newItem": "nowy punkt",
+      "indent": "wcięcie",
+      "outdent": "bez wcięcia",
+      "move": "przenieś",
+      "deleteEmpty": "w pustym punkcie: usuń go"
+    },
     "create": "Zapisz notatkę",
-    "needsContent": "Nadaj notatce tytuł albo wpisz treść."
+    "createChecklist": "Zapisz listę",
+    "notSaved": "Jeszcze nie zapisano",
+    "cancel": "Anuluj",
+    "needsContent": "Nadaj notatce tytuł, wpisz treść albo dodaj punkt."
+  },
+  "leave": {
+    "title": "Porzucić ten szkic?",
+    "checklistBody": "Twoja lista nie jest zapisana. Jeśli wyjdziesz, przepadnie.",
+    "noteBody": "Twoja notatka nie jest zapisana. Jeśli wyjdziesz, przepadnie.",
+    "changesTitle": "Wyjść bez zapisywania?",
+    "changesBody": "Twoje zmiany w tej notatce nie są zapisane. Jeśli wyjdziesz, przepadną.",
+    "stay": "Edytuj dalej",
+    "discard": "Porzuć szkic",
+    "discardChanges": "Porzuć zmiany",
+    "close": "Zamknij"
   },
   "note": {
     "backToNotes": "Wszystkie notatki",
     "noteTitle": "Tytuł",
     "text": "Treść",
-    "save": "Zapisz",
+    "save": "Zapisz zmiany",
     "saved": "Zapisano",
     "savedBy": "Zapisał(a) {{name}}, {{time}}",
     "unknownMember": "ktoś, kogo nie ma już w rodzinie",
@@ -32,7 +72,14 @@
     "notFound": "Nie ma takiej notatki albo nie jest Ci udostępniona.",
     "loadFailed": "Nie udało się wczytać notatki. Spróbuj ponownie.",
     "noLongerShared": "Ta notatka nie jest już udostępniona.",
-    "deleted": "Ta notatka została usunięta."
+    "deleted": "Ta notatka została usunięta.",
+    "unsaved": "Zmiany nie są zapisane",
+    "discard": "Odrzuć",
+    "about": "O tej notatce",
+    "yourFolder": "Twój folder",
+    "folderHint": "Tylko Ty widzisz swoje foldery.",
+    "madeBy": "Utworzył(a) {{name}}, {{date}}",
+    "madeByYou": "Utworzona przez Ciebie, {{date}}"
   },
   "share": {
     "label": "Udostępnij rodzinie",
@@ -41,9 +88,9 @@
   },
   "delete": {
     "action": "Usuń notatkę",
-    "title": "Usunąć tę notatkę?",
-    "body": "Usunięcie jest ostateczne: notatka nie trafia do kosza i nie da się jej przywrócić.",
-    "confirm": "Usuń",
+    "title": "Usunąć notatkę {{title}}?",
+    "body": "Usunięcie jest ostateczne: notatka i jej historia nie trafiają do kosza i nie da się ich przywrócić.",
+    "confirm": "Usuń notatkę",
     "cancel": "Anuluj",
     "close": "Zamknij",
     "failed": "Nie udało się usunąć notatki. Spróbuj ponownie."
@@ -67,7 +114,12 @@
     "deleteBody": "Jego notatki trafią do „Bez folderu”; żadna nie zostanie usunięta.",
     "deleteConfirm": "Usuń",
     "loadFailed": "Nie udało się wczytać Twoich folderów. Spróbuj ponownie.",
-    "notFound": "Tego folderu już nie ma."
+    "notFound": "Tego folderu już nie ma.",
+    "count_one": "{{count}} notatka",
+    "count_few": "{{count}} notatki",
+    "count_many": "{{count}} notatek",
+    "count_other": "{{count}} notatki",
+    "private": "Tylko Ty widzisz ten folder."
   },
   "filing": {
     "menu": "Działania na notatce",
@@ -81,10 +133,17 @@
     "unarchive": "Przywróć z archiwum",
     "archiveView": "Archiwum",
     "pinned": "Przypięte",
-    "pinnedMark": "Przypięta",
     "other": "Pozostałe",
-    "emptyFolder": "Nie ma tu jeszcze notatek.",
-    "emptyArchive": "Nie ma zarchiwizowanych notatek."
+    "moveHint": "Tylko Ty widzisz swoje foldery. Pozostali widzą notatkę tam, gdzie sami ją odłożyli.",
+    "emptyFolderTitle": "Folder {{name}} jest pusty",
+    "emptyFolder": "Przenieś tu notatkę z jej menu ⋯.",
+    "emptyNoFolderTitle": "Każda notatka jest w folderze",
+    "emptyNoFolder": "Tu trafiają notatki spoza Twoich folderów.",
+    "emptyArchiveTitle": "Archiwum jest puste",
+    "emptyArchive": "Zarchiwizowane notatki czekają tu, poza Twoją listą, dopóki ich nie przywrócisz.",
+    "archived": "Zarchiwizowano notatkę {{title}}.",
+    "unarchived": "{{title}} wraca do Twoich notatek.",
+    "undo": "Cofnij"
   },
   "colour": {
     "label": "Kolor",
@@ -136,7 +195,6 @@
     "restoredFrom": "Przywrócono wersję {{number}}",
     "empty": "Nie ma jeszcze żadnych wersji.",
     "loadFailed": "Nie udało się wczytać historii. Spróbuj ponownie.",
-    "back": "Wróć do historii",
     "notFound": "Tej wersji nie ma już w historii.",
     "versionLoadFailed": "Nie udało się wczytać tej wersji. Spróbuj ponownie.",
     "restore": "Przywróć tę wersję",
@@ -144,6 +202,9 @@
     "restoreBody": "Bieżąca wersja zostanie w historii. Niezapisane zmiany przepadną.",
     "restoreConfirm": "Przywróć",
     "cancel": "Anuluj",
-    "restored": "Przywrócono wersję"
+    "restored": "Przywrócono wersję",
+    "description": "Ostatnie 20 wersji. Przywrócenie którejś dodaje nową wersję, więc nic nie przepada.",
+    "isCurrent": "Tak notatka wygląda teraz.",
+    "nowAt": "Notatka jest teraz w wersji {{number}}."
   }
 }
