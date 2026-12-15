@@ -4,7 +4,8 @@ NotHomeAlone's native mobile app: Android first in Kotlin Multiplatform and
 Compose Multiplatform, iOS later, on the same API, tokens and texts as the web
 app.
 
-- [spec.md](spec.md): the app, its foundations as a stack table, start, online and offline, the sources it shares with the web, and the design left for the design Task.
+- [spec.md](spec.md): the app, its foundations as a stack table, start, online and offline, the sources it shares with the web, and the design: screens by area, the navigation map, the components and what each is built on, sizes, sheets and dialogs, and states.
+- [design/mobile-app.html](design/mobile-app.html): the design, one self-contained file that opens offline. Every screen and state in light and dark, the component board, and a note per screen on its native patterns, new strings and the docs it implements.
 
 ## Decisions
 
@@ -19,6 +20,15 @@ app.
 - [0009-di-and-navigation.md](decisions/0009-di-and-navigation.md): Koin with its compiler plugin, and Navigation Compose with type-safe routes.
 - [0010-testing.md](decisions/0010-testing.md): unit, Compose UI and Roborazzi screenshot tests on the JVM, all in `mobile:check`.
 - [0011-play-and-fdroid-flavors.md](decisions/0011-play-and-fdroid-flavors.md): `play` and `fdroid` flavors; the F-Droid build contains no Google libraries, and a check enforces it.
+- [0012-native-patterns-on-the-web-brand.md](decisions/0012-native-patterns-on-the-web-brand.md): the web's tokens, type, icons and words, laid out with Android's patterns: edge-to-edge, system back, bottom sheets, pull to refresh.
+- [0013-navigation.md](decisions/0013-navigation.md): the web's phone bar with More as a sheet, the bell and the avatar on tab roots, a back stack per tab, system and predictive back.
+- [0014-sizes-in-dp-and-sp.md](decisions/0014-sizes-in-dp-and-sp.md): 48 dp touch targets, 16 sp body text, nothing under 14 sp, the font scale never capped; supersedes 0002's 44 dp line.
+- [0015-sheets-and-dialogs.md](decisions/0015-sheets-and-dialogs.md): bottom sheets for actions, pickers, details and forms; dialogs only for blocking questions; Undo in a snackbar.
+- [0016-sign-in-from-the-server-address.md](decisions/0016-sign-in-from-the-server-address.md): the server address first, checked against `/api/meta`, then sign-in in a Custom Tab and the token swap.
+- [0017-loading-empty-error-offline.md](decisions/0017-loading-empty-error-offline.md): skeletons, empty states with one action, errors with and without a cache, and offline with only the shopping list editable.
+- [0018-version-prompt.md](decisions/0018-version-prompt.md): a full-screen stop when the app or the server is too old, and a soft banner when a newer app is out.
+- [0019-theme-and-language-per-device.md](decisions/0019-theme-and-language-per-device.md): theme per phone; language follows the profile with a per-phone override through Android's per-app language; push keeps the profile's.
+- [0020-notification-permission-in-context.md](decisions/0020-notification-permission-in-context.md): one sheet over Today after the first sign-in, then Android's dialog; after that only from Settings.
 
 ## Research
 
@@ -44,3 +54,8 @@ app.
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
+- Which libraries for the image viewer (zoom, pan, swipe), Markdown parsing for the note editor and image loading (Coil 3) work on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
+- How does the sign-in code come back to the app? Android App Links must name each host in the manifest at build time, but every family has its own server domain: a redirect domain of ours, or a custom scheme with PKCE? This may change [0016](decisions/0016-sign-in-from-the-server-address.md) and [accounts-and-access](../accounts-and-access/README.md). (Research)
+- The strings the design's notes propose go to `packages/translations` as each screen is built. (Task)
+- Two screens need API fields that aren't there yet: a bought count in the list summary (6.1) and the last message's author and text in the conversation list (7.1). (Task)
+- Bought items clear with an Undo snackbar (6.5), where the web asks in a dialog first. Should the web follow? (Grilling)
