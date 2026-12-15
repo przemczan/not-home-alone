@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from "fastify";
 import type { AuditOrigin } from "../audit/audit-entry.ts";
-import type { Caller, CallerResolver } from "./caller.ts";
+import type { Caller, CallerResolver, SessionTransport } from "./caller.ts";
 import {
   challengeTokenOf,
   clearChallengeCookie,
@@ -15,11 +15,12 @@ import {
   ssoFlowTokenOf,
   webauthnChallengeIdOf,
 } from "./session-cookie.ts";
+import { sessionCredentialOf, sessionTransportOf } from "./session-credential.ts";
 
 /** A longer user agent is cut, so no client fills the audit log with one header. */
 export const USER_AGENT_MAX_LENGTH = 512;
 
-/** Sets or clears the answer's session cookie. */
+/** Sets or clears the answer's session cookie; does nothing for a request carrying a bearer token. */
 export interface SessionCookie {
   /** @param maxAgeSeconds - the longest the session may last; the server may end it sooner. */
   set(token: string, maxAgeSeconds: number): void;
@@ -56,6 +57,8 @@ export interface RequestContext {
   readonly familyId: string;
   /** The signed-in member the request comes from, or null when signed out. */
   readonly caller: Caller | null;
+  /** How the request carries its session: a browser's cookie or the native app's bearer header. */
+  readonly transport: SessionTransport;
   /** The client's address, through a proxy on loopback; for per-address limits. */
   readonly clientAddress: string;
   /** The client's `User-Agent`, at most {@link USER_AGENT_MAX_LENGTH} characters; null with none. */
@@ -80,26 +83,37 @@ export interface RequestContextOptions {
   readonly callers: CallerResolver;
 }
 
-/** Builds each API request's context, with its caller from the session cookie, before any handler runs. */
+/**
+ * Builds each API request's context, with its caller from the session cookie or the
+ * `Authorization: Bearer` header, before any handler runs.
+ */
 export function registerRequestContext(app: FastifyInstance, options: RequestContextOptions): void {
   app.decorateRequest("requestContext", null);
   app.addHook("onRequest", async (request, reply) => {
     // Only the API reads the session; the web app's files are the same for everyone.
-    const token = request.url.startsWith("/api/") ? sessionTokenOf(request) : undefined;
-    const caller = token === undefined ? null : options.callers.resolve(options.familyId, token);
+    const credential = request.url.startsWith("/api/")
+      ? sessionCredentialOf(request.headers, sessionTokenOf(request))
+      : undefined;
+    const caller =
+      credential === undefined ? null : options.callers.resolve(options.familyId, credential);
+    const transport = sessionTransportOf(request.headers);
     request.requestContext = {
       familyId: caller?.familyId ?? options.familyId,
       caller,
+      transport,
       clientAddress: request.ip,
       userAgent: userAgentOf(request),
-      sessionCookie: {
-        set: (sessionToken, maxAgeSeconds) => {
-          setSessionCookie(reply, sessionToken, maxAgeSeconds);
-        },
-        clear: () => {
-          clearSessionCookie(reply);
-        },
-      },
+      sessionCookie:
+        transport === "bearer"
+          ? bearerSessionCookie
+          : {
+              set: (sessionToken, maxAgeSeconds) => {
+                setSessionCookie(reply, sessionToken, maxAgeSeconds);
+              },
+              clear: () => {
+                clearSessionCookie(reply);
+              },
+            },
       challengeCookie: {
         token: request.url.startsWith("/api/") ? challengeTokenOf(request) : undefined,
         set: (challengeToken) => {
@@ -131,6 +145,12 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
     };
   });
 }
+
+/** A bearer request's session lives in the app, never in a cookie. */
+const bearerSessionCookie: SessionCookie = {
+  set: () => undefined,
+  clear: () => undefined,
+};
 
 /** Where the request came from, as the audit log records it. */
 export function auditOriginOf(context: RequestContext): AuditOrigin {

@@ -22,6 +22,8 @@ export const auditEventTypes = [
   "sign-in.account-locked",
   "sign-out",
   "session.ended",
+  "app-sign-in.code-issued",
+  "app-sign-in.code-reused",
   "setup-link.issued",
   "setup-link.used",
   "invitation.created",
@@ -68,6 +70,7 @@ export const auditEventAreas = [
   "sign-in",
   "sign-out",
   "session",
+  "app-sign-in",
   "setup-link",
   "invitation",
   "member",
@@ -192,6 +195,13 @@ const signInMethodSchema = z
   .enum(["password", "sso", "passkey"])
   .describe("How the member signed in: a password, an SSO provider or a passkey.");
 
+/** How a session started: as {@link signInMethodSchema}, or the native app swapping a one-time code. */
+const sessionSignInMethodSchema = z
+  .enum(["password", "sso", "passkey", "app-code"])
+  .describe(
+    "How the member signed in: a password, an SSO provider, a passkey, or the native app's one-time code.",
+  );
+
 const ssoProviderIdSchema = z.string().describe("The SSO provider's id.");
 
 /** The SSO provider fields a `sso-provider.changed` entry names; never their values. */
@@ -266,7 +276,7 @@ export const auditEventSchemas = {
       secondFactor: secondFactorMethodSchema
         .optional()
         .describe("The second factor the sign-in was proved with, when the member has one."),
-      method: signInMethodSchema
+      method: sessionSignInMethodSchema
         .optional()
         .describe("How the member signed in; a password if left out."),
       providerId: ssoProviderIdSchema.optional().describe("The SSO provider, for an SSO sign-in."),
@@ -274,7 +284,7 @@ export const auditEventSchemas = {
     .describe("The session the sign-in started."),
   "sign-in.failed": z
     .strictObject({
-      method: signInMethodSchema
+      method: sessionSignInMethodSchema
         .optional()
         .describe("How the sign-in was tried; a password if left out."),
       providerId: ssoProviderIdSchema.optional().describe("The SSO provider, for an SSO sign-in."),
@@ -341,6 +351,22 @@ export const auditEventSchemas = {
         .describe("Every session of the member, ended at once."),
     ])
     .describe("Which session or sessions the member ended."),
+  "app-sign-in.code-issued": z
+    .strictObject({
+      redirectUri: z.string().describe("The app link the code was sent to."),
+    })
+    .describe("A one-time code issued to the native app; never the code, nor its challenge."),
+  "app-sign-in.code-reused": z
+    .strictObject({
+      sessionId: sessionIdSchema
+        .nullable()
+        .describe(
+          "The app session the code had started, now ended; null when it had ended already.",
+        ),
+    })
+    .describe(
+      "A one-time code was swapped again, so it may have leaked: the session it started is ended. Never the code.",
+    ),
   "setup-link.issued": z
     .strictObject({
       purpose: setupLinkPurposeSchema,

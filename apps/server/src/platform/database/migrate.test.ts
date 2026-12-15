@@ -94,6 +94,7 @@ describe("migrate", () => {
         "0044_chat_files",
         "0045_chat_image_copies",
         "0046_rewards_module",
+        "0047_app_sign_in",
       ],
       snapshot: undefined,
     });
@@ -205,6 +206,7 @@ describe("migrate", () => {
       "0044_chat_files",
       "0045_chat_image_copies",
       "0046_rewards_module",
+      "0047_app_sign_in",
     ]);
     database.sqlite.close();
   });
@@ -1382,6 +1384,59 @@ describe("migrate", () => {
           changed_at: 16,
           changed_by_member_id: "admin",
         },
+      ]);
+      database.sqlite.close();
+    });
+
+    it("keeps the sessions as browser sessions once the app's sign-in comes", async () => {
+      const before = "0047_app_sign_in";
+      const previousRelease = join(root, "before-app-sign-in");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('member', 'family', 'ola', 'Ola', 'parent', 0, 0, 'red');
+        INSERT INTO sessions (id, family_id, member_id, token_hash, created_at, last_used_at,
+          recent_sign_in_at, shared_device, user_agent, ip)
+          VALUES ('shared', 'family', 'member', x'01', 1, 2, 1, 1, 'Firefox', '10.0.0.1');
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite.prepare("SELECT id, shared_device, client, user_agent FROM sessions").all(),
+      ).toEqual([{ id: "shared", shared_device: 1, client: "browser", user_agent: "Firefox" }]);
+      // An app's session is always on the member's own device (0008).
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO sessions (id, family_id, member_id, token_hash, created_at, last_used_at,
+            recent_sign_in_at, shared_device, client)
+            VALUES ('app', 'family', 'member', x'02', 3, 3, 3, 1, 'app');
+        `),
+      ).toThrow(/CHECK constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO app_sign_in_codes (id, family_id, member_id, code_hash, code_challenge,
+            redirect_uri, created_at, expires_at, session_id)
+            VALUES ('code', 'family', 'member', x'03', 'challenge', 'https://app.example.test/sign-in',
+              4, 5, 'shared');
+        `),
+      ).not.toThrow();
+      database.sqlite.exec("DELETE FROM sessions WHERE id = 'shared'");
+      expect(database.sqlite.prepare("SELECT session_id FROM app_sign_in_codes").all()).toEqual([
+        { session_id: null },
       ]);
       database.sqlite.close();
     });

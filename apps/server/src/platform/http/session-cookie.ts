@@ -1,11 +1,11 @@
-import { WEBAUTHN_COOKIE_NAME } from "@nothomealone/contracts";
+import { SESSION_COOKIE_NAME, WEBAUTHN_COOKIE_NAME } from "@nothomealone/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 /**
  * The session cookie. `__Host-` makes the browser refuse it unless it is Secure, has no Domain and
  * has Path=/, so no subdomain or plain-HTTP page can plant or read it.
  */
-export const SESSION_COOKIE = "__Host-nha_session";
+export const SESSION_COOKIE = SESSION_COOKIE_NAME;
 
 const attributes = {
   secure: true,

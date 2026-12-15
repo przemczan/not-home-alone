@@ -11,6 +11,9 @@ Decided in [0001](decisions/0001-websocket-with-replay.md):
 - One WebSocket per open screen at `/api/v1/events`, authorised like the API:
   the cookie with an Origin check from browsers, the `Authorization` header
   from native apps ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
+  A socket opened with `Authorization: Bearer` (an app session) has no Origin
+  check; it is refused with 401 for a missing or unknown token, and closes
+  when its session ends, as a cookie socket does.
 - The client subscribes by event type; modules declare which domain events
   reach screens.
 - Every event has `type`, `occurredAt` and `sequence`; shapes are zod schemas
@@ -182,5 +185,5 @@ works offline ([product 0011](../product/decisions/0011-across-modules.md)).
 
 ## The mobile app
 
-The future native mobile app uses the same socket and events, with its bearer
-token ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md#how-a-native-mobile-app-uses-it)).
+The native mobile app uses the same socket and events, with its bearer
+token, which the server already accepts on the socket ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md#how-a-native-mobile-app-uses-it)).

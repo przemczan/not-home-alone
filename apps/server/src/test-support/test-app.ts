@@ -92,6 +92,9 @@ export interface TestApp {
 const ampleFreeSpace: FreeSpace = { availableBytes: () => Promise.resolve(1024 * GIB) };
 
 /** Refuses every request, as tests reach no network. */
+/** The app link tests' app sign-ins send codes to; the server's own list is empty for now. */
+export const TEST_APP_REDIRECT_URI = "https://app.example.test/sign-in";
+
 const noNetwork: Fetch = () => Promise.reject(new TypeError("Tests reach no network"));
 
 /** The app on a migrated in-memory database, for `inject()`. */
@@ -110,6 +113,7 @@ export async function buildTestApp(
     | "apiRateLimit"
     | "updates"
     | "random"
+    | "allowedAppRedirectUris"
   > & {
     /** One that refuses every request when left out: no test reaches GitHub. */
     readonly fetch?: Fetch;
@@ -172,6 +176,7 @@ export async function buildTestApp(
     secretKey,
     ssoProtocol: options.ssoProtocol ?? new FakeSsoProtocol(),
     passkeyVerifier: options.passkeyVerifier ?? new FakePasskeyVerifier(),
+    allowedAppRedirectUris: options.allowedAppRedirectUris ?? [TEST_APP_REDIRECT_URI],
     pushSender,
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,

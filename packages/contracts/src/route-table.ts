@@ -1,4 +1,5 @@
 import { accountsRoutes } from "./accounts.ts";
+import { appSignInRoutes } from "./app-sign-in.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { backupsRoutes } from "./backups.ts";
 import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-settings.ts";
@@ -34,6 +35,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(platformRoutes),
   ...Object.values(accountsRoutes),
   ...Object.values(sessionsRoutes),
+  ...Object.values(appSignInRoutes),
   ...Object.values(signInMethodsRoutes),
   ...Object.values(passkeysRoutes),
   ...Object.values(ssoRoutes),

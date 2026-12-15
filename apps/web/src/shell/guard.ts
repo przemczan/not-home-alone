@@ -4,6 +4,8 @@ export const setupPath = "/setup";
 export const signInPath = "/sign-in";
 export const joinPath = "/join";
 export const newPasswordPath = "/account/new-password";
+/** Confirming the native app's sign-in: signed in only, so signing in comes back to it. */
+export const appSignInPath = "/app-sign-in";
 
 /** Where a page leads when the caller may not see it yet. */
 export type GuardRedirect =

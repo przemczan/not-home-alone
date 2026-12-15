@@ -4,6 +4,7 @@ import {
   hasEnded,
   needsLastUsedUpdate,
   type Session,
+  type SessionClient,
   type SessionLifetimes,
 } from "../domain/session.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -61,11 +62,12 @@ export class ResolveSession {
 
   /**
    * The session and its member, or null when the token is unknown, its session has ended, or its
-   * member is disabled.
+   * member is disabled. A browser's token resolves only by its cookie and an app's only by its
+   * bearer header, so neither is accepted where it was never meant to travel.
    */
-  execute(familyId: string, token: string): ResolvedSession | null {
+  execute(familyId: string, token: string, client: SessionClient): ResolvedSession | null {
     const session = this.#sessions.findByTokenHash(familyId, this.#tokens.hashOf(token));
-    if (session === undefined) return null;
+    if (session?.client !== client) return null;
     const now = this.#clock.now();
     if (hasEnded(session, this.#lifetimes(), now)) {
       this.#sessions.remove(familyId, session.id);

@@ -27,6 +27,11 @@ interface SignInMethodDetails {
   readonly providerId?: string;
 }
 
+/** How a session started: as {@link SignInMethodDetails}, or the native app swapping a one-time code. */
+interface SessionSignInMethodDetails extends Omit<SignInMethodDetails, "method"> {
+  readonly method?: SignInMethodDetails["method"] | "app-code";
+}
+
 /** Why an SSO sign-in failed; the browser is never told. */
 export type SsoSignInFailureReason =
   "unknown-identity" | "provider-disabled" | "member-disabled" | "flow-invalid" | "provider-error";
@@ -54,7 +59,7 @@ export type ProfileField =
 export type AccountsAuditEvent =
   | {
       readonly type: "sign-in.succeeded";
-      readonly details: SignInMethodDetails & {
+      readonly details: SessionSignInMethodDetails & {
         readonly sessionId: string;
         readonly sharedDevice: boolean;
         readonly secondFactor?: SecondFactorMethod;
@@ -62,7 +67,7 @@ export type AccountsAuditEvent =
     }
   | {
       readonly type: "sign-in.failed";
-      readonly details: SignInMethodDetails & { readonly reason?: SsoSignInFailureReason };
+      readonly details: SessionSignInMethodDetails & { readonly reason?: SsoSignInFailureReason };
     }
   | {
       readonly type: "sign-in.second-factor-failed";
@@ -87,6 +92,11 @@ export type AccountsAuditEvent =
             readonly sharedDevice: boolean;
           }
         | { readonly reason: "ended-all"; readonly count: number };
+    }
+  | { readonly type: "app-sign-in.code-issued"; readonly details: { readonly redirectUri: string } }
+  | {
+      readonly type: "app-sign-in.code-reused";
+      readonly details: { readonly sessionId: string | null };
     }
   | {
       readonly type: "setup-link.issued";

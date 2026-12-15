@@ -12,6 +12,10 @@ import { NotFound } from "./shell/not-found.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
 import type { WebSurface } from "./shell/surfaces.ts";
 import { surfaces as registeredSurfaces } from "./surfaces.ts";
+import {
+  AppSignInPage,
+  validateAppSignInSearch,
+} from "./surfaces/app-sign-in/app-sign-in-page.tsx";
 import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
 import { NotificationSettingsPage } from "./surfaces/account/notifications-page.tsx";
 import { ProfilePage } from "./surfaces/account/profile-page.tsx";
@@ -162,6 +166,14 @@ function createRouteTree(
     path: "/account/new-password",
     component: NewPasswordPage,
   });
+  // The native app's sign-in: a signed-in route, so the guard has the member sign in first and
+  // comes back here with the app's whole link.
+  const appSignInRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/app-sign-in",
+    validateSearch: validateAppSignInSearch,
+    component: AppSignInPage,
+  });
   // Each surface opens at /<key>, behind the gate that shows why its module can't be used.
   const surfaceRoutes = surfaces.map((surface) => {
     const gate = createRoute({
@@ -193,6 +205,7 @@ function createRouteTree(
     signInMethodsRoute,
     notificationSettingsRoute,
     newPasswordRoute,
+    appSignInRoute,
   ] as const;
   // The tree is typed by the platform's routes alone, so links to them stay checked at build time;
   // typed with the surfaces' routes, known only at run time, any path would pass.

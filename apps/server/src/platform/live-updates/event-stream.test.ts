@@ -22,12 +22,13 @@ import {
 } from "../../../test/fixture-module/index.ts";
 import {
   makeFamily,
+  sessionCookieHeader,
   type Family,
   type FamilyOptions,
   type SignedInTestMember,
 } from "../../../test/support/members.ts";
 import { modules as instanceModules } from "../../modules.ts";
-import { apiHeaders } from "../../test-support/test-app.ts";
+import { apiHeaders, TEST_APP_REDIRECT_URI } from "../../test-support/test-app.ts";
 import type { RoleDefaults } from "../modules/module-definition.ts";
 
 const ORIGIN = apiHeaders.origin;
@@ -181,6 +182,44 @@ async function connect(
   return socket;
 }
 
+// RFC 7636 Appendix B.
+const CODE_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+const CODE_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
+/** Signs the member's native app in through a one-time code, and answers its bearer token. */
+async function appToken({ family }: Listening, member: SignedInTestMember): Promise<string> {
+  const issued = await family.app.inject({
+    method: "POST",
+    url: "/api/v1/app-sign-in/codes",
+    headers: { ...apiHeaders, cookie: member.cookie },
+    payload: {
+      redirectUri: TEST_APP_REDIRECT_URI,
+      codeChallenge: CODE_CHALLENGE,
+      codeChallengeMethod: "S256",
+      state: "state",
+    },
+  });
+  const { redirectTo } = issued.json<{ redirectTo: string }>();
+  const swapped = await family.app.inject({
+    method: "POST",
+    url: "/api/v1/app-sign-in/token",
+    payload: {
+      code: new URL(redirectTo).searchParams.get("code"),
+      codeVerifier: CODE_VERIFIER,
+      redirectUri: TEST_APP_REDIRECT_URI,
+    },
+  });
+  expect(swapped.statusCode, swapped.body).toBe(200);
+  return swapped.json<{ token: string }>().token;
+}
+
+/** Opens a socket as the member's native app does: a bearer header and no Origin. */
+async function connectApp({ url }: Listening, token: string): Promise<TestSocket> {
+  const socket = await openSocket(`${url}${EVENTS_PATH}`, { authorization: `Bearer ${token}` });
+  if (typeof socket === "number") throw new Error(`The upgrade was refused with ${String(socket)}`);
+  return socket;
+}
+
 /** Sends an upgrade request with `target` as written, which a WebSocket client would refuse to. */
 async function rawUpgrade({ url }: Listening, target: string): Promise<string> {
   const { port } = new URL(url);
@@ -310,6 +349,81 @@ describe("opening the socket", () => {
     );
 
     expect(refused).toBe(status);
+  });
+
+  it("opens with a native app's bearer token and no Origin", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+
+    const socket = await connectApp(server, await appToken(server, parent));
+
+    expect((await socket.subscribe()).subscribed.catchUp).toBe("none");
+    expect(server.family.app.eventStream.openConnections()).toBe(1);
+  });
+
+  it("checks the Origin of a bearer request no more than the API does", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+    const token = await appToken(server, parent);
+
+    const opened = await openSocket(`${server.url}${EVENTS_PATH}`, {
+      authorization: `Bearer ${token}`,
+      origin: "https://evil.example",
+    });
+
+    // A page can't send an Authorization header across sites, so the token alone admits it.
+    expect(opened).not.toBeTypeOf("number");
+  });
+
+  it.each([
+    ["an empty bearer", () => "Bearer "],
+    ["an unknown bearer", () => "Bearer unknown-token"],
+    [
+      "a browser session's token as a bearer",
+      (member: SignedInTestMember) => `Bearer ${member.token}`,
+    ],
+  ] as const)("refuses %s with 401", async (_case, authorizationOf) => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+
+    const refused = await openSocket(`${server.url}${EVENTS_PATH}`, {
+      authorization: authorizationOf(parent),
+    });
+
+    expect(refused).toBe(401);
+  });
+
+  it("checks the Origin of a request with another scheme, as a browser may send a proxy's credentials by itself", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+    const basic = `Basic ${Buffer.from("proxy:secret").toString("base64")}`;
+
+    const refused = await openSocket(`${server.url}${EVENTS_PATH}`, {
+      authorization: basic,
+      origin: "https://evil.example",
+      cookie: parent.cookie,
+    });
+    const opened = await openSocket(`${server.url}${EVENTS_PATH}`, {
+      authorization: basic,
+      origin: ORIGIN,
+      cookie: parent.cookie,
+    });
+
+    expect(refused).toBe(403);
+    expect(opened).not.toBeTypeOf("number");
+  });
+
+  it("refuses an app session's token as the session cookie", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+    const token = await appToken(server, parent);
+
+    const refused = await openSocket(`${server.url}${EVENTS_PATH}`, {
+      origin: ORIGIN,
+      cookie: sessionCookieHeader(token),
+    });
+
+    expect(refused).toBe(401);
   });
 
   it("refuses an upgrade to an address it can't read, and goes on serving", async () => {
@@ -695,6 +809,47 @@ describe("closing sockets", () => {
     expect(response.statusCode).toBeLessThan(300);
     expect(await signingOut.closed).toBe(SESSION_ENDED_CLOSE_CODE);
     expect((await staying.subscribe()).subscribed.catchUp).toBe("none");
+  });
+
+  it("closes an app session's socket with 4401 when the app signs out, and only it", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+    const token = await appToken(server, parent);
+    const app = await connectApp(server, token);
+    const browser = await connect(server, parent);
+
+    const response = await server.family.app.inject({
+      method: "DELETE",
+      url: "/api/v1/session",
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.statusCode, response.body).toBeLessThan(300);
+    expect(await app.closed).toBe(SESSION_ENDED_CLOSE_CODE);
+    expect((await browser.subscribe()).subscribed.catchUp).toBe("none");
+  });
+
+  it("closes an app session's socket with 4401 when it is ended from the device list", async () => {
+    const server = await listening();
+    const parent = await server.family.makeSignedInMember({ role: "parent" });
+    const app = await connectApp(server, await appToken(server, parent));
+    const listed = await server.family.app.inject({
+      method: "GET",
+      url: "/api/v1/account/sessions",
+      headers: { ...apiHeaders, cookie: parent.cookie },
+    });
+    const appSession = listed
+      .json<{ sessions: { id: string; client: string }[] }>()
+      .sessions.find((session) => session.client === "app");
+
+    const response = await server.family.app.inject({
+      method: "DELETE",
+      url: `/api/v1/account/sessions/${appSession?.id ?? ""}`,
+      headers: { ...apiHeaders, cookie: parent.cookie },
+    });
+
+    expect(response.statusCode, response.body).toBeLessThan(300);
+    expect(await app.closed).toBe(SESSION_ENDED_CLOSE_CODE);
   });
 
   it("closes a socket whose session expired with 4401 at the next check", async () => {

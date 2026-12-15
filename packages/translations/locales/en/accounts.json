@@ -365,6 +365,18 @@
     "label": "New password",
     "submit": "Save password"
   },
+  "appSignIn": {
+    "title": "Sign in to the NotHomeAlone app as {{name}}?",
+    "intro": "The app gets signed in to your account on this device. Continue only if you just started signing in from the NotHomeAlone app.",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "linkNotAllowed": "This app link isn't allowed. Nothing was signed in.",
+    "invalid": {
+      "title": "This app link doesn't work",
+      "body": "Part of the link is missing or wrong. Start signing in from the NotHomeAlone app again.",
+      "home": "Go home"
+    }
+  },
   "audit": {
     "events": {
       "sign-in": {
@@ -388,6 +400,10 @@
       },
       "session": {
         "ended": "Session ended"
+      },
+      "app-sign-in": {
+        "code-issued": "App sign-in code issued",
+        "code-reused": "App sign-in code used again"
       },
       "invitation": {
         "created": "Invitation created",
@@ -440,6 +456,7 @@
       "module": "All module switches",
       "settings": "All settings changes",
       "session": "All ended sessions",
+      "app-sign-in": "All app sign-in events",
       "invitation": "All invitation events",
       "member": "All member changes",
       "password": "All password changes",
@@ -559,6 +576,12 @@
       "otherSessionsEnded_one": "{{count}} other session ended.",
       "otherSessionsEnded_other": "{{count}} other sessions ended.",
       "withPasskey": "With a passkey.",
+      "withAppCode": "In the NotHomeAlone app.",
+      "appSignIn": {
+        "codeIssued": "Sent to the app link {{redirectUri}}.",
+        "codeReused": "The code may have leaked, so the app session it started was ended.",
+        "codeReusedEndedAlready": "The code may have leaked; the app session it started had already ended."
+      },
       "recoveryCodesDeleted": "Their recovery codes were deleted, as signing in no longer asks them for a second step.",
       "memberRemoved": {
         "self": "They deleted their own account.",
@@ -627,10 +650,13 @@
     "loadFailed": "Your sessions couldn't be loaded.",
     "device": {
       "browserOnSystem": "{{browser}} on {{system}}",
-      "unknown": "Unknown device"
+      "unknown": "Unknown device",
+      "app": "NotHomeAlone app",
+      "appOnSystem": "NotHomeAlone app on {{system}}"
     },
     "thisDevice": "This device",
     "sharedDevice": "Shared device",
+    "app": "App",
     "lastUsed": "Last used {{when}}",
     "signedIn": "Signed in {{date}}",
     "endsIfUnused": "ends if unused by {{date}}",

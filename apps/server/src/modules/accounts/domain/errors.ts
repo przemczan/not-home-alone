@@ -223,3 +223,16 @@ export class SsoLinkNotFound extends AccountsError {
 export class SsoProviderUnreachable extends AccountsError {
   override readonly name = "SsoProviderUnreachable";
 }
+
+/** The app link isn't one the server sends app sign-in codes to. */
+export class AppSignInRedirectInvalid extends AccountsError {
+  override readonly name = "AppSignInRedirectInvalid";
+}
+
+/**
+ * An app sign-in code can't be swapped: unknown, expired or used, or its verifier or link is wrong,
+ * all alike, so no answer tells which.
+ */
+export class AppSignInCodeInvalid extends AccountsError {
+  override readonly name = "AppSignInCodeInvalid";
+}

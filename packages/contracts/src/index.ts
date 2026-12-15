@@ -53,6 +53,26 @@ export {
   type SignInResult,
 } from "./accounts.ts";
 export {
+  APP_SIGN_IN_STATE_MAX_LENGTH,
+  appSessionSchema,
+  appSignInCodeChallengeMethods,
+  appSignInCodeChallengeMethodSchema,
+  appSignInCodeChallengeSchema,
+  appSignInCodeSchema,
+  appSignInCodeVerifierSchema,
+  appSignInRedirectUris,
+  appSignInRedirectUriSchema,
+  appSignInRoutes,
+  appSignInStateSchema,
+  exchangeAppSignInCodeSchema,
+  issueAppSignInCodeSchema,
+  issuedAppSignInCodeSchema,
+  type AppSession,
+  type ExchangeAppSignInCode,
+  type IssueAppSignInCode,
+  type IssuedAppSignInCode,
+} from "./app-sign-in.ts";
+export {
   adminResetParts,
   AUDIT_LOG_PAGE_SIZE,
   auditActorKinds,
@@ -272,7 +292,14 @@ export {
   type SecuritySettings,
   type SessionLifetimes,
 } from "./security-settings.ts";
-export { accountSessionSchema, sessionsRoutes, type AccountSession } from "./sessions.ts";
+export {
+  accountSessionSchema,
+  SESSION_COOKIE_NAME,
+  sessionClients,
+  sessionsRoutes,
+  type AccountSession,
+  type SessionClient,
+} from "./sessions.ts";
 export {
   addedSecondFactorSchema,
   RECOVERY_CODE_COUNT,

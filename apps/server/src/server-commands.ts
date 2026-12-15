@@ -201,6 +201,8 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     memberProfiles: noMemberProfiles,
     adminResetAlert: deliveredAdminResetAlert(notifications.delivery, logger),
     secretKey: dependencies.secretKey,
+    // The commands sign no one in, from the app or otherwise.
+    allowedAppRedirectUris: [],
     // The commands make no avatar; a slot of their own, as they run in a process of their own.
     avatarProcessor: new SharpAvatarProcessor(mediaLimit(), new SharpImages()),
     ...(dependencies.passwordHasher === undefined

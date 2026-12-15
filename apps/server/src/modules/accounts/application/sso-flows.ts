@@ -40,7 +40,12 @@ import type { InvitationJoining } from "./accept-invitation.ts";
 import { assertRecentSignIn, ownMember, type Actor } from "./actor.ts";
 import type { InspectInvitation } from "./inspect-invitation.ts";
 import type { SignInChallenges } from "./second-factor-sign-in.ts";
-import { signedInWith, type SessionStarter, type SignedIn } from "./session-starter.ts";
+import {
+  renewalToken,
+  signedInWith,
+  type SessionStarter,
+  type SignedIn,
+} from "./session-starter.ts";
 import type { SignInAttempts } from "./sign-in-attempts.ts";
 import type { SsoProviders } from "./sso-providers.ts";
 
@@ -427,8 +432,7 @@ export class CompleteSsoFlow {
       return this.#confirmFailed(flow, provider, "not-linked", origin);
     }
     // A new token as for a confirmed password, so a token seen before can't use the renewal.
-    const token = tokens.newToken();
-    const tokenHash = tokens.hashOf(token);
+    const { token, tokenHash } = renewalToken(session, tokens);
     sessions.renew(flow.familyId, session.id, tokenHash, now);
     links.markUsed(flow.familyId, link.id, now);
     this.#recordConfirmation(flow, provider.id, "succeeded", origin);

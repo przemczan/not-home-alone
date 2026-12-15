@@ -87,6 +87,7 @@ export type FamilyOptions = Pick<
   | "random"
   | "apiRateLimit"
   | "logger"
+  | "allowedAppRedirectUris"
 >;
 
 /**

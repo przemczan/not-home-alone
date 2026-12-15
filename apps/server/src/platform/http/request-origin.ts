@@ -1,11 +1,18 @@
-import { problemTypes } from "@nothomealone/contracts";
+import { appSignInRoutes, problemTypes } from "@nothomealone/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { HttpProblem } from "./problems.ts";
+import { sessionTransportOf } from "./session-credential.ts";
 
 /** The header the web app sends with every API call; a cross-site form can't set it. */
 export const REQUEST_HEADER = "x-nha-request";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * The native app's swap of its one-time code, which carries no cookie and no session yet: a page of
+ * another site gains nothing by sending it, as only the app holds the PKCE verifier.
+ */
+const APP_PATHS: ReadonlySet<string> = new Set([appSignInRoutes.exchangeAppSignInCode.path]);
 
 type Headers = FastifyRequest["headers"];
 
@@ -30,7 +37,10 @@ export interface RequestOriginOptions {
 /**
  * Refuses a data-changing API request from another site with 403: it needs a same-origin
  * {@link isSameOrigin} and the {@link REQUEST_HEADER} header, which a page of another site can only
- * send through CORS, which the server never allows.
+ * send through CORS, which the server never allows. A request with an `Authorization: Bearer`
+ * header, the native app's, needs neither: a browser never adds a bearer header by itself, and a
+ * page of another site could only set it through CORS too. Another scheme, such as a proxy's
+ * `Basic` credentials, which a browser does send by itself, is checked as a cookie request.
  */
 export function registerRequestOriginCheck(
   app: FastifyInstance,
@@ -38,6 +48,9 @@ export function registerRequestOriginCheck(
 ): void {
   app.addHook("onRequest", async (request) => {
     if (SAFE_METHODS.has(request.method) || !request.url.startsWith("/api/")) return;
+    if (sessionTransportOf(request.headers) === "bearer" || APP_PATHS.has(pathOf(request.url))) {
+      return;
+    }
     if (!isSameOrigin(request.headers, options.origin)) {
       throw new HttpProblem(403, problemTypes.forbidden, {
         detail: "The request does not come from this instance's own pages.",
@@ -49,4 +62,9 @@ export function registerRequestOriginCheck(
       });
     }
   });
+}
+
+function pathOf(url: string): string {
+  const query = url.indexOf("?");
+  return query === -1 ? url : url.slice(0, query);
 }

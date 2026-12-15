@@ -106,11 +106,46 @@ integration sessions. Each fact links its ADR.
   the member's own password, linked SSO sign-ins, second factors and recovery
   codes. Every change
   needs a recent sign-in. A new password follows the rules and must differ;
-  it ends the member's other sessions and renews this one's token.
+  it ends the member's other sessions and renews this one's token. Confirming
+  the password or a passkey, or changing the password, on an app session keeps
+  its bearer token and only renews the recent sign-in time; browser sessions
+  still get a new token.
 - **Mobile app** ([0016](decisions/0016-mobile-app-sign-in.md)): signs in
   through the system browser with PKCE, gets a one-time code through a verified app
   link (single use, about 60 s) and swaps it for its bearer token
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
+  Built on the server, in these steps:
+  - The app opens `/app-sign-in?redirect_uri=…&code_challenge=…&code_challenge_method=S256&state=…`
+    in the system browser. A signed-out member signs in by any method
+    (password with second factor, passkey, SSO) and returns there through
+    `next`.
+  - The member confirms. The browser calls `POST /api/v1/app-sign-in/codes`
+    and is sent to the app link with `code` and `state`.
+  - The code is stored only as a SHA-256 hash, lasts 60 seconds, works once,
+    and is bound to the PKCE S256 challenge and the exact redirect link.
+  - The app calls `POST /api/v1/app-sign-in/token` with `code`,
+    `codeVerifier` and `redirectUri` and gets `{ token, session }`: a bearer
+    token on a new own-device server-side session with `client: "app"`. The
+    token is stored as a hash; the session is listed as an app session in the
+    member's sessions and ended like any other.
+  - Every failed swap answers `app-sign-in-code-invalid` and counts against the
+    per-address failed sign-in limit. Reusing a code ends the session it
+    started and is audited.
+  - **Off until the app link's domain is chosen:** the allowed app-link list
+    (`appSignInRedirectUris` in `packages/contracts`) is empty, so every link
+    is refused with `app-sign-in-redirect-invalid`. It is filled in before the
+    "Sign in from the mobile app" work. There is no setting or environment
+    variable for it.
+- **Bearer token:** every `/api/v1` route accepts `Authorization: Bearer <token>`
+  next to the cookie. A request with an `Authorization: Bearer` header is
+  resolved from it alone: an app token only by bearer, a browser token only by
+  cookie. Bearer requests and the token swap skip the Origin and
+  `x-nha-request` checks. Another scheme, such as the `Basic` credentials of a
+  proxy in front of the instance, is no session: the request is a cookie
+  request, with its checks. A token is never accepted in the query string.
+- **Audit** ([0015](decisions/0015-audit-log.md)): `app-sign-in.code-issued`,
+  `sign-in.succeeded` and `sign-in.failed` with method `app-code`, and
+  `app-sign-in.code-reused`. None holds a code, verifier or token.
 - No public sign-up, no email codes, no self-service password reset.
 
 ## Sessions

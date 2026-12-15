@@ -35,6 +35,7 @@ import type {
 import { SignInChallengeInvalid } from "../../domain/errors.ts";
 import type { FamilyProfile } from "../../ports/family-profile.ts";
 import { recentSignInUntil } from "../../domain/session.ts";
+import { createAppSignInHandlers, type AppSignInServices } from "./app-sign-in-handlers.ts";
 import { memberBody, signedInCaller, signedInSession, type SessionAnswer } from "./bodies.ts";
 import {
   createMemberPermissionsHandlers,
@@ -70,7 +71,8 @@ export interface AccountsServices
     ProfileServices,
     SignInMethodsServices,
     PasskeysServices,
-    SsoServices {
+    SsoServices,
+    AppSignInServices {
   readonly signIn: SignIn;
   readonly verifySecondFactor: VerifySecondFactor;
   readonly signInChallenges: SignInChallenges;
@@ -133,7 +135,10 @@ export function createAccountsHandlers(
     if (context.caller !== null && context.caller.sessionId !== signedIn.sessionId) {
       services.signOut.execute(context.caller, auditOriginOf(context));
     }
-    context.sessionCookie.set(signedIn.token, signedIn.cookieMaxAgeSeconds);
+    // A renewed app session keeps its token, which it sends as a header, not a cookie.
+    if (signedIn.token !== null) {
+      context.sessionCookie.set(signedIn.token, signedIn.cookieMaxAgeSeconds);
+    }
     // A sign-in that waited for its code is done, or another sign-in took its place.
     if (context.challengeCookie.token !== undefined) context.challengeCookie.clear();
     return sessionAnswer(signedIn.member, signedIn);
@@ -153,6 +158,7 @@ export function createAccountsHandlers(
     ...createSignInMethodsHandlers(services),
     ...createSsoHandlers(services, { usingSetupLink }),
     ...createPasskeysHandlers(services, { usingSetupLink, startSession }),
+    ...createAppSignInHandlers(services, sessionAnswer),
 
     ...handle(accountsRoutes.getSession, (_input, context) => {
       const member =
@@ -369,8 +375,9 @@ export function createAccountsHandlers(
 /** Binds the platform's callers to the accounts sessions. */
 export function sessionCallerResolver(resolveSession: ResolveSession): CallerResolver {
   return {
-    resolve(familyId, token): Caller | null {
-      const resolved = resolveSession.execute(familyId, token);
+    resolve(familyId, { token, transport }): Caller | null {
+      const client = transport === "bearer" ? "app" : "browser";
+      const resolved = resolveSession.execute(familyId, token, client);
       if (resolved === null) return null;
       const { member, session, adminEnrolmentDue } = resolved;
       return {
@@ -398,6 +405,7 @@ function sessionBody({ session, current, endsAt }: MemberSession): AccountSessio
   return {
     id: session.id,
     current,
+    client: session.client,
     sharedDevice: session.sharedDevice,
     userAgent: session.userAgent,
     ip: session.ip,

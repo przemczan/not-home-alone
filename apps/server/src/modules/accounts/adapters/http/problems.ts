@@ -3,6 +3,8 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import { MediaProcessingBusy } from "../../../../platform/media/index.ts";
 import {
   AccountsError,
+  AppSignInCodeInvalid,
+  AppSignInRedirectInvalid,
   AvatarUnusable,
   EmailTaken,
   InvalidMemberDetails,
@@ -56,6 +58,16 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(429, problemTypes.rateLimited, {
       detail: error.message,
       headers: { "retry-after": String(error.retryAfterSeconds) },
+    });
+  }
+  if (error instanceof AppSignInRedirectInvalid) {
+    return new HttpProblem(400, problemTypes.appSignInRedirectInvalid, {
+      detail: "This app link isn't one the server sends sign-in codes to.",
+    });
+  }
+  if (error instanceof AppSignInCodeInvalid) {
+    return new HttpProblem(400, problemTypes.appSignInCodeInvalid, {
+      detail: "The code is unknown, used already or expired, or doesn't match. Sign in again.",
     });
   }
   if (error instanceof SetupLinkInvalid) {

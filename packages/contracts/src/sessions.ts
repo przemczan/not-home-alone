@@ -1,12 +1,25 @@
 import { z } from "zod";
 import { defineRoute, noContent } from "./route.ts";
 
+/** The cookie a browser's session is carried in. */
+export const SESSION_COOKIE_NAME = "__Host-nha_session";
+
 const sessionIdSchema = z.uuid().describe("The session's id.");
+
+/**
+ * What a session signs in: a browser, by its cookie, or the native app, by its bearer token
+ * (docs/architecture/decisions/0007-mobile-app-authentication.md).
+ */
+export const sessionClients = ["browser", "app"] as const;
+export type SessionClient = (typeof sessionClients)[number];
 
 export const accountSessionSchema = z
   .strictObject({
     id: sessionIdSchema,
     current: z.boolean().describe("Whether this is the session the request came with."),
+    client: z
+      .enum(sessionClients)
+      .describe("A browser's session, by cookie, or the native app's, by bearer token."),
     sharedDevice: z
       .boolean()
       .describe("Whether the member said, at sign-in, that the device is shared."),

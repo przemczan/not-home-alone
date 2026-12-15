@@ -21,9 +21,15 @@ import type { DomainEventBus } from "../events/domain-event-bus.ts";
 import { apiVersionRetiredBody, type ApiVersionLifecycle } from "../http/api-version-lifecycle.ts";
 import { MemberPermissionChanged } from "../modules/member-permission-changed.ts";
 import { ModuleSwitched } from "../modules/module-switched.ts";
-import type { Caller, CallerResolver, SessionEndedHook } from "../http/caller.ts";
+import type {
+  Caller,
+  CallerResolver,
+  SessionCredential,
+  SessionEndedHook,
+} from "../http/caller.ts";
 import { isSameOrigin } from "../http/request-origin.ts";
 import { SESSION_COOKIE } from "../http/session-cookie.ts";
+import { sessionCredentialOf, sessionTransportOf } from "../http/session-credential.ts";
 import {
   mayReach,
   type Delivery,
@@ -79,7 +85,7 @@ export interface EventStreamDependencies extends LiveUpdatesTiming {
 /** An open socket's member, session and subscription. */
 interface Connection {
   caller: Caller;
-  readonly sessionToken: string;
+  readonly credential: SessionCredential;
   events: ReadonlySet<string>;
   /** Whether it answered the last ping. */
   alive: boolean;
@@ -87,8 +93,10 @@ interface Connection {
 
 /**
  * The live-updates WebSocket at EVENTS_PATH (docs/live-updates/spec.md): one per open screen,
- * opened with the session cookie from the instance's own pages. A client subscribes to event types
- * and gets each event of those types it may see, numbered by one sequence for the whole server, in
+ * opened with the session cookie from the instance's own pages, or by the native app with its
+ * bearer header (docs/architecture/decisions/0007-mobile-app-authentication.md). A client
+ * subscribes to event types and gets each event of those types it may see, numbered by one
+ * sequence for the whole server, in
  * a stream that starts anew with every process. A client that reconnects gets the events it missed
  * from the replay buffer, or is told to refetch everything. Every event passes the audience filter,
  * at sending and at replay, against the modules' state now.
@@ -179,7 +187,7 @@ export class EventStream implements LiveEvents {
       // ws listens for the socket's errors from here on.
       socket.off("error", onSocketError);
       this.#server.handleUpgrade(request, socket, head, (client) => {
-        this.#connect(client, admitted.caller, admitted.sessionToken);
+        this.#connect(client, admitted.caller, admitted.credential);
       });
     } catch (error) {
       this.#dependencies.log.error({ err: error }, "A live-updates upgrade failed");
@@ -191,19 +199,23 @@ export class EventStream implements LiveEvents {
   #admit(
     request: IncomingMessage,
     cookies: Readonly<Record<string, string | undefined>>,
-  ): { readonly caller: Caller; readonly sessionToken: string } | string {
+  ): { readonly caller: Caller; readonly credential: SessionCredential } | string {
     const url = URL.parse(request.url ?? "", "http://localhost");
     if (url === null) return "400 Bad Request";
     if (url.pathname !== EVENTS_PATH) return "404 Not Found";
-    // Checked before the session, so a page of another site can't make the server touch one.
-    if (!isSameOrigin(request.headers, this.#dependencies.origin)) return "403 Forbidden";
-    const sessionToken = cookies[SESSION_COOKIE];
-    if (sessionToken === undefined || sessionToken === "") return "401 Unauthorized";
-    const caller = this.#dependencies.callers.resolve(this.#dependencies.familyId, sessionToken);
+    const credential = sessionCredentialOf(request.headers, cookies[SESSION_COOKIE]);
+    // Checked before the session, so a page of another site can't make the server touch one. The
+    // native app's bearer header is no browser's ambient credential, so it needs no Origin.
+    const fromApp = sessionTransportOf(request.headers) === "bearer";
+    if (!fromApp && !isSameOrigin(request.headers, this.#dependencies.origin)) {
+      return "403 Forbidden";
+    }
+    if (credential === undefined) return "401 Unauthorized";
+    const caller = this.#dependencies.callers.resolve(this.#dependencies.familyId, credential);
     if (caller === null) return "401 Unauthorized";
     // Like every signed-in route, until a one-time password is replaced.
     if (caller.passwordChangeRequired) return "403 Forbidden";
-    return { caller, sessionToken };
+    return { caller, credential };
   }
 
   publish(event: LiveEventFields, options: PublishOptions): void {
@@ -266,8 +278,8 @@ export class EventStream implements LiveEvents {
     );
   }
 
-  #connect(client: WebSocket, caller: Caller, sessionToken: string): void {
-    this.#connections.set(client, { caller, sessionToken, events: new Set(), alive: true });
+  #connect(client: WebSocket, caller: Caller, credential: SessionCredential): void {
+    this.#connections.set(client, { caller, credential, events: new Set(), alive: true });
     client.on("message", (data, isBinary) => {
       this.#receive(client, data, isBinary);
     });
@@ -344,21 +356,22 @@ export class EventStream implements LiveEvents {
   #checkSessions(): void {
     const byToken = new Map<string, Caller | null>();
     for (const connection of this.#connections.values()) {
-      if (!byToken.has(connection.sessionToken)) {
+      const { token } = connection.credential;
+      if (!byToken.has(token)) {
         byToken.set(
-          connection.sessionToken,
-          this.#dependencies.callers.resolve(this.#dependencies.familyId, connection.sessionToken),
+          token,
+          this.#dependencies.callers.resolve(this.#dependencies.familyId, connection.credential),
         );
       }
-      const caller = byToken.get(connection.sessionToken);
+      const caller = byToken.get(token);
       if (caller !== undefined && caller !== null) connection.caller = caller;
     }
-    this.#closeSessions((_caller, sessionToken) => byToken.get(sessionToken) === null);
+    this.#closeSessions((_caller, credential) => byToken.get(credential.token) === null);
   }
 
-  #closeSessions(ended: (caller: Caller, sessionToken: string) => boolean): void {
+  #closeSessions(ended: (caller: Caller, credential: SessionCredential) => boolean): void {
     for (const [client, connection] of this.#connections) {
-      if (ended(connection.caller, connection.sessionToken)) {
+      if (ended(connection.caller, connection.credential)) {
         client.close(SESSION_ENDED_CLOSE_CODE, "Session ended");
       }
     }

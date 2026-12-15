@@ -93,7 +93,7 @@ export function createSsoHandlers(services: SsoServices, tools: SsoHandlerTools)
         );
         // A flow works once, whatever its outcome.
         context.ssoFlowCookie.clear();
-        if (outcome.signedIn !== undefined) {
+        if (outcome.signedIn !== undefined && outcome.signedIn.token !== null) {
           context.sessionCookie.set(outcome.signedIn.token, outcome.signedIn.cookieMaxAgeSeconds);
         }
         if (outcome.challengeToken !== undefined) {

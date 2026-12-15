@@ -25,7 +25,14 @@ export const DEFAULT_SESSION_LIFETIMES: SessionLifetimes = {
   shared: { idleMs: HOUR_MS, maxMs: 12 * HOUR_MS },
 };
 
-/** A signed-in browser's session. The token itself is never stored, only its SHA-256. */
+/**
+ * What a session signs in: a browser, whose token is its cookie, or the native app, whose token is
+ * a bearer header (docs/architecture/decisions/0007-mobile-app-authentication.md). Each token is
+ * taken only the way its session was started.
+ */
+export type SessionClient = "browser" | "app";
+
+/** A signed-in browser's or app's session. The token itself is never stored, only its SHA-256. */
 export interface Session {
   readonly id: string;
   readonly familyId: string;
@@ -34,9 +41,13 @@ export interface Session {
   readonly createdAt: Date;
   readonly lastUsedAt: Date;
   readonly recentSignInAt: Date;
-  /** Signed in on a shared device, so it lasts {@link SessionLifetimes.shared}. */
+  /**
+   * Signed in on a shared device, so it lasts {@link SessionLifetimes.shared}; never an app's,
+   * which is on the member's own device (0008).
+   */
   readonly sharedDevice: boolean;
-  /** The browser's user agent at sign-in. */
+  readonly client: SessionClient;
+  /** The browser's or app's user agent at sign-in. */
   readonly userAgent: string | null;
   /** The client's address at sign-in. */
   readonly ip: string | null;

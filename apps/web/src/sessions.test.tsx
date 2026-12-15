@@ -13,6 +13,7 @@ const url = "/api/v1/account/sessions";
 const thisLaptop: AccountSession = {
   id: "5f2b8c1e-0a4d-4e6f-9b7c-1d2e3f4a5b6c",
   current: true,
+  client: "browser",
   sharedDevice: false,
   userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
   ip: "192.168.1.20",
@@ -24,6 +25,7 @@ const thisLaptop: AccountSession = {
 const libraryComputer: AccountSession = {
   id: "8a9b0c1d-2e3f-4a5b-8c7d-9e0f1a2b3c4d",
   current: false,
+  client: "browser",
   sharedDevice: true,
   userAgent:
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
@@ -81,6 +83,33 @@ describe("Account › Sessions", () => {
     expect(
       within(library).getByRole("button", { name: "Sign out of Safari on macOS" }),
     ).toBeVisible();
+  });
+
+  it("marks the native app's sessions as the app", async () => {
+    const phoneApp: AccountSession = {
+      ...libraryComputer,
+      id: "c3d4e5f6-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+      client: "app",
+      sharedDevice: false,
+      userAgent: "NotHomeAlone/1.0 (Android 15)",
+    };
+    const unknownApp: AccountSession = {
+      ...phoneApp,
+      id: "d4e5f6a7-1b2c-4d3e-9f4a-5b6c7d8e9f0a",
+      userAgent: null,
+    };
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${url}`]: () => ({ sessions: [thisLaptop, phoneApp, unknownApp] }),
+    });
+    renderApp("/account/sessions");
+
+    await screen.findByText("NotHomeAlone app on Android");
+    const phone = rowOf("NotHomeAlone app on Android");
+    expect(within(phone).getByText("App")).toBeVisible();
+    expect(within(phone).queryByText("Shared device")).toBeNull();
+    expect(within(rowOf("NotHomeAlone app")).getByText("App")).toBeVisible();
+    expect(within(rowOf("Firefox on Windows")).queryByText("App")).toBeNull();
   });
 
   it("signs another device out once confirmed, and lists the sessions again", async () => {

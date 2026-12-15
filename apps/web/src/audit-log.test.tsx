@@ -277,6 +277,58 @@ describe("Settings › Audit log", () => {
     expect(within(event).getByRole("option", { name: "All updates" })).toHaveValue("area:update");
   });
 
+  it("describes the native app's sign-ins by their link and method, never a code", async () => {
+    const entries: AuditEntry[] = [
+      {
+        ...entryBase,
+        id: "a2",
+        at: "2026-12-12T11:02:00.000Z",
+        type: "app-sign-in.code-reused",
+        actor: { kind: "anonymous", memberId: null },
+        targetMemberId: annaId,
+        outcome: "refused",
+        details: { sessionId: "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d" },
+      },
+      {
+        ...entryBase,
+        id: "a1",
+        at: "2026-12-12T11:01:00.000Z",
+        type: "sign-in.succeeded",
+        targetMemberId: annaId,
+        details: {
+          sessionId: "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          sharedDevice: false,
+          method: "app-code",
+        },
+      },
+      {
+        ...entryBase,
+        id: "a0",
+        at: "2026-12-12T11:00:00.000Z",
+        type: "app-sign-in.code-issued",
+        targetMemberId: annaId,
+        details: { redirectUri: "nothomealone://sign-in" },
+      },
+    ];
+    adminApi({ [`GET ${url}`]: () => ({ entries, nextCursor: null }) });
+    renderApp("/settings/audit-log");
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const issued = within(itemOf(within(today).getByText("App sign-in code issued")));
+    expect(issued.getByText("Sent to the app link nothomealone://sign-in.")).toBeVisible();
+    const signedInRow = within(itemOf(within(today).getByText("Sign-in")));
+    expect(signedInRow.getByText("In the NotHomeAlone app.")).toBeVisible();
+    const reused = within(itemOf(within(today).getByText("App sign-in code used again")));
+    expect(
+      reused.getByText("The code may have leaked, so the app session it started was ended."),
+    ).toBeVisible();
+
+    const event = screen.getByLabelText("Event");
+    expect(within(event).getByRole("option", { name: "All app sign-in events" })).toHaveValue(
+      "area:app-sign-in",
+    );
+  });
+
   it("describes a member's permissions changed, each module before and after", async () => {
     const entries: AuditEntry[] = [
       {

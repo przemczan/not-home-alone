@@ -1217,6 +1217,7 @@
         "operationId": "confirmSignIn",
         "description": "Confirms the signed-in member's password, which counts as a recent sign-in for the next 10 minutes.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The member's password again.",
@@ -2189,6 +2190,7 @@
         "operationId": "listMembers",
         "description": "Lists the family's members.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The family's members.",
@@ -2356,6 +2358,7 @@
         "description": "Adds a member directly: an admin adds a Parent or a Child, a Parent only a Child. Answers the member's one-time set-up link.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new member's details; they set their password through the set-up link.",
@@ -2573,6 +2576,7 @@
         "operationId": "listOwnSessions",
         "description": "Lists every session of the caller that hasn't ended, last used first, marking the current one.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The devices the caller is signed in on.",
@@ -2595,6 +2599,11 @@
                           "current": {
                             "type": "boolean",
                             "description": "Whether this is the session the request came with."
+                          },
+                          "client": {
+                            "type": "string",
+                            "enum": ["browser", "app"],
+                            "description": "A browser's session, by cookie, or the native app's, by bearer token."
                           },
                           "sharedDevice": {
                             "type": "boolean",
@@ -2630,6 +2639,7 @@
                         "required": [
                           "id",
                           "current",
+                          "client",
                           "sharedDevice",
                           "userAgent",
                           "ip",
@@ -2694,6 +2704,7 @@
         "operationId": "endAllOwnSessions",
         "description": "Ends every session of the caller, the current one included, and clears the session cookie.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "204": { "description": "Every session ended." },
           "default": {
@@ -2742,6 +2753,7 @@
         "operationId": "endOwnSession",
         "description": "Ends one of the caller's sessions; that device's next request is signed out. Ending the current session clears the session cookie. A session that isn't the caller's is `not-found`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "sessionId",
@@ -2799,11 +2811,354 @@
         }
       }
     },
+    "/api/v1/app-sign-in/codes": {
+      "post": {
+        "operationId": "issueAppSignInCode",
+        "description": "Issues a one-time code for the native app, after the signed-in member confirmed on `/app-sign-in`. The code lasts 60 seconds, works once, and swaps only with the PKCE verifier and the same link. A link the server doesn't allow is `app-sign-in-redirect-invalid`.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The app's request, as `/app-sign-in` received it.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "redirectUri": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "description": "The app's link the code is sent to; one of the app links the server allows, exactly."
+                  },
+                  "codeChallenge": {
+                    "type": "string",
+                    "minLength": 43,
+                    "maxLength": 43,
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "description": "The PKCE code challenge: the base64url SHA-256 of the verifier, 43 characters."
+                  },
+                  "codeChallengeMethod": {
+                    "type": "string",
+                    "enum": ["S256"],
+                    "description": "The PKCE method; only `S256`."
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "description": "The app's own value, sent back unchanged with the code, at most 512 characters."
+                  }
+                },
+                "required": ["redirectUri", "codeChallenge", "codeChallengeMethod", "state"],
+                "additionalProperties": false,
+                "description": "The app's request, as `/app-sign-in` received it."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the browser goes to hand the code to the app.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "redirectTo": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The app's link with `code` and `state`, to send the browser to with `location.assign`."
+                    }
+                  },
+                  "required": ["redirectTo"],
+                  "additionalProperties": false,
+                  "description": "Where the browser goes to hand the code to the app."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/app-sign-in/token": {
+      "post": {
+        "operationId": "exchangeAppSignInCode",
+        "description": "Swaps a one-time code and its PKCE verifier for a bearer token on a new own-device app session; sets no cookie. An unknown, expired or used code, a wrong verifier or another link are all `app-sign-in-code-invalid` and count as failed sign-ins from the address; a used code also ends the session it started.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The code and the PKCE verifier to swap for a bearer token.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The one-time code the app received on its link."
+                  },
+                  "codeVerifier": {
+                    "type": "string",
+                    "minLength": 43,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9._~-]+$",
+                    "description": "The PKCE code verifier the challenge was made from, 43–128 characters."
+                  },
+                  "redirectUri": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "description": "The same app link the code was issued for."
+                  }
+                },
+                "required": ["code", "codeVerifier", "redirectUri"],
+                "additionalProperties": false,
+                "description": "The code and the PKCE verifier to swap for a bearer token."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The app is signed in on a new own-device session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string",
+                      "description": "The app session's bearer token, sent as `Authorization: Bearer <token>`; the server keeps only its hash, and it is never answered again."
+                    },
+                    "session": {
+                      "type": "object",
+                      "properties": {
+                        "signedIn": {
+                          "type": "boolean",
+                          "const": true,
+                          "description": "Always `true`: the caller is signed in."
+                        },
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member's id."
+                            },
+                            "username": {
+                              "type": "string",
+                              "description": "The member's username, in lowercase."
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The name the family sees."
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["parent", "child"],
+                              "description": "A member's role: a Parent or a Child."
+                            },
+                            "isAdmin": {
+                              "type": "boolean",
+                              "description": "Whether the member is an admin; only a Parent may be one."
+                            },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["pl", "en"],
+                                  "description": "A UI language, as an ISO 639-1 code."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The member's language; null means the instance's default language."
+                            },
+                            "colour": {
+                              "type": "string",
+                              "enum": [
+                                "red",
+                                "orange",
+                                "yellow",
+                                "green",
+                                "teal",
+                                "blue",
+                                "violet",
+                                "pink"
+                              ],
+                              "description": "The member's colour, on their avatar and, later, their calendar events."
+                            },
+                            "avatarUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                            },
+                            "passwordChangeRequired": {
+                              "type": "boolean",
+                              "description": "The member signed in with a one-time password and must set a new one before anything else."
+                            },
+                            "secondFactorEnrolmentRequired": {
+                              "type": "boolean",
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                            },
+                            "recoveryCodesRequired": {
+                              "type": "boolean",
+                              "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "displayName",
+                            "role",
+                            "isAdmin",
+                            "language",
+                            "colour",
+                            "avatarUrl",
+                            "passwordChangeRequired",
+                            "secondFactorEnrolmentRequired",
+                            "recoveryCodesRequired"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The signed-in member."
+                        },
+                        "sharedDevice": {
+                          "type": "boolean",
+                          "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                        },
+                        "recentSignInUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                        },
+                        "family": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                              "type": ["string", "null"]
+                            },
+                            "timeZone": {
+                              "type": "string",
+                              "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                            }
+                          },
+                          "required": ["name", "timeZone"],
+                          "additionalProperties": false,
+                          "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
+                        }
+                      },
+                      "required": [
+                        "signedIn",
+                        "member",
+                        "sharedDevice",
+                        "recentSignInUntil",
+                        "family"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The caller is signed in."
+                    }
+                  },
+                  "required": ["token", "session"],
+                  "additionalProperties": false,
+                  "description": "The app is signed in on a new own-device session."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/sign-in-methods": {
       "get": {
         "operationId": "getOwnSignInMethods",
         "description": "Answers the caller's ways of signing in, their second factors and how many recovery codes are left.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "How the member signs in, and their second factors.",
@@ -3079,6 +3434,7 @@
         "description": "Starts adding an authenticator app: answers a new secret as a QR code and a setup key, and the enrolment token that `addOwnTotp` confirms within 15 minutes.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "A new authenticator app's secret, to scan and confirm with its first code.",
@@ -3164,6 +3520,7 @@
         "description": "Adds the authenticator app once its first code is right. The member's first second factor also creates their 10 recovery codes, answered only this once. A wrong code or an expired enrolment is `second-factor-failed`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The enrolment, its first code, and the member's name for the app.",
@@ -3310,6 +3667,7 @@
         "description": "Removes one of the caller's second factors: an authenticator app or a passkey. A passkey that is the caller's last way of signing in is `last-sign-in-method`; an admin's last passkey or authenticator app is `last-second-factor`. When the second step turns off with it, as when anyone but an admin removes their last authenticator app, their recovery codes go too.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "secondFactorId",
@@ -3371,6 +3729,7 @@
         "description": "Renames one of the caller's passkeys. Any other id, an authenticator app's too, is `not-found`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "secondFactorId",
@@ -3499,6 +3858,7 @@
         "description": "Replaces all the caller's recovery codes with 10 new ones, answered only this once; an admin whose passkey came before their admin mark saves their first ones here. A member whose sign-in asks for no second step has none, and is `forbidden`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The new recovery codes; the old ones no longer work.",
@@ -3569,6 +3929,7 @@
         "description": "Sets the caller's password, which must follow the password rules and differ from the old one. Ends the caller's other sessions and renews this one's cookie.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The member's new password.",
@@ -3638,6 +3999,7 @@
         "description": "Removes the caller's password. While it is their only way of signing in, it is `last-sign-in-method`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "204": { "description": "The password is removed." },
           "default": {
@@ -4152,6 +4514,7 @@
         "operationId": "startPasskeyConfirm",
         "description": "Starts confirming the signed-in member's sign-in with one of their passkeys, and sets the WebAuthn cookie. A member with no passkey is `passkey-failed`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The options for `navigator.credentials.get()`.",
@@ -4255,6 +4618,7 @@
         "operationId": "confirmSignInWithPasskey",
         "description": "Confirms the signed-in member's sign-in with one of their passkeys, which counts as a recent sign-in for the next 10 minutes. A refused passkey is `sign-in-failed`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The passkey's answer.",
@@ -4511,6 +4875,7 @@
         "description": "Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie. A member with 20 passkeys is `passkey-failed`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The options for `navigator.credentials.create()`.",
@@ -4623,6 +4988,7 @@
         "description": "Adds the passkey the browser made, under the caller's name for it. An admin's first second factor also creates their 10 recovery codes, answered only this once; anyone else's passkey is a sign-in method only and brings none. A refused passkey is `passkey-failed`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new passkey and the member's name for it.",
@@ -5514,6 +5880,7 @@
         "operationId": "startSsoConfirm",
         "description": "Starts confirming the signed-in member with one of their linked providers; the callback renews the session's recent sign-in.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The provider, and the page to go back to.",
@@ -5610,6 +5977,7 @@
         "description": "Starts linking a sign-in with an enabled provider to the caller; the callback refuses an identity linked already.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The provider to link.",
@@ -5700,6 +6068,7 @@
         "description": "Unlinks one of the caller's SSO sign-ins. While it is their only way of signing in, it is `last-sign-in-method`. Ends no session.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "linkId",
@@ -5762,6 +6131,7 @@
         "operationId": "listMemberSsoLinks",
         "description": "Answers a member's SSO sign-ins, to a Parent who manages them: a Child's, or an admin for anyone.",
         "x-access": "parent",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -5906,6 +6276,7 @@
         "description": "Unlinks one of a managed member's SSO sign-ins. Their last way of signing in is `last-sign-in-method`.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -5980,6 +6351,7 @@
         "operationId": "getSsoProviderSettings",
         "description": "Answers every SSO provider, never a client secret, and the next one's id.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The SSO providers, and what the next one added takes.",
@@ -6121,6 +6493,7 @@
         "description": "Adds an SSO provider. A generic OIDC issuer is checked by discovery, `sso-discovery-failed` when it doesn't answer as itself; an issuer the family has already is `validation-failed`.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The provider to add.",
@@ -6383,6 +6756,7 @@
         "description": "Changes an SSO provider. Disabling is always allowed; a new issuer while sign-ins are linked is `sso-issuer-locked`.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "providerId",
@@ -6559,6 +6933,7 @@
         "description": "Removes an SSO provider. While sign-ins are linked to it, it is `sso-provider-in-use`: disable it instead.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "providerId",
@@ -6622,6 +6997,7 @@
         "description": "Makes a single-use invitation with the role the invitee joins with, lasting 1, 7 or 30 days. Answers its link, which is shown only this once. Admins only.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The invitation to make.",
@@ -6757,6 +7133,7 @@
         "operationId": "listInvitations",
         "description": "Lists the open invitations, newest first. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The open invitations.",
@@ -6867,6 +7244,7 @@
         "description": "Revokes an open invitation, so its link answers `invitation-invalid`. One that isn't open is `not-found`. Admins only.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "invitationId",
@@ -7304,6 +7682,7 @@
         "description": "Makes a new one-time set-up link for the member, lasting 24 hours, and invalidates their older unused ones. Their password keeps working until the link is used.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -7392,6 +7771,7 @@
         "description": "Sets a one-time password for the member, under the password rules, to hand over in person. Ends every session of theirs; after signing in with it they must set a new one before anything else.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -7477,6 +7857,7 @@
         "description": "Marks or unmarks a Parent as admin. Unmarking the last admin is `last-admin`. Admins only.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -7662,6 +8043,7 @@
         "description": "Disables or enables the member. Disabling ends every session of theirs at once, and their sign-in fails like an unknown username's; disabling the last admin is `last-admin`.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -7847,6 +8229,7 @@
         "description": "Ends every session of the member; each of their devices is signed out.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -7930,6 +8313,7 @@
         "description": "Removes the member from the family: a Parent removes a Child, an admin anyone else, never themselves. Their private items and files are deleted; shared items and history stay under their display name, marked removed. Their sessions, sign-in methods, set-up links and open invitations end, and their username is free again. Removing the last admin is `last-admin`; a member removed already is `member-not-found`.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -7993,6 +8377,7 @@
         "description": "Deletes the caller's own account, as removing a member does, and clears the session cookie. Only a Parent may; a Child is `forbidden`, and the last admin is `last-admin`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "204": { "description": "The account is deleted and the caller signed out." },
           "default": {
@@ -8041,6 +8426,7 @@
         "operationId": "replaceOneTimePassword",
         "description": "Replaces the one-time password the caller signed in with by a new one of their own, under the password rules and different from it. Answers only while the caller must do so.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The member's new password.",
@@ -8246,6 +8632,7 @@
         "operationId": "getMemberPermissions",
         "description": "Lists the member's permission on each module, with their role's default and whether it differs from it.",
         "x-access": "parent",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -8352,6 +8739,7 @@
         "description": "Sets the member's permission on the modules given, at once; modules left out keep theirs. A module set to its role's default follows the default again. An unknown module is `module-not-found`. Answers every module's permission.",
         "x-access": "parent",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -8489,6 +8877,7 @@
         "operationId": "getOwnProfile",
         "description": "Answers the caller's own profile.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "A member's profile.",
@@ -8668,6 +9057,7 @@
         "operationId": "updateOwnProfile",
         "description": "Changes the caller's display name, username, language, time zone, colour or birthday. A username in use is `username-taken`; a time zone the server doesn't know is `validation-failed`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The profile fields to change; a field left out stays as it is.",
@@ -8930,6 +9320,7 @@
         "description": "Adds, changes or removes the caller's email. An email another member uses is `email-taken`.",
         "x-access": "member",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The member's new email.",
@@ -9140,6 +9531,7 @@
         "operationId": "setOwnAvatar",
         "description": "Makes the caller's avatar from a photo they uploaded. The photo is turned upright, cropped to its centre square, resized to 512 px WebP and stripped of every metadata, such as its location; the upload and any older avatar are deleted. A file that isn't the caller's own upload, isn't a JPEG, PNG or WebP, or is larger than 40 megapixels is `avatar-unusable`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The uploaded photo to make the avatar from.",
@@ -9341,6 +9733,7 @@
         "operationId": "removeOwnAvatar",
         "description": "Removes the caller's avatar photo, so their initials show in their colour.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "A member's profile.",
@@ -9522,6 +9915,7 @@
         "operationId": "getMemberProfile",
         "description": "Answers the profile of a member the caller manages.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -9715,6 +10109,7 @@
         "operationId": "updateMemberProfile",
         "description": "Changes the display name, username, colour or birthday of a member the caller manages. A username in use is `username-taken`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -9975,6 +10370,7 @@
         "operationId": "setMemberAvatar",
         "description": "Makes the avatar of a member the caller manages from a photo the caller uploaded. The photo is turned upright, cropped to its centre square, resized to 512 px WebP and stripped of every metadata, such as its location; the upload and any older avatar are deleted. A file that isn't the caller's own upload, isn't a JPEG, PNG or WebP, or is larger than 40 megapixels is `avatar-unusable`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -10190,6 +10586,7 @@
         "operationId": "removeMemberAvatar",
         "description": "Removes the avatar photo of a member the caller manages.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -10385,6 +10782,7 @@
         "operationId": "listModules",
         "description": "Lists every module of the instance with whether it is on and the caller's permission on it.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Every module, in the order the instance registers them.",
@@ -10483,6 +10881,7 @@
         "description": "Switches a module on or off for the whole instance, at once and with no restart. Admins only, with a recent sign-in; an unknown key is `module-not-found`. Switching on a module while one it requires is off is `module-requires-module`; switching a module off also switches off every module that requires it, in one change.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "key",
@@ -10594,6 +10993,7 @@
         "operationId": "getFileSettings",
         "description": "Answers the file size limit, the free-space reserve and the data volume's free space now. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The instance's limits on uploads, with the data volume's free space now.",
@@ -10674,6 +11074,7 @@
         "description": "Changes the file size limit and the free-space reserve; the next upload uses them, with no restart. Admins only, with a recent sign-in.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new limit and reserve, both at once.",
@@ -10783,6 +11184,7 @@
         "operationId": "getStorageUse",
         "description": "Answers how many files and bytes each member has in each module that stores files, whether it is on or off, removed members included. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "How much of the data volume each module's files take, per member.",
@@ -10897,6 +11299,7 @@
         "operationId": "getBackups",
         "description": "Answers whether backups work: the failing daily backup, the last snapshot, the next run, the kept snapshots, the folder off the server and the free space. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Whether backups work: the last results, what is kept, and the free space.",
@@ -11167,6 +11570,7 @@
         "operationId": "takeBackup",
         "description": "Takes a `manual` snapshot on the server and answers once it is taken; `backup-busy` while another backup runs, `backup-failed` when it fails. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "201": {
             "description": "The backups as they are now, the new snapshot listed.",
@@ -11437,6 +11841,7 @@
         "operationId": "getUpdates",
         "description": "Answers the release running, the latest release the check found, the last check or its failure, whether updates can be installed from Settings, and the last run. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Settings › Updates: the release running, the latest release, the check and the last run.",
@@ -11729,6 +12134,7 @@
         "operationId": "checkForUpdates",
         "description": "Asks GitHub for the latest release now and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: `rate-limited` with `Retry-After` beyond that. `release-check-off` under `UPDATE_CHECK=false`. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Settings › Updates: the release running, the latest release, the check and the last run.",
@@ -12021,6 +12427,7 @@
         "operationId": "getUpdateRun",
         "description": "Answers whether an update can be installed from Settings, and the last run with its step and result. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Whether updates can be installed from Settings, and the last run.",
@@ -12197,6 +12604,7 @@
         "description": "Starts installing the latest release: the server downloads it, checks its signature, and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; `GET /api/v1/updates/run` follows the run. `update-in-progress` while a run is active, `update-not-latest` for any release but the latest the check found, `update-not-newer` for a release not newer than the one running, `updates-unavailable` when updates from Settings are off or unsupported. Admins only, with a recent sign-in.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The release to install.",
@@ -12393,6 +12801,7 @@
         "operationId": "getFamilySettings",
         "description": "Answers the family's name and time zone. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The family's name and time zone.",
@@ -12462,6 +12871,7 @@
         "description": "Changes the family's name and time zone; a new time zone applies from then on. Admins only, with a recent sign-in.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new name and time zone, both at once.",
@@ -12559,6 +12969,7 @@
         "operationId": "getSecuritySettings",
         "description": "Answers the audit log's retention and the per-address limits on failed sign-ins. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The audit log's retention and the per-address limits on failed sign-ins.",
@@ -12642,6 +13053,7 @@
         "description": "Changes the audit log's retention and the per-address limits on failed sign-ins, at once and with no restart. A per-hour limit below the per-minute one is `validation-failed`. Admins only, with a recent sign-in.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "Every setting, all at once.",
@@ -12764,6 +13176,7 @@
         "operationId": "getSessionLifetimes",
         "description": "Answers how long sessions last on members' own devices and on shared ones. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "How long sessions last, on a member's own device and on a shared one, in minutes.",
@@ -12854,6 +13267,7 @@
         "description": "Changes how long sessions last, for every session at once, those already signed in included. An at-most limit below its unused limit, or a shared-device value above the own-device one, is `validation-failed`. Admins only, with a recent sign-in.",
         "x-access": "admin",
         "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "All four lifetimes, at once.",
@@ -12990,6 +13404,7 @@
         "operationId": "listAuditLog",
         "description": "Lists the audit log's security events, newest first, a page at a time, with filters. Admins only.",
         "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "type",
@@ -13007,6 +13422,8 @@
                 "sign-in.account-locked",
                 "sign-out",
                 "session.ended",
+                "app-sign-in.code-issued",
+                "app-sign-in.code-reused",
                 "setup-link.issued",
                 "setup-link.used",
                 "invitation.created",
@@ -13057,6 +13474,7 @@
                 "sign-in",
                 "sign-out",
                 "session",
+                "app-sign-in",
                 "setup-link",
                 "invitation",
                 "member",
@@ -13212,7 +13630,7 @@
                                   "method": {
                                     "description": "How the member signed in; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey"]
+                                    "enum": ["password", "sso", "passkey", "app-code"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -13293,7 +13711,7 @@
                                   "method": {
                                     "description": "How the sign-in was tried; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey"]
+                                    "enum": ["password", "sso", "passkey", "app-code"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -13829,6 +14247,161 @@
                             ],
                             "additionalProperties": false,
                             "description": "A session.ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "app-sign-in.code-issued",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "redirectUri": {
+                                    "type": "string",
+                                    "description": "The app link the code was sent to."
+                                  }
+                                },
+                                "required": ["redirectUri"],
+                                "additionalProperties": false,
+                                "description": "A one-time code issued to the native app; never the code, nor its challenge."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A app-sign-in.code-issued entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "app-sign-in.code-reused",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sessionId": {
+                                    "anyOf": [
+                                      { "type": "string", "description": "The session's id." },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "The app session the code had started, now ended; null when it had ended already."
+                                  }
+                                },
+                                "required": ["sessionId"],
+                                "additionalProperties": false,
+                                "description": "A one-time code was swapped again, so it may have leaked: the session it started is ended. Never the code."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A app-sign-in.code-reused entry."
                           },
                           {
                             "type": "object",
@@ -16978,6 +17551,7 @@
         "operationId": "listOwnSignIns",
         "description": "Lists the caller's own sign-ins, failed sign-ins and sign-outs, newest first, a page at a time.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "cursor",
@@ -17071,7 +17645,7 @@
                                   "method": {
                                     "description": "How the member signed in; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey"]
+                                    "enum": ["password", "sso", "passkey", "app-code"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -17152,7 +17726,7 @@
                                   "method": {
                                     "description": "How the sign-in was tried; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey"]
+                                    "enum": ["password", "sso", "passkey", "app-code"]
                                   },
                                   "providerId": {
                                     "description": "The SSO provider, for an SSO sign-in.",
@@ -17688,6 +18262,161 @@
                             ],
                             "additionalProperties": false,
                             "description": "A session.ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "app-sign-in.code-issued",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "redirectUri": {
+                                    "type": "string",
+                                    "description": "The app link the code was sent to."
+                                  }
+                                },
+                                "required": ["redirectUri"],
+                                "additionalProperties": false,
+                                "description": "A one-time code issued to the native app; never the code, nor its challenge."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A app-sign-in.code-issued entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "app-sign-in.code-reused",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sessionId": {
+                                    "anyOf": [
+                                      { "type": "string", "description": "The session's id." },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "The app session the code had started, now ended; null when it had ended already."
+                                  }
+                                },
+                                "required": ["sessionId"],
+                                "additionalProperties": false,
+                                "description": "A one-time code was swapped again, so it may have leaked: the session it started is ended. Never the code."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A app-sign-in.code-reused entry."
                           },
                           {
                             "type": "object",
@@ -20837,6 +21566,7 @@
         "operationId": "listNotifications",
         "description": "Lists the caller's notifications, newest first, a page at a time. Notifications of a module that is switched off, or that the caller has permission none on, are left out until that changes.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "cursor",
@@ -21012,6 +21742,7 @@
         "operationId": "countUnreadNotifications",
         "description": "Counts the caller's unread notifications, leaving out those the list leaves out.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The caller's unread notifications.",
@@ -21080,6 +21811,7 @@
         "operationId": "markNotificationRead",
         "description": "Marks one of the caller's notifications read; one already read stays as it was. Another member's notification is `not-found`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "notificationId",
@@ -21142,6 +21874,7 @@
         "operationId": "markAllNotificationsRead",
         "description": "Marks every unread notification of the caller sent at or before `until` read, so one that arrives meanwhile isn't marked read unseen. Those the list leaves out stay unread.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "Up to which notification to mark read.",
@@ -21212,6 +21945,7 @@
         "operationId": "getNotificationSettings",
         "description": "Answers the caller's notification settings: their time zone, their quiet hours, and in-app and push for each type they may receive.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The caller's notification settings.",
@@ -21347,6 +22081,7 @@
         "operationId": "setNotificationTypeSetting",
         "description": "Switches in-app and push on or off for one notification type; answers the caller's settings now. A type that doesn't exist, or one the caller may not receive, is `notification-type-not-found`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "type",
@@ -21520,6 +22255,7 @@
         "operationId": "setQuietHours",
         "description": "Sets the caller's quiet hours; answers the caller's settings now. `from` and `to` the same time is `validation-failed`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The caller's quiet hours, during which nothing is pushed to them.",
@@ -21685,6 +22421,7 @@
         "operationId": "getWebPush",
         "description": "Answers the server's VAPID public key and whether the caller's session, that is this device, has a push subscription.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Web push on the caller's device.",
@@ -21772,6 +22509,7 @@
         "operationId": "putPushSubscription",
         "description": "Turns push on for the caller's session, that is this device, replacing the session's subscription; an address another session had moves to this one. A session on a shared device is `push-not-on-shared-device`; an address that isn't https on a known push service is `push-service-not-allowed`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The device's push subscription, as `PushSubscription.toJSON()` gives it.",
@@ -21862,6 +22600,7 @@
         "operationId": "deletePushSubscription",
         "description": "Turns push off for the caller's session, that is this device; nothing changes while it is off.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "204": { "description": "Push is off for this device." },
           "default": {
@@ -21910,6 +22649,7 @@
         "operationId": "createUpload",
         "description": "Starts an upload of `Upload-Length` bytes (tus creation). Refused with `upload-too-large` over the instance's file size limit, which `Tus-Max-Size` gives in bytes, and with `storage-nearly-full` when it would take the free space under the reserve.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "tus-resumable",
@@ -22063,6 +22803,7 @@
         "operationId": "getUploadOffset",
         "description": "Tells how many bytes the caller's upload holds, to resume it from there (tus core). An unknown upload, or another member's, is `not-found`; an expired one is `upload-expired`.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "uploadId",
@@ -22184,6 +22925,7 @@
         "operationId": "appendToUpload",
         "description": "Appends bytes to the caller's upload at `Upload-Offset` (tus core); the chunk that completes it stores the file and answers its id in `Upload-File-Id`. Refused with `upload-offset-mismatch` at another offset, with `upload-too-large` past the declared length (the upload is then discarded), and with `storage-nearly-full` under the reserve.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "uploadId",
@@ -22317,6 +23059,7 @@
         "operationId": "cancelUpload",
         "description": "Cancels the caller's upload (tus termination): an unfinished upload's bytes are discarded. A finished upload's file stays; the module using it deletes it.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "uploadId",
@@ -22389,6 +23132,7 @@
         "operationId": "downloadFile",
         "description": "Streams a stored file of the caller's family that no module owns, such as an avatar; a module's files download through its own route. HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of another family, or one a module owns, is `not-found`, as an unknown one is.",
         "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "fileId",
@@ -22620,6 +23364,7 @@
         "description": "Lists the family's shopping lists the caller sees, oldest first, each with its open item count and the caller's own pin. Archived lists are included; another member's private lists are not.",
         "x-module": "shopping-list",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The family's shopping lists.",
@@ -22746,6 +23491,7 @@
         "description": "Makes a list, owned by the caller: shared with the family, or private to the caller when `private` is true.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new list.",
@@ -22888,6 +23634,7 @@
         "description": "Gives a list with its items; a list of another family is `not-found`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -23139,6 +23886,7 @@
         "description": "Renames a list; an archived list is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -23289,6 +24037,7 @@
         "description": "Deletes a list and its items for good, archived or not. Only its owner, a Parent or an admin may; anyone else is `forbidden`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -23352,6 +24101,7 @@
         "description": "Adds an item to a list, as added by the caller; the fields left out take their defaults. Items are never merged by name. With an `id` the family already has, it adds nothing and answers that item. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -23618,6 +24368,7 @@
         "description": "Quick add: adds several items by name at once, as added by the caller, each with quantity 1 and category `other`. Empty names and repeats (trimmed, whatever the case) are dropped. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -23855,6 +24606,7 @@
         "description": "Changes an item's fields, each on its own: the change received last wins per field. A change that alters nothing sends no live event. With an `Idempotency-Key` the caller already sent, nothing changes again: it answers the item as it is now. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -24124,6 +24876,7 @@
         "description": "Deletes an item for good. Only its owner, a Parent or an admin may; anyone else is `forbidden`. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -24187,6 +24940,7 @@
         "description": "Clears every bought item from a list for good, other members' items included; unbought items stay. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -24270,6 +25024,7 @@
         "description": "Gives the family's category order; a category the stored order lacks comes at the end.",
         "x-module": "shopping-list",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The family's category order.",
@@ -24352,6 +25107,7 @@
         "description": "Changes the family's category order. Each key at most once; a key left out comes at the end.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new order.",
@@ -24473,6 +25229,7 @@
         "description": "Ticks an item as bought by the caller, at the server's time. An item already ticked keeps its first buyer and time. With an `Idempotency-Key` the caller already sent, nothing changes again: it answers the item as it is now. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -24663,6 +25420,7 @@
         "description": "Unticks an item, clearing who bought it and when, whoever ticked it; an unticked item stays as it is. With an `Idempotency-Key` the caller already sent, nothing changes again: it answers the item as it is now. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -24855,6 +25613,7 @@
         "description": "Shares a private list with the family; only its owner may, anyone else with edit is `forbidden`. Sharing can't be undone, and a shared list stays as it is. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -24985,6 +25744,7 @@
         "description": "Archives a list, making its items and name read-only; an archived list stays as it is. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -25113,6 +25873,7 @@
         "description": "Restores an archived list; a list not archived stays as it is. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -25243,6 +26004,7 @@
         "description": "Pins a list for the caller alone, so it shows first in their lists; a pinned list stays as it is. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -25371,6 +26133,7 @@
         "description": "Unpins a list for the caller; a list not pinned stays as it is. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "listId",
@@ -25501,6 +26264,7 @@
         "description": "Gives the family's favourites and history merged by name, ranked by times bought, then last bought, then name; favourites never bought come last. History grows only from ticks on shared lists, and an entry not bought for 12 months is dropped. Not live: read it again to see changes.",
         "x-module": "shopping-list",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The family's suggestions.",
@@ -25688,6 +26452,7 @@
         "description": "Removes an entry from the family's history; a favourite of the same name stays. An entry of another family is `not-found`.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "entryId",
@@ -25751,6 +26516,7 @@
         "description": "Stars a name as one of the family's favourites; a name already starred (trimmed, whatever the case) stays as it is.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The name to star.",
@@ -25852,6 +26618,7 @@
         "description": "Unstars a favourite; its history entry stays. A favourite of another family is `not-found`.",
         "x-module": "shopping-list",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "favouriteId",
@@ -25915,6 +26682,7 @@
         "description": "Lists the occurrences of the events the caller sees that overlap the days `from` to `to`, at most 400 days, the days cut in `timeZone`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "from",
@@ -26246,6 +27014,7 @@
         "description": "Lists the birthdays on the days `from` to `to`, at most 400 days, by date then name: every member's profile birthday, and the occurrences of the Birthday events the caller sees.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "from",
@@ -26441,6 +27210,7 @@
         "description": "Lists the members who may take part in an event: those with view or edit on the calendar.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The members who may take part.",
@@ -26526,6 +27296,7 @@
         "description": "Makes an event owned by the caller. An end before the start is `event-ends-before-start`; a repeat not on the start's weekday or day `repeat-not-on-start`; a year of birth on an event that isn't a Birthday, or out of range, `birth-year-not-allowed`; a participant without view or edit, or anyone but the caller on a private event, `participant-not-allowed`.",
         "x-module": "calendar",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new event.",
@@ -27477,6 +28248,7 @@
         "description": "Gives an event at one occurrence; another member's private event, or a key off its schedule, is `not-found`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -28046,6 +28818,7 @@
         "description": "Changes an event, one occurrence, the ones from an occurrence on, or the series. Answers the event to open: for `following`, the new series at its first occurrence.",
         "x-module": "calendar",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -29021,6 +29794,7 @@
         "description": "Deletes an event, one occurrence, the ones from an occurrence on, or the series; only its owner, a Parent or an admin may.",
         "x-module": "calendar",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -29105,6 +29879,7 @@
         "description": "Shares the caller's private event with everyone who sees the calendar; it is never made private again. A shared event is `event-already-shared`.",
         "x-module": "calendar",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -29666,6 +30441,7 @@
         "description": "Gives the caller's default calendar reminders; until they change them, 1 hour before a timed event, the day before at 18:00 for an all-day one, and on the day at 08:00 for a birthday.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The caller's default calendar reminders.",
@@ -29794,6 +30570,7 @@
         "description": "Saves the caller's default calendar reminders and re-times their reminders of every event and birthday. A time not offered is `validation-failed`. Not audited.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The caller's default calendar reminders.",
@@ -30007,6 +30784,7 @@
         "description": "Gives the caller's own reminders on an event and the reminders they get at one occurrence; another member's private event is `not-found`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -30195,6 +30973,7 @@
         "description": "Sets the caller's own reminders on an event, for every repeat of it: up to 3, or none to turn them off. Only the caller's own are changed. Not audited.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -30440,6 +31219,7 @@
         "description": "Takes the caller back to their default reminders on an event. Not audited.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -30630,6 +31410,7 @@
         "description": "Lists the comments an occurrence shows, oldest first, all at once: a changed occurrence's own, otherwise the event's or series'. Another member's private event, or a key off its schedule, is `not-found`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -30772,6 +31553,7 @@
         "description": "Comments on the occurrence opened: on a changed occurrence its own row, otherwise the event or series. Each member mentioned with `<@memberId>` who can see the event is notified, never the author; an id that isn't a member of the family is `unknown-mention`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -30917,6 +31699,7 @@
         "description": "Deletes a comment on the event or one of its changed occurrences, and withdraws its mentions' notifications. Only its author, a Parent or an admin may; comments can't be changed.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "eventId",
@@ -31125,6 +31908,7 @@
         "description": "Whether the caller has a feed link, when it was made and last fetched: never its address, which is shown only once.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Whether the caller has a feed link.",
@@ -31221,6 +32005,7 @@
         "description": "Makes the caller a new feed link, ending their old one at once, and answers its address: the only time it is answered.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "What the new link holds.",
@@ -31323,6 +32108,7 @@
         "description": "Sets whether the caller's feed holds only the events they take part in; the link stays. With no link, `not-found`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "What the link holds from now on.",
@@ -31425,6 +32211,7 @@
         "description": "Ends the caller's feed link at once, with no new one. With none, nothing changes.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "204": { "description": "The caller has no feed link." },
           "default": {
@@ -31474,6 +32261,7 @@
         "description": "Lists every member's feed link, without its address; only an admin may, anyone else is `forbidden`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Every member's feed link.",
@@ -31576,6 +32364,7 @@
         "description": "Ends a member's feed link at once; only an admin may, anyone else is `forbidden`. A member with no link is `not-found`.",
         "x-module": "calendar",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -31639,6 +32428,7 @@
         "description": "Lists the tasks of a view the caller sees: My tasks, All or Completed; only Completed is paged.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "view",
@@ -32293,6 +33083,7 @@
         "description": "Makes a task owned by the caller. Giving it to a member without view or edit on tasks, or a private task to anyone but the caller, is `assignee-not-allowed`.",
         "x-module": "tasks",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new task.",
@@ -33328,6 +34119,7 @@
         "description": "Lists the members a task may be given to: those with view or edit on tasks.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The members a task may be given to.",
@@ -33413,6 +34205,7 @@
         "description": "Gives the caller's reminder setting for the tasks given to them; the defaults, 08:00 and 60 minutes, until they change it.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The caller's one reminder setting for the tasks given to them.",
@@ -33484,6 +34277,7 @@
         "description": "Saves the caller's reminder setting and re-times the reminders of every open task given to them. Not audited.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The caller's one reminder setting for the tasks given to them.",
@@ -33583,6 +34377,7 @@
         "description": "Gives a task; another member's private task is `not-found`.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -34208,6 +35003,7 @@
         "description": "Changes a task, or gives it by changing `assigneeId`. Giving it to a member without view or edit on tasks, a removed or an unknown one, or a private task at all, is `assignee-not-allowed`.",
         "x-module": "tasks",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -35256,6 +36052,7 @@
         "description": "Deletes a task; only its owner, a Parent or an admin may. Deleting the open copy of a recurring task alone makes its next copy, as if it was skipped.",
         "x-module": "tasks",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -35330,6 +36127,7 @@
         "description": "Shares the caller's private task with everyone who sees tasks; a shared task stays as it is, and is never made private again.",
         "x-module": "tasks",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -35957,6 +36755,7 @@
         "description": "Marks a task done, whatever its steps. A task given to the caller or to anyone needs view; one given to another member needs edit. A Child's task with points, marked done by a Child, waits for approval; any other is done at once and its points are added. A done or waiting task stays as it is. A recurring task's next copy is made with it, unless another copy is open or the series is over.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -36595,6 +37394,7 @@
         "description": "Opens a done or waiting task again. Before approval the member who marked it done, or a Parent, may; once its points were added only a Parent may, and an `approval-undone` entry takes them back. An open task is `task-state-changed`. The next copy marking it done made is removed, unless someone changed it.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -37228,6 +38028,7 @@
         "description": "Ticks a step. A task given to the caller needs view; any other task needs edit. A ticked step stays as it is.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -37865,6 +38666,7 @@
         "description": "Unticks a step, by the same rules as ticking it. An unticked step stays as it is.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -38504,6 +39306,7 @@
         "description": "Approves a task waiting for approval: it is done, and a `task-approved` entry adds its points to the member who gets them. Only a Parent may; a task that isn't waiting is `task-state-changed`.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -39131,6 +39934,7 @@
         "description": "Sends a task waiting for approval back, open again with the reason. Only a Parent may; a task that isn't waiting is `task-state-changed`. The next copy marking it done made is removed, unless someone changed it.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -39780,6 +40584,7 @@
         "description": "Lists a task's comments, oldest first, all at once; another member's private task is `not-found`.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -39895,6 +40700,7 @@
         "description": "Comments on a task the caller sees. Each member mentioned with `<@memberId>` who can see the task is notified, never the author; an id that isn't a member of the family is `unknown-mention`.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -40020,6 +40826,7 @@
         "description": "Deletes a comment and withdraws its mentions' notifications. Only its author, a Parent or an admin may; comments can't be changed.",
         "x-module": "tasks",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "taskId",
@@ -40095,6 +40902,7 @@
         "description": "Lists points totals: the caller's own for a Child, every member's who isn't removed for a Parent.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "Points totals.",
@@ -40186,6 +40994,7 @@
         "description": "Lists a member's points entries, newest first, 30 a page. A Child sees only their own; a Parent sees every member's, a removed member's too.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -40355,6 +41164,7 @@
         "description": "Adds points to a member's total, or takes them away, by hand with a reason. Only a Parent may, for a member who isn't removed.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "memberId",
@@ -40522,6 +41332,7 @@
         "description": "Lists the family's active rewards, by name; a Parent's list has the switched-off ones too.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The family's rewards.",
@@ -40636,6 +41447,7 @@
         "description": "Makes a reward, active. Only a Parent may.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new reward, active.",
@@ -40773,6 +41585,7 @@
         "description": "Changes a reward's name, description or cost, or switches it off or on. Only a Parent may; purchases already made keep the name and cost they had.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "rewardId",
@@ -40925,6 +41738,7 @@
         "description": "Deletes a reward. Only a Parent may. Its purchases stay, with their name and cost, and one still waiting may still be given or turned down.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "rewardId",
@@ -40988,6 +41802,7 @@
         "description": "Buys an active reward the caller can afford: its cost is taken from their total at once with a `reward-bought` entry. A Child's purchase waits for a Parent; a Parent's is given at once. A switched-off reward is `reward-switched-off`, and one costing more than the caller's total is `not-enough-points`.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "rewardId",
@@ -41116,6 +41931,7 @@
         "description": "Lists purchases, newest first: a Child's own, or every member's for a Parent. A removed member's waiting purchases are left out of `waiting`.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "status",
@@ -41262,6 +42078,7 @@
         "description": "Marks a waiting purchase given. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "purchaseId",
@@ -41390,6 +42207,7 @@
         "description": "Turns a waiting purchase down: a `reward-refunded` entry gives its points back. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
         "x-module": "rewards",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "purchaseId",
@@ -41518,6 +42336,7 @@
         "description": "Lists the caller's own notes and the family's shared notes, pinned first (latest pinned first), then last updated first; filtered by the caller's own folder and Archive.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "folder",
@@ -41738,6 +42557,7 @@
         "description": "Makes a note owned by the caller, with its checklist items when given; a new note is private, and its version 1 holds the items.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The note's title, text and checklist; at least one of them is not empty, a title, some text or an item.",
@@ -41951,6 +42771,7 @@
         "description": "Gives a note; another member's private note, or another family's, is `not-found`.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -42124,6 +42945,7 @@
         "description": "Deletes a note for good, with no bin: by its owner, or by a Parent or an admin when it is shared.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -42187,6 +43009,7 @@
         "description": "Saves a note's title and text, as saved by the caller, with its version one higher. A save whose `baseVersion` isn't the note's version is `note-saved-since` and saves nothing.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -42394,6 +43217,7 @@
         "description": "Shares the caller's own note with the family; a shared note stays as it is. Anyone but the owner is `forbidden`.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -42567,6 +43391,7 @@
         "description": "Makes the caller's own note private again; a private note stays as it is. Anyone but the owner is `forbidden`.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -42742,6 +43567,7 @@
         "description": "Sets a note's colour, the same for every member, or clears it; not a save, so the note's last updated stays.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -42952,6 +43778,7 @@
         "description": "Files a note the caller sees in one of their own folders, or in No folder, for the caller only. Another member's folder is `not-found`.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -43155,6 +43982,7 @@
         "description": "Pins a note the caller sees, for the caller only; a pinned note stays as it is, and an archived one leaves the Archive.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -43328,6 +44156,7 @@
         "description": "Unpins a note the caller sees, for the caller only.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -43503,6 +44332,7 @@
         "description": "Archives a note the caller sees, for the caller only, and unpins it; it then shows only in their Archive.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -43676,6 +44506,7 @@
         "description": "Brings a note the caller archived back from their Archive.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -43851,6 +44682,7 @@
         "description": "Lists the caller's own folders, by name.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The caller's folders.",
@@ -43951,6 +44783,7 @@
         "description": "Makes a folder of the caller's own; no other member sees it.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The folder's name and colour.",
@@ -44068,6 +44901,7 @@
         "description": "Renames and recolours one of the caller's folders. Another member's folder is `not-found`.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "folderId",
@@ -44197,6 +45031,7 @@
         "description": "Deletes one of the caller's folders; its notes move to No folder, never deleted. Another member's folder is `not-found`.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "folderId",
@@ -44260,6 +45095,7 @@
         "description": "Lists the items of a note's checklist, in their order.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -44430,6 +45266,7 @@
         "description": "Adds an item to a note's checklist, which holds at most 200; the note's version stays.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -44631,6 +45468,7 @@
         "description": "Changes an item's text or indent; the note's version stays.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -44816,6 +45654,7 @@
         "description": "Deletes an item from its checklist; the note's version stays.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -44879,6 +45718,7 @@
         "description": "Ticks an item; a ticked item stays as it is. The note's version stays.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -45037,6 +45877,7 @@
         "description": "Unticks an item; an item not ticked stays as it is. The note's version stays.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -45197,6 +46038,7 @@
         "description": "Moves an item within its checklist; the note's version stays.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "itemId",
@@ -45385,6 +46227,7 @@
         "description": "Lists a note's versions, newest first, at most 20. Whoever sees the note sees its history; another member's private note is `not-found`.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -45523,6 +46366,7 @@
         "description": "Gives one version of a note, with its text and checklist items; a version that isn't the note's, or was dropped, is `not-found`.",
         "x-module": "notes",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -45701,6 +46545,7 @@
         "description": "Restores a version of a note: its title, text and checklist items, as saved by the caller, with the note's version one higher. The version it replaces stays in the history, and the restore adds a version of its own. A private note's version is restored by its owner only.",
         "x-module": "notes",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "noteId",
@@ -45888,6 +46733,7 @@
         "description": "Lists the conversations the caller sees: General first, then the rest by their latest message, or when they were made, newest first. General is made on first use.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The conversations the caller sees.",
@@ -46097,6 +46943,7 @@
         "description": "Gives a conversation; a private room or direct message the caller isn't a member of is `not-found`, for a Parent or an admin too.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -46306,6 +47153,7 @@
         "description": "Renames a family room, or a private room by its creator while a member. General and direct messages are `forbidden`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -46537,6 +47385,7 @@
         "description": "Deletes a room with all its messages: a family room by its creator, a Parent or an admin; a private room by its creator while a member. General and direct messages are `forbidden`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -46600,6 +47449,7 @@
         "description": "Makes a family room, which everyone with view sees.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new family room.",
@@ -46819,6 +47669,7 @@
         "description": "Makes a private room with the caller and the members picked. A member removed or unknown is `validation-failed`, with the reason `member-not-found`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "The new private room.",
@@ -47049,6 +47900,7 @@
         "description": "Gives the caller's direct message with the member (200), making it when they have none (201). The caller, a removed member or an unknown one is `validation-failed`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
           "description": "Whom to talk with.",
@@ -47417,6 +48269,7 @@
         "description": "Adds members to a private room the caller is a member of; one already in it stays. A member removed or unknown is `validation-failed`; any other kind is `forbidden`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -47655,6 +48508,7 @@
         "description": "Takes the caller out of a private room; the last member out deletes it, with its messages. Any other kind is `forbidden`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -47718,6 +48572,7 @@
         "description": "Lists a conversation's messages, newest first, 50 a page.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -48108,6 +48963,7 @@
         "description": "Posts a message as the caller, with text, files or both, perhaps as a reply. Each file is the caller's own finished upload, attached once. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file` or `file-not-usable`, and nothing is posted.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -48501,6 +49357,7 @@
         "description": "Changes a message's text, which marks it edited; only its author may. Its files never change. The text may be cleared only on a message with files, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "messageId",
@@ -48877,6 +49734,7 @@
         "description": "Deletes a message, which then shows as Message deleted and keeps none of its text: its author, or in General and family rooms also a Parent or an admin. Deleting it again changes nothing.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "messageId",
@@ -48940,6 +49798,7 @@
         "description": "Gives the message the caller's reaction with the emoji; giving it again changes nothing. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "messageId",
@@ -49013,6 +49872,7 @@
         "description": "Takes the caller's reaction with the emoji off the message; one that isn't there changes nothing. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "messageId",
@@ -49088,6 +49948,7 @@
         "description": "Pins the message for everyone in its conversation; one already pinned stays as it is. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "messageId",
@@ -49149,6 +50010,7 @@
         "description": "Unpins the message, whoever pinned it; one that isn't pinned stays as it is. A deleted message is `not-found`; a closed direct message is `conversation-closed`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "messageId",
@@ -49212,6 +50074,7 @@
         "description": "Lists a conversation's pinned messages, the latest pinned first.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -49609,6 +50472,7 @@
         "description": "Tells the conversation's other members the caller is typing, as a live event that is never kept or replayed; a repeat within 2 seconds sends none. A closed direct message is `conversation-closed`.",
         "x-module": "chat",
         "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -49672,6 +50536,7 @@
         "description": "Moves the caller's read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is `not-found`. Marks the caller's chat notifications of what they read as read.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -49783,6 +50648,7 @@
         "description": "Lists the read positions of the conversation's members: every member not removed for General and family rooms, its members for a private room or direct message. A member who read nothing has none.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "conversationId",
@@ -49890,6 +50756,7 @@
         "description": "Counts the messages the caller hasn't read, over every conversation they see, as the Chat navigation entry shows it.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
             "description": "The caller's unread chat messages.",
@@ -49959,6 +50826,7 @@
         "description": "Streams a file attached to a message, always as an attachment, so nothing a member sent opens as a page of the instance (docs/chat/decisions/0002-any-file-type.md). HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, or unknown is `not-found`.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "fileId",
@@ -50190,6 +51058,7 @@
         "description": "Streams the WebP thumbnail the server made of an image or a video's poster frame, at most 400 px on its long side, inline (docs/chat/decisions/0004-image-copies-without-metadata.md). HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, unknown, or with no copies is `not-found`.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "fileId",
@@ -50421,6 +51290,7 @@
         "description": "Streams the WebP display copy the server made of an image or a video's poster frame, at most 1600 px on its long side, inline (docs/chat/decisions/0004-image-copies-without-metadata.md). HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a conversation the caller doesn't see (Parents and admins included), of a deleted message, unknown, or with no copies is `not-found`.",
         "x-module": "chat",
         "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
           {
             "name": "fileId",
@@ -50644,6 +51514,21 @@
             }
           }
         }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-nha_session",
+        "description": "A browser's session cookie, set by signing in on the web app. A data-changing request with it must come from the instance's own pages and send `x-nha-request: 1`."
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The native app's session token, from `exchangeAppSignInCode`, as `Authorization: Bearer <token>`; never in the query string."
       }
     }
   }

@@ -102,7 +102,10 @@ export function createSignInMethodsHandlers(services: SignInMethodsServices): Ro
           body.password,
           auditOriginOf(context),
         );
-        context.sessionCookie.set(signedIn.token, signedIn.cookieMaxAgeSeconds);
+        // An app session keeps its bearer token; a browser's gets a new cookie.
+        if (signedIn.token !== null) {
+          context.sessionCookie.set(signedIn.token, signedIn.cookieMaxAgeSeconds);
+        }
         return { status: 204 };
       }),
     ),

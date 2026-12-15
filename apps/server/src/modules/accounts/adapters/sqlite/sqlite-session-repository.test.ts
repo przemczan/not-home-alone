@@ -42,6 +42,7 @@ function setup() {
       lastUsedAt: new Date(now - (options.usedAgoMs ?? 0)),
       recentSignInAt: new Date(now),
       sharedDevice: options.sharedDevice ?? false,
+      client: "browser",
       userAgent: "Firefox",
       ip: "203.0.113.1",
     };

@@ -192,6 +192,7 @@ describe("GET /api/v1/account/sessions", () => {
       {
         id: sessionIdOf(ola.token),
         current: true,
+        client: "browser",
         sharedDevice: false,
         userAgent: expect.any(String),
         ip: expect.any(String),
@@ -202,6 +203,7 @@ describe("GET /api/v1/account/sessions", () => {
       {
         id: sessionIdOf(shared.token),
         current: false,
+        client: "browser",
         sharedDevice: true,
         userAgent: TEST_USER_AGENT,
         ip: "203.0.113.9",

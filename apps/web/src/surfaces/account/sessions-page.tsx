@@ -197,7 +197,8 @@ interface SessionRowProps {
 function SessionRow({ session, onSignOut }: SessionRowProps) {
   const { t, i18n } = useTranslation("accounts");
   const { browser, system } = describeDevice(session.userAgent);
-  const device = deviceName(browser, system, t);
+  const app = session.client === "app";
+  const device = app ? appName(system, t) : deviceName(browser, system, t);
   const formatDate = shortDate(i18n.language);
   const lastUsed = t("sessions.lastUsed", { when: sinceNow(session.lastUsedAt, i18n.language) });
   return (
@@ -211,7 +212,9 @@ function SessionRow({ session, onSignOut }: SessionRowProps) {
         }
       >
         <Icon
-          name={system !== undefined && handheldSystems.has(system) ? "smartphone" : "monitor"}
+          name={
+            app || (system !== undefined && handheldSystems.has(system)) ? "smartphone" : "monitor"
+          }
           size={20}
         />
       </span>
@@ -219,6 +222,7 @@ function SessionRow({ session, onSignOut }: SessionRowProps) {
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="type-body font-semibold break-words text-foreground">{device}</span>
           {session.current ? <Badge tone="accent">{t("sessions.thisDevice")}</Badge> : null}
+          {app ? <Badge>{t("sessions.app")}</Badge> : null}
           {session.sharedDevice ? <Badge tone="info">{t("sessions.sharedDevice")}</Badge> : null}
         </span>
         <span className="type-body-sm break-words text-muted-foreground">
@@ -257,6 +261,13 @@ function deviceName(
     return t("sessions.device.browserOnSystem", { browser, system });
   }
   return browser ?? system ?? t("sessions.device.unknown");
+}
+
+/** The native app as "NotHomeAlone app on Android", or without the system when the app doesn't say. */
+function appName(system: string | undefined, t: TFunction<"accounts">): string {
+  return system === undefined
+    ? t("sessions.device.app")
+    : t("sessions.device.appOnSystem", { system });
 }
 
 /** A date as "2 Dec", with the year when it isn't this one. */

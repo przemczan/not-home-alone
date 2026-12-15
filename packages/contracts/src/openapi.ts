@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { problemMediaType, problemSchema } from "./problem.ts";
+import { SESSION_COOKIE_NAME } from "./sessions.ts";
 import {
   isBinary,
   isNoContent,
@@ -49,6 +50,8 @@ interface Operation {
   readonly "x-access": RouteDefinition["access"];
   /** Present when the caller must have signed in within the last 10 minutes. */
   readonly "x-recent-sign-in"?: true;
+  /** How a signed-in caller proves their session; left out for a route anyone may call. */
+  readonly security?: readonly SecurityRequirement[];
   readonly parameters?: readonly Parameter[];
   readonly requestBody?: RequestBody;
   readonly responses: Readonly<Record<string, Response>>;
@@ -56,10 +59,38 @@ interface Operation {
 
 type Content = Readonly<Record<string, { readonly schema: JsonSchema }>>;
 
+type SecuritySchemeName = keyof typeof securitySchemes;
+type SecurityRequirement = Readonly<Partial<Record<SecuritySchemeName, readonly []>>>;
+
+/**
+ * How a caller proves their session (docs/architecture/decisions/0007-mobile-app-authentication.md):
+ * a browser by its cookie, the native app by its bearer token. Both name the same server-side
+ * sessions; a route takes either.
+ */
+const securitySchemes = {
+  sessionCookie: {
+    type: "apiKey",
+    in: "cookie",
+    name: SESSION_COOKIE_NAME,
+    description:
+      "A browser's session cookie, set by signing in on the web app. A data-changing request with it must come from the instance's own pages and send `x-nha-request: 1`.",
+  },
+  bearer: {
+    type: "http",
+    scheme: "bearer",
+    description:
+      "The native app's session token, from `exchangeAppSignInCode`, as `Authorization: Bearer <token>`; never in the query string.",
+  },
+} as const;
+
+/** Every signed-in route takes a session by either scheme. */
+const signedInSecurity: readonly SecurityRequirement[] = [{ sessionCookie: [] }, { bearer: [] }];
+
 export interface OpenApiDocument {
   readonly openapi: "3.1.0";
   readonly info: { readonly title: string; readonly version: string };
   readonly paths: Readonly<Record<string, Readonly<Record<string, Operation>>>>;
+  readonly components: { readonly securitySchemes: typeof securitySchemes };
 }
 
 /** The OpenAPI 3.1 document of the routes, whose schemas are JSON Schema 2020-12 as zod writes it. */
@@ -69,7 +100,12 @@ export function openApiDocument(routes: readonly RouteDefinition[]): OpenApiDocu
     const path = openApiPath(route.path);
     paths[path] = { ...paths[path], [route.method]: operationOf(route) };
   }
-  return { openapi: "3.1.0", info: { title: "NotHomeAlone API", version: "v1" }, paths };
+  return {
+    openapi: "3.1.0",
+    info: { title: "NotHomeAlone API", version: "v1" },
+    paths,
+    components: { securitySchemes },
+  };
 }
 
 function operationOf(route: RouteDefinition): Operation {
@@ -85,6 +121,7 @@ function operationOf(route: RouteDefinition): Operation {
     ...(route.module !== undefined && { "x-module": route.module }),
     "x-access": route.access,
     ...(route.recentSignIn && { "x-recent-sign-in": true }),
+    ...(isSignedIn(route) && { security: signedInSecurity }),
     ...(parameters.length > 0 && { parameters }),
     ...(requestBody && { requestBody }),
     responses: {
@@ -109,6 +146,11 @@ function operationOf(route: RouteDefinition): Operation {
       default: problemResponse(),
     },
   };
+}
+
+/** Whether the route needs a session: every route but a public one or a secret link's. */
+function isSignedIn(route: RouteDefinition): boolean {
+  return route.access !== "public" && route.access !== "secret-link";
 }
 
 function requestBodyOf(route: RouteDefinition): RequestBody | undefined {

@@ -1,6 +1,7 @@
 import fastifyCookie from "@fastify/cookie";
 import {
   apiVersions as declaredApiVersions,
+  appSignInRedirectUris,
   isModuleRoute,
   routeTable,
   type ApiVersion,
@@ -173,6 +174,12 @@ export interface AppDependencies {
    * pass a fake, as they have no authenticator.
    */
   readonly passkeyVerifier?: PasskeyVerifier;
+  /**
+   * The app links the native app's sign-in codes may be sent to: the contracts'
+   * `appSignInRedirectUris` by default, which must match the link the app is built with; tests pass
+   * a test link.
+   */
+  readonly allowedAppRedirectUris?: readonly string[];
   /** web-push's, reaching the push services, by default; tests pass a fake, which reaches none. */
   readonly pushSender?: PushSender;
   /** The built web app's folder; without it, the server answers the API alone. */
@@ -370,6 +377,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     avatarProcessor: deps.avatarProcessor ?? new SharpAvatarProcessor(mediaSlot, images),
     ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),
+    allowedAppRedirectUris: deps.allowedAppRedirectUris ?? appSignInRedirectUris,
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);

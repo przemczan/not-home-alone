@@ -6,12 +6,13 @@ import type { MemberRepository } from "../ports/member-repository.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
-import { signedInWith, type SignedIn } from "./session-starter.ts";
+import { renewalToken, signedInWith, type SignedIn } from "./session-starter.ts";
 import type { SignInAttempt, SignInAttempts } from "./sign-in-attempts.ts";
 
 /**
  * Confirms a signed-in member's password, within the sign-in limits: their session counts as a
- * recent sign-in again, under a new token, so a token seen before the confirmation can't use it.
+ * recent sign-in again, a browser's under a new token, so a token seen before the confirmation
+ * can't use it ({@link renewalToken}).
  * The session keeps its kind and its sign-in time, so its at-most limit stays where it was. Either
  * outcome is a `sign-in.confirmed` audit entry.
  */
@@ -61,8 +62,7 @@ export class ConfirmSignIn {
       throw new SignInFailed();
     }
     this.#attempts.succeeded(attempt);
-    const token = this.#tokens.newToken();
-    const tokenHash = this.#tokens.hashOf(token);
+    const { token, tokenHash } = renewalToken(stored, this.#tokens);
     const now = this.#clock.now();
     this.#sessions.renew(session.familyId, session.sessionId, tokenHash, now);
     this.#record(member.id, "succeeded", origin);

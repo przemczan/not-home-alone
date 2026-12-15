@@ -38,6 +38,13 @@ describe("guardRedirect", () => {
       next: "/members?tab=1",
     });
     expect(guardRedirect(session, "/", "/")).toEqual({ to: "/sign-in", next: undefined });
+    const appSignIn =
+      "/app-sign-in?redirect_uri=https%3A%2F%2Fapp.example.test%2Fsign-in&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=xyz";
+    expect(guardRedirect(session, "/app-sign-in", appSignIn)).toEqual({
+      to: "/sign-in",
+      next: appSignIn,
+    });
+    expect(safeNextPath(appSignIn)).toBe(appSignIn);
     expect(guardRedirect(session, "/sign-in", "/sign-in")).toBeUndefined();
     expect(guardRedirect(session, "/setup", "/setup")).toBeUndefined();
     expect(guardRedirect(session, "/join", "/join")).toBeUndefined();

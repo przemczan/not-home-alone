@@ -99,12 +99,24 @@ export const sessions = sqliteTable(
     recentSignInAt: integer("recent_sign_in_at", { mode: "timestamp_ms" }).notNull(),
     /** Signed in on a shared device, with its shorter lifetimes; sessions before it are own-device. */
     sharedDevice: integer("shared_device", { mode: "boolean" }).notNull().default(false),
-    /** The browser's user agent at sign-in, at most 512 characters. */
+    /** A browser's, by cookie, or the native app's, by bearer token; sessions before it are a browser's. */
+    client: text("client", { enum: ["browser", "app"] })
+      .notNull()
+      .default("browser"),
+    /** The browser's or app's user agent at sign-in, at most 512 characters. */
     userAgent: text("user_agent"),
     /** The client's address at sign-in. */
     ip: text("ip"),
   },
-  (table) => [index("sessions_family_member_idx").on(table.familyId, table.memberId)],
+  (table) => [
+    index("sessions_family_member_idx").on(table.familyId, table.memberId),
+    check("sessions_client_check", sql`${table.client} IN ('browser', 'app')`),
+    // An app is always on the member's own device (0008).
+    check(
+      "sessions_app_own_device_check",
+      sql`${table.client} = 'browser' OR ${table.sharedDevice} = 0`,
+    ),
+  ],
 );
 
 export const setupLinks = sqliteTable(
@@ -401,4 +413,36 @@ export const ssoFlows = sqliteTable(
       sql`(${table.purpose} = 'join') = (${table.invitationId} IS NOT NULL AND ${table.joinUsername} IS NOT NULL AND ${table.joinDisplayName} IS NOT NULL)`,
     ),
   ],
+);
+
+/**
+ * docs/accounts-and-access/decisions/0016-mobile-app-sign-in.md: a one-time code the server sent to
+ * the native app's link, which the app swaps with its PKCE verifier for a bearer token. 60 seconds,
+ * used once; a used row stays until it expires, so a second swap is caught as a reuse.
+ */
+export const appSignInCodes = sqliteTable(
+  "app_sign_in_codes",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** The SHA-256 of the code; the code itself is only in the app's link. */
+    codeHash: blob("code_hash", { mode: "buffer" }).notNull().unique(),
+    /** The base64url SHA-256 of the app's PKCE verifier. */
+    codeChallenge: text("code_challenge").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    /** The app session the swap started; null before it, or once that session is gone. */
+    sessionId: text("session_id").references(() => sessions.id, { onDelete: "set null" }),
+    /** The browser's address and user agent when the member confirmed. */
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+  },
+  (table) => [index("app_sign_in_codes_family_expires_idx").on(table.familyId, table.expiresAt)],
 );

@@ -12,7 +12,7 @@ import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, ownMember, type Actor } from "./actor.ts";
-import { signedInWith, type SignedIn } from "./session-starter.ts";
+import { renewalToken, signedInWith, type SignedIn } from "./session-starter.ts";
 import type { SignInMethodCounter } from "./sign-in-method-count.ts";
 
 /** The signed-in member acting on their own password, in the session they act from. */
@@ -81,9 +81,9 @@ export class ChangePassword {
         .listForMember(member.familyId, member.id)
         .filter((session) => session.id !== current.id);
       for (const session of others) this.#sessions.remove(member.familyId, session.id);
-      const token = this.#tokens.newToken();
-      const tokenHash = this.#tokens.hashOf(token);
-      // A new token, but the same recent sign-in: changing a password proves no more than before.
+      const { token, tokenHash } = renewalToken(current, this.#tokens);
+      // A new token for a browser, but the same recent sign-in: changing a password proves no more
+      // than before.
       this.#sessions.renew(member.familyId, current.id, tokenHash, current.recentSignInAt);
       this.#sessions.updateLastUsed(member.familyId, current.id, now);
       this.#audit.record({

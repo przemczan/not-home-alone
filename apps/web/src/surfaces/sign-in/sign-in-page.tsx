@@ -1,5 +1,6 @@
 import {
   problemTypes,
+  returnToSchema,
   totpCodeSchema,
   type SecondFactorMethod,
   type SecondFactorPending,
@@ -47,6 +48,17 @@ export interface SignInSearch {
 export function validateSignInSearch(search: Record<string, unknown>): SignInSearch {
   const next = search["next"];
   return typeof next === "string" ? { next } : {};
+}
+
+/**
+ * The page to come back to from a provider: `next`, when the server takes it. One it would refuse,
+ * such as an app sign-in link with a very long state, is left out, so signing in still works and
+ * comes back home.
+ */
+function ssoReturnTo(next: string | undefined): string | undefined {
+  if (next === undefined) return undefined;
+  const path = safeNextPath(next);
+  return returnToSchema.safeParse(path).success ? path : undefined;
 }
 
 /**
@@ -311,7 +323,7 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
             startSso.mutate({
               providerId: provider.id,
               sharedDevice,
-              returnTo: next === undefined ? undefined : safeNextPath(next),
+              returnTo: ssoReturnTo(next),
             });
           }}
         />

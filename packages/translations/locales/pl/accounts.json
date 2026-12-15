@@ -371,6 +371,18 @@
     "label": "Nowe hasło",
     "submit": "Zapisz hasło"
   },
+  "appSignIn": {
+    "title": "Zalogować się w aplikacji NotHomeAlone jako {{name}}?",
+    "intro": "Aplikacja na tym urządzeniu zostanie zalogowana na Twoje konto. Kontynuuj tylko wtedy, gdy logowanie zostało przed chwilą rozpoczęte w aplikacji NotHomeAlone.",
+    "continue": "Kontynuuj",
+    "cancel": "Anuluj",
+    "linkNotAllowed": "Ten link aplikacji jest niedozwolony. Nikogo nie zalogowano.",
+    "invalid": {
+      "title": "Ten link aplikacji nie działa",
+      "body": "Brakuje części linku albo jest nieprawidłowa. Zacznij logowanie w aplikacji NotHomeAlone jeszcze raz.",
+      "home": "Przejdź do strony głównej"
+    }
+  },
   "audit": {
     "events": {
       "sign-in": {
@@ -394,6 +406,10 @@
       },
       "session": {
         "ended": "Zakończenie sesji"
+      },
+      "app-sign-in": {
+        "code-issued": "Wydano kod logowania do aplikacji",
+        "code-reused": "Ponowne użycie kodu logowania do aplikacji"
       },
       "invitation": {
         "created": "Utworzono zaproszenie",
@@ -446,6 +462,7 @@
       "module": "Wszystkie przełączenia modułów",
       "settings": "Wszystkie zmiany ustawień",
       "session": "Wszystkie zakończenia sesji",
+      "app-sign-in": "Wszystkie zdarzenia logowania w aplikacji",
       "invitation": "Wszystkie zdarzenia zaproszeń",
       "member": "Wszystkie zmiany członków",
       "password": "Wszystkie zmiany haseł",
@@ -573,6 +590,12 @@
       "otherSessionsEnded_many": "Zakończono {{count}} innych sesji.",
       "otherSessionsEnded_other": "Zakończono {{count}} innej sesji.",
       "withPasskey": "Kluczem dostępu.",
+      "withAppCode": "W aplikacji NotHomeAlone.",
+      "appSignIn": {
+        "codeIssued": "Wysłano na link aplikacji {{redirectUri}}.",
+        "codeReused": "Kod mógł wyciec, więc sesja aplikacji, którą rozpoczął, została zakończona.",
+        "codeReusedEndedAlready": "Kod mógł wyciec; sesja aplikacji, którą rozpoczął, była już zakończona."
+      },
       "recoveryCodesDeleted": "Usunięto kody odzyskiwania tej osoby, bo logowanie nie wymaga już od niej drugiego kroku.",
       "memberRemoved": {
         "self": "Usunięto własne konto.",
@@ -645,10 +668,13 @@
     "loadFailed": "Nie udało się wczytać Twoich sesji.",
     "device": {
       "browserOnSystem": "{{browser}} na {{system}}",
-      "unknown": "Nieznane urządzenie"
+      "unknown": "Nieznane urządzenie",
+      "app": "Aplikacja NotHomeAlone",
+      "appOnSystem": "Aplikacja NotHomeAlone na {{system}}"
     },
     "thisDevice": "To urządzenie",
     "sharedDevice": "Wspólne urządzenie",
+    "app": "Aplikacja",
     "lastUsed": "Ostatnio używane {{when}}",
     "signedIn": "Zalogowano {{date}}",
     "endsIfUnused": "wygaśnie, jeśli nie użyjesz go do {{date}}",

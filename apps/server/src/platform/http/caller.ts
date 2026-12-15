@@ -32,10 +32,25 @@ export interface Caller {
   readonly passwordChangeRequired: boolean;
 }
 
+/**
+ * How a request carries its session: a browser's cookie, or the native app's
+ * `Authorization: Bearer` header (docs/architecture/decisions/0007-mobile-app-authentication.md).
+ */
+export type SessionTransport = "cookie" | "bearer";
+
+/** A session token and how the request carried it. */
+export interface SessionCredential {
+  readonly token: string;
+  readonly transport: SessionTransport;
+}
+
 /** Finds the caller of a session token; `main` binds it to the accounts module. */
 export interface CallerResolver {
-  /** The token's caller, or null when the token is unknown or its session has ended. */
-  resolve(familyId: string, sessionToken: string): Caller | null;
+  /**
+   * The credential's caller, or null when the token is unknown, its session has ended, or its
+   * session isn't one carried that way.
+   */
+  resolve(familyId: string, credential: SessionCredential): Caller | null;
 }
 
 export type SessionEndedListener = (sessionId: string) => void;

@@ -69,6 +69,8 @@ const signedOutPages: Readonly<Record<string, string>> = {
   "surfaces/join/join-page.tsx": "signed out: joining the family with an invitation",
   "surfaces/account/new-password-page.tsx":
     "the one-time-password guard's card, before the member may use anything else",
+  "surfaces/app-sign-in/app-sign-in-page.tsx":
+    "signed in, standalone: confirming the native app's sign-in, opened from the app",
 };
 
 /** Route pages that render no PageLayout of their own. */

@@ -73,6 +73,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.updateNotLatest]: "Only the latest release can be installed",
   [problemTypes.noteSavedSince]: "The note was saved since you opened it",
   [problemTypes.conversationClosed]: "The conversation takes no new messages",
+  [problemTypes.appSignInRedirectInvalid]: "The app link is not allowed",
+  [problemTypes.appSignInCodeInvalid]: "The sign-in code is not valid",
 };
 
 export interface ProblemDetails {

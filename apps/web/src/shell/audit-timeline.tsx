@@ -40,6 +40,9 @@ function iconOf(entry: AuditEntry): IconName {
       return "settings";
     case "session.ended":
       return "monitor";
+    case "app-sign-in.code-issued":
+    case "app-sign-in.code-reused":
+      return "smartphone";
     case "member.profile-changed":
     case "member.avatar-changed":
       return "user";
@@ -260,6 +263,16 @@ function formatLifetime(
   return t("audit.details.lifetime", { idle: duration(idleMinutes), max: duration(maxMinutes) });
 }
 
+/** How a sign-in was made, when it says more than a password: a passkey or the app's code. */
+function signInMethodDetail(
+  method: "password" | "sso" | "passkey" | "app-code" | undefined,
+  t: TFunction<"accounts">,
+): string | undefined {
+  if (method === "passkey") return t("audit.details.withPasskey");
+  if (method === "app-code") return t("audit.details.withAppCode");
+  return undefined;
+}
+
 /** A line on what the event changed or why it was refused, for the events that say more. */
 function detailsOf(
   entry: AuditEntry,
@@ -397,7 +410,7 @@ function detailsOf(
       });
     case "sign-in.succeeded": {
       const lines = [
-        entry.details.method === "passkey" ? t("audit.details.withPasskey") : undefined,
+        signInMethodDetail(entry.details.method, t),
         entry.details.secondFactor === undefined
           ? undefined
           : t(`audit.details.signedInWith.${entry.details.secondFactor}`),
@@ -407,7 +420,16 @@ function detailsOf(
     }
     case "sign-in.failed":
     case "sign-in.confirmed":
-      return entry.details.method === "passkey" ? t("audit.details.withPasskey") : undefined;
+      return signInMethodDetail(entry.details.method, t);
+    // The app link only: never the code, nor its challenge.
+    case "app-sign-in.code-issued":
+      return t("audit.details.appSignIn.codeIssued", { redirectUri: entry.details.redirectUri });
+    case "app-sign-in.code-reused":
+      return t(
+        entry.details.sessionId === null
+          ? "audit.details.appSignIn.codeReusedEndedAlready"
+          : "audit.details.appSignIn.codeReused",
+      );
     case "member.admin-unmarked":
       return entry.details.recoveryCodesDeleted === true
         ? t("audit.details.recoveryCodesDeleted")

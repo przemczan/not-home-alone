@@ -100,6 +100,13 @@ export const problemTypes = {
   ssoIssuerLocked: "/problems/sso-issuer-locked",
   /** Discovery at the issuer failed, or its document names another issuer. */
   ssoDiscoveryFailed: "/problems/sso-discovery-failed",
+  /** The app link isn't one the server sends app sign-in codes to (`appSignInRedirectUris`). */
+  appSignInRedirectInvalid: "/problems/app-sign-in-redirect-invalid",
+  /**
+   * The app sign-in code can't be swapped: unknown, expired or used, or the verifier or link is
+   * wrong, all alike.
+   */
+  appSignInCodeInvalid: "/problems/app-sign-in-code-invalid",
   /**
    * The shopping list is archived, so its items and name can't change until it is restored; an
    * offline change refused with it is dropped.

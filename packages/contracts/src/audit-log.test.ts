@@ -18,6 +18,8 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "sign-in.account-locked": { lockedUntil: "2026-03-01T09:15:00.000Z" },
   "sign-out": {},
   "session.ended": { reason: "ended-all", count: 3 },
+  "app-sign-in.code-issued": { redirectUri: "https://app.example.test/sign-in" },
+  "app-sign-in.code-reused": { sessionId: "8f6f0b1c-3c1e-4c2a-9a55-0b8a54f1f6a1" },
   "setup-link.issued": {
     purpose: "member",
     reason: "reset",

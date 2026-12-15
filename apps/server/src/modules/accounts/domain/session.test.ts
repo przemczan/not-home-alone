@@ -24,6 +24,7 @@ function sessionAt(clock: FakeClock, sharedDevice = false): Session {
     lastUsedAt: now,
     recentSignInAt: now,
     sharedDevice,
+    client: "browser",
     userAgent: null,
     ip: null,
   };

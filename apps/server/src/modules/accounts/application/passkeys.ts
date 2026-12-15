@@ -34,6 +34,7 @@ import {
 import type { SignInChallenges } from "./second-factor-sign-in.ts";
 import type { AddedSecondFactor, SecondFactorKeeper } from "./second-factor-keeper.ts";
 import {
+  renewalToken,
   signedInWith,
   type SessionStart,
   type SessionStarter,
@@ -459,8 +460,7 @@ export class ConfirmSignInWithPasskey {
     this.#attempts.succeeded(attempt);
     return this.#transactions.run(() => {
       this.#ceremonies.recordUse(use);
-      const token = this.#tokens.newToken();
-      const tokenHash = this.#tokens.hashOf(token);
+      const { token, tokenHash } = renewalToken(stored, this.#tokens);
       const now = this.#clock.now();
       this.#sessions.renew(session.familyId, session.sessionId, tokenHash, now);
       this.#record(member.id, "succeeded", origin);

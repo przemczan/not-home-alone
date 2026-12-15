@@ -92,7 +92,37 @@ describe("openApiDocument", () => {
           },
         },
       },
+      components: {
+        securitySchemes: {
+          sessionCookie: expect.objectContaining({
+            type: "apiKey",
+            in: "cookie",
+            name: "__Host-nha_session",
+          }),
+          bearer: expect.objectContaining({ type: "http", scheme: "bearer" }),
+        },
+      },
     });
+  });
+
+  it("takes a signed-in route's session by its cookie or a bearer token, and a public route's by neither", () => {
+    const route = {
+      method: "post",
+      path: "/api/v1/things",
+      description: "Does a thing.",
+      request: {},
+      responses: { 204: noContent("Done.") },
+    } as const;
+    const document = openApiDocument([
+      { ...route, operationId: "memberThing", access: "member" },
+      { ...route, path: "/api/v1/public-things", operationId: "publicThing", access: "public" },
+    ]);
+
+    expect(document.paths["/api/v1/things"]?.["post"]?.security).toEqual([
+      { sessionCookie: [] },
+      { bearer: [] },
+    ]);
+    expect(document.paths["/api/v1/public-things"]?.["post"]).not.toHaveProperty("security");
   });
 
   it("describes header parameters, a stream body, an answer with no body and response headers", () => {

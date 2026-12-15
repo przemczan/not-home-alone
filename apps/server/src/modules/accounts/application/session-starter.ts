@@ -4,6 +4,7 @@ import {
   cookieMaxAgeSeconds,
   recentSignInUntil,
   type Session,
+  type SessionClient,
   type SessionLifetimes,
 } from "../domain/session.ts";
 import type { AuditOrigin } from "../ports/audit-recorder.ts";
@@ -11,9 +12,13 @@ import type { Clock } from "../ports/clock.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
 
-/** A member just signed in: the session and the token only the member's browser holds. */
+/** A member just signed in: the session and the token only the member's browser or app holds. */
 export interface SignedIn {
-  readonly token: string;
+  /**
+   * The session's new token; null when a renewed app session keeps the one it has, which the app
+   * sends as a bearer header and couldn't learn again.
+   */
+  readonly token: string | null;
   readonly member: Member;
   readonly sessionId: string;
   readonly sharedDevice: boolean;
@@ -26,13 +31,15 @@ export interface SignedIn {
 export interface SessionStart {
   readonly sharedDevice: boolean;
   readonly origin: AuditOrigin;
+  /** A browser's session, by cookie, when left out; the native app's swap starts an `app` one. */
+  readonly client?: SessionClient;
 }
 
 /** Answers what a session belongs to once started, as {@link SignedIn} tells the browser. */
 export function signedInWith(
   session: Session,
   member: Member,
-  token: string,
+  token: string | null,
   lifetimes: SessionLifetimes,
   now: Date,
 ): SignedIn {
@@ -44,6 +51,20 @@ export function signedInWith(
     recentSignInUntil: recentSignInUntil(session),
     cookieMaxAgeSeconds: cookieMaxAgeSeconds(session, lifetimes, now),
   };
+}
+
+/**
+ * The token a renewed session holds: a browser's gets a new one, so a cookie planted or seen before
+ * the renewal can't use it; an app's keeps its own, as a header token can't be planted and the app
+ * couldn't learn a new one. `token` is null when it is kept.
+ */
+export function renewalToken(
+  session: Session,
+  tokens: TokenGenerator,
+): { readonly token: string | null; readonly tokenHash: Uint8Array } {
+  if (session.client === "app") return { token: null, tokenHash: session.tokenHash };
+  const token = tokens.newToken();
+  return { token, tokenHash: tokens.hashOf(token) };
 }
 
 /** Starts a session for a member who proved who they are; it counts as a recent sign-in. */
@@ -77,6 +98,7 @@ export class SessionStarter {
       lastUsedAt: now,
       recentSignInAt: now,
       sharedDevice: start.sharedDevice,
+      client: start.client ?? "browser",
       userAgent: start.origin.userAgent,
       ip: start.origin.ip,
     };

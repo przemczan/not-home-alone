@@ -22,7 +22,14 @@ import { SecondFactorBanner, settingsPathPrefix, signInMethodsPath } from "./adm
 import { AppHeader } from "./app-header.tsx";
 import { BottomBar } from "./bottom-bar.tsx";
 import { ConfirmSignInDialog } from "./confirm-sign-in-dialog.tsx";
-import { guardRedirect, joinPath, newPasswordPath, setupPath, signInPath } from "./guard.ts";
+import {
+  appSignInPath,
+  guardRedirect,
+  joinPath,
+  newPasswordPath,
+  setupPath,
+  signInPath,
+} from "./guard.ts";
 import { useLanguage } from "./i18n.ts";
 import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
 import { navigationFor } from "./navigation.ts";
@@ -36,7 +43,13 @@ import { SIDE_BAR_QUERY } from "./side-bar-query.ts";
 import { useOnline } from "./use-online.ts";
 import { useOutboxSender } from "./use-outbox-sender.ts";
 
-const standalonePaths: readonly string[] = [signInPath, setupPath, joinPath, newPasswordPath];
+const standalonePaths: readonly string[] = [
+  signInPath,
+  setupPath,
+  joinPath,
+  newPasswordPath,
+  appSignInPath,
+];
 
 export interface RootLayoutProps {
   readonly surfaces: readonly WebSurface[];
@@ -64,8 +77,8 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     session.data === undefined
       ? undefined
       : guardRedirect(session.data, location.pathname, location.href);
-  // Sign-in, set-up, joining and replacing a one-time password stand alone, without the avatar
-  // menu and the navigation.
+  // Sign-in, set-up, joining, replacing a one-time password and confirming the app's sign-in
+  // stand alone, without the avatar menu and the navigation.
   const standalone = standalonePaths.includes(location.pathname);
   const member = session.data?.signedIn === true && !standalone ? session.data.member : undefined;
   // Only a signed-in member learns the family's name (product decision 0016).

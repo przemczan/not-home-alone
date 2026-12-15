@@ -15,6 +15,7 @@ import {
   createAccountsHandlers,
   sessionCallerResolver,
 } from "./adapters/http/accounts-handlers.ts";
+import { SqliteAppSignInCodeRepository } from "./adapters/sqlite/sqlite-app-sign-in-code-repository.ts";
 import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-repository.ts";
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteRecoveryCodeRepository } from "./adapters/sqlite/sqlite-recovery-code-repository.ts";
@@ -31,6 +32,7 @@ import { StorageAvatarFiles } from "./adapters/storage/storage-avatar-files.ts";
 import { SimpleWebauthnPasskeys } from "./adapters/webauthn/simplewebauthn-passkeys.ts";
 import { AcceptInvitation, InvitationJoining } from "./application/accept-invitation.ts";
 import { AddMember } from "./application/add-member.ts";
+import { ExchangeAppSignInCode, IssueAppSignInCode } from "./application/app-sign-in.ts";
 import { RemoveAvatar, SetAvatar } from "./application/avatars.ts";
 import { ChangeEmail } from "./application/change-email.ts";
 import { CompleteSetup } from "./application/complete-setup.ts";
@@ -178,6 +180,11 @@ export interface AccountsModuleDependencies {
    * fake, as no test has an authenticator.
    */
   readonly passkeyVerifier?: PasskeyVerifier;
+  /**
+   * The app links the native app's one-time sign-in codes may be sent to, matched exactly: the
+   * contracts' `appSignInRedirectUris` on the server, a test link in tests.
+   */
+  readonly allowedAppRedirectUris: readonly string[];
 }
 
 /** The protocol of a composition that signs no one in with SSO. */
@@ -229,6 +236,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const codes = new SqliteRecoveryCodeRepository(database.db);
   const challengeRepository = new SqliteSignInChallengeRepository(database.db);
   const webauthnChallenges = new SqliteWebauthnChallengeRepository(database.db);
+  const appSignInCodes = new SqliteAppSignInCodeRepository(database.db);
   const codeHasher = new SecretKeyRecoveryCodeHasher(dependencies.secretKey);
   const keeper = new SecondFactorKeeper({
     factors,
@@ -586,6 +594,26 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       inspect: inspectInvitation,
       ceremonies: passkeyCeremonies,
     }),
+    issueAppSignInCode: new IssueAppSignInCode({
+      codes: appSignInCodes,
+      tokens,
+      transactions,
+      clock,
+      audit,
+      allowedRedirectUris: dependencies.allowedAppRedirectUris,
+    }),
+    exchangeAppSignInCode: new ExchangeAppSignInCode({
+      codes: appSignInCodes,
+      members,
+      sessions,
+      starter,
+      attempts,
+      notifier,
+      tokens,
+      transactions,
+      clock,
+      audit,
+    }),
   };
 
   return {
@@ -625,7 +653,13 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       alert: dependencies.adminResetAlert,
     }),
     listMembers,
-    removeEndedSessions: new RemoveEndedSessions({ sessions, notifier, clock, lifetimes }),
+    removeEndedSessions: new RemoveEndedSessions({
+      sessions,
+      appSignInCodes,
+      notifier,
+      clock,
+      lifetimes,
+    }),
     sessionIds: (familyId) => sessions.listIds(familyId),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
