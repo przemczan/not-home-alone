@@ -254,4 +254,17 @@ describe("ReactionPicker", () => {
     rerender(pickerWith(false));
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("shows inline, with no trigger, and stays as it is once an emoji is picked", async () => {
+    const user = userEvent.setup();
+    const { onPick } = renderPicker({ presentation: "inline" });
+
+    expect(screen.queryByRole("button", { name: "Add reaction" })).toBeNull();
+    const group = screen.getByRole("group", { name: "Reactions" });
+    await user.click(within(group).getByRole("button", { name: "More reactions" }));
+    await user.click(within(group).getByRole("button", { name: "Pizza" }));
+
+    expect(onPick).toHaveBeenCalledWith("🍕");
+    expect(screen.queryByRole("group", { name: "Reactions" })).not.toBeNull();
+  });
 });

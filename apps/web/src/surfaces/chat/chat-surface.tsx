@@ -23,8 +23,9 @@ import {
   unreadCountQueryKey,
 } from "../../api/chat.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
+import { ChatLayout, PickConversation } from "./chat-layout.tsx";
 import { ConversationPage } from "./conversation-page.tsx";
-import { ConversationsPage } from "./conversations-page.tsx";
+import { clearDrafts } from "./draft-store.ts";
 import { clearTyping, handleTypingEvent } from "./typing-store.ts";
 
 /** Typing changes no query: it goes to the typing line through `liveHandlers` instead. */
@@ -109,36 +110,49 @@ function hiddenConversationQueries(event: LiveEvent): readonly QueryKey[] {
     : [];
 }
 
-/** Chat: the conversations at `/chat`, each at `/chat/<id>`. */
+/**
+ * Chat: the rooms and people at `/chat`, and each conversation at `/chat/<id>`, beside them from
+ * 768px.
+ */
 export const chatSurface: WebSurface = {
   key: CHAT_MODULE_KEY,
   navLabelKey: `${CHAT_MODULE_KEY}:name`,
   navIcon: "message-circle",
   unreadCount: { queryKey: unreadCountQueryKey, queryFn: fetchUnreadCount },
   routes: (parent) => {
-    const conversationsRoute = createRoute({
+    // The list beside the conversation stays mounted while the member moves between them.
+    const layoutRoute = createRoute({
       getParentRoute: () => parent,
+      id: "chat-layout",
+      component: ChatLayout,
+    });
+    const pickRoute = createRoute({
+      getParentRoute: () => layoutRoute,
       path: "/",
-      component: ConversationsPage,
+      component: PickConversation,
     });
     const conversationRoute = createRoute({
-      getParentRoute: () => parent,
+      getParentRoute: () => layoutRoute,
       path: "$conversationId",
       component: ConversationRoute,
+      staticData: { fullScreenOnPhone: true },
     });
     // Its return type is given, so the route's type doesn't depend on the component reading it.
     function ConversationRoute(): ReactNode {
       const { conversationId } = conversationRoute.useParams();
-      // Keyed by the conversation, so a typed message never carries over to another one.
+      // Keyed by the conversation, so nothing of one, such as a reply, carries over to another.
       return <ConversationPage key={conversationId} conversationId={conversationId} />;
     }
-    return [conversationsRoute, conversationRoute];
+    return [layoutRoute.addChildren([pickRoute, conversationRoute])];
   },
   liveQueries: Object.fromEntries(
     queriedEvents.map((definition) => [definition.type, queriesOf(definition)]),
   ),
   liveRemovedQueries: { [conversationHiddenEvent.type]: hiddenConversationQueries },
   liveHandlers: { [typingEvent.type]: handleTypingEvent },
-  // Who was typing is the signed-out member's to know, not the next one's.
-  liveReset: clearTyping,
+  // Who was typing, and what they had typed, is the signed-out member's to know, not the next one's.
+  liveReset: () => {
+    clearTyping();
+    clearDrafts();
+  },
 };

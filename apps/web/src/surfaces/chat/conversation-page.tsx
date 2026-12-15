@@ -1,14 +1,12 @@
 import { problemTypes, type ChatConversation, type ChatMessage } from "@nothomealone/contracts";
-import { Alert, Icon, PageHeader, PageLayout } from "@nothomealone/design-system";
-import { useRef, useState } from "react";
+import { Alert, EmptyState, ErrorState, Icon, LoadingState } from "@nothomealone/design-system";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useConversation } from "../../api/chat.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
-import { BackLink } from "./back-link.tsx";
 import { Composer } from "./composer.tsx";
-import { ConversationActions } from "./conversation-actions.tsx";
-import { conversationIcons } from "./conversations-page.tsx";
+import { ConversationHeader, ConversationHeaderFrame } from "./conversation-header.tsx";
 import { MessageList } from "./message-list.tsx";
 import { chatPath } from "./paths.ts";
 import { PinnedMessages } from "./pinned-messages.tsx";
@@ -18,9 +16,9 @@ import { useChatMembers } from "./use-chat-members.ts";
 import { useMarkingRead } from "./use-marking-read.ts";
 
 /**
- * One conversation: its name and actions, its pinned messages, its messages, who is typing, and
- * the box to write one where the member may post. One not found, or hidden from the member while
- * open (deleted, or they left it), gives way to a message leading back to the conversations. The
+ * One conversation, beside the list or full screen on a phone: its header, its pinned bar, its
+ * messages scrolling between them and the composer, and who is typing. One not found, or hidden
+ * from the member while open (deleted, or they left it), says it is no longer available. The
  * member reads it as it shows (use-marking-read.ts).
  */
 export function ConversationPage({ conversationId }: { readonly conversationId: string }) {
@@ -29,33 +27,46 @@ export function ConversationPage({ conversationId }: { readonly conversationId: 
 
   if (problemTypeOf(conversation.error) === problemTypes.notFound) {
     return (
-      <PageLayout>
-        <PageHeader title={t("conversation.gone")} />
-        <div>
-          <RouterButtonLink
-            to={chatPath}
-            variant="secondary"
-            iconLeft={<Icon name="arrow-left" size={14} />}
-          >
-            {t("conversation.backToChat")}
-          </RouterButtonLink>
-        </div>
-      </PageLayout>
+      <ConversationState>
+        <EmptyState
+          icon="ban"
+          title={t("conversation.gone")}
+          description={t("conversation.goneBody")}
+          action={
+            <RouterButtonLink
+              to={chatPath}
+              variant="secondary"
+              iconLeft={<Icon name="arrow-left" size={16} />}
+              className="md:hidden"
+            >
+              {t("conversation.backToChat")}
+            </RouterButtonLink>
+          }
+          className="m-auto"
+        />
+      </ConversationState>
     );
   }
   if (conversation.isError) {
     return (
-      <PageLayout>
-        <BackLink />
-        <Alert tone="danger">{t("conversation.loadFailed")}</Alert>
-      </PageLayout>
+      <ConversationState>
+        <ErrorState
+          title={t("conversation.loadFailed")}
+          retryLabel={t("list.retry")}
+          retrying={conversation.isFetching}
+          onRetry={() => {
+            void conversation.refetch();
+          }}
+          className="m-auto"
+        />
+      </ConversationState>
     );
   }
   if (!conversation.isSuccess) {
     return (
-      <PageLayout>
-        <BackLink />
-      </PageLayout>
+      <ConversationState>
+        <LoadingState label={t("conversation.loading")} className="m-auto w-full max-w-field-md" />
+      </ConversationState>
     );
   }
   return (
@@ -63,6 +74,16 @@ export function ConversationPage({ conversationId }: { readonly conversationId: 
       conversation={conversation.data}
       fresh={conversation.isFetchedAfterMount}
     />
+  );
+}
+
+/** A conversation that isn't there to show: the header's frame, with the back arrow on a phone. */
+function ConversationState({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ConversationHeaderFrame />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{children}</div>
+    </div>
   );
 }
 
@@ -76,8 +97,9 @@ function ConversationDetails({
 }) {
   const { t } = useTranslation("chat");
   const members = useChatMembers();
-  const { conversationName, viewerId, memberOf } = members;
+  const { viewerId, memberOf } = members;
   const [replyTo, setReplyTo] = useState<ChatMessage | undefined>(undefined);
+  const [pinsOpen, setPinsOpen] = useState(false);
   const showMessage = useShowMessage();
   const otherId = conversation.memberIds.find((memberId) => memberId !== viewerId);
   // Their plain name: the sentence itself says they were removed.
@@ -92,32 +114,36 @@ function ConversationDetails({
   useMarkingRead(conversation, newMessagesFrom !== undefined);
 
   return (
-    <PageLayout>
-      <PageHeader
-        eyebrow={<BackLink />}
-        title={
-          <span className="inline-flex min-w-0 items-center gap-2 wrap-anywhere">
-            <Icon name={conversationIcons[conversation.kind]} size={20} />
-            {conversationName(conversation)}
-          </span>
-        }
-        actions={<ConversationActions conversation={conversation} />}
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ConversationHeader
+        conversation={conversation}
+        members={members}
+        onShowPins={() => {
+          setPinsOpen(true);
+        }}
       />
       <PinnedMessages
         conversation={conversation}
         members={members}
+        open={pinsOpen}
+        onOpenChange={setPinsOpen}
         onShowMessage={showMessage.show}
       />
-      <MessageList
-        conversation={conversation}
-        end={end}
-        highlighted={showMessage.highlighted}
-        newMessagesFrom={newMessagesFrom}
-        onReply={setReplyTo}
-        onShowMessage={showMessage.show}
-      />
-      {/* What the list scrolls to: on a phone, kept clear of the bottom bar's height. */}
-      <div ref={end} className="flex flex-col gap-1 scroll-mb-safe-bottom-bar">
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-2 md:px-6">
+        <div className="mt-auto flex min-w-0 flex-col">
+          <MessageList
+            conversation={conversation}
+            end={end}
+            highlighted={showMessage.highlighted}
+            newMessagesFrom={newMessagesFrom}
+            onReply={setReplyTo}
+            onShowMessage={showMessage.show}
+          />
+        </div>
+        {/* What the list scrolls to, to show the newest message. */}
+        <div ref={end} />
+      </div>
+      <div className="flex flex-none flex-col gap-1 px-4 pb-4 md:px-6">
         <TypingLine conversationId={conversation.id} members={members} />
         {conversation.closed ? (
           <Alert tone="info">
@@ -133,8 +159,13 @@ function ConversationDetails({
               setReplyTo(undefined);
             }}
           />
-        ) : null}
+        ) : (
+          <p className="m-0 flex min-h-control-md items-center justify-center gap-2 rounded-md bg-secondary px-3 text-center type-body-sm text-muted-foreground">
+            <Icon name="eye" size={16} />
+            {t("conversation.readOnly")}
+          </p>
+        )}
       </div>
-    </PageLayout>
+    </div>
   );
 }

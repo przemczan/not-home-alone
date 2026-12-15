@@ -3,15 +3,19 @@ import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 import { Icon } from "../Icon/index.ts";
 
+/** Where a message sits among one sender's messages in a row, shown as one group. */
+export type MessageBubbleGrouped = "single" | "first" | "middle" | "last";
+
 const bubbleVariants = cva(
-  "m-0 min-w-0 rounded-lg px-3 py-2 type-body break-words whitespace-pre-wrap wrap-anywhere transition-shadow duration-slow ease-out",
+  "m-0 max-w-full min-w-0 rounded-lg px-3 py-2 type-body break-words whitespace-pre-wrap wrap-anywhere transition-shadow duration-slow ease-out",
   {
     variants: {
       tone: {
         // The one brand fill behind text (spec › Colours): brand-foreground reads on it.
         own: "bg-brand text-brand-foreground",
         other: "border border-solid border-border bg-card text-foreground",
-        deleted: "border border-dashed border-border-strong bg-transparent text-subtle-foreground",
+        deleted:
+          "border border-dashed border-border-strong bg-transparent type-body-sm text-subtle-foreground",
       },
       // A brief ring when the caller brings the message into view (a quote's original, a pin).
       highlighted: {
@@ -22,6 +26,26 @@ const bubbleVariants = cva(
     defaultVariants: { tone: "other", highlighted: false },
   },
 );
+
+/** The corners joined to the bubble above and below, on the sender's side (6px). */
+const joinedCorners = {
+  own: {
+    single: "",
+    first: "rounded-br-xs",
+    middle: "rounded-r-xs",
+    last: "rounded-tr-xs",
+  },
+  other: {
+    single: "",
+    first: "rounded-bl-xs",
+    middle: "rounded-l-xs",
+    last: "rounded-tl-xs",
+  },
+} as const satisfies Record<"own" | "other", Record<MessageBubbleGrouped, string>>;
+
+/** Shown while the pointer is over the message or focus is in it (a tap focuses it). */
+const onlyWhileActive =
+  "opacity-0 transition-opacity duration-fast ease-out group-hover/message:opacity-100 group-focus-within/message:opacity-100";
 
 /** Whether the bubble has text to show: anything but nothing, `false` or an empty string. */
 function hasText(children: React.ReactNode): boolean {
@@ -39,6 +63,13 @@ export interface MessageBubbleProps extends Omit<
    * an `<Avatar size="md" />`. Left out on the viewer's own, which needs neither.
    */
   sender?: { name: string; avatar?: React.ReactNode };
+  /**
+   * Where it sits among the sender's messages shown as one group: the name and avatar go on the
+   * `first` (or a `single`) only, the others keep their place, and the corners between the
+   * bubbles join.
+   * @defaultValue "single"
+   */
+  grouped?: MessageBubbleGrouped;
   /** Pre-formatted time, such as "14:02". */
   time: string;
   /** The machine-readable time (ISO 8601), for the `<time>` element. */
@@ -52,7 +83,11 @@ export interface MessageBubbleProps extends Omit<
    * children are then left out, and so is the edited mark.
    */
   deleted?: string;
-  /** Controls beside the bubble, usually a `Menu` of the message's actions. */
+  /**
+   * The message's toolbar, usually a reaction picker and a `Menu` of its actions. Where the device
+   * can hover it floats over the bubble's corner while the message is pointed at or focused; on
+   * touch it stays beside the bubble.
+   */
   actions?: React.ReactNode;
   /**
    * The message it replies to, inside the bubble above the text, usually a `MessageQuote` (with
@@ -84,14 +119,16 @@ export interface MessageBubbleProps extends Omit<
 
 /**
  * One chat message: the viewer's own on the right on the accent fill, another's on the left on a
- * neutral fill with the sender's avatar and name, never in their member colour (decision 0007);
- * the time in mono, "edited" and a pin mark beside it, and a deleted message as a muted outline in
- * its place. A reply shows the message it quotes inside the bubble (`quote`, a MessageQuote), its
- * files go under that (`attachments`, MessageAttachment), and the reactions go under the bubble
- * (`reactions`, ReactionChips).
+ * neutral fill with the sender's avatar and name, never in their member colour (decision 0007).
+ * One sender's messages in a row form a group (`grouped`): the name, the avatar and the time head
+ * its first; the time of the others shows beside the bubble while it is pointed at, focused or
+ * tapped, with "edited" and a pin mark. A deleted message is a muted outline in its place. A reply
+ * shows the message it quotes inside the bubble (`quote`, a MessageQuote), its files go under that
+ * (`attachments`, MessageAttachment), and the reactions go under the bubble (`reactions`,
+ * ReactionChips).
  *
  * @example
- * <MessageBubble side="other" sender={{ name: "Ben", avatar: <Avatar name="Ben" /> }}
+ * <MessageBubble side="other" grouped="first" sender={{ name: "Ben", avatar: <Avatar name="Ben" /> }}
  *   time="14:02" dateTime="2026-12-13T14:02:00Z" edited="edited" pinned="Pinned"
  *   quote={<MessageQuote author="Anna" onClick={showOriginal} label="Go to Anna's message">Who's picking up Ola?</MessageQuote>}
  *   reactions={<ReactionChips label="Reactions" chips={chips} onToggle={toggle} />}>
@@ -101,6 +138,7 @@ export interface MessageBubbleProps extends Omit<
 export function MessageBubble({
   side,
   sender,
+  grouped = "single",
   time,
   dateTime,
   children,
@@ -117,41 +155,54 @@ export function MessageBubble({
 }: MessageBubbleProps) {
   const own = side === "own";
   const isDeleted = deleted !== undefined;
+  const heads = grouped === "single" || grouped === "first";
+  const named = !own && heads && sender !== undefined;
+  const timeElement = (
+    <time dateTime={dateTime} className="whitespace-nowrap type-mono text-subtle-foreground">
+      {time}
+    </time>
+  );
   return (
-    <div {...rest} className={cn("flex items-end gap-2", own && "flex-row-reverse", className)}>
-      {!own && sender?.avatar !== undefined ? (
-        <div className="flex-none">{sender.avatar}</div>
-      ) : null}
+    <div
+      // Focusable by a tap, so a touch shows the time as a pointer does.
+      tabIndex={-1}
+      {...rest}
+      className={cn(
+        "group/message flex items-start gap-3 outline-none",
+        own && "flex-row-reverse",
+        className,
+      )}
+    >
+      {own ? null : (
+        // The avatar's place stays under the first message, so the group's bubbles line up.
+        <div className="mt-0.5 w-8 flex-none">{heads ? sender?.avatar : null}</div>
+      )}
       <div
-        className={cn("flex max-w-4/5 min-w-0 flex-col gap-1", own ? "items-end" : "items-start")}
+        className={cn(
+          "flex max-w-5/6 min-w-0 flex-col gap-1 lg:max-w-3/4",
+          own ? "items-end" : "items-start",
+        )}
       >
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 type-body-sm">
-          {!own && sender !== undefined ? (
+        {named ? (
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 type-body-sm">
             <strong className="min-w-0 font-semibold break-words text-foreground">
               {sender.name}
             </strong>
-          ) : null}
-          <time dateTime={dateTime} className="whitespace-nowrap type-mono text-subtle-foreground">
-            {time}
-          </time>
-          {edited !== undefined && !isDeleted ? (
-            <span className="text-subtle-foreground">{edited}</span>
-          ) : null}
-          {pinned === undefined ? null : (
-            <span
-              role="img"
-              aria-label={pinned}
-              title={pinned}
-              className="self-center text-subtle-foreground"
-            >
-              <Icon name="pin" size={14} />
-            </span>
+            {timeElement}
+          </div>
+        ) : null}
+        <div
+          className={cn(
+            "relative flex max-w-full min-w-0 items-start gap-2",
+            own && "flex-row-reverse",
           )}
-        </div>
-        <div className={cn("flex max-w-full min-w-0 items-start gap-1", own && "flex-row-reverse")}>
+        >
           <div
             data-highlighted={highlighted ? "" : undefined}
-            className={bubbleVariants({ tone: isDeleted ? "deleted" : side, highlighted })}
+            className={cn(
+              bubbleVariants({ tone: isDeleted ? "deleted" : side, highlighted }),
+              joinedCorners[side][grouped],
+            )}
           >
             {!isDeleted && quote !== undefined ? (
               <div className="mb-1.5 whitespace-normal">{quote}</div>
@@ -168,7 +219,33 @@ export function MessageBubble({
             ) : null}
             {isDeleted ? deleted : children}
           </div>
-          {actions === undefined ? null : <div className="flex-none">{actions}</div>}
+          <div
+            className={cn(
+              "flex flex-none items-center gap-1.5 pt-2.5 type-body-sm whitespace-nowrap text-subtle-foreground",
+              own && "flex-row-reverse",
+            )}
+          >
+            {pinned === undefined ? null : (
+              <span role="img" aria-label={pinned} title={pinned} className="text-indicator">
+                <Icon name="pin" size={14} />
+              </span>
+            )}
+            {named ? null : <span className={onlyWhileActive}>{timeElement}</span>}
+            {edited !== undefined && !isDeleted ? (
+              <span className="type-caption">{edited}</span>
+            ) : null}
+          </div>
+          {actions === undefined ? null : (
+            <div
+              className={cn(
+                "flex-none",
+                "[@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:absolute [@media(hover:hover)]:-top-9 [@media(hover:hover)]:z-10 [@media(hover:hover)]:rounded-lg [@media(hover:hover)]:border [@media(hover:hover)]:border-solid [@media(hover:hover)]:border-border [@media(hover:hover)]:bg-popover [@media(hover:hover)]:p-0.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:shadow-md [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-focus-within/message:pointer-events-auto [@media(hover:hover)]:group-focus-within/message:opacity-100 [@media(hover:hover)]:group-hover/message:pointer-events-auto [@media(hover:hover)]:group-hover/message:opacity-100",
+                own ? "[@media(hover:hover)]:left-0" : "[@media(hover:hover)]:right-0",
+              )}
+            >
+              {actions}
+            </div>
+          )}
         </div>
         {reactions === undefined ? null : <div className="max-w-full">{reactions}</div>}
       </div>

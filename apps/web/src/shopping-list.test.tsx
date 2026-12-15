@@ -1722,6 +1722,11 @@ describe("offline", () => {
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
     await user.click(await screen.findByRole("checkbox", { name: "Milk" }));
+    // The tick moves Milk under Bought once it is in the outbox: a click on its row before then
+    // could land on the row as it leaves.
+    await waitFor(() => {
+      expect(screen.getByRole("checkbox", { name: "Milk" })).toBeChecked();
+    });
     await user.click(screen.getByRole("button", { name: "Details of Milk" }));
     // The Delete button waits for the session, which a slow run may not have answered yet.
     await user.click(await screen.findByRole("button", { name: "Delete the item" }));

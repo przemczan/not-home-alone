@@ -77,10 +77,11 @@ export interface ReactionPickerProps {
   /** @defaultValue false */
   disabled?: boolean;
   /**
-   * Where it opens: `popover`, by the trigger; `drawer`, a bottom sheet. Left out, a popover from
-   * the `md` breakpoint up and a drawer on a phone.
+   * Where it opens: `popover`, by the trigger; `drawer`, a bottom sheet; `inline`, shown in place
+   * with no trigger, inside a sheet of its own such as a message's actions. Left out, a popover
+   * from the `md` breakpoint up and a drawer on a phone.
    */
-  presentation?: "popover" | "drawer";
+  presentation?: "popover" | "drawer" | "inline";
   /**
    * The drawer's close button's name in the screen's language.
    * @defaultValue "Close"
@@ -157,7 +158,7 @@ export function ReactionPicker({
 
   const pick = (emoji: string) => {
     onPick(emoji);
-    close(true);
+    if (mode !== "inline") close(true);
   };
 
   const onContentKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -235,6 +236,14 @@ export function ReactionPicker({
       )}
     </div>
   );
+
+  if (mode === "inline") {
+    return (
+      <div role="group" aria-label={title} className={className}>
+        {content}
+      </div>
+    );
+  }
 
   if (mode === "drawer") {
     return (

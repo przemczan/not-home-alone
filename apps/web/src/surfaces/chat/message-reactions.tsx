@@ -89,16 +89,21 @@ export function MessageReactions({
 
 /**
  * Add reaction, beside a message's bubble: the six quick reactions, then More reactions with the
- * rest by group, the viewer's own shown pressed; choosing one of theirs takes it back.
+ * rest by group, the viewer's own shown pressed; choosing one of theirs takes it back. `inline`
+ * shows them in place, in a phone's message sheet, which `onPicked` then closes.
  */
 export function ReactionPickerFor({
   conversationId,
   message,
   members,
+  inline = false,
+  onPicked,
 }: {
   readonly conversationId: string;
   readonly message: ChatMessage;
   readonly members: ChatMembers;
+  readonly inline?: boolean;
+  readonly onPicked?: () => void;
 }) {
   const { t } = useTranslation("chat");
   const toggle = useToggleReaction(conversationId, message, members.viewerId);
@@ -119,7 +124,11 @@ export function ReactionPickerFor({
           .map((reaction) => option(reaction.emoji)),
       }))}
       selected={ownEmoji(message, members.viewerId)}
-      onPick={toggle}
+      onPick={(emoji) => {
+        toggle(emoji);
+        onPicked?.();
+      }}
+      {...(inline ? { presentation: "inline" as const } : {})}
     />
   );
 }

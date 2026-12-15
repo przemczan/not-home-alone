@@ -1,6 +1,6 @@
 import type { ChatConversation, ChatPin } from "@nothomealone/contracts";
 import { Alert, Button, Drawer, Icon } from "@nothomealone/design-system";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { usePins, useUnpin } from "../../api/chat.ts";
 import { MessageFilesSummary } from "./message-files.tsx";
@@ -8,25 +8,29 @@ import { MessageText } from "./message-text.tsx";
 import type { ChatMembers } from "./use-chat-members.ts";
 
 /**
- * "3 pinned messages" under the conversation's header while it has any, opening a drawer of
- * them, the latest pinned first. Choosing one closes the drawer and brings its message into view.
+ * The bar under the conversation's header while it has pins: the latest pin's author and text,
+ * and "3 pinned", which opens the drawer of them, the latest pinned first, as the header's Pinned
+ * messages does (`open`). Choosing one closes the drawer and brings its message into view.
  */
 export function PinnedMessages({
   conversation,
   members,
+  open,
+  onOpenChange,
   onShowMessage,
 }: {
   readonly conversation: ChatConversation;
   readonly members: ChatMembers;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
   readonly onShowMessage: (messageId: string) => void;
 }) {
   const { t } = useTranslation("chat");
-  const [open, setOpen] = useState(false);
   // The message chosen, shown once the drawer has closed: closing gives focus back to the button
-  // that opened it, which would scroll the page back up.
+  // that opened it, which would scroll the list back.
   const chosen = useRef<string | undefined>(undefined);
   const close = () => {
-    setOpen(false);
+    onOpenChange(false);
   };
 
   useEffect(() => {
@@ -39,15 +43,18 @@ export function PinnedMessages({
   return (
     <>
       {conversation.pinnedCount > 0 ? (
-        <div>
+        <div className="flex h-control-md flex-none items-center gap-2.5 border-0 border-b border-solid border-border bg-card pr-2 pl-4 md:pl-6">
+          <Icon name="pin" size={16} className="flex-none text-indicator" />
+          <LatestPin conversationId={conversation.id} members={members} />
           <Button
-            variant="secondary"
-            iconLeft={<Icon name="pin" size={14} />}
+            variant="ghost"
+            className="ml-auto flex-none text-muted-foreground"
+            iconRight={<Icon name="chevron-right" size={16} />}
             onClick={() => {
-              setOpen(true);
+              onOpenChange(true);
             }}
           >
-            {t("pins.bar", { count: conversation.pinnedCount })}
+            {t("pins.more", { count: conversation.pinnedCount })}
           </Button>
         </div>
       ) : null}
@@ -62,6 +69,32 @@ export function PinnedMessages({
         />
       </Drawer>
     </>
+  );
+}
+
+/** The latest pin, on one line: its author, then its text or its files. */
+function LatestPin({
+  conversationId,
+  members,
+}: {
+  readonly conversationId: string;
+  readonly members: ChatMembers;
+}) {
+  const pins = usePins(conversationId);
+  const latest = pins.data?.pins[0]?.message;
+  if (latest === undefined) return <span className="min-w-0 flex-1" />;
+  return (
+    <p className="m-0 min-w-0 flex-1 truncate type-body-sm text-muted-foreground">
+      <strong className="font-semibold text-foreground">{members.nameOf(latest.authorId)}</strong>{" "}
+      {latest.text === "" ? (
+        <MessageFilesSummary
+          fileCount={latest.files.length}
+          firstFileName={latest.files[0]?.name ?? null}
+        />
+      ) : (
+        <MessageText text={latest.text} members={members} />
+      )}
+    </p>
   );
 }
 

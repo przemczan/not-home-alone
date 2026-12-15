@@ -7,6 +7,7 @@ import {
   expectComposerInView,
   GENERAL,
   mentionMember,
+  noLongerAvailable,
   messageAction,
   messageItem,
   openChat,
@@ -104,9 +105,7 @@ test("a private room is hidden from a Parent outside it, shows to them live once
     await expect(conversationLink(cara, room)).toHaveCount(0);
     await caraRoom.goto(`/chat/${roomId}`);
     // The app's queries try a failed read three more times, a second, two and four apart.
-    await expect(
-      caraRoom.getByRole("heading", { name: "Ta rozmowa nie jest już dostępna" }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(noLongerAvailable(caraRoom)).toBeVisible({ timeout: 15_000 });
     await expect(caraRoom.getByRole("combobox", { name: "Wiadomość" })).toHaveCount(0);
     await caraRoom.close();
   });
@@ -141,9 +140,7 @@ test("a private room is hidden from a Parent outside it, shows to them live once
 
   await test.step("its address shows C it is no longer available", async () => {
     await openLive(cara, `/chat/${roomId}`);
-    await expect(
-      cara.getByRole("heading", { name: "Ta rozmowa nie jest już dostępna" }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(noLongerAvailable(cara)).toBeVisible({ timeout: 15_000 });
   });
 });
 
@@ -247,7 +244,7 @@ test("reactions and pins in a private room show live to its members, and nothing
     await messageAction(anna, tickets, "Przypnij");
     await messageAction(anna, hotel, "Przypnij");
 
-    await expect(pinnedBar(ben)).toHaveAccessibleName("2 przypięte wiadomości");
+    await expect(pinnedBar(ben)).toHaveAccessibleName("Przypięte: 2");
     await expect(messageItem(ben, tickets).getByRole("img", { name: "Przypięta" })).toBeVisible();
     await expect(messageItem(ben, hotel).getByRole("img", { name: "Przypięta" })).toBeVisible();
 
@@ -264,7 +261,7 @@ test("reactions and pins in a private room show live to its members, and nothing
     await ben.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     // The open drawer hides the page behind it from assistive technology, the bar too.
-    await expect(pinnedBar(ben)).toHaveAccessibleName("1 przypięta wiadomość");
+    await expect(pinnedBar(ben)).toHaveAccessibleName("Przypięte: 1");
     await expect(messageItem(ben, hotel).getByRole("img", { name: "Przypięta" })).toHaveCount(0);
   });
 
@@ -284,9 +281,7 @@ test("reactions and pins in a private room show live to its members, and nothing
     await expect(typingLine(anna)).toHaveText(`${benName} pisze…`);
     await cara.goto(`/chat/${roomId}`);
     // The app's queries try a failed read three more times, a second, two and four apart.
-    await expect(
-      cara.getByRole("heading", { name: "Ta rozmowa nie jest już dostępna" }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(noLongerAvailable(cara)).toBeVisible({ timeout: 15_000 });
     await expect(pinnedBar(cara)).toHaveCount(0);
     await expect(typingLine(cara)).toHaveCount(0);
     await expect(cara.getByText(tickets)).toHaveCount(0);

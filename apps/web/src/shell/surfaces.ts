@@ -88,3 +88,13 @@ export function visibleSurfaces(
 ): readonly WebSurface[] {
   return surfaces.filter((surface) => moduleAccess(surface.key, modules) === "open");
 }
+
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    /**
+     * Under 768px the page takes the whole screen, without the app bar and the bottom bar, and
+     * scrolls its own parts, as a chat conversation with its own header and back arrow does.
+     */
+    readonly fullScreenOnPhone?: boolean;
+  }
+}

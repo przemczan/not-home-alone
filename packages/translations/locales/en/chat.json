@@ -5,10 +5,16 @@
   "list": {
     "title": "Chat",
     "loadFailed": "The conversations couldn't be loaded. Try again.",
-    "empty": "There is only General so far. Start a room for a topic, a private room for a few of you, or a direct message.",
-    "emptyViewOnly": "There is only General so far.",
     "unread_one": "{{count}} unread",
-    "unread_other": "{{count}} unread"
+    "unread_other": "{{count}} unread",
+    "search": "Search rooms and people",
+    "rooms": "Rooms",
+    "people": "People",
+    "newRoom": "New room",
+    "removed": "Removed",
+    "noMatch": "No rooms or people match “{{query}}”.",
+    "loading": "Loading conversations",
+    "retry": "Try again"
   },
   "kind": {
     "general": "Everyone in the family",
@@ -17,24 +23,15 @@
     "direct": "Direct message"
   },
   "new": {
-    "menu": "New",
-    "room": "Room",
-    "privateRoom": "Private room",
-    "directMessage": "Direct message",
     "roomTitle": "New room",
     "roomHint": "Everyone in the family who uses chat sees a room.",
-    "privateRoomTitle": "New private room",
-    "privateRoomHint": "Only the members you pick, and you, see a private room.",
-    "directMessageTitle": "New direct message",
     "name": "Name",
     "members": "Members",
-    "member": "With",
-    "pickMember": "Pick a member",
     "create": "Create",
-    "open": "Open",
     "needsName": "Give the room a name.",
     "needsMembers": "Pick at least one member.",
-    "needsMember": "Pick a member to write to."
+    "private": "Private room",
+    "privateHint": "Only the people you pick, and you, see it."
   },
   "dialog": {
     "close": "Close",
@@ -44,14 +41,19 @@
   "conversation": {
     "backToChat": "All conversations",
     "gone": "This conversation is no longer available",
-    "loadFailed": "The conversation couldn't be loaded. Try again."
+    "loadFailed": "The conversation couldn't be loaded. Try again.",
+    "goneBody": "It was deleted, or you're no longer one of its members.",
+    "readOnly": "You can read this conversation but not write in it.",
+    "loading": "Loading the conversation"
   },
   "actions": {
     "menu": "Conversation actions",
     "members": "Members",
     "rename": "Rename",
     "leave": "Leave",
-    "delete": "Delete"
+    "delete": "Delete",
+    "pins": "Pinned messages",
+    "about": "{{kind}} · {{members}}"
   },
   "rename": {
     "title": "Rename the room",
@@ -73,7 +75,8 @@
     "count_other": "{{count}} members",
     "addTitle": "Add members",
     "add": "Add",
-    "noneToAdd": "There is nobody else to add."
+    "noneToAdd": "There is nobody else to add.",
+    "open": "Members, {{count}}"
   },
   "messages": {
     "today": "Today",
@@ -96,18 +99,20 @@
     "unpin": "Unpin",
     "pinned": "Pinned",
     "newMessages": "New messages",
-    "seenBy": "Seen by {{names}}"
+    "seenBy": "Seen by {{names}}",
+    "loading": "Loading messages"
   },
   "composer": {
     "label": "Message",
-    "placeholder": "Write a message",
+    "placeholder": "Message {{name}}",
     "send": "Send",
     "closed": "{{name}} was removed, so this conversation takes no new messages.",
     "closedNow": "This conversation takes no new messages now.",
     "attach": "Attach files",
     "fileInput": "Files to attach",
     "drop": "Drop files to attach them",
-    "dropDescription": "Up to {{max}} files in one message"
+    "dropDescription": "Up to {{max}} files in one message",
+    "hint": "Enter sends · Shift+Enter starts a new line"
   },
   "files": {
     "tooMany": "You can attach up to {{max}} files to a message",
@@ -218,12 +223,11 @@
     }
   },
   "pins": {
-    "bar_one": "{{count}} pinned message",
-    "bar_other": "{{count}} pinned messages",
     "title": "Pinned messages",
     "empty": "No pinned messages.",
     "loadFailed": "The pinned messages couldn't be loaded. Try again.",
-    "unpin": "Unpin"
+    "unpin": "Unpin",
+    "more": "{{count}} pinned"
   },
   "typing": {
     "one": "{{name}} is typing…",
@@ -258,5 +262,20 @@
     },
     "newFiles_one": "{{author}} sent a file",
     "newFiles_other": "{{author}} sent {{count}} files"
+  },
+  "pick": {
+    "title": "Pick a conversation",
+    "body": "Choose a room or a person to start chatting.",
+    "keys": "Alt+↑ and Alt+↓ move between conversations"
+  },
+  "direct": {
+    "sayHi": "Say hi to {{name}}",
+    "start": "This is the start of your direct messages with {{name}}. Only the two of you see them.",
+    "openFailed": "The direct message with {{name}} couldn't be opened. Try again.",
+    "message": "Message {{name}}"
+  },
+  "room": {
+    "emptyFamily": "Everyone in the family who uses chat sees this room.",
+    "emptyPrivate": "Only its members see this room."
   }
 }

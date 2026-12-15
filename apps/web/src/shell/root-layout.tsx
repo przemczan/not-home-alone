@@ -9,7 +9,7 @@ import {
   type UseThemeResult,
 } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { Navigate, Outlet, useLocation, useMatches } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
@@ -73,6 +73,7 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     session.data?.signedIn === true ? (session.data.family.name ?? undefined) : undefined;
   const signedIn = session.data?.signedIn === true;
   const online = useOnline();
+  const fullScreenOnPhone = useFullScreenOnPhone();
   useOutboxSender();
 
   useEffect(() => {
@@ -132,7 +133,12 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
       <ShownThemeContext value={theme.theme}>
         <ToastProvider>
           {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
-          <div className={cn("flex min-h-dvh flex-col", member !== undefined && "md:h-dvh")}>
+          <div
+            className={cn(
+              "flex min-h-dvh flex-col",
+              member !== undefined && (fullScreenOnPhone ? "h-dvh" : "md:h-dvh"),
+            )}
+          >
             {member === undefined ? (
               <>
                 <AppHeader familyName={familyName} />
@@ -146,6 +152,7 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
                 familyName={familyName}
                 surfaces={surfaces}
                 theme={theme}
+                fullScreenOnPhone={fullScreenOnPhone}
               >
                 {content}
               </SignedInFrame>
@@ -159,11 +166,20 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   );
 }
 
+/** Whether the page open asks for the whole phone screen (StaticDataRouteOption in surfaces.ts). */
+function useFullScreenOnPhone(): boolean {
+  return useMatches({
+    select: (matches) => matches.some((match) => match.staticData.fullScreenOnPhone === true),
+  });
+}
+
 interface SignedInFrameProps {
   readonly member: SignedInMember;
   readonly familyName: string | undefined;
   readonly surfaces: readonly WebSurface[];
   readonly theme: UseThemeResult;
+  /** On phones, the page alone: no app bar, no bottom bar, and only its own parts scroll. */
+  readonly fullScreenOnPhone: boolean;
   readonly children: ReactNode;
 }
 
@@ -171,7 +187,14 @@ interface SignedInFrameProps {
  * The frame for the width, and the page: on phones the app bar on top and the bottom bar; from
  * 768px the side bar alone, which holds what the app bar would (spec.md › Header).
  */
-function SignedInFrame({ member, familyName, surfaces, theme, children }: SignedInFrameProps) {
+function SignedInFrame({
+  member,
+  familyName,
+  surfaces,
+  theme,
+  fullScreenOnPhone,
+  children,
+}: SignedInFrameProps) {
   const modules = useModules();
   // As the gate: the modules kept in the offline copy show the navigation offline too.
   const shown = modules.data === undefined ? [] : visibleSurfaces(surfaces, modules.data.modules);
@@ -185,8 +208,8 @@ function SignedInFrame({ member, familyName, surfaces, theme, children }: Signed
 
   return (
     <>
-      {!wide && <AppHeader familyName={familyName} account={account} />}
-      <div className="flex flex-1 md:min-h-0">
+      {!wide && !fullScreenOnPhone && <AppHeader familyName={familyName} account={account} />}
+      <div className={cn("flex flex-1", fullScreenOnPhone ? "min-h-0" : "md:min-h-0")}>
         {wide && (
           <SideBar
             familyName={familyName}
@@ -196,8 +219,14 @@ function SignedInFrame({ member, familyName, surfaces, theme, children }: Signed
           />
         )}
         {/* PageLayout sets the page's width; a page that fills the height grows in this column. */}
-        <main className="flex min-w-0 flex-1 flex-col pr-safe pb-safe-bottom-bar pl-safe md:overflow-y-auto md:pb-0">
-          <div className="flex flex-1 flex-col p-4 pb-0 md:p-page">
+        <main
+          className={cn(
+            "flex min-w-0 flex-1 flex-col pr-safe pl-safe md:overflow-y-auto md:pb-0",
+            fullScreenOnPhone ? "min-h-0 pb-safe" : "pb-safe-bottom-bar",
+          )}
+        >
+          {/* A page that fills the height scrolls its own panes, so this column keeps to main's height. */}
+          <div className="flex flex-1 flex-col p-4 pb-0 has-[[data-fill]]:min-h-0 md:p-page">
             {/* Sign-in methods and each Settings page say so themselves, in place of the banner. */}
             {member.secondFactorEnrolmentRequired &&
             pathname !== signInMethodsPath &&
@@ -208,7 +237,9 @@ function SignedInFrame({ member, familyName, surfaces, theme, children }: Signed
           </div>
         </main>
       </div>
-      {!wide && <BottomBar navigation={navigation} unreadCounts={unreadCounts} />}
+      {!wide && !fullScreenOnPhone && (
+        <BottomBar navigation={navigation} unreadCounts={unreadCounts} />
+      )}
     </>
   );
 }

@@ -10,6 +10,8 @@ export interface ChatMembers {
   readonly ready: boolean;
   /** The member signed in. */
   readonly viewerId: string | undefined;
+  /** Every member, removed ones included; undefined until they load. */
+  readonly members: readonly Member[] | undefined;
   readonly memberOf: (memberId: string) => Member | undefined;
   /** Their name, marked removed once they left, or "someone no longer in the family". */
   readonly nameOf: (memberId: string) => string;
@@ -47,6 +49,7 @@ export function useChatMembers(): ChatMembers {
   return {
     ready: members.isSuccess && viewerId !== undefined,
     viewerId,
+    members: members.data?.members,
     memberOf,
     nameOf,
     mentionName,

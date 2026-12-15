@@ -28,8 +28,10 @@ import {
   unreadCountQueryKey,
 } from "./api/chat.ts";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
+import { SIDE_BAR_QUERY } from "./shell/side-bar-query.ts";
 import { surfaces } from "./surfaces.ts";
 import { chatSurface } from "./surfaces/chat/chat-surface.tsx";
+import { LONG_PRESS_MS } from "./surfaces/chat/use-long-press.ts";
 import {
   problem,
   renderApp,
@@ -40,6 +42,7 @@ import {
 } from "./test-app.tsx";
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -255,42 +258,184 @@ it("is the app's registered surface, after the calendar and before tasks", () =>
   expect(chatSurface.navIcon).toBe("message-circle");
 });
 
-describe("the conversations screen", () => {
-  it("lists General first, then the rest in the server's order, a direct message by the other member", async () => {
+/** A screen from 768px, where the list sits beside the conversation and actions are menus. */
+function wideScreen() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+    Object.assign(matchMedia(query), { matches: query === SIDE_BAR_QUERY }),
+  );
+}
+
+/** A section of the list, Rooms or People, once the conversations are there. */
+async function listSection(name: "Rooms" | "People"): Promise<HTMLElement> {
+  const list = await screen.findByRole("navigation", { name: "Chat" });
+  return within(list).findByRole("region", { name });
+}
+
+const hrefsIn = (section: HTMLElement) =>
+  within(section)
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
+
+describe("the conversation list", () => {
+  it("lists General first, then the rooms by name, and the people by name, each with its unread count", async () => {
     stubApi({
       ...platform(),
       [`GET ${CONVERSATIONS}`]: () => ({
-        conversations: [room(), general(), bensDirect(), cleosDirect()],
+        conversations: [
+          privateRoom(),
+          room({ unreadCount: 3 }),
+          general(),
+          conversation({ ...bensDirect(), unreadCount: 1 }),
+          cleosDirect(),
+        ],
       }),
     });
     renderApp("/chat", surfaces);
 
-    const list = await screen.findByRole("list", { name: "Chat" });
-    const items = within(list).getAllByRole("listitem");
-    expect(items).toHaveLength(4);
-    await waitFor(() => {
-      expect(items.map((item) => item.textContent)).toEqual([
-        "Everyone in the familyGeneral",
-        "Family roomHolidays",
-        "Direct messageBen",
-        "Direct messageCleo (removed)",
-      ]);
-    });
-    expect(within(items[0]!).getByRole("link")).toHaveAttribute("href", `/chat/${GENERAL_ID}`);
-    expect(within(items[2]!).getByRole("link")).toHaveAttribute("href", `/chat/${BEN_DM_ID}`);
-    expect(screen.queryByText(/^There is only General/)).toBeNull();
+    const rooms = await listSection("Rooms");
+    expect(hrefsIn(rooms)).toEqual([
+      `/chat/${GENERAL_ID}`,
+      `/chat/${ROOM_ID}`,
+      `/chat/${PRIVATE_ID}`,
+    ]);
+    const [shownGeneral, holidays, surprise] = within(rooms).getAllByRole("link");
+    expect(shownGeneral).toHaveTextContent("General");
+    expect(holidays).toHaveTextContent("Holidays");
+    expect(within(holidays!).getByText("3 unread")).toBeInTheDocument();
+    expect(surprise).toHaveTextContent("Surprise");
+    expect(within(surprise!).queryByText(/unread/)).toBeNull();
+
+    const people = await listSection("People");
+    expect(hrefsIn(people)).toEqual([`/chat/${BEN_DM_ID}`, `/chat/${CLEO_DM_ID}`]);
+    const [ben, cleo] = within(people).getAllByRole("link");
+    expect(within(ben!).getByText("1 unread")).toBeInTheDocument();
+    expect(within(cleo!).getByText("Removed")).toBeVisible();
+    expect(screen.getByText("Pick a conversation")).toBeVisible();
   });
 
-  it("says when there is only General, and offers nothing new to a member who may only view", async () => {
+  it("marks the open conversation, and keeps the list while another one opens", async () => {
+    stubApi({
+      ...platform(),
+      [`GET ${CONVERSATIONS}`]: () => ({ conversations: [general(), room()] }),
+      ...opened(general()),
+      ...opened(room()),
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const rooms = await listSection("Rooms");
+    const search = screen.getByRole("searchbox", { name: "Search rooms and people" });
+    await user.type(search, "l");
+    const [shownGeneral, holidays] = within(rooms).getAllByRole("link");
+    expect(shownGeneral).toHaveAttribute("aria-current", "page");
+
+    await user.click(holidays!);
+    expect(await screen.findByRole("heading", { level: 2, name: "Holidays" })).toBeVisible();
+    expect(holidays).toHaveAttribute("aria-current", "page");
+    expect(shownGeneral).not.toHaveAttribute("aria-current");
+    // The same list, search and all.
+    expect(screen.getByRole("searchbox", { name: "Search rooms and people" })).toBe(search);
+    expect(search).toHaveValue("l");
+  });
+
+  it("finds rooms and people by name, and says when nothing matches", async () => {
+    stubApi({
+      ...platform(),
+      [`GET ${CONVERSATIONS}`]: () => ({ conversations: [general(), room(), bensDirect()] }),
+    });
+    const { user } = renderApp("/chat", surfaces);
+
+    await listSection("Rooms");
+    const search = screen.getByRole("searchbox", { name: "Search rooms and people" });
+    await user.type(search, "HOL");
+    expect(hrefsIn(await listSection("Rooms"))).toEqual([`/chat/${ROOM_ID}`]);
+    expect(screen.queryByRole("region", { name: "People" })).toBeNull();
+
+    await user.clear(search);
+    await user.type(search, "zz");
+    expect(screen.getByText("No rooms or people match “zz”.")).toBeVisible();
+  });
+
+  it("lists only the people a member who may only view has a direct message with, offering nothing new", async () => {
+    stubApi({
+      ...platform("view"),
+      [`GET ${CONVERSATIONS}`]: () => ({ conversations: [general(), cleosDirect()] }),
+    });
+    renderApp("/chat", surfaces);
+
+    const people = await listSection("People");
+    expect(hrefsIn(people)).toEqual([`/chat/${CLEO_DM_ID}`]);
+    expect(within(people).queryByText("Ben")).toBeNull();
+    expect(screen.queryByRole("button", { name: "New room" })).toBeNull();
+  });
+
+  it("shows no People to a member who may only view and has no direct message", async () => {
     stubApi(platform("view"));
     renderApp("/chat", surfaces);
 
-    expect(await screen.findByText("There is only General so far.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "New" })).toBeNull();
+    expect(hrefsIn(await listSection("Rooms"))).toEqual([`/chat/${GENERAL_ID}`]);
+    expect(screen.queryByRole("region", { name: "People" })).toBeNull();
   });
 });
 
-describe("a new conversation", () => {
+describe("a direct message from the list", () => {
+  it("opens with one click on a person, made for the pair first, in place of the page it was opened from", async () => {
+    const calls = stubApi({
+      ...platform(),
+      [`POST ${CHAT}/direct-messages`]: () => bensDirect(),
+      ...opened(bensDirect()),
+    });
+    const { user, router } = renderApp("/chat", surfaces);
+
+    const people = await listSection("People");
+    await user.click(within(people).getByRole("button", { name: /Ben/ }));
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Ben" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/chat/${BEN_DM_ID}`);
+    expect(calls.filter((call) => call.method === "POST")).toEqual([
+      expect.objectContaining({ body: { memberId: BEN } }),
+    ]);
+    expect(screen.getByText("Say hi to Ben")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says when it can't be opened, naming the person", async () => {
+    stubApi({
+      ...platform(),
+      [`POST ${CHAT}/direct-messages`]: () => problem("/problems/internal", 500),
+    });
+    const { user, router } = renderApp("/chat", surfaces);
+
+    await user.click(within(await listSection("People")).getByRole("button", { name: /Ben/ }));
+
+    expect(
+      await screen.findByText("The direct message with Ben couldn't be opened. Try again."),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe("/chat");
+  });
+
+  it("opens from a room's Members", async () => {
+    wideScreen();
+    stubApi({
+      ...platform(),
+      [`GET ${CONVERSATIONS}`]: () => ({ conversations: [general(), privateRoom(), bensDirect()] }),
+      ...opened(privateRoom()),
+      ...opened(bensDirect()),
+    });
+    const { user, router } = renderApp(`/chat/${PRIVATE_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Conversation actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Members" }));
+    const drawer = screen.getByRole("dialog", { name: "Members" });
+    expect(within(drawer).queryByRole("button", { name: "Message Anna" })).toBeNull();
+    await user.click(within(drawer).getByRole("button", { name: "Message Ben" }));
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Ben" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/chat/${BEN_DM_ID}`);
+  });
+});
+
+describe("a new room", () => {
   it("makes a room and opens it", async () => {
     let made: ChatConversation | undefined;
     const calls = stubApi({
@@ -303,8 +448,7 @@ describe("a new conversation", () => {
     });
     const { user, router } = renderApp("/chat", surfaces);
 
-    await user.click(await screen.findByRole("button", { name: "New" }));
-    await user.click(screen.getByRole("menuitem", { name: "Room" }));
+    await user.click(await screen.findByRole("button", { name: "New room" }));
     const dialog = screen.getByRole("dialog", { name: "New room" });
     const name = within(dialog).getByRole("textbox", { name: "Name" });
     expect(name).toHaveAttribute("maxLength", "80");
@@ -315,7 +459,7 @@ describe("a new conversation", () => {
     await user.type(name, " Garden ");
     await user.click(within(dialog).getByRole("button", { name: "Create" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Garden" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 2, name: "Garden" })).toBeVisible();
     expect(router.state.location.pathname).toBe(`/chat/${ROOM_ID}`);
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Garden" });
     expect(made).toBeDefined();
@@ -329,9 +473,10 @@ describe("a new conversation", () => {
     });
     const { user, router } = renderApp("/chat", surfaces);
 
-    await user.click(await screen.findByRole("button", { name: "New" }));
-    await user.click(screen.getByRole("menuitem", { name: "Private room" }));
-    const dialog = screen.getByRole("dialog", { name: "New private room" });
+    await user.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = screen.getByRole("dialog", { name: "New room" });
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await user.click(within(dialog).getByRole("switch", { name: "Private room" }));
     expect(
       within(dialog)
         .getAllByRole("checkbox")
@@ -345,31 +490,12 @@ describe("a new conversation", () => {
     await user.click(within(dialog).getByRole("checkbox", { name: "Ben" }));
     await user.click(within(dialog).getByRole("button", { name: "Create" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Surprise" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 2, name: "Surprise" })).toBeVisible();
     expect(router.state.location.pathname).toBe(`/chat/${PRIVATE_ID}`);
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       name: "Surprise",
       memberIds: [BEN],
     });
-  });
-
-  it("opens the direct message with the member picked", async () => {
-    const calls = stubApi({
-      ...platform(),
-      [`POST ${CHAT}/direct-messages`]: () => bensDirect(),
-      ...opened(bensDirect()),
-    });
-    const { user, router } = renderApp("/chat", surfaces);
-
-    await user.click(await screen.findByRole("button", { name: "New" }));
-    await user.click(screen.getByRole("menuitem", { name: "Direct message" }));
-    const dialog = screen.getByRole("dialog", { name: "New direct message" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "With" }), "Ben");
-    await user.click(within(dialog).getByRole("button", { name: "Open" }));
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Ben" })).toBeVisible();
-    expect(router.state.location.pathname).toBe(`/chat/${BEN_DM_ID}`);
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ memberId: BEN });
   });
 });
 
@@ -396,7 +522,7 @@ describe("a conversation", () => {
     });
     renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "General" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 2, name: "General" })).toBeVisible();
     const items = await threeMessageItems();
     expect(items.map((item) => bubbleText(item))).toEqual([
       "Dinner at seven",
@@ -416,6 +542,7 @@ describe("a conversation", () => {
   });
 
   it("offers each message's actions by its flags", async () => {
+    wideScreen();
     stubApi({
       ...platform(),
       ...opened(general(), () => [
@@ -426,7 +553,7 @@ describe("a conversation", () => {
     });
     const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
-    await screen.findByRole("heading", { level: 1, name: "General" });
+    await screen.findByRole("heading", { level: 2, name: "General" });
     const [bens, notMine, own] = await threeMessageItems();
     expect(within(notMine).queryByRole("button", { name: "Message actions" })).toBeNull();
 
@@ -493,6 +620,7 @@ describe("a conversation", () => {
   });
 
   it("edits the member's own message in place", async () => {
+    wideScreen();
     let current = message({ authorId: ANNA, can: allowed({ edit: true, delete: true }) });
     const calls = stubApi({
       ...platform(),
@@ -526,6 +654,7 @@ describe("a conversation", () => {
   });
 
   it("deletes a message once confirmed", async () => {
+    wideScreen();
     let current = message();
     const calls = stubApi({
       ...platform(),
@@ -547,11 +676,57 @@ describe("a conversation", () => {
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 
+  it("opens a message's actions in a sheet on a long press on a phone, with no toolbar by the bubble", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({ authorId: ANNA, can: allowed({ edit: true, reply: true, react: true }) }),
+      ]),
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const text = await screen.findByText("Dinner at seven");
+    expect(screen.queryByRole("button", { name: "Message actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add reaction" })).toBeNull();
+
+    // A tap is not a long press.
+    fireEvent.pointerDown(text, { pointerType: "touch" });
+    fireEvent.pointerUp(text, { pointerType: "touch" });
+    await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_MS + 50));
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
+
+    fireEvent.pointerDown(text, { pointerType: "touch" });
+    const sheet = await screen.findByRole(
+      "dialog",
+      { name: "Message actions" },
+      { timeout: LONG_PRESS_MS * 3 },
+    );
+    // Lifting the finger clicks what is under it now; that click doesn't close the sheet again.
+    fireEvent.pointerUp(text, { pointerType: "touch" });
+    fireEvent.click(document.body);
+    expect(sheet).toBeVisible();
+    expect(within(sheet).getByRole("group", { name: "Reactions" })).toBeVisible();
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .filter((label) => label === "Reply" || label === "Edit" || label === "Delete"),
+    ).toEqual(["Reply", "Edit"]);
+
+    await user.click(within(sheet).getByRole("button", { name: "Edit" }));
+    expect(await screen.findByRole("combobox", { name: "Edit the message" })).toHaveValue(
+      "Dinner at seven",
+    );
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
+  });
+
   it("takes no new messages in a direct message whose other member was removed", async () => {
     stubApi({ ...platform(), ...opened(cleosDirect(), () => [message({ authorId: GONE })]) });
     renderApp(`/chat/${CLEO_DM_ID}`, surfaces);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Cleo (removed)" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 2, name: /^Cleo/ })).toHaveTextContent(
+      "CleoRemoved",
+    );
     expect(
       screen.getByText("Cleo was removed, so this conversation takes no new messages."),
     ).toBeVisible();
@@ -564,8 +739,9 @@ describe("a conversation", () => {
     stubApi({ ...platform("view"), ...opened(conversation({ can: nothing })) });
     renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "General" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 2, name: "General" })).toBeVisible();
     expect(await screen.findByText("No messages yet.")).toBeVisible();
+    expect(screen.getByText("You can read this conversation but not write in it.")).toBeVisible();
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Conversation actions" })).toBeNull();
   });
@@ -574,21 +750,16 @@ describe("a conversation", () => {
     stubApi(platform());
     renderApp(`/chat/${ROOM_ID}`, surfaces);
 
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "This conversation is no longer available",
-      }),
-    ).toBeVisible();
-    expect(screen.getByRole("link", { name: "All conversations" })).toHaveAttribute(
-      "href",
-      "/chat",
-    );
+    expect(await screen.findByText("This conversation is no longer available")).toBeVisible();
+    // The header's back arrow and, on a phone, the button under the message.
+    const back = screen.getAllByRole("link", { name: "All conversations" });
+    expect(back.map((link) => link.getAttribute("href"))).toEqual(["/chat", "/chat"]);
   });
 });
 
 describe("a conversation's actions", () => {
   it("are offered by its flags: a room's creator renames and deletes it", async () => {
+    wideScreen();
     let current = room();
     const calls = stubApi({
       ...platform(),
@@ -615,7 +786,7 @@ describe("a conversation's actions", () => {
     await user.type(name, "Summer");
     await user.click(within(rename).getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Summer" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 2, name: "Summer" })).toBeVisible();
     expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ name: "Summer" });
 
     await user.click(screen.getByRole("button", { name: "Conversation actions" }));
@@ -630,6 +801,7 @@ describe("a conversation's actions", () => {
   });
 
   it("lists a private room's members, read-only without the right to add, and leaves it once confirmed", async () => {
+    wideScreen();
     const calls = stubApi({
       ...platform(),
       ...opened(privateRoom()),
@@ -668,6 +840,7 @@ describe("a conversation's actions", () => {
   });
 
   it("adds members to a private room for a member who may", async () => {
+    wideScreen();
     let current = conversation({
       ...privateRoom(),
       memberIds: [ANNA],
@@ -696,6 +869,23 @@ describe("a conversation's actions", () => {
     });
     expect(within(drawer).queryByRole("checkbox")).toBeNull();
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({ memberIds: [BEN] });
+  });
+
+  it("are a sheet on a phone, under the conversation's name", async () => {
+    stubApi({ ...platform(), ...opened(room({ pinnedCount: 1 })) });
+    const { user } = renderApp(`/chat/${ROOM_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Conversation actions" }));
+    const sheet = screen.getByRole("dialog", { name: "Holidays" });
+    expect(sheet).toHaveAccessibleDescription("Family room");
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(expect.arrayContaining(["Pinned messages", "Rename", "Delete"]));
+
+    await user.click(within(sheet).getByRole("button", { name: "Rename" }));
+    expect(screen.getByRole("dialog", { name: "Rename the room" })).toBeVisible();
   });
 });
 
@@ -785,6 +975,7 @@ describe("replies", () => {
   });
 
   it("replies to a message from its menu, cancelled by the X or Escape", async () => {
+    wideScreen();
     const sent: ChatMessage[] = [];
     const calls = stubApi({
       ...platform(),
@@ -879,6 +1070,7 @@ describe("mentions", () => {
   });
 
   it("edits a message with its mentions as names, saving them as tokens", async () => {
+    wideScreen();
     let current = message({
       authorId: ANNA,
       text: `<@${BEN}> dinner?`,
@@ -962,6 +1154,7 @@ describe("reactions", () => {
   });
 
   it("adds a reaction from the six quick ones or the fuller set", async () => {
+    wideScreen();
     const calls = stubApi({
       ...platform(),
       ...opened(general(), () => [message({ can: allowed({ react: true }) })]),
@@ -1021,6 +1214,7 @@ describe("reactions", () => {
 
 describe("pins", () => {
   it("pins and unpins from a message's menu, and marks a pinned message", async () => {
+    wideScreen();
     const calls = stubApi({
       ...platform(),
       ...opened(general(), () => [
@@ -1076,7 +1270,7 @@ describe("pins", () => {
     });
     const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
-    await user.click(await screen.findByRole("button", { name: "2 pinned messages" }));
+    await user.click(await screen.findByRole("button", { name: "2 pinned" }));
     const drawer = screen.getByRole("dialog", { name: "Pinned messages" });
     const items = await within(drawer).findAllByRole("listitem");
     expect(items.map((item) => within(item).getAllByRole("button")[0]?.textContent)).toEqual([
@@ -1088,9 +1282,7 @@ describe("pins", () => {
 
     await user.click(within(items[0]!).getByRole("button", { name: "Unpin" }));
     // Behind the modal drawer, so hidden from assistive technology meanwhile.
-    expect(
-      await screen.findByRole("button", { name: "1 pinned message", hidden: true }),
-    ).toBeVisible();
+    expect(await screen.findByRole("button", { name: "1 pinned", hidden: true })).toBeVisible();
     await waitFor(() => {
       expect(within(drawer).getAllByRole("listitem")).toHaveLength(1);
     });
@@ -1109,12 +1301,13 @@ describe("pins", () => {
     renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
     await screen.findByText("Dinner at seven");
-    expect(screen.queryByRole("button", { name: /pinned message/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /pinned/ })).toBeNull();
   });
 });
 
 describe("a message's replies, reactions and pins by its flags", () => {
   it("offers Reply, Pin and Add reaction only where allowed", async () => {
+    wideScreen();
     stubApi({
       ...platform(),
       ...opened(general(), () => [
@@ -1272,7 +1465,7 @@ describe("live updates", () => {
     });
     const live = liveServer();
     renderApp(`/chat/${PRIVATE_ID}`, surfaces, live.createClient);
-    await screen.findByRole("heading", { level: 1, name: "Surprise" });
+    await screen.findByRole("heading", { level: 2, name: "Surprise" });
 
     shown = false;
     live.send({
@@ -1282,12 +1475,7 @@ describe("live updates", () => {
       conversationId: PRIVATE_ID,
     });
 
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "This conversation is no longer available",
-      }),
-    ).toBeVisible();
+    expect(await screen.findByText("This conversation is no longer available")).toBeVisible();
   });
 });
 

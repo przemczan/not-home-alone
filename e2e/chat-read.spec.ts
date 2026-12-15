@@ -1,13 +1,16 @@
 import { expect, test } from "./support/test.ts";
 import {
+  conversationHeading,
   conversationLink,
   messageItem,
   openChat,
   openConversation,
   openDirectMessage,
   postMessage,
+  showList,
 } from "./support/chat.ts";
 import { signedInFamily } from "./support/family.ts";
+import { isPhone } from "./support/layout.ts";
 import { memberIdOf } from "./support/notifications.ts";
 import { displayNameOf, openLive, unique } from "./support/shopping-list.ts";
 
@@ -37,7 +40,7 @@ test("a direct message shows as unread to its reader, clears once they read it, 
 
   await test.step("A posts in the direct message, and B sees the Chat badge, its count and the bell live", async () => {
     await openLive(anna, `/chat/${directId}`);
-    await expect(anna.getByRole("heading", { level: 1, name: benName })).toBeVisible();
+    await expect(conversationHeading(anna, benName)).toBeVisible();
     await postMessage(anna, text);
 
     await expect(chatEntry).toHaveAccessibleName(/^Czat\s*Nieprzeczytane: 1$/);
@@ -49,16 +52,22 @@ test("a direct message shows as unread to its reader, clears once they read it, 
     await openConversation(ben, annaName);
     const line = ben.getByRole("separator", { name: "Nowe wiadomości" });
     await expect(line).toBeVisible();
-    await expect(messageItem(ben, text).getByRole("separator")).toHaveCount(1);
+    // The line heads the group of messages it marks.
+    await expect(line.locator("xpath=following-sibling::ol[1]")).toContainText(text);
 
-    await expect(chatEntry).toHaveAccessibleName("Czat");
-    await expect(bell).toHaveAccessibleName("Powiadomienia");
+    // On a phone the conversation hides the bottom bar and the bell; from 768px they stay.
+    if (!isPhone(ben)) {
+      await expect(chatEntry).toHaveAccessibleName("Czat");
+      await expect(bell).toHaveAccessibleName("Powiadomienia");
+    }
     // The line stays while B is in the conversation, though it is read now.
     await expect(line).toBeVisible();
 
-    await ben.getByRole("link", { name: "Wszystkie rozmowy" }).click();
+    await showList(ben);
     await expect(direct).toBeVisible();
     await expect(direct).not.toHaveAccessibleName(/nieprzeczytan/);
+    await expect(chatEntry).toHaveAccessibleName("Czat");
+    await expect(bell).toHaveAccessibleName("Powiadomienia");
   });
 
   await test.step("A sees B's avatar under the message, live", async () => {

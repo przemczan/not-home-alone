@@ -172,7 +172,7 @@ async function messageItems(): Promise<HTMLElement[]> {
 }
 
 describe("unread counts", () => {
-  it("shows a conversation's unread count on its card, its name in bold, 99+ above 99", async () => {
+  it("shows a room's unread count on its row in the list, its name in bold, 99+ above 99", async () => {
     stubApi({
       ...platform(),
       [`GET ${CONVERSATIONS}`]: () => ({
@@ -189,8 +189,9 @@ describe("unread counts", () => {
     });
     renderApp("/chat", surfaces);
 
-    const list = await screen.findByRole("list", { name: "Chat" });
-    const [first, second, third] = within(list).getAllByRole("link");
+    const list = await screen.findByRole("navigation", { name: "Chat" });
+    const rooms = await within(list).findByRole("region", { name: "Rooms" });
+    const [first, second, third] = within(rooms).getAllByRole("link");
     expect(first).toHaveAccessibleName(/^Everyone in the family\s*General\s*3 unread$/);
     expect(within(first!).getByText("General")).toHaveClass("font-semibold");
     expect(second).toHaveAccessibleName(/^Family room\s*Holidays\s*120 unread$/);
@@ -242,8 +243,15 @@ describe("the New messages line", () => {
     const live = liveServer();
     renderApp(`/chat/${GENERAL_ID}`, surfaces, live.createClient);
 
-    const items = await messageItems();
-    expect(within(items[1]!).getByRole("separator", { name: "New messages" })).toBeVisible();
+    const [read, firstUnread] = await messageItems();
+    const line = screen.getByRole("separator", { name: "New messages" });
+    expect(line).toBeVisible();
+    expect(read).toHaveTextContent("Dinner at seven");
+    expect(firstUnread).toHaveTextContent("On my way");
+    expect(read!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      line.compareDocumentPosition(firstUnread!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getAllByRole("separator", { name: "New messages" })).toHaveLength(1);
 
     await waitFor(() => {

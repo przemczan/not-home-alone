@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotHomeAlone · Chat redesign</title>
+<style>
+/* ==========================================================================
+   1. Tokens, copied from docs/design-system/research/redesign-direction.html
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --nha-background: #f4f4f2;
+  --nha-foreground: #0f0f0e;
+  --nha-card: #ffffff;
+  --nha-card-foreground: #0f0f0e;
+  --nha-popover: #ffffff;
+  --nha-popover-foreground: #0f0f0e;
+  --nha-primary: #181817;
+  --nha-primary-foreground: #ffffff;
+  --nha-primary-hover: #3a3a37;
+  --nha-primary-pressed: #50504c;
+  --nha-secondary: #e9e9e6;
+  --nha-secondary-foreground: #0f0f0e;
+  --nha-muted: #f4f4f2;
+  --nha-muted-foreground: #50504c;
+  --nha-subtle-foreground: #6b6b66;
+  --nha-accent: #f4f4f2;
+  --nha-accent-pressed: #e9e9e6;
+  --nha-accent-foreground: #0f0f0e;
+  --nha-destructive: #c8102e;
+  --nha-destructive-hover: #aa0d27;
+  --nha-destructive-pressed: #8e0b20;
+  --nha-destructive-foreground: #ffffff;
+  --nha-destructive-text: #8e0b20;
+  --nha-destructive-subtle: #fdeef0;
+  --nha-destructive-border: #fad9dd;
+  --nha-border: #dededa;
+  --nha-border-strong: #d1d1cc;
+  --nha-input: #8a8a84;
+  --nha-ring: #f23d0f;
+  --nha-ring-halo: rgba(242, 61, 15, 0.24);
+  --nha-brand: #cc2f07;
+  --nha-brand-hover: #9e2406;
+  --nha-brand-pressed: #6e1906;
+  --nha-brand-foreground: #ffffff;
+  --nha-brand-subtle: #fff2ed;
+  --nha-brand-subtle-foreground: #9e2406;
+  --nha-indicator: #f23d0f;
+  --nha-success: #1e9e57;
+  --nha-success-subtle: #edf8f1;
+  --nha-success-foreground: #106a3b;
+  --nha-warning: #e5a00d;
+  --nha-warning-subtle: #fff8e6;
+  --nha-warning-foreground: #865b05;
+  --nha-info: #2f6bdb;
+  --nha-info-subtle: #eef3fd;
+  --nha-info-foreground: #1d4699;
+  --nha-sidebar: #ffffff;
+  --nha-sidebar-foreground: #50504c;
+  --nha-sidebar-accent: #f4f4f2;
+  --nha-sidebar-accent-foreground: #0f0f0e;
+  --nha-sidebar-border: #dededa;
+  --nha-overlay: rgba(15, 15, 14, 0.45);
+
+  --nha-member-red: #d63a3a; --nha-member-red-subtle: #fdecec; --nha-member-red-foreground: #9e1f1f;
+  --nha-member-orange: #d15a06; --nha-member-orange-subtle: #fff0e3; --nha-member-orange-foreground: #8f3c00;
+  --nha-member-yellow: #a77c00; --nha-member-yellow-subtle: #fff6d6; --nha-member-yellow-foreground: #6e5200;
+  --nha-member-green: #2b9149; --nha-member-green-subtle: #e6f6ea; --nha-member-green-foreground: #1b6331;
+  --nha-member-teal: #0f8a7e; --nha-member-teal-subtle: #e1f5f2; --nha-member-teal-foreground: #0a5c55;
+  --nha-member-blue: #2f6bdb; --nha-member-blue-subtle: #e8effc; --nha-member-blue-foreground: #1d4699;
+  --nha-member-violet: #7c5cd6; --nha-member-violet-subtle: #f0ebfc; --nha-member-violet-foreground: #5032a6;
+  --nha-member-pink: #cc3d88; --nha-member-pink-subtle: #fcebf4; --nha-member-pink-foreground: #951d5d;
+
+  --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05);
+  --nha-shadow-sm: 0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06);
+  --nha-shadow-md: 0 10px 28px -8px rgba(16, 16, 15, 0.16), 0 2px 6px rgba(16, 16, 15, 0.06);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(16, 16, 15, 0.28), 0 4px 12px rgba(16, 16, 15, 0.08);
+
+  --nha-radius-xs: 6px;
+  --nha-radius-sm: 8px;
+  --nha-radius-md: 12px;
+  --nha-radius-lg: 16px;
+  --nha-radius-xl: 20px;
+  --nha-radius-full: 999px;
+
+  --nha-control: 44px;
+  --nha-row: 44px;
+  --nha-row-relaxed: 52px;
+  --nha-app-bar: 56px;
+  --nha-bottom-bar: 64px;
+  --nha-sidebar-width: 240px;
+  --nha-form-max: 560px;
+
+  --nha-duration-instant: 80ms;
+  --nha-duration-fast: 120ms;
+  --nha-duration-base: 200ms;
+  --nha-duration-slow: 280ms;
+  --nha-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nha-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --nha-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --nha-press-scale: 0.97;
+
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --nha-type-page-title: 600 24px/1.25 var(--font-sans);
+  --nha-type-dialog-title: 600 20px/1.3 var(--font-sans);
+  --nha-type-section-title: 600 18px/1.4 var(--font-sans);
+  --nha-type-card-title: 600 16px/1.4 var(--font-sans);
+  --nha-type-body: 400 16px/1.5 var(--font-sans);
+  --nha-type-body-sm: 400 14px/1.45 var(--font-sans);
+  --nha-type-label: 500 14px/1.3 var(--font-sans);
+  --nha-type-caption: 400 14px/1.4 var(--font-sans);
+  --nha-type-mono: 400 14px/1.5 var(--font-mono);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --nha-background: #0f0f0e;
+  --nha-foreground: #f4f4f2;
+  --nha-card: #181817;
+  --nha-card-foreground: #f4f4f2;
+  --nha-popover: #181817;
+  --nha-popover-foreground: #f4f4f2;
+  --nha-primary: #f4f4f2;
+  --nha-primary-foreground: #0f0f0e;
+  --nha-primary-hover: #dededa;
+  --nha-primary-pressed: #d1d1cc;
+  --nha-secondary: #262624;
+  --nha-secondary-foreground: #f4f4f2;
+  --nha-muted: #262624;
+  --nha-muted-foreground: #b1b1ab;
+  --nha-subtle-foreground: #8a8a84;
+  --nha-accent: #262624;
+  --nha-accent-pressed: #3a3a37;
+  --nha-accent-foreground: #f4f4f2;
+  --nha-destructive-text: #ff8a97;
+  --nha-destructive-subtle: rgba(200, 16, 46, 0.2);
+  --nha-destructive-border: rgba(200, 16, 46, 0.36);
+  --nha-border: #262624;
+  --nha-border-strong: #3a3a37;
+  --nha-input: #6b6b66;
+  --nha-ring-halo: rgba(242, 61, 15, 0.32);
+  --nha-brand-subtle: rgba(242, 61, 15, 0.16);
+  --nha-brand-subtle-foreground: #ff9370;
+  --nha-success-subtle: rgba(30, 158, 87, 0.16);
+  --nha-success-foreground: #6fd69b;
+  --nha-warning-subtle: rgba(229, 160, 13, 0.16);
+  --nha-warning-foreground: #ffc266;
+  --nha-info-subtle: rgba(47, 107, 219, 0.18);
+  --nha-info-foreground: #93b5f5;
+  --nha-sidebar: #0f0f0e;
+  --nha-sidebar-foreground: #b1b1ab;
+  --nha-sidebar-accent: #262624;
+  --nha-sidebar-accent-foreground: #f4f4f2;
+  --nha-sidebar-border: #262624;
+  --nha-overlay: rgba(0, 0, 0, 0.65);
+
+  --nha-member-red: #f06b6b; --nha-member-red-subtle: #432928; --nha-member-red-foreground: #ffb3b3;
+  --nha-member-orange: #f58a3d; --nha-member-orange-subtle: #442f1f; --nha-member-orange-foreground: #ffc196;
+  --nha-member-yellow: #e8b43a; --nha-member-yellow-subtle: #42371e; --nha-member-yellow-foreground: #f6d88a;
+  --nha-member-green: #4cc472; --nha-member-green-subtle: #223a29; --nha-member-green-foreground: #a3e6b6;
+  --nha-member-teal: #33bfb0; --nha-member-teal-subtle: #1d3936; --nha-member-teal-foreground: #94e2d9;
+  --nha-member-blue: #6a9bf0; --nha-member-blue-subtle: #283242; --nha-member-blue-foreground: #b5cdf8;
+  --nha-member-violet: #a48cf0; --nha-member-violet-subtle: #342f42; --nha-member-violet-foreground: #d2c5f8;
+  --nha-member-pink: #ef75b4; --nha-member-pink-subtle: #432b36; --nha-member-pink-foreground: #f9bcdc;
+
+  --nha-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   2. The document around the samples
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: var(--nha-type-body); background: #ebebe8; color: #0f0f0e; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p { margin: 0; }
+[hidden] { display: none !important; }
+code { font: var(--nha-type-mono); }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.doc-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; background: rgba(255, 255, 255, 0.9); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid #dededa; }
+.doc-top .mark { width: 32px; height: 32px; flex: none; }
+.doc-top strong { font: 600 16px/1.3 var(--font-sans); white-space: nowrap; }
+.doc-toc { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.doc-toc a { display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 8px; color: #50504c; font: var(--nha-type-label); text-decoration: none; white-space: nowrap; }
+.doc-toc a:hover { background: #f4f4f2; color: #0f0f0e; }
+.doc-toc a:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.doc-theme { margin-left: auto; }
+
+.doc { max-width: 1520px; margin: 0 auto; padding: 48px 32px 96px; }
+.doc-hero { display: grid; gap: 16px; max-width: 860px; margin-bottom: 40px; }
+.doc-hero h1 { font: 600 36px/1.15 var(--font-sans); letter-spacing: -0.015em; }
+.doc-hero p { color: #50504c; font-size: 18px; line-height: 1.55; }
+.doc-hero p.note { font-size: 14px; }
+.doc-section { padding-top: 56px; scroll-margin-top: 64px; }
+.doc-section > h2 { font: 600 30px/1.2 var(--font-sans); letter-spacing: -0.015em; margin-bottom: 8px; }
+.doc-section > .lede { color: #50504c; max-width: 860px; margin-bottom: 24px; }
+.doc-section h3.sub { font: 600 20px/1.3 var(--font-sans); margin: 48px 0 8px; }
+.doc-section p.note { color: #50504c; font: var(--nha-type-body-sm); max-width: 860px; margin: 0 0 16px; }
+.eyebrow { font: 500 14px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #9e2406; }
+
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.change { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 16px 20px; }
+.change .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.change .tag.keep { background: #edf8f1; color: #106a3b; }
+.change .tag.ask { background: #eef3fd; color: #1d4699; }
+.change p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.change strong { display: block; font: 600 16px/1.4 var(--font-sans); color: #0f0f0e; margin-bottom: 2px; }
+
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 20px 0 8px; }
+.rule { background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 20px; box-shadow: var(--nha-shadow-sm); }
+.rule h4 { font: 600 16px/1.4 var(--font-sans); margin-bottom: 8px; }
+.rule ul { margin: 0; padding-left: 20px; color: #3a3a37; font: var(--nha-type-body-sm); display: grid; gap: 6px; }
+
+.scroll-x { overflow-x: auto; padding-bottom: 8px; }
+.frames { display: flex; flex-wrap: wrap; gap: 32px 24px; align-items: flex-start; }
+.pane-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(712px, 712px)); gap: 32px 24px; }
+.frame-caption { font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 32px; }
+.frame-caption .what { color: #0f0f0e; font-weight: 600; }
+.sim { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #d1d1cc; background: #fff; color: #0f0f0e; font: var(--nha-type-label); cursor: pointer; }
+.sim:hover { background: #f4f4f2; }
+.sim:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.sim .i { width: 16px; height: 16px; color: #cc2f07; }
+.cap-note { flex-basis: 100%; font: var(--nha-type-body-sm); color: #6b6b66; }
+
+.spec-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #dededa; border-radius: 16px; overflow: hidden; }
+.spec-table th, .spec-table td { padding: 10px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid #e9e9e6; font: var(--nha-type-body-sm); color: #3a3a37; }
+.spec-table tr:last-child td { border-bottom: 0; }
+.spec-table th { font: var(--nha-type-label); color: #50504c; background: #fafaf9; }
+.spec-table td:first-child code { color: #0f0f0e; font-weight: 500; }
+.spec-table .gone { color: #6b6b66; text-decoration: line-through; }
+
+kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border: 1px solid var(--nha-border-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--nha-card); color: var(--nha-foreground); font: 500 14px/1.2 var(--font-mono); text-align: center; }
+
+/* ==========================================================================
+   3. Components, as the design system builds them
+   ========================================================================== */
+button, a, [role="switch"], .chip, .ci, .rx { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--nha-control); min-width: var(--nha-control); padding: 0 16px; border-radius: var(--nha-radius-md); border: 1px solid transparent; font: var(--nha-type-label); white-space: nowrap; user-select: none; transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out); }
+.btn .i { width: 18px; height: 18px; }
+.btn:not(:disabled):active { transform: scale(var(--nha-press-scale)); }
+.btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.btn:disabled { opacity: 0.45; }
+.btn-icon { padding: 0; width: var(--nha-control); }
+.btn-block { width: 100%; }
+.btn-primary { background: var(--nha-primary); color: var(--nha-primary-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-outline { background: var(--nha-card); color: var(--nha-foreground); border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-xs); }
+.btn-ghost { color: var(--nha-foreground); }
+.btn-ghost.muted { color: var(--nha-muted-foreground); }
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background: var(--nha-primary-hover); }
+  .btn-outline:not(:disabled):hover, .btn-ghost:not(:disabled):hover { background: var(--nha-accent); color: var(--nha-foreground); }
+}
+.btn-primary:not(:disabled):active { background: var(--nha-primary-pressed); }
+.btn-outline:not(:disabled):active, .btn-ghost:not(:disabled):active { background: var(--nha-accent-pressed); }
+
+.count { position: absolute; top: 4px; right: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--nha-radius-full); display: grid; place-items: center; background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 14px/1 var(--font-sans); box-shadow: 0 0 0 2px var(--nha-card); }
+.has-count { position: relative; }
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--nha-radius-full); font: var(--nha-type-label); white-space: nowrap; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.badge.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+
+.avatar { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); width: 32px; height: 32px; flex: none; border-radius: 50%; display: inline-grid; place-items: center; background: var(--m-subtle); color: var(--m-fg); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 2px var(--m); }
+.avatar.sm { width: 24px; height: 24px; font-size: 14px; box-shadow: inset 0 0 0 1.5px var(--m); }
+.avatar.lg { width: 40px; height: 40px; font-size: 16px; }
+.avatar.xl { width: 56px; height: 56px; font-size: 20px; box-shadow: inset 0 0 0 2.5px var(--m); }
+.m-red { --m: var(--nha-member-red); --m-subtle: var(--nha-member-red-subtle); --m-fg: var(--nha-member-red-foreground); }
+.m-orange { --m: var(--nha-member-orange); --m-subtle: var(--nha-member-orange-subtle); --m-fg: var(--nha-member-orange-foreground); }
+.m-yellow { --m: var(--nha-member-yellow); --m-subtle: var(--nha-member-yellow-subtle); --m-fg: var(--nha-member-yellow-foreground); }
+.m-green { --m: var(--nha-member-green); --m-subtle: var(--nha-member-green-subtle); --m-fg: var(--nha-member-green-foreground); }
+.m-teal { --m: var(--nha-member-teal); --m-subtle: var(--nha-member-teal-subtle); --m-fg: var(--nha-member-teal-foreground); }
+.m-blue { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); }
+.m-violet { --m: var(--nha-member-violet); --m-subtle: var(--nha-member-violet-subtle); --m-fg: var(--nha-member-violet-foreground); }
+.m-pink { --m: var(--nha-member-pink); --m-subtle: var(--nha-member-pink-subtle); --m-fg: var(--nha-member-pink-foreground); }
+
+.input { display: flex; align-items: center; height: var(--nha-control); width: 100%; padding: 0 12px; background: var(--nha-card); color: var(--nha-foreground); border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-xs); font: var(--nha-type-body); transition: border-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out); }
+.input::placeholder { color: var(--nha-subtle-foreground); }
+@media (hover: hover) { .input:not(:focus):hover { border-color: var(--nha-muted-foreground); } }
+.input:focus { outline: none; border-color: var(--nha-ring); box-shadow: 0 0 0 3px var(--nha-ring-halo); }
+.field { display: grid; gap: 6px; }
+.label { font: var(--nha-type-label); }
+.help { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--nha-control); }
+.switch-row .t { display: grid; gap: 2px; }
+.switch-row .t strong { font: 500 16px/1.35 var(--font-sans); }
+.switch { position: relative; width: 40px; height: 24px; flex: none; border-radius: var(--nha-radius-full); background: var(--nha-input); transition: background-color var(--nha-duration-base) var(--nha-ease-out); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform var(--nha-duration-base) var(--nha-ease-out); }
+.switch[aria-checked="true"] { background: var(--nha-indicator); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: var(--nha-control); padding: 0 14px 0 6px; border-radius: var(--nha-radius-full); border: 1px solid var(--nha-border-strong); background: var(--nha-card); color: var(--nha-foreground); font: var(--nha-type-label); white-space: nowrap; transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.chip .tick { width: 16px; height: 16px; stroke-width: 3; display: none; }
+.chip[aria-pressed="true"] { background: var(--nha-brand-subtle); border-color: transparent; color: var(--nha-brand-subtle-foreground); box-shadow: inset 0 0 0 1.5px var(--nha-indicator); }
+.chip[aria-pressed="true"] .tick { display: block; }
+@media (hover: hover) { .chip:not([aria-pressed="true"]):hover { background: var(--nha-accent); } }
+.chip:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+
+.alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--nha-radius-md); border: 1px solid var(--nha-destructive-border); background: var(--nha-destructive-subtle); color: var(--nha-destructive-text); font: var(--nha-type-body-sm); text-align: left; }
+.alert .i { margin-top: 1px; }
+.alert.neutral { border-color: var(--nha-border); background: var(--nha-card); color: var(--nha-muted-foreground); }
+
+.skel { display: block; border-radius: var(--nha-radius-sm); background: var(--nha-secondary); animation: pulse 1.6s var(--nha-ease-in-out) infinite; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+.spinner { width: 18px; height: 18px; color: var(--nha-muted-foreground); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.menu { position: absolute; z-index: 20; min-width: 224px; padding: 4px; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-md); animation: pop var(--nha-duration-fast) var(--nha-ease-out); }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+.menu-item { display: flex; align-items: center; gap: 12px; width: 100%; height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-sm); font: 400 16px/1 var(--font-sans); text-align: left; }
+.menu-item .i { width: 18px; height: 18px; color: var(--nha-muted-foreground); }
+.menu-item.danger, .menu-item.danger .i { color: var(--nha-destructive-text); }
+@media (hover: hover) { .menu-item:hover { background: var(--nha-accent); } }
+.menu-item:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.menu-sep { height: 1px; margin: 4px 0; background: var(--nha-border); }
+
+.scene { position: absolute; inset: 0; z-index: 40; display: flex; }
+.scene.center { align-items: center; justify-content: center; padding: 24px; }
+.scene.bottom { align-items: flex-end; }
+.scene .overlay { position: absolute; inset: 0; background: var(--nha-overlay); animation: fade var(--nha-duration-base) var(--nha-ease-out); }
+@keyframes fade { from { opacity: 0; } }
+.dialog { position: relative; display: flex; flex-direction: column; width: var(--nha-form-max); max-width: 100%; max-height: 100%; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-xl); box-shadow: var(--nha-shadow-lg); animation: pop var(--nha-duration-base) var(--nha-ease-out); }
+.dialog-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 8px 4px 24px; }
+.dialog-head h2 { flex: 1; font: var(--nha-type-dialog-title); padding-top: 8px; }
+.dialog-head .btn-icon { margin-top: -4px; }
+.dialog-body { padding: 16px 24px 24px; overflow: auto; display: grid; gap: 20px; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--nha-border); }
+.side-sheet { position: relative; margin-left: auto; display: flex; flex-direction: column; width: 400px; max-width: 100%; height: 100%; background: var(--nha-popover); color: var(--nha-popover-foreground); border-left: 1px solid var(--nha-border); box-shadow: var(--nha-shadow-lg); animation: slide-in var(--nha-duration-slow) var(--nha-ease-sheet); }
+@keyframes slide-in { from { transform: translateX(32px); opacity: 0; } }
+.sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-height: 92%; background: var(--nha-popover); color: var(--nha-popover-foreground); border-radius: var(--nha-radius-xl) var(--nha-radius-xl) 0 0; box-shadow: var(--nha-shadow-lg); animation: slide-up var(--nha-duration-slow) var(--nha-ease-sheet); }
+@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
+.sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--nha-border-strong); margin: 8px auto 0; flex: none; }
+.sheet-head { display: flex; align-items: center; gap: 12px; padding: 12px 8px 4px 16px; min-height: 56px; flex: none; }
+.side-sheet .sheet-head { padding: 16px 8px 4px 24px; }
+.sheet-head .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sheet-head h2 { font: var(--nha-type-dialog-title); }
+.sheet-head p { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.sheet-body { padding: 8px 8px 16px; overflow: auto; flex: 1; min-height: 0; }
+.side-sheet .sheet-body { padding: 8px 12px 16px; }
+.sheet-foot { display: flex; gap: 8px; padding: 12px 16px 28px; border-top: 1px solid var(--nha-border); flex: none; }
+.side-sheet .sheet-foot { padding: 16px 24px; }
+.sheet-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sheet-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: var(--nha-row-relaxed); padding: 0 12px; border-radius: var(--nha-radius-sm); font: 400 16px/1.3 var(--font-sans); text-align: left; }
+.sheet-row .i { color: var(--nha-muted-foreground); }
+.sheet-row.danger, .sheet-row.danger .i { color: var(--nha-destructive-text); }
+.sheet-row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-row .you { color: var(--nha-subtle-foreground); }
+@media (hover: hover) { button.sheet-row:hover { background: var(--nha-accent); } }
+.sheet-sep { height: 1px; margin: 6px 12px; background: var(--nha-border); }
+
+/* ==========================================================================
+   4. Frames and app shell
+   ========================================================================== */
+.frame { position: relative; overflow: hidden; flex: none; border: 1px solid #c9c9c4; background: var(--nha-background); color: var(--nha-foreground); font: var(--nha-type-body); box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35); }
+.frame[data-theme="dark"] { border-color: #2b2b29; }
+.frame-desktop { width: 1280px; height: 800px; border-radius: 16px; }
+.frame-tablet { width: 768px; height: 960px; border-radius: 24px; }
+.frame-phone { width: 360px; height: 740px; border-radius: 32px; }
+.frame-pane { width: 712px; height: 540px; border-radius: 16px; }
+.frame-list { width: 320px; height: 560px; border-radius: 16px; }
+.frame-pane .cv, .frame-list .cl { height: 100%; }
+.frame-list .cl { border-right: 0; }
+
+.app { display: grid; grid-template-columns: var(--nha-sidebar-width) minmax(0, 1fr); height: 100%; }
+.sidebar { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--nha-sidebar); border-right: 1px solid var(--nha-sidebar-border); min-height: 0; }
+.sb-brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 6px; margin-bottom: 8px; }
+.sb-brand .mark { width: 32px; height: 32px; flex: none; }
+.sb-family { flex: 1; font: 600 16px/1.3 var(--font-sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: grid; gap: 2px; }
+.nav-sep { height: 1px; background: var(--nha-sidebar-border); margin: 8px 6px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-sm); color: var(--nha-sidebar-foreground); font: var(--nha-type-label); }
+.nav-item[aria-current="page"] { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); }
+.nav-item[aria-current="page"] .i { color: var(--nha-indicator); }
+@media (hover: hover) { .nav-item:hover { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); } }
+.nav-item .count { position: static; margin-left: auto; box-shadow: none; }
+.sb-foot { margin-top: auto; }
+.sb-foot .nav-item { height: 52px; padding-left: 8px; width: 100%; }
+.sb-foot .nav-item .chev { margin-left: auto; }
+
+.main { position: relative; min-width: 0; min-height: 0; }
+.main.fill { overflow: hidden; display: flex; flex-direction: column; }
+
+.phone-app { display: flex; flex-direction: column; height: 100%; }
+.app-bar { display: flex; align-items: center; gap: 10px; height: var(--nha-app-bar); flex: none; padding: 0 4px 0 16px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); }
+.app-bar .mark { width: 32px; height: 32px; flex: none; }
+.avatar-btn { width: var(--nha-control); height: var(--nha-control); display: grid; place-items: center; border-radius: 50%; }
+.bottom-bar { display: grid; grid-template-columns: repeat(5, 1fr); flex: none; height: calc(var(--nha-bottom-bar) + 16px); padding-bottom: 16px; background: var(--nha-card); border-top: 1px solid var(--nha-border); }
+.bb-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--nha-muted-foreground); font: 500 14px/1 var(--font-sans); }
+.bb-item .i { width: 24px; height: 24px; }
+.bb-item[aria-current="page"] { color: var(--nha-foreground); }
+.bb-item[aria-current="page"] .i { color: var(--nha-indicator); }
+.bb-item .count { top: 4px; right: calc(50% - 26px); }
+
+/* ==========================================================================
+   5. Chat: new in this mockup
+   ========================================================================== */
+.chat { flex: 1; min-height: 0; height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+.frame-tablet .chat { grid-template-columns: 240px minmax(0, 1fr); }
+
+/* 5.1 The list pane */
+.cl { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--nha-card); border-right: 1px solid var(--nha-border); }
+.is-phone .cl { flex: 1; border-right: 0; }
+.cl-head { flex: none; display: grid; gap: 12px; padding: 20px 16px 8px; }
+.cl-title { font: var(--nha-type-page-title); letter-spacing: -0.015em; }
+.search { position: relative; display: block; }
+.search .i { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--nha-subtle-foreground); pointer-events: none; }
+.search .input { padding-left: 40px; }
+.search .input::-webkit-search-cancel-button { cursor: pointer; }
+.cl-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 16px; overscroll-behavior: contain; }
+.cl-section + .cl-section { margin-top: 12px; }
+.cl-sec-head { display: flex; align-items: center; justify-content: space-between; height: var(--nha-control); padding-left: 8px; }
+.cl-sec-title { font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.cl-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cl-empty { padding: 24px 12px; text-align: center; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+
+.ci { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--nha-row); padding: 6px 10px 6px 8px; border-radius: var(--nha-radius-sm); color: var(--nha-foreground); transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.is-phone .ci { min-height: var(--nha-row-relaxed); }
+@media (hover: hover) { .ci:hover { background: var(--nha-accent); } }
+.ci:active { background: var(--nha-accent-pressed); }
+.ci[aria-current="page"] { background: var(--nha-accent-pressed); }
+.ci[aria-current="page"]::before { content: ""; position: absolute; left: -8px; top: 50%; width: 3px; height: 20px; border-radius: 0 3px 3px 0; background: var(--nha-indicator); transform: translateY(-50%); }
+.ci:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.ci-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--nha-radius-sm); background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.ci-icon .i { width: 18px; height: 18px; }
+.ci[aria-current="page"] .ci-icon { background: var(--nha-card); }
+.is-phone .ci .avatar, .is-phone .ci-icon { width: 40px; height: 40px; }
+.is-phone .ci .avatar { font-size: 16px; }
+.ci-name { flex: 1; min-width: 0; font: 500 16px/1.35 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci.unread .ci-name { font-weight: 650; }
+.ci-count { flex: none; min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--nha-radius-full); background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 14px/22px var(--font-sans); text-align: center; }
+.ci.removed .ci-name { color: var(--nha-subtle-foreground); }
+.ci.removed .avatar { opacity: 0.5; filter: grayscale(1); }
+.ci-tag { flex: none; font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+
+/* 5.2 The conversation pane */
+.cv { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; background: var(--nha-background); }
+.is-phone .cv { flex: 1; }
+.cv-head { position: relative; z-index: 5; flex: none; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 12px 0 24px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); }
+.frame-tablet .cv-head { padding-left: 16px; }
+.is-phone .cv-head { height: var(--nha-app-bar); gap: 8px; padding: 0 4px; }
+.cv-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.is-phone .cv-icon { width: 32px; height: 32px; border-radius: var(--nha-radius-sm); }
+.is-phone .cv-icon .i { width: 18px; height: 18px; }
+.cv-who { flex: 1; min-width: 0; display: grid; }
+.cv-name { display: flex; align-items: center; gap: 8px; min-width: 0; font: var(--nha-type-card-title); }
+.cv-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-sub { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.members-btn { display: inline-flex; align-items: center; gap: 8px; height: var(--nha-control); padding: 0 12px 0 8px; border-radius: var(--nha-radius-md); font: var(--nha-type-label); color: var(--nha-muted-foreground); transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+@media (hover: hover) { .members-btn:hover { background: var(--nha-accent); color: var(--nha-foreground); } }
+.members-btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.frame-tablet .members-btn { display: none; }
+.stack { display: inline-flex; }
+.stack > .avatar { box-shadow: inset 0 0 0 1.5px var(--m), 0 0 0 2px var(--nha-card); }
+.stack > .avatar + .avatar { margin-left: -6px; }
+.cv-head .menu { top: 56px; right: 12px; }
+.is-phone .cv-head .menu { right: 4px; }
+
+.pinbar { position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 10px; height: var(--nha-control); padding: 0 8px 0 24px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); font: var(--nha-type-body-sm); }
+.frame-tablet .pinbar { padding-left: 16px; }
+.is-phone .pinbar { padding-left: 16px; }
+.pinbar > .i { width: 16px; height: 16px; color: var(--nha-indicator); }
+.pinbar .pin-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--nha-muted-foreground); }
+.pinbar .pin-text strong { color: var(--nha-foreground); font-weight: 600; }
+.pinbar .btn { min-height: 36px; padding: 0 8px 0 12px; gap: 4px; color: var(--nha-muted-foreground); position: relative; }
+.pinbar .btn::before { content: ""; position: absolute; inset: -4px 0; }
+.pinbar .btn .i { width: 16px; height: 16px; }
+
+.cv-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; padding: 0 24px 8px; overscroll-behavior: contain; }
+.frame-tablet .cv-scroll, .is-phone .cv-scroll { padding: 0 12px 8px; }
+.msgs { margin-top: auto; padding-top: 12px; }
+.older { display: flex; justify-content: center; padding: 8px 0 4px; }
+.cv-foot { flex: none; padding: 0 24px 16px; }
+.frame-tablet .cv-foot { padding: 0 12px 12px; }
+.is-phone .cv-foot { padding: 0 8px 24px; }
+
+/* 5.3 Messages */
+.day { position: sticky; top: 8px; z-index: 2; display: flex; justify-content: center; margin: 16px 0 4px; pointer-events: none; }
+.day span { padding: 3px 12px; border-radius: var(--nha-radius-full); background: var(--nha-card); border: 1px solid var(--nha-border); box-shadow: var(--nha-shadow-xs); font: 500 14px/20px var(--font-sans); color: var(--nha-muted-foreground); }
+.newrule { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; }
+.newrule::before, .newrule::after { content: ""; flex: 1; height: 1px; background: var(--nha-indicator); opacity: 0.7; }
+.newrule span { padding: 2px 10px; border-radius: var(--nha-radius-full); background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); font: 600 14px/20px var(--font-sans); }
+
+.grp { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; margin-top: 16px; }
+.is-phone .grp { column-gap: 8px; }
+.grp.own { grid-template-columns: minmax(0, 1fr); }
+.grp > .avatar { margin-top: 2px; }
+.grp-body { min-width: 0; display: grid; gap: 2px; }
+.grp-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.grp-name { font: 600 14px/1.3 var(--font-sans); }
+.grp-name.removed { color: var(--nha-subtle-foreground); }
+.grp-time { font: var(--nha-type-mono); color: var(--nha-subtle-foreground); }
+
+.m { position: relative; display: flex; align-items: flex-start; gap: 8px; min-width: 0; border-radius: var(--nha-radius-md); }
+.own .m { flex-direction: row-reverse; }
+.m:focus-visible { outline: none; }
+.bw { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 75%; min-width: 0; }
+.frame-tablet .bw, .is-phone .bw { max-width: 85%; }
+.own .bw { align-items: flex-end; }
+.bubble { max-width: 100%; padding: 8px 12px; border-radius: 18px; background: var(--nha-card); color: var(--nha-card-foreground); border: 1px solid var(--nha-border); font: var(--nha-type-body); overflow-wrap: anywhere; }
+.grp:not(.own) .bubble.b-top { border-top-left-radius: 6px; }
+.grp:not(.own) .bubble.b-bottom { border-bottom-left-radius: 6px; }
+.own .bubble { background: var(--nha-brand); color: var(--nha-brand-foreground); border-color: transparent; }
+.own .bubble.b-top { border-top-right-radius: 6px; }
+.own .bubble.b-bottom { border-bottom-right-radius: 6px; }
+.bubble.deleted { background: transparent; border: 1px dashed var(--nha-border-strong); color: var(--nha-subtle-foreground); font: var(--nha-type-body-sm); padding: 8px 12px; }
+.bubble.media { padding: 4px; }
+.bubble.media .txt { padding: 6px 8px 4px; }
+.m.jump .bubble { box-shadow: 0 0 0 2px var(--nha-ring-halo), 0 0 0 1px var(--nha-ring); }
+
+.m-meta { flex: none; display: flex; align-items: center; gap: 6px; padding-top: 10px; font: var(--nha-type-mono); color: var(--nha-subtle-foreground); white-space: nowrap; }
+.m-meta time { opacity: 0; transition: opacity var(--nha-duration-fast) var(--nha-ease-out); }
+.m-meta .i { width: 14px; height: 14px; color: var(--nha-indicator); }
+.m-meta .edited { font: var(--nha-type-caption); }
+.m:hover .m-meta time, .m:focus-within .m-meta time, .m.show-time .m-meta time, .m.is-hover .m-meta time { opacity: 1; }
+.m.first-of-others .m-meta time { display: none; }
+
+.quote { display: grid; gap: 1px; margin: 0 0 6px; padding: 6px 10px; border-radius: 10px; border-left: 3px solid var(--nha-border-strong); background: var(--nha-muted); font: var(--nha-type-body-sm); text-align: left; width: 100%; }
+.quote strong { font-weight: 600; }
+.quote span { color: var(--nha-muted-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.own .quote { background: rgba(255, 255, 255, 0.16); border-left-color: rgba(255, 255, 255, 0.7); }
+.own .quote span { color: rgba(255, 255, 255, 0.86); }
+.bubble.media .quote { margin: 4px 4px 6px; width: auto; }
+
+.mention { padding: 0 4px; border-radius: 4px; background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); font-weight: 500; white-space: nowrap; }
+.mention.me { font-weight: 650; box-shadow: inset 0 -2px 0 var(--nha-indicator); }
+.own .mention { background: rgba(255, 255, 255, 0.22); color: #fff; font-weight: 600; }
+
+.photo { display: block; width: 280px; max-width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 14px; }
+.att-img { display: block; border-radius: 14px; overflow: hidden; }
+.att-img:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.att-file { display: flex; align-items: center; gap: 12px; width: 280px; max-width: 100%; padding: 6px 4px 6px 8px; border-radius: 14px; background: var(--nha-muted); }
+.att-file .ft { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--nha-card); color: var(--nha-brand); border: 1px solid var(--nha-border); }
+.att-file .fn { flex: 1; min-width: 0; display: grid; }
+.att-file .fn strong { font: 600 14px/1.35 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-file .fn span { font: var(--nha-type-caption); color: var(--nha-muted-foreground); }
+.own .att-file { background: rgba(255, 255, 255, 0.14); }
+.own .att-file .fn span { color: rgba(255, 255, 255, 0.86); }
+
+.rxs { display: flex; flex-wrap: wrap; gap: 4px; }
+.own .rxs { justify-content: flex-end; }
+.rx { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: var(--nha-radius-full); background: var(--nha-card); border: 1px solid var(--nha-border); color: var(--nha-foreground); font: 500 14px/1 var(--font-sans); transition: background-color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out); }
+.rx .e { font-size: 16px; }
+.rx[aria-pressed="true"] { background: var(--nha-brand-subtle); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--nha-indicator); color: var(--nha-brand-subtle-foreground); }
+@media (hover: hover) { .rx:not([aria-pressed="true"]):hover { background: var(--nha-accent); } }
+.rx:active { transform: scale(var(--nha-press-scale)); }
+.rx:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.rx.add { color: var(--nha-muted-foreground); opacity: 0; }
+.rx.add .i { width: 16px; height: 16px; }
+.m:hover .rx.add, .m:focus-within .rx.add, .m.is-hover .rx.add { opacity: 1; }
+.is-phone .rx.add { display: none; }
+
+.m-tools { position: absolute; z-index: 6; top: -34px; left: max(0px, calc(100% - 118px)); display: flex; gap: 2px; padding: 2px; background: var(--nha-popover); border: 1px solid var(--nha-border); border-radius: 10px; box-shadow: var(--nha-shadow-md); opacity: 0; pointer-events: none; transform: translateY(4px); transition: opacity var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-fast) var(--nha-ease-out); }
+.own .m-tools { left: auto; right: max(0px, calc(100% - 118px)); }
+.m:hover .m-tools, .m:focus-within .m-tools, .m.is-hover .m-tools { opacity: 1; pointer-events: auto; transform: none; }
+.is-phone .m-tools { display: none; }
+.tb { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--nha-radius-sm); color: var(--nha-muted-foreground); }
+.tb::before { content: ""; position: absolute; inset: -4px; }
+.tb .i { width: 18px; height: 18px; }
+@media (hover: hover) { .tb:hover { background: var(--nha-accent); color: var(--nha-foreground); } }
+.tb:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.msg-menu { top: 8px; left: max(0px, calc(100% - 118px)); }
+.own .msg-menu { left: auto; right: 0; }
+
+.seen { display: flex; justify-content: flex-end; margin-top: 4px; }
+.seen .avatar + .avatar { margin-left: -6px; }
+.seen .avatar { box-shadow: inset 0 0 0 1.5px var(--m), 0 0 0 2px var(--nha-background); }
+
+.typing { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 4px; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.typing:empty { height: 12px; }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: blink 1.2s infinite both; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+/* 5.4 Composer */
+.composer { background: var(--nha-card); border: 1px solid var(--nha-input); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-sm); transition: border-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out); }
+.composer:focus-within { border-color: var(--nha-ring); box-shadow: 0 0 0 3px var(--nha-ring-halo); }
+.composer-row { display: flex; align-items: flex-end; gap: 4px; padding: 4px; }
+.composer textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 10px 4px; border: 0; background: transparent; color: var(--nha-foreground); font: var(--nha-type-body); resize: none; outline: none; field-sizing: content; }
+.composer textarea::placeholder { color: var(--nha-subtle-foreground); }
+.composer .send { border-radius: var(--nha-radius-md); }
+.composer-hint { margin: 6px 4px 0; font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.frame-tablet .composer-hint, .is-phone .composer-hint { display: none; }
+.replybar { display: flex; align-items: center; gap: 10px; padding: 6px 4px 0 14px; }
+.replybar > .i { width: 18px; height: 18px; color: var(--nha-indicator); }
+.replybar .t { flex: 1; min-width: 0; display: grid; font: var(--nha-type-body-sm); }
+.replybar .t strong { font-weight: 600; }
+.replybar .t span { color: var(--nha-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uploads { display: grid; gap: 8px; padding: 8px 8px 0; }
+.up-sum { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.up-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.up { position: relative; display: flex; align-items: center; gap: 10px; width: 216px; flex: none; padding: 6px 2px 6px 6px; border-radius: var(--nha-radius-md); background: var(--nha-muted); overflow: hidden; }
+.up .thumb { width: 40px; height: 40px; flex: none; border-radius: var(--nha-radius-sm); overflow: hidden; display: grid; place-items: center; background: var(--nha-card); color: var(--nha-muted-foreground); }
+.up .thumb svg.ph { width: 64px; height: 40px; }
+.up .t { flex: 1; min-width: 0; display: grid; }
+.up .t strong { font: 500 14px/1.35 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up .t span { font: var(--nha-type-caption); color: var(--nha-muted-foreground); white-space: nowrap; }
+.up .t span.bad { color: var(--nha-destructive-text); }
+.up .btn-icon { min-height: 40px; width: 40px; min-width: 40px; }
+.up .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--nha-indicator); border-radius: 0 2px 2px 0; }
+
+.readonly { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-md); background: var(--nha-secondary); font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); text-align: center; }
+.readonly .i { width: 18px; height: 18px; }
+
+/* 5.5 States */
+.state { margin: auto; display: grid; justify-items: center; gap: 8px; max-width: 380px; padding: 32px 16px; text-align: center; }
+.state-icon { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 14px; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.state-icon .i { width: 24px; height: 24px; }
+.state h2 { font: var(--nha-type-section-title); }
+.state p { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.state .btn { margin-top: 12px; }
+.state .alert { margin-bottom: 4px; }
+.state .keys { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.state.hi .avatar { margin-bottom: 8px; }
+.cv .state.fill { margin: auto; }
+.skel-row { display: flex; gap: 12px; align-items: flex-start; margin-top: 18px; }
+.skel-row.own { justify-content: flex-end; }
+
+.toast { position: absolute; z-index: 45; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 12px; width: 360px; padding: 12px 8px 12px 16px; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-md); font: var(--nha-type-body-sm); }
+.toast > .i { color: var(--nha-destructive-text); }
+.toast p { flex: 1; }
+
+.quick-rx { display: flex; justify-content: space-between; gap: 4px; padding: 4px 12px 12px; }
+.quick-rx button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--nha-secondary); font-size: 22px; }
+.quick-rx button[aria-pressed="true"] { background: var(--nha-brand-subtle); box-shadow: inset 0 0 0 1.5px var(--nha-indicator); }
+.quick-rx button .i { width: 20px; height: 20px; color: var(--nha-muted-foreground); }
+.sheet-preview { margin: 4px 16px 12px; padding: 10px 12px; border-radius: 14px; background: var(--nha-muted); font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-preview strong { color: var(--nha-foreground); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0ms !important; transition-duration: 0ms !important; }
+  .skel, .dots i, .spinner { animation: none !important; }
+}
+@media (max-width: 900px) {
+  .doc { padding: 32px 16px 80px; }
+  .doc-top { padding: 0 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icons: Lucide outlines, inlined so the file loads nothing -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb8e0"/><stop offset="1" stop-color="#e6eff8"/></linearGradient>
+    <symbol id="photo-chalet" viewBox="0 0 320 200"><rect width="320" height="200" fill="url(#sky)"/><path d="M0 138 60 70l35 34 55-64 60 74 40-34 70 58v62H0Z" fill="#6f86a3"/><path d="m150 40 20 23-10-3-10 10-10-12-8 3Z" fill="#fff"/><path d="m60 70 12 14-8-2-6 6-6-8Z" fill="#fff"/><path d="M0 158q80-20 160-2t160-6v50H0Z" fill="#f7fafc"/><g transform="translate(188 122)"><path d="M0 24 26 4l26 20Z" fill="#7a3e1d"/><rect x="6" y="24" width="40" height="26" fill="#a0612f"/><rect x="21" y="34" width="10" height="16" fill="#4a2a14"/><rect x="10" y="29" width="7" height="6" fill="#ffd27a"/><rect x="35" y="29" width="7" height="6" fill="#ffd27a"/></g><g fill="#2f5d46"><path d="m38 172 10-28 10 28Z"/><path d="m56 174 8-22 8 22Z"/><path d="m262 170 10-30 10 30Z"/><path d="m282 172 7-20 7 20Z"/></g></symbol>
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" style="fill: var(--nha-background)"/><path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/><circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-chats" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="m9 17-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></symbol>
+    <symbol id="i-smile-plus" viewBox="0 0 24 24"><path d="M22 11v1a10 10 0 1 1-9-10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01M16 5h6M19 2v6"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  </defs>
+</svg>
+
+<header class="doc-top">
+  <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+  <strong>Chat redesign</strong>
+  <nav class="doc-toc" aria-label="Sections">
+    <a href="#summary">Summary</a>
+    <a href="#desktop">1280px</a>
+    <a href="#tablet">768px</a>
+    <a href="#phone">360px</a>
+    <a href="#states">States</a>
+    <a href="#build">For Implement</a>
+  </nav>
+  <div class="segmented doc-theme" role="group" aria-label="Theme of every frame">
+    <button class="segment" aria-pressed="true" data-theme-set="light">Light</button>
+    <button class="segment" aria-pressed="false" data-theme-set="dark">Dark</button>
+  </div>
+  <span class="badge brand">For Review the design</span>
+</header>
+
+<style>
+/* The theme switch at the top uses the design system's segmented control. */
+.segmented { display: inline-flex; height: var(--nha-control); padding: 0; border-radius: var(--nha-radius-md); background: #e9e9e6; flex: none; }
+.segment { position: relative; height: 100%; padding: 0 16px; font: var(--nha-type-label); color: #50504c; z-index: 0; }
+.segment::before { content: ""; position: absolute; inset: 4px; border-radius: var(--nha-radius-sm); z-index: -1; transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.segment[aria-pressed="true"] { color: #0f0f0e; }
+.segment[aria-pressed="true"]::before { background: #fff; box-shadow: var(--nha-shadow-sm); }
+.segment:focus-visible { outline: none; }
+.segment:focus-visible::before { box-shadow: 0 0 0 2px var(--nha-ring); }
+</style>
+
+<main class="doc">
+
+  <div class="doc-hero">
+    <span class="eyebrow">NotHomeAlone · chat · redesign</span>
+    <h1>Rooms and people beside the conversation, and one click to a direct message</h1>
+    <p>Built only from the redesign direction (decision 0015) and the shared components: <code>PageLayout fill</code>, Avatar, Badge, Menu, <code>Drawer</code>, <code>FormDialog</code>, <code>MessageBubble</code>, <code>ReactionChips</code>, <code>AvatarStack</code> and the empty, loading and error states. It adds no tokens and changes nothing on the server or in the contracts. The frames are 1280px, 768px and 360px wide. The switch at the top puts every frame in light or dark.</p>
+    <p class="note">The 1280px and 768px frames and the first phone frame are live. Open rooms and people, search, use <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd>, and type a draft, then switch away and back. Hover a message, reply, and press Enter to send. Sample: Tuesday 15 December 2026, as seen by Ola.</p>
+  </div>
+
+  <section class="doc-section" id="summary" style="padding-top:0">
+    <h2>Summary</h2>
+    <p class="lede">What changes, and what stays as it is.</p>
+    <div class="changes">
+      <div class="change"><span class="tag">layout</span><p><strong>Split view from 768px</strong><code>/chat</code> and <code>/chat/$conversationId</code> share one <code>ChatLayout</code> on <code>PageLayout fill</code>. The list pane (240px, 300px from 1024px) sits beside the conversation. <code>/chat</code> shows "Pick a conversation" until one is open.</p></div>
+      <div class="change"><span class="tag">people</span><p><strong>One click to a person</strong>Every active member is listed under People. A click opens your direct message with them, or makes it with <code>useOpenDirectMessage</code> first and then opens it. The row shows a spinner while it waits. The "New direct message" dialog goes.</p></div>
+      <div class="change"><span class="tag">speed</span><p><strong>Quick switching</strong>The list stays mounted, with its scroll and search. Hover or focus prefetches the conversation and its first page of messages. <kbd>↑</kbd> <kbd>↓</kbd> move through the list, and <kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> open the previous or next conversation. Each conversation keeps its own draft.</p></div>
+      <div class="change"><span class="tag">messages</span><p><strong>A calmer conversation</strong>A member's messages within 5 minutes of each other are grouped, with the avatar and name once. Day labels stick while you scroll. The time shows on hover or tap. React, reply and the actions menu sit in a small toolbar on hover, and in a sheet on a long press on phones.</p></div>
+      <div class="change"><span class="tag">phone</span><p><strong>List, then conversation</strong>Under 768px, <code>/chat</code> is the list. A conversation opens full screen with a back arrow, and the bottom bar hides while the composer shows. Conversation and message actions, and Members, open in Vaul sheets.</p></div>
+      <div class="change"><span class="tag ask">your call</span><p><strong>One "New room" dialog</strong>With direct messages gone from the "New" menu, the "+" beside Rooms opens one dialog: a name, plus a "Private room" switch that reveals the member picker. This replaces the separate Room and Private room dialogs. Say so at the review if you'd rather keep two entries in a menu.</p></div>
+      <div class="change"><span class="tag keep">kept</span><p><strong>Behaviour and data</strong>Replies, reactions, mentions, pins, files, "Seen by", typing, the "New messages" rule, view-only, closed direct messages and permissions work as in <code>docs/chat/spec.md</code>. <code>memberIds</code>, <code>unreadCount</code>, the live events and <code>POST /chat/direct-messages</code> already give the new flow all it needs.</p></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       DESKTOP
+       ====================================================================== -->
+  <section class="doc-section" id="desktop">
+    <h2>Desktop, 1280px</h2>
+    <p class="lede">The app's side bar, then the list pane, then the conversation. Holidays 2027 has just been opened: its count is cleared, and the "New messages" rule sits above the 3 messages that were unread. Tomek, Babcia and Christmas presents still have unread messages.</p>
+
+    <div class="frame-caption"><span class="what">Live · 1280 × 800 · /chat/holidays</span>
+      <button class="sim" data-sim="marek" data-target="desk"><svg class="i"><use href="#i-message"/></svg>Uncle Marek writes to Ola for the first time</button>
+      <button class="sim" data-sim="gone" data-target="desk"><svg class="i"><use href="#i-ban"/></svg>Ola is taken out of Christmas presents while it is open</button>
+      <span class="cap-note">Click Jan or Uncle Marek, who have no direct message with Ola yet, to see one made on the spot. Type in Holidays, switch to Tomek and back: the draft is still there.</span>
+    </div>
+    <div class="scroll-x"><div class="frame-slot" data-frame='{"id":"desk","type":"desktop","selected":"holidays","interactive":true}'></div></div>
+
+    <div class="rules">
+      <div class="rule"><h4>List pane</h4><ul>
+        <li>Search filters rooms and people by name as you type, on the client.</li>
+        <li><strong>Rooms:</strong> General first, then rooms A to Z, each with its kind icon (house, #, lock). The "+" opens New room.</li>
+        <li><strong>People:</strong> active members A to Z. After them, removed members you have a direct message with, muted and marked "Removed".</li>
+        <li>Unread: the name in semibold and an Ember count badge, "99+" above 99. The selected row has the pressed fill and a 3px Ember bar.</li>
+      </ul></div>
+      <div class="rule"><h4>Conversation</h4><ul>
+        <li>The header has the avatar or kind icon, the name, and "6 members" or "Direct message". From 1024px it also has the members stack, which opens Members, and the actions menu.</li>
+        <li>The pinned bar shows the latest pin. "2 pinned" opens the list of pinned messages.</li>
+        <li>The first message of a group shows the avatar, name and time. Hover a later one to see its time. The corners join within a group.</li>
+        <li>The composer shows the reply bar and the upload queue inside its card. Enter sends and Shift+Enter starts a new line.</li>
+      </ul></div>
+      <div class="rule"><h4>Switching</h4><ul>
+        <li>Only the conversation side re-renders. The list keeps its scroll, its search and the focus.</li>
+        <li>Opening a conversation scrolls to "New messages" when there are unread ones, otherwise to the end, and focuses the composer.</li>
+        <li><kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> work anywhere in Chat. They skip people you have no direct message with, since there is no conversation to open yet.</li>
+        <li>A direct message someone else starts with you shows up under their name live, with its count.</li>
+      </ul></div>
+    </div>
+
+    <h3 class="sub">/chat: no conversation picked yet</h3>
+    <p class="note">The list is the same. The conversation side shows a quiet empty state that teaches the keyboard shortcut.</p>
+    <div class="scroll-x"><div class="frame-slot" data-frame='{"type":"desktop"}'></div></div>
+
+    <h3 class="sub">Members, from the header</h3>
+    <p class="note">The existing <code>MembersDrawer</code>, as the <code>Drawer</code>'s side sheet from 768px. Each member has a "Message" button that opens or starts the direct message with them, the same as a click under People. A private room has "Add members" at its foot.</p>
+    <div class="scroll-x"><div class="frame-slot" data-frame='{"type":"desktop","selected":"gifts","overlay":"members"}'></div></div>
+
+    <h3 class="sub">New room</h3>
+    <p class="note">One <code>FormDialog</code> (a sheet on phones) in place of today's two. With "Private room" off, everyone who uses chat sees the room. With it on, the member picker appears and needs at least one member.</p>
+    <div class="scroll-x"><div class="frame-slot" data-frame='{"type":"desktop","selected":"holidays","overlay":"new-room"}'></div></div>
+  </section>
+
+  <!-- ======================================================================
+       TABLET
+       ====================================================================== -->
+  <section class="doc-section" id="tablet">
+    <h2>768px</h2>
+    <p class="lede">The split view starts here. The list pane is 240px. The header drops the members stack, since Members is also in the actions menu. Bubbles may use 85% of the width, and the composer hint is hidden.</p>
+    <div class="frame-caption"><span class="what">Live · 768 × 960 · /chat/dm-tomek</span></div>
+    <div class="scroll-x"><div class="frame-slot" data-frame='{"id":"tab","type":"tablet","selected":"dm-tomek","interactive":true}'></div></div>
+  </section>
+
+  <!-- ======================================================================
+       PHONE
+       ====================================================================== -->
+  <section class="doc-section" id="phone">
+    <h2>Phone, 360px</h2>
+    <p class="lede">Under 768px, <code>/chat</code> is the list and <code>/chat/$conversationId</code> is the conversation, full screen. The conversation header replaces the app bar and has a back arrow, and the bottom bar is hidden while the composer shows. Everything opens in Vaul sheets, and a long press on a message opens its actions.</p>
+    <div class="frames">
+      <div><p class="frame-caption"><span class="what">Live · /chat</span>Tap a row, then the back arrow</p><div class="frame-slot" data-frame='{"type":"phone","interactive":true}'></div></div>
+      <div><p class="frame-caption"><span class="what">/chat/holidays</span></p><div class="frame-slot" data-frame='{"type":"phone","selected":"holidays","screen":"conversation"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Long press on a message</span></p><div class="frame-slot" data-frame='{"type":"phone","selected":"holidays","screen":"conversation","overlay":"msg-sheet","msg":"h8"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Conversation actions</span>the ⋯ in the header</p><div class="frame-slot" data-frame='{"type":"phone","selected":"gifts","screen":"conversation","overlay":"actions-sheet"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Members</span></p><div class="frame-slot" data-frame='{"type":"phone","selected":"gifts","screen":"conversation","overlay":"members"}'></div></div>
+      <div><p class="frame-caption"><span class="what">A new direct message</span>after tapping Jan</p><div class="frame-slot" data-frame='{"type":"phone","selected":"new-jan","screen":"conversation"}'></div></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STATES
+       ====================================================================== -->
+  <section class="doc-section" id="states">
+    <h2>States</h2>
+    <p class="lede">Conversation states, drawn at 712px. The same states fill the phone screen, under a header with a back arrow.</p>
+    <div class="pane-grid">
+      <div><p class="frame-caption"><span class="what">A new direct message</span>"Say hi", with the composer ready</p><div class="frame-slot" data-frame='{"type":"pane","selected":"new-jan"}'></div></div>
+      <div><p class="frame-caption"><span class="what">An empty room</span></p><div class="frame-slot" data-frame='{"type":"pane","selected":"garden"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Loading</span>skeletons the size of the messages to come</p><div class="frame-slot" data-frame='{"type":"pane","selected":"holidays","convState":"loading"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Error</span></p><div class="frame-slot" data-frame='{"type":"pane","selected":"holidays","convState":"error"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Closed direct message</span>Ewa was removed. It stays readable, the Alert takes the composer's place, and only Ola's own messages keep their menu (edit, delete).</p><div class="frame-slot" data-frame='{"type":"pane","selected":"dm-ewa"}'></div></div>
+      <div><p class="frame-caption"><span class="what">View only</span>no composer, no toolbar, no "+" reaction</p><div class="frame-slot" data-frame='{"type":"pane","selected":"holidays","viewOnly":true}'></div></div>
+      <div><p class="frame-caption"><span class="what">No longer available</span>The room was deleted, or Ola was taken out, while it was open.</p><div class="frame-slot" data-frame='{"type":"pane","selected":"gifts","hide":["gifts"]}'></div></div>
+      <div><p class="frame-caption"><span class="what">Reply and upload queue</span>both inside the composer card</p><div class="frame-slot" data-frame='{"type":"pane","selected":"holidays","reply":"h10","uploads":true,"draft":"Of course, it fits in the boot"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Message hover and its menu</span>time, toolbar and the "+" reaction show on hover or focus</p><div class="frame-slot" data-frame='{"type":"pane","selected":"holidays","hover":"h7","msgMenu":"h7"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Conversation actions</span>the ⋯ menu in a family room</p><div class="frame-slot" data-frame='{"type":"pane","selected":"holidays","overlay":"menu"}'></div></div>
+    </div>
+
+    <h3 class="sub">List states</h3>
+    <p class="note">Drawn at 320px. The pane's own loading and error states sit in its scroll area, so the search box never jumps.</p>
+    <div class="frames">
+      <div><p class="frame-caption"><span class="what">View only</span>no "+", and only people with a direct message</p><div class="frame-slot" data-frame='{"type":"list","viewOnly":true}'></div></div>
+      <div><p class="frame-caption"><span class="what">Opening Jan</span>spinner, <code>aria-busy</code></p><div class="frame-slot" data-frame='{"type":"list","pending":"jan"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Search, no match</span></p><div class="frame-slot" data-frame='{"type":"list","search":"grandpa"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Search, matches</span></p><div class="frame-slot" data-frame='{"type":"list","search":"ma"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Loading</span></p><div class="frame-slot" data-frame='{"type":"list","listState":"loading"}'></div></div>
+      <div><p class="frame-caption"><span class="what">Error</span></p><div class="frame-slot" data-frame='{"type":"list","listState":"error"}'></div></div>
+    </div>
+
+    <h3 class="sub">Opening a direct message fails</h3>
+    <p class="note">The row's spinner stops, the open conversation stays as it was, and a toast says what failed.</p>
+    <div class="scroll-x"><div class="frame-slot" data-frame='{"type":"desktop","selected":"general","toast":true}'></div></div>
+  </section>
+
+  <!-- ======================================================================
+       BUILD
+       ====================================================================== -->
+  <section class="doc-section" id="build">
+    <h2>For Implement</h2>
+    <p class="lede">How the frames map to the code. Sizes are the 0015 tokens, and nothing here needs a new one.</p>
+    <table class="spec-table">
+      <thead><tr><th style="width:220px">Piece</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>ChatLayout</code></td><td>The parent route of <code>/chat</code> and <code>/chat/$conversationId</code>, on <code>PageLayout variant="fill"</code>. From <code>md</code>, a grid of the list (240px, 300px from <code>lg</code>) and an <code>Outlet</code>, so the list never remounts. Under <code>md</code> it shows the list on <code>/chat</code> and only the Outlet on a conversation. There, the shell hides its app bar and bottom bar. The child keeps <code>key={conversationId}</code>.</td></tr>
+        <tr><td><code>ConversationList</code></td><td>Search, then Rooms and People sections (<code>h2</code> with a "+" <code>IconButton</code> on Rooms when <code>can.create</code>). People come from <code>useChatMembers().others</code> by name, plus removed members who have a direct message, last. View-only members get only the people with a direct message. A pure <code>findDirectMessage(conversations, memberId)</code> matches <code>kind === "direct"</code> and <code>memberIds</code>.</td></tr>
+        <tr><td><code>ConversationListItem</code></td><td>A <code>Link</code> for a room or an existing direct message. A button for a person without one: <code>useOpenDirectMessage</code>, then <code>navigate({ replace: true })</code>. Rows are 44px (52px on phones), with a <code>Avatar md</code> or a 32px kind icon tile, the name (500, or 600 when unread), and a <code>Badge</code> count. A selected row gets <code>aria-current="page"</code>. A pending row shows a spinner and <code>aria-busy</code>. <code>onPointerEnter</code> and <code>onFocus</code> prefetch the conversation and the first page of messages.</td></tr>
+        <tr><td><code>ConversationHeader</code></td><td>64px (56px on phones, with a back <code>IconButton</code> to <code>/chat</code>). From <code>lg</code> it has the members <code>AvatarStack</code> button, plus the actions <code>Menu</code> (Members, Pinned messages, Rename, Leave, Delete, by <code>can</code>). On phones the Menu is a <code>Drawer</code>. <code>MembersDrawer</code> moves here and gets a "Message" button per member.</td></tr>
+        <tr><td><code>PinnedBar</code></td><td>44px under the header: the latest pin's author and text, and "N pinned", which opens today's pinned list. Hidden with no pins.</td></tr>
+        <tr><td><code>MessageList</code> + <code>groupOf</code></td><td><code>groupOf(messages, firstUnreadId)</code> returns day, new-messages and group blocks. A new group starts on a new author, a new day, more than 5 minutes after the previous message, or at the "New messages" rule. The day label is sticky. Unit-test the helper.</td></tr>
+        <tr><td><code>MessageBubble</code></td><td>A <code>grouped</code> prop (<code>single</code> | <code>first</code> | <code>middle</code> | <code>last</code>) sets the 6px joined corners and hides the avatar and name after the first. The time shows on hover, focus or tap. The toolbar (Add reaction, Reply, the actions menu) appears only under <code>(hover: hover)</code>, as 36px buttons with 44px hit areas. On touch, a long press opens the actions <code>Drawer</code> with the quick reactions on top. Bubbles are at most 75% wide, or 85% under <code>lg</code>.</td></tr>
+        <tr><td><code>Composer</code></td><td>A card with the input border and a focus ring. Inside it: attach, a growing <code>MentionTextarea</code> (at most 160px), and a primary send <code>IconButton</code>, disabled while the text is blank. The reply bar and the upload queue sit inside the card, and the hint line shows from <code>lg</code>. Drafts live in a small per-conversation store, like <code>typing-store</code>, read on mount and cleared on send.</td></tr>
+        <tr><td>States</td><td>Pick a conversation, Say hi, empty room, <code>LoadingState</code> (skeleton bubbles), <code>ErrorState</code>, closed <code>Alert</code>, the view-only line, and No longer available (shown when the open conversation leaves the list, or answers 404). Phones add an "All conversations" button to the last one.</td></tr>
+        <tr><td>Keyboard</td><td><kbd>↑</kbd> <kbd>↓</kbd>: roving focus in the list. <kbd>Enter</kbd> opens. <kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd>: the previous or next conversation from anywhere in Chat. <kbd>Esc</kbd> closes menus, sheets and the reply bar. <kbd>Enter</kbd> sends and <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">Strings (en; pl to match)</h3>
+    <table class="spec-table">
+      <thead><tr><th style="width:280px">Key</th><th>Text</th></tr></thead>
+      <tbody>
+        <tr><td><code>list.search</code></td><td>Search rooms and people</td></tr>
+        <tr><td><code>list.rooms</code> / <code>list.people</code></td><td>Rooms / People</td></tr>
+        <tr><td><code>list.newRoom</code></td><td>New room</td></tr>
+        <tr><td><code>list.removed</code></td><td>Removed</td></tr>
+        <tr><td><code>list.noMatch</code></td><td>No rooms or people match “{{query}}”.</td></tr>
+        <tr><td><code>pick.title</code> / <code>pick.body</code></td><td>Pick a conversation / Choose a room or a person to start chatting.</td></tr>
+        <tr><td><code>pick.keys</code></td><td>Alt+↑ and Alt+↓ move between conversations</td></tr>
+        <tr><td><code>direct.sayHi</code></td><td>Say hi to {{name}}</td></tr>
+        <tr><td><code>direct.start</code></td><td>This is the start of your direct messages with {{name}}. Only the two of you see them.</td></tr>
+        <tr><td><code>direct.openFailed</code></td><td>The direct message with {{name}} couldn't be opened. Try again.</td></tr>
+        <tr><td><code>direct.message</code></td><td>Message {{name}} (the Members button's label)</td></tr>
+        <tr><td><code>room.emptyFamily</code> / <code>room.emptyPrivate</code></td><td>Everyone in the family who uses chat sees this room. / Only its members see this room.</td></tr>
+        <tr><td><code>conversation.goneBody</code></td><td>It was deleted, or you're no longer one of its members.</td></tr>
+        <tr><td><code>conversation.readOnly</code></td><td>You can read this conversation but not write in it.</td></tr>
+        <tr><td><code>composer.placeholder</code></td><td>Message {{name}} (was "Write a message")</td></tr>
+        <tr><td><code>composer.hint</code></td><td>Enter sends · Shift+Enter starts a new line</td></tr>
+        <tr><td><code>pins.more</code></td><td>{{count}} pinned</td></tr>
+        <tr><td><code>new.private</code> / <code>new.privateHint</code></td><td>Private room / Only the people you pick, and you, see it.</td></tr>
+        <tr><td class="gone">Removed</td><td><code>new.menu</code>, <code>new.directMessage</code>, <code>new.directMessageTitle</code>, <code>new.member</code>, <code>new.pickMember</code>, <code>new.open</code>, <code>new.needsMember</code>, <code>new.privateRoomTitle</code>, <code>list.empty</code>, <code>list.emptyViewOnly</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">Left out</h3>
+    <p class="note">A preview of the last message in each row needs a server change, and online presence needs a new feature. Both can be captured as Ideas.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------------------------------------------------------- data
+  const VIEWER = "ola";
+  const TODAY = "2026-12-15";
+  const MEMBERS = {
+    ola: { name: "Ola", colour: "violet" },
+    tomek: { name: "Tomek", colour: "red" },
+    zosia: { name: "Zosia", colour: "blue" },
+    jan: { name: "Jan", colour: "green" },
+    babcia: { name: "Babcia", colour: "orange" },
+    marek: { name: "Uncle Marek", colour: "teal", initial: "M" },
+    ewa: { name: "Ewa", colour: "yellow", removed: true },
+  };
+  const ACTIVE = ["ola", "tomek", "zosia", "jan", "babcia", "marek"];
+  const DAY_LABEL = { "2026-12-15": "Today", "2026-12-14": "Yesterday", "2026-12-13": "Sunday 13 December", "2026-11-02": "Monday 2 November" };
+  const KIND_ICON = { general: "home", "family-room": "hash", "private-room": "lock" };
+  const KIND_NAME = { general: "Everyone in the family", "family-room": "Family room", "private-room": "Private room", direct: "Direct message" };
+  const Y = "2026-12-14", T = TODAY;
+
+  const SEED = [
+    { id: "general", kind: "general", name: "General", unread: 0, messages: [
+      { id: "g1", by: "babcia", day: "2026-12-13", at: "12:30", text: "Sunday dinner at mine next week? Pierogi 🥟", reactions: [["❤️", 4, true], ["👍", 1]] },
+      { id: "g2", by: "tomek", day: "2026-12-13", at: "12:41", text: "We'll be there." },
+      { id: "g3", by: "marek", day: "2026-12-13", at: "14:02", text: "Me too. I'll bring dessert." },
+      { id: "g4", by: "ola", day: Y, at: "19:15", text: "<@babcia> what time?" },
+      { id: "g5", by: "babcia", day: Y, at: "19:40", reply: "g4", text: "One o'clock, as always 😉" },
+    ], seen: { g5: ["tomek", "marek", "zosia"] } },
+    { id: "holidays", kind: "family-room", name: "Holidays 2027", unread: 3, older: true, typing: ["zosia"], messages: [
+      { id: "h1", by: "tomek", day: Y, at: "18:02", pinned: true, text: "Found a place in Zakopane for the winter break: three bedrooms, ten minutes from the slopes.", files: [{ kind: "image", name: "chalet-zakopane.jpg" }] },
+      { id: "h2", by: "tomek", day: Y, at: "18:03", text: "2,400 zł for the week, 6 to 13 February." },
+      { id: "h3", by: "babcia", day: Y, at: "18:20", text: "Lovely! Count me in 🙂", reactions: [["❤️", 2, true]] },
+      { id: "h4", by: "zosia", day: Y, at: "21:47", deleted: true },
+      { id: "h5", by: "zosia", day: Y, at: "21:48", text: "Can we go sledging every day ⛷️", reactions: [["😂", 1]] },
+      { id: "h6", by: "ola", day: T, at: "08:12", text: "Looks great. I'll check the school holidays first." },
+      { id: "h7", by: "ola", day: T, at: "08:13", edited: true, text: "<@tomek> can you ask if they take dogs?" },
+      { id: "h8", by: "tomek", day: T, at: "09:40", pinned: true, reply: "h7", text: "They do! 50 zł a night extra, and there's a fenced garden." },
+      { id: "h9", by: "tomek", day: T, at: "09:41", files: [{ kind: "file", name: "Booking-terms.pdf", size: "412 KB" }] },
+      { id: "h10", by: "jan", day: T, at: "09:55", text: "Can I bring <@zosia>'s sledge? 🛷 And <@ola>, can Max come too?", reactions: [["👍", 2, true], ["😂", 1]] },
+    ], seen: { h7: ["zosia", "marek"], h10: ["babcia", "tomek"] } },
+    { id: "football", kind: "family-room", name: "Jan's football", unread: 0, messages: [
+      { id: "f1", by: "jan", day: T, at: "07:30", pinned: true, text: "The match moved to Saturday at 10:00, same pitch." },
+      { id: "f2", by: "tomek", day: T, at: "07:45", text: "I'll drive. Leaving at 9:15." },
+    ], seen: { f2: ["jan"] } },
+    { id: "gifts", kind: "private-room", name: "Christmas presents", memberIds: ["ola", "tomek", "babcia"], unread: 1, messages: [
+      { id: "p1", by: "tomek", day: Y, at: "22:10", text: "Got the bike for Jan 🚲 It's in the garage under the blue tarp." },
+      { id: "p2", by: "ola", day: Y, at: "22:14", text: "Perfect. Zosia's skates arrive on Thursday." },
+      { id: "p3", by: "babcia", day: T, at: "08:30", text: "I knitted the scarves. Zosia's is pink, of course 🧣" },
+    ] },
+    { id: "dm-tomek", kind: "direct", memberIds: ["ola", "tomek"], unread: 2, messages: [
+      { id: "t1", by: "ola", day: T, at: "07:58", text: "Can you pick Jan up from school at 4?" },
+      { id: "t2", by: "tomek", day: T, at: "09:02", text: "Yes, no problem." },
+      { id: "t3", by: "tomek", day: T, at: "09:02", text: "Do you need anything from the shop on the way back?" },
+    ] },
+    { id: "dm-zosia", kind: "direct", memberIds: ["ola", "zosia"], unread: 0, messages: [
+      { id: "z1", by: "zosia", day: Y, at: "16:20", text: "Mum, can Kasia sleep over on Friday? 🙏" },
+      { id: "z2", by: "ola", day: Y, at: "16:45", text: "If your room is tidy by Thursday, yes." },
+      { id: "z3", by: "zosia", day: Y, at: "16:46", text: "Deal!!", reactions: [["👍", 1, true]] },
+    ] },
+    { id: "dm-babcia", kind: "direct", memberIds: ["ola", "babcia"], unread: 1, messages: [
+      { id: "b1", by: "ola", day: Y, at: "20:05", text: "Thank you for the jam, it's already half gone 😄" },
+      { id: "b2", by: "babcia", day: T, at: "10:05", text: "Are you coming on Sunday? I'm making pierogi." },
+    ], seen: { b1: ["babcia"] } },
+    { id: "dm-ewa", kind: "direct", memberIds: ["ola", "ewa"], unread: 0, closed: true, messages: [
+      { id: "e1", by: "ewa", day: "2026-11-02", at: "18:30", text: "Thanks for having me over! 💛 Here are the photos from the lake.", files: [{ kind: "file", name: "Lake-photos.zip", size: "48.2 MB" }] },
+      { id: "e2", by: "ola", day: "2026-11-02", at: "18:41", text: "Any time, Ewa. Lovely photos!" },
+    ] },
+    // Shown only in the state frames, never in a list.
+    { id: "garden", kind: "family-room", name: "Garden plans", unread: 0, demoOnly: true, messages: [] },
+    { id: "new-jan", kind: "direct", memberIds: ["ola", "jan"], unread: 0, demoOnly: true, messages: [] },
+  ];
+
+  // ---------------------------------------------------------------- helpers
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const icon = (id, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const nameOf = (id) => MEMBERS[id].name;
+  const initialOf = (id) => MEMBERS[id].initial || MEMBERS[id].name[0];
+  const avatar = (id, size = "") => `<span class="avatar ${size} m-${MEMBERS[id].colour}" aria-hidden="true">${initialOf(id)}</span>`;
+  const minutes = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const otherOf = (conv) => conv.memberIds.find((id) => id !== VIEWER);
+  const titleOf = (conv) => (conv.kind === "direct" ? nameOf(otherOf(conv)) : conv.name);
+  const audienceOf = (conv) => (conv.kind === "general" || conv.kind === "family-room" ? ACTIVE : conv.memberIds);
+  const countBadge = (n) => (n ? `<span class="ci-count" aria-label="${n} unread">${n > 99 ? "99+" : n}</span>` : "");
+  const plainText = (text) => (text || "").replace(/<@(\w+)>/g, (_, id) => "@" + nameOf(id));
+
+  function richText(text) {
+    return esc(text)
+      .replace(/&lt;@(\w+)&gt;/g, (_, id) => `<span class="mention${id === VIEWER ? " me" : ""}">@${esc(nameOf(id))}${MEMBERS[id].removed ? " (removed)" : ""}</span>`)
+      .replace(/\n/g, "<br>");
+  }
+
+  /** Splits messages into day, new-messages and group blocks, as MessageList's groupOf will. */
+  function groupOf(messages, firstUnreadId) {
+    const blocks = [];
+    let day = null, group = null, previous = null;
+    for (const message of messages) {
+      if (message.day !== day) { blocks.push({ type: "day", day: message.day }); day = message.day; group = null; }
+      if (message.id === firstUnreadId) { blocks.push({ type: "new" }); group = null; }
+      const joins = group && previous.by === message.by && minutes(message.at) - minutes(previous.at) <= 5;
+      if (!joins) { group = { type: "group", by: message.by, items: [] }; blocks.push(group); }
+      group.items.push(message);
+      previous = message;
+    }
+    return blocks;
+  }
+
+  function firstUnreadOf(conv) {
+    let left = conv.unread, first = null;
+    for (let i = conv.messages.length - 1; i >= 0 && left > 0; i--) {
+      const m = conv.messages[i];
+      if (m.by !== VIEWER && !m.deleted) { first = m.id; left--; }
+    }
+    return first;
+  }
+
+  // ---------------------------------------------------------------- the frames' state
+  const frames = [];
+  let theme = "light";
+
+  function conversation(st, id) { return st.data.find((c) => c.id === id); }
+  function listed(st) { return st.data.filter((c) => !c.demoOnly && !c.hidden); }
+  function directWith(st, memberId) { return listed(st).find((c) => c.kind === "direct" && c.memberIds.includes(memberId)); }
+  function totalUnread(st) { return listed(st).reduce((sum, c) => sum + c.unread, 0); }
+  function canPost(st, conv) { return !st.cfg.viewOnly && !conv.closed; }
+
+  function select(st, id) {
+    st.selected = id;
+    st.reply = null;
+    st.firstUnread = null;
+    const conv = id && conversation(st, id);
+    if (conv && conv.unread) { st.firstUnread = firstUnreadOf(conv); conv.unread = 0; }
+  }
+
+  // ---------------------------------------------------------------- shell
+  function sidebarHTML(st) {
+    const n = totalUnread(st);
+    const item = (ic, label, current, count) => `<a class="nav-item" href="#chat"${current ? ' aria-current="page"' : ""}>${icon(ic)}${label}${count ? `<span class="count">${count}</span>` : ""}</a>`;
+    return `<aside class="sidebar">
+      <div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#chat" aria-label="Notifications, 3 unread">${icon("bell")}<span class="count">3</span></a></div>
+      <nav class="nav" aria-label="Main">${item("home", "Today")}${item("cart", "Shopping")}${item("cal", "Calendar")}${item("chat", "Chat", true, n)}${item("tasks", "Tasks")}${item("notes", "Notes")}<div class="nav-sep"></div>${item("sliders", "Settings")}</nav>
+      <div class="sb-foot"><button class="nav-item">${avatar("ola")}Ola Nowak${icon("down", "chev")}</button></div>
+    </aside>`;
+  }
+
+  function appBarHTML() {
+    return `<header class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#chat" aria-label="Notifications, 3 unread">${icon("bell")}<span class="count">3</span></a><span class="avatar-btn">${avatar("ola")}</span></header>`;
+  }
+
+  function bottomBarHTML(st) {
+    const n = totalUnread(st);
+    const item = (ic, label, current, count) => `<a class="bb-item" href="#chat"${current ? ' aria-current="page"' : ""}>${icon(ic)}${label}${count ? `<span class="count">${count}</span>` : ""}</a>`;
+    return `<nav class="bottom-bar" aria-label="Main">${item("home", "Today")}${item("cart", "Shopping")}${item("cal", "Calendar")}${item("chat", "Chat", true, n)}${item("grid", "More")}</nav>`;
+  }
+
+  // ---------------------------------------------------------------- list pane
+  function listPaneHTML(st) {
+    const body = st.cfg.listState === "loading" ? listSkeletonHTML() : st.cfg.listState === "error" ? listErrorHTML() : listItemsHTML(st);
+    return `<nav class="cl" aria-label="Conversations">
+      <div class="cl-head">
+        <h1 class="cl-title">Chat</h1>
+        <label class="search">${icon("search")}<span class="sr-only">Search rooms and people</span><input class="input" type="search" placeholder="Search rooms and people" value="${esc(st.search)}" data-search autocomplete="off"></label>
+      </div>
+      <div class="cl-scroll" data-list>${body}</div>
+    </nav>`;
+  }
+
+  function peopleOf(st) {
+    const byName = (a, b) => nameOf(a).localeCompare(nameOf(b));
+    let active = ACTIVE.filter((id) => id !== VIEWER).sort(byName).map((id) => ({ id, dm: directWith(st, id) }));
+    if (st.cfg.viewOnly) active = active.filter((p) => p.dm);
+    const removed = Object.keys(MEMBERS).filter((id) => MEMBERS[id].removed && directWith(st, id)).sort(byName).map((id) => ({ id, dm: directWith(st, id) }));
+    return active.concat(removed);
+  }
+
+  function roomsOf(st) {
+    return listed(st)
+      .filter((c) => c.kind !== "direct")
+      .sort((a, b) => (a.kind === "general" ? -1 : b.kind === "general" ? 1 : a.name.localeCompare(b.name)));
+  }
+
+  function listItemsHTML(st) {
+    const query = st.search.trim().toLowerCase();
+    const matches = (name) => !query || name.toLowerCase().includes(query);
+    const rooms = roomsOf(st).filter((c) => matches(c.name)).map((c) => roomRowHTML(st, c)).join("");
+    const people = peopleOf(st).filter((p) => matches(nameOf(p.id))).map((p) => personRowHTML(st, p)).join("");
+    if (query && !rooms && !people) return `<p class="cl-empty">No rooms or people match “${esc(st.search.trim())}”.</p>`;
+    const add = st.cfg.viewOnly ? "" : `<button class="btn btn-ghost btn-icon muted" data-act="new-room" aria-label="New room">${icon("plus")}</button>`;
+    const section = (title, rows, action = "") => (rows ? `<section class="cl-section"><div class="cl-sec-head"><h2 class="cl-sec-title">${title}</h2>${action}</div><ul class="cl-items" aria-label="${title}">${rows}</ul></section>` : "");
+    return section("Rooms", rooms, add) + section("People", people);
+  }
+
+  function roomRowHTML(st, c) {
+    const current = c.id === st.selected;
+    return `<li><a class="ci${c.unread ? " unread" : ""}" href="#chat/${c.id}" data-key="c:${c.id}" data-conv="${c.id}"${current ? ' aria-current="page"' : ""}><span class="ci-icon">${icon(KIND_ICON[c.kind])}</span><span class="ci-name">${esc(c.name)}<span class="sr-only">, ${KIND_NAME[c.kind]}</span></span>${countBadge(c.unread)}</a></li>`;
+  }
+
+  function personRowHTML(st, p) {
+    const removed = MEMBERS[p.id].removed;
+    const pending = st.pending === p.id;
+    const current = p.dm && p.dm.id === st.selected;
+    const target = p.dm ? `data-conv="${p.dm.id}" href="#chat/${p.dm.id}"` : `data-person="${p.id}" href="#chat"`;
+    const end = pending ? icon("loader", "spinner") : removed ? '<span class="ci-tag">Removed</span>' : countBadge(p.dm ? p.dm.unread : 0);
+    return `<li><a class="ci${p.dm && p.dm.unread ? " unread" : ""}${removed ? " removed" : ""}" ${target} data-key="p:${p.id}"${current ? ' aria-current="page"' : ""}${pending ? ' aria-busy="true"' : ""}>${avatar(p.id)}<span class="ci-name">${esc(nameOf(p.id))}</span>${end}</a></li>`;
+  }
+
+  function listSkeletonHTML() {
+    const row = (w, round) => `<div style="display:flex;align-items:center;gap:12px;height:44px;padding:0 8px"><span class="skel" style="width:32px;height:32px;${round ? "border-radius:50%" : ""}"></span><span class="skel" style="width:${w}px;height:14px"></span></div>`;
+    return `<div aria-busy="true" aria-label="Loading conversations"><div class="cl-sec-head"><span class="skel" style="width:56px;height:14px"></span></div>${row(96)}${row(132)}${row(112)}<div class="cl-sec-head" style="margin-top:12px"><span class="skel" style="width:56px;height:14px"></span></div>${row(80, 1)}${row(64, 1)}${row(104, 1)}${row(72, 1)}</div>`;
+  }
+
+  function listErrorHTML() {
+    return `<div class="state" style="padding:24px 8px"><div class="alert">${icon("alert")}<p>The conversations couldn't be loaded. Try again.</p></div><button class="btn btn-outline">${icon("refresh")}Try again</button></div>`;
+  }
+
+  // ---------------------------------------------------------------- conversation pane
+  function convHTML(st) {
+    const phone = st.cfg.type === "phone";
+    if (st.cfg.convState === "loading") return loadingHTML(phone);
+    if (st.cfg.convState === "error") return stateHeadHTML(phone) + `<div class="cv-scroll"><div class="state"><div class="alert">${icon("alert")}<p>The conversation couldn't be loaded. Try again.</p></div><button class="btn btn-outline">${icon("refresh")}Try again</button></div></div>`;
+    if (!st.selected) return `<div class="cv-scroll"><div class="state"><span class="state-icon">${icon("chats")}</span><h2>Pick a conversation</h2><p>Choose a room or a person to start chatting.</p><p class="keys"><kbd>Alt</kbd>+<kbd>↑</kbd><kbd>↓</kbd><span style="margin-left:4px">move between conversations</span></p></div></div>`;
+    const conv = conversation(st, st.selected);
+    if (!conv || conv.hidden) {
+      return stateHeadHTML(phone) + `<div class="cv-scroll"><div class="state"><span class="state-icon">${icon("ban")}</span><h2>This conversation is no longer available</h2><p>It was deleted, or you're no longer one of its members.</p>${phone ? `<button class="btn btn-outline" data-act="back">${icon("back")}All conversations</button>` : ""}</div></div>`;
+    }
+    return headHTML(st, conv) + pinbarHTML(conv) + `<div class="cv-scroll" data-scroll>${bodyHTML(st, conv)}</div><div class="cv-foot" data-foot>${footHTML(st, conv)}</div>`;
+  }
+
+  function stateHeadHTML(phone) {
+    return phone ? `<header class="cv-head"><button class="btn btn-ghost btn-icon" data-act="back" aria-label="All conversations">${icon("back")}</button></header>` : "";
+  }
+
+  function headHTML(st, conv) {
+    const phone = st.cfg.type === "phone";
+    const direct = conv.kind === "direct";
+    const other = direct && otherOf(conv);
+    const picture = direct ? avatar(other, phone ? "" : "lg") : `<span class="cv-icon">${icon(KIND_ICON[conv.kind])}</span>`;
+    const audience = audienceOf(conv);
+    const sub = direct ? "Direct message" : conv.kind === "general" ? `Everyone in the family · ${audience.length} members` : `${audience.length} members`;
+    const removed = direct && MEMBERS[other].removed ? '<span class="badge">Removed</span>' : "";
+    const members = !direct && !phone
+      ? `<button class="members-btn" data-act="members" aria-label="Members, ${audience.length}"><span class="stack">${audience.filter((id) => id !== VIEWER).slice(0, 3).map((id) => avatar(id, "sm")).join("")}</span>${audience.length}</button>`
+      : "";
+    const back = phone ? `<button class="btn btn-ghost btn-icon" data-act="back" aria-label="All conversations">${icon("back")}</button>` : "";
+    const menu = st.overlay === "menu" ? headMenuHTML(st, conv) : "";
+    return `<header class="cv-head">${back}${picture}<div class="cv-who"><h2 class="cv-name"><span>${esc(titleOf(conv))}</span>${removed}</h2><p class="cv-sub">${sub}</p></div>${members}<button class="btn btn-ghost btn-icon" data-act="menu" aria-label="Conversation actions" aria-haspopup="menu" aria-expanded="${st.overlay === "menu"}">${icon("more")}</button>${menu}</header>`;
+  }
+
+  function conversationActions(st, conv) {
+    const actions = [];
+    if (conv.kind !== "direct") actions.push(["users", "Members", "members"]);
+    actions.push(["pin", "Pinned messages", "close"]);
+    if (!st.cfg.viewOnly && (conv.kind === "family-room" || conv.kind === "private-room")) actions.push(["pencil", "Rename", "close"]);
+    if (!st.cfg.viewOnly && conv.kind === "private-room") actions.push(["logout", "Leave", "close"]);
+    if (!st.cfg.viewOnly && (conv.kind === "family-room" || conv.kind === "private-room")) actions.push(["trash", "Delete", "close", true]);
+    return actions;
+  }
+
+  function headMenuHTML(st, conv) {
+    const items = conversationActions(st, conv).map(([ic, label, act, danger]) => `${danger ? '<div class="menu-sep"></div>' : ""}<button class="menu-item${danger ? " danger" : ""}" role="menuitem" data-act="${act}">${icon(ic)}${label}</button>`).join("");
+    return `<div class="menu" role="menu" aria-label="Conversation actions">${items}</div>`;
+  }
+
+  function pinbarHTML(conv) {
+    const pins = conv.messages.filter((m) => m.pinned && !m.deleted);
+    if (!pins.length) return "";
+    const latest = pins[pins.length - 1];
+    const text = latest.text ? plainText(latest.text) : (latest.files || []).map((f) => f.name).join(", ");
+    return `<div class="pinbar">${icon("pin")}<p class="pin-text"><strong>${esc(nameOf(latest.by))}</strong> ${esc(text)}</p><button class="btn btn-ghost" data-act="close">${pins.length} pinned${icon("right")}</button></div>`;
+  }
+
+  function bodyHTML(st, conv) {
+    if (!conv.messages.length) {
+      if (conv.kind === "direct") {
+        const other = otherOf(conv);
+        return `<div class="state hi">${avatar(other, "xl")}<h2>Say hi to ${esc(nameOf(other))}</h2><p>This is the start of your direct messages with ${esc(nameOf(other))}. Only the two of you see them.</p></div>`;
+      }
+      return `<div class="state"><span class="state-icon">${icon(KIND_ICON[conv.kind])}</span><h2>No messages yet</h2><p>${conv.kind === "private-room" ? "Only its members see this room." : "Everyone in the family who uses chat sees this room."}</p></div>`;
+    }
+    const older = conv.older ? `<div class="older"><button class="btn btn-ghost muted">Load older messages</button></div>` : "";
+    const blocks = groupOf(conv.messages, st.firstUnread).map((block) => {
+      if (block.type === "day") return `<div class="day"><span>${DAY_LABEL[block.day] || block.day}</span></div>`;
+      if (block.type === "new") return `<div class="newrule" role="separator"><span>New messages</span></div>`;
+      return groupHTML(st, conv, block);
+    }).join("");
+    return `<div class="msgs">${older}${blocks}</div>`;
+  }
+
+  function groupHTML(st, conv, group) {
+    const own = group.by === VIEWER;
+    const removed = MEMBERS[group.by].removed;
+    const head = own ? "" : `<div class="grp-head"><span class="grp-name${removed ? " removed" : ""}">${esc(nameOf(group.by))}${removed ? " (removed)" : ""}</span><time class="grp-time">${group.items[0].at}</time></div>`;
+    const items = group.items.map((m, i) => messageHTML(st, conv, m, { top: i > 0, bottom: i < group.items.length - 1, firstOfOthers: !own && i === 0 })).join("");
+    return `<div class="grp${own ? " own" : ""}">${own ? "" : avatar(group.by)}<div class="grp-body">${head}${items}</div></div>`;
+  }
+
+  function messageHTML(st, conv, m, pos) {
+    const own = m.by === VIEWER;
+    const corners = `${pos.top ? " b-top" : ""}${pos.bottom ? " b-bottom" : ""}`;
+    let bubble;
+    if (m.deleted) {
+      bubble = `<div class="bubble deleted${corners}">Message deleted</div>`;
+    } else {
+      const quoted = m.reply && conv.messages.find((x) => x.id === m.reply);
+      const quote = quoted ? `<button class="quote" data-act="jump" data-to="${quoted.id}" aria-label="Go to the message from ${esc(nameOf(quoted.by))}"><strong>${esc(nameOf(quoted.by))}</strong><span>${quoted.deleted ? "Message deleted" : esc(plainText(quoted.text) || (quoted.files || []).map((f) => f.name).join(", "))}</span></button>` : "";
+      const files = (m.files || []).map(fileHTML).join("");
+      const media = files ? " media" : "";
+      const text = m.text ? (files ? `<div class="txt">${richText(m.text)}</div>` : richText(m.text)) : "";
+      bubble = `<div class="bubble${media}${corners}">${quote}${files}${text}</div>`;
+    }
+    const canReact = canPost(st, conv) && !m.deleted;
+    const reactions = (m.reactions || []).map(([emoji, n, mine]) => `<button class="rx" aria-pressed="${!!mine}"${canReact ? "" : " disabled"}><span class="e">${emoji}</span>${n}</button>`).join("");
+    const addReaction = canReact ? `<button class="rx add" aria-label="Add reaction">${icon("smile-plus")}</button>` : "";
+    const rxs = reactions || (addReaction && m.reactions) ? `<div class="rxs" aria-label="Reactions">${reactions}${addReaction}</div>` : "";
+    const tools = toolsHTML(st, conv, m);
+    const menu = st.cfg.msgMenu === m.id ? `<div class="menu msg-menu" role="menu"><button class="menu-item" role="menuitem">${icon("reply")}Reply</button><button class="menu-item" role="menuitem">${icon("pin")}Pin</button><button class="menu-item" role="menuitem">${icon("pencil")}Edit</button><div class="menu-sep"></div><button class="menu-item danger" role="menuitem">${icon("trash")}Delete</button></div>` : "";
+    const meta = `<span class="m-meta">${m.pinned && !m.deleted ? `<span title="Pinned">${icon("pin")}</span>` : ""}<time>${m.at}</time>${m.edited ? '<span class="edited">edited</span>' : ""}</span>`;
+    const hover = st.cfg.hover === m.id ? " is-hover" : "";
+    const seen = seenHTML(conv, m);
+    return `<div class="m${pos.firstOfOthers ? " first-of-others" : ""}${hover}" data-msg="${m.id}" tabindex="-1"><div class="bw">${bubble}${rxs}${tools}${menu}</div>${meta}</div>${seen}`;
+  }
+
+  function toolsHTML(st, conv, m) {
+    if (m.deleted || st.cfg.viewOnly) return "";
+    const own = m.by === VIEWER;
+    if (conv.closed) return own ? `<div class="m-tools" role="toolbar" aria-label="Message actions"><button class="tb" aria-label="More actions">${icon("more")}</button></div>` : "";
+    return `<div class="m-tools" role="toolbar" aria-label="Message actions"><button class="tb" aria-label="Add reaction">${icon("smile-plus")}</button><button class="tb" data-act="reply" aria-label="Reply">${icon("reply")}</button><button class="tb" aria-label="More actions" aria-haspopup="menu">${icon("more")}</button></div>`;
+  }
+
+  function fileHTML(file) {
+    if (file.kind === "image") return `<a class="att-img" href="#chat" aria-label="Open ${esc(file.name)}"><svg class="photo" viewBox="0 0 320 200" role="img" aria-label="${esc(file.name)}"><use href="#photo-chalet"/></svg></a>`;
+    return `<div class="att-file"><span class="ft">${icon("file")}</span><span class="fn"><strong>${esc(file.name)}</strong><span>${file.size}</span></span><a class="btn btn-ghost btn-icon muted" href="#chat" aria-label="Download ${esc(file.name)}">${icon("download")}</a></div>`;
+  }
+
+  function seenHTML(conv, m) {
+    const who = ((conv.seen || {})[m.id] || []).filter((id) => id !== VIEWER && id !== m.by && !MEMBERS[id].removed);
+    if (!who.length) return "";
+    const shown = who.slice(0, 4).map((id) => avatar(id, "sm")).join("");
+    return `<div class="seen" role="img" aria-label="Seen by ${who.map(nameOf).join(", ")}">${shown}</div>`;
+  }
+
+  function footHTML(st, conv) {
+    if (conv.closed) return `<div class="alert neutral">${icon("lock")}<p>${esc(nameOf(otherOf(conv)))} was removed, so this conversation takes no new messages.</p></div>`;
+    const typing = (conv.typing || []).length ? `<div class="typing" aria-live="polite"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(nameOf(conv.typing[0]))} is typing…</div>` : `<div class="typing"></div>`;
+    if (st.cfg.viewOnly) return typing + `<p class="readonly">${icon("eye")}You can read this conversation but not write in it.</p>`;
+    return typing + composerHTML(st, conv);
+  }
+
+  function composerHTML(st, conv) {
+    const quoted = st.reply && conv.messages.find((m) => m.id === st.reply);
+    const reply = quoted ? `<div class="replybar">${icon("reply")}<div class="t"><strong>Replying to ${esc(nameOf(quoted.by))}</strong><span>${esc(plainText(quoted.text))}</span></div><button class="btn btn-ghost btn-icon muted" data-act="cancel-reply" aria-label="Cancel reply">${icon("x")}</button></div>` : "";
+    const uploads = st.cfg.uploads ? `<div class="uploads"><div class="up-sum"><span>1 of 3 uploaded, 1 failed</span></div><div class="up-list">
+        <div class="up"><span class="thumb"><svg class="ph" viewBox="0 0 320 200" aria-hidden="true"><use href="#photo-chalet"/></svg></span><span class="t"><strong>sledge.jpg</strong><span>Uploaded, 2.1 MB</span></span><button class="btn btn-ghost btn-icon muted" aria-label="Remove sledge.jpg">${icon("x")}</button></div>
+        <div class="up"><span class="thumb">${icon("file")}</span><span class="t"><strong>Packing-list.pdf</strong><span>Uploading · 64%</span></span><button class="btn btn-ghost btn-icon muted" aria-label="Pause upload of Packing-list.pdf">${icon("pause")}</button><span class="bar" style="width:64%"></span></div>
+        <div class="up"><span class="thumb">${icon("file")}</span><span class="t"><strong>Ski-video.mov</strong><span class="bad">Upload failed</span></span><button class="btn btn-ghost btn-icon muted" aria-label="Retry upload of Ski-video.mov">${icon("refresh")}</button></div>
+      </div></div>` : "";
+    return `<div class="composer">${reply}${uploads}<div class="composer-row"><button class="btn btn-ghost btn-icon muted" aria-label="Attach files">${icon("clip")}</button><textarea rows="1" aria-label="Message" placeholder="Message ${esc(titleOf(conv))}" data-draft maxlength="4000"></textarea><button class="btn btn-primary btn-icon send" data-act="send" aria-label="Send" disabled>${icon("send")}</button></div></div><p class="composer-hint">Enter sends · Shift+Enter starts a new line</p>`;
+  }
+
+  function loadingHTML(phone) {
+    const bubble = (w, h, own, avatarToo) => `<div class="skel-row${own ? " own" : ""}">${avatarToo ? '<span class="skel" style="width:32px;height:32px;border-radius:50%;flex:none"></span>' : own ? "" : '<span style="width:32px;flex:none"></span>'}<span class="skel" style="width:${w}px;height:${h}px;border-radius:18px"></span></div>`;
+    const head = phone
+      ? `<header class="cv-head"><button class="btn btn-ghost btn-icon" data-act="back" aria-label="All conversations">${icon("back")}</button><span class="skel" style="width:32px;height:32px;border-radius:50%"></span><span class="skel" style="width:120px;height:16px"></span></header>`
+      : `<header class="cv-head"><span class="skel" style="width:40px;height:40px;border-radius:10px"></span><div style="display:grid;gap:6px;flex:1"><span class="skel" style="width:160px;height:16px"></span><span class="skel" style="width:88px;height:14px"></span></div></header>`;
+    return `${head}<div class="cv-scroll" aria-busy="true" aria-label="Loading the conversation"><div class="msgs">${bubble(260, 44, false, true)}${bubble(180, 44)}${bubble(220, 44, true)}${bubble(300, 68, false, true)}${bubble(150, 44, true)}</div></div><div class="cv-foot"><div class="typing"></div><span class="skel" style="height:54px;border-radius:16px"></span></div>`;
+  }
+
+  // ---------------------------------------------------------------- overlays
+  function overlayHTML(st) {
+    const phone = st.cfg.type === "phone";
+    const conv = st.selected && conversation(st, st.selected);
+    if (st.overlay === "members" && conv) return phone ? `<div class="scene bottom"><div class="overlay" data-act="close"></div><div class="sheet" role="dialog" aria-label="Members"><div class="sheet-handle"></div>${membersHTML(st, conv, true)}</div></div>` : `<div class="scene"><div class="overlay" data-act="close"></div><aside class="side-sheet" role="dialog" aria-label="Members">${membersHTML(st, conv, false)}</aside></div>`;
+    if (st.overlay === "new-room") return newRoomHTML();
+    if (st.overlay === "actions-sheet" && conv) {
+      const rows = conversationActions(st, conv).map(([ic, label, act, danger]) => `${danger ? '<li class="sheet-sep" role="separator"></li>' : ""}<li><button class="sheet-row${danger ? " danger" : ""}" data-act="${act}">${icon(ic)}<span class="grow">${label}</span></button></li>`).join("");
+      return `<div class="scene bottom"><div class="overlay" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(titleOf(conv))}"><div class="sheet-handle"></div><div class="sheet-head"><div class="t"><h2>${esc(titleOf(conv))}</h2><p>${KIND_NAME[conv.kind]} · ${audienceOf(conv).length} members</p></div></div><div class="sheet-body"><ul class="sheet-rows">${rows}</ul></div><div style="height:20px"></div></div></div>`;
+    }
+    if (st.overlay === "msg-sheet" && conv) {
+      const m = conv.messages.find((x) => x.id === st.cfg.msg);
+      const quick = ["👍", "❤️", "😂", "😮", "😢", "🙏"].map((e, i) => `<button aria-label="React ${e}" aria-pressed="${i === 0}">${e}</button>`).join("");
+      const own = m.by === VIEWER;
+      return `<div class="scene bottom"><div class="overlay" data-act="close"></div><div class="sheet" role="dialog" aria-label="Message actions"><div class="sheet-handle"></div><div class="sheet-preview"><strong>${esc(nameOf(m.by))}</strong> ${esc(plainText(m.text))}</div><div class="quick-rx">${quick}<button aria-label="More reactions">${icon("smile-plus")}</button></div><div class="sheet-body" style="padding-top:0"><ul class="sheet-rows">
+        <li><button class="sheet-row" data-act="close">${icon("reply")}<span class="grow">Reply</span></button></li>
+        <li><button class="sheet-row" data-act="close">${icon("pin")}<span class="grow">${m.pinned ? "Unpin" : "Pin"}</span></button></li>
+        ${own ? `<li><button class="sheet-row" data-act="close">${icon("pencil")}<span class="grow">Edit</span></button></li><li class="sheet-sep" role="separator"></li><li><button class="sheet-row danger" data-act="close">${icon("trash")}<span class="grow">Delete</span></button></li>` : ""}
+      </ul></div><div style="height:20px"></div></div></div>`;
+    }
+    if (st.cfg.toast) return `<div class="toast" role="status">${icon("alert")}<p>The direct message with Jan couldn't be opened. Try again.</p><button class="btn btn-ghost btn-icon muted" aria-label="Dismiss">${icon("x")}</button></div>`;
+    return "";
+  }
+
+  function membersHTML(st, conv, phone) {
+    const audience = audienceOf(conv).slice().sort((a, b) => (a === VIEWER ? -1 : b === VIEWER ? 1 : nameOf(a).localeCompare(nameOf(b))));
+    const rows = audience.map((id) => `<li><div class="sheet-row">${avatar(id)}<span class="grow">${esc(nameOf(id))}${id === VIEWER ? ' <span class="you">(you)</span>' : ""}</span>${id === VIEWER ? "" : `<button class="btn btn-ghost btn-icon muted" data-act="message" data-member="${id}" aria-label="Message ${esc(nameOf(id))}">${icon("message")}</button>`}</div></li>`).join("");
+    const foot = conv.kind === "private-room" && !st.cfg.viewOnly ? `<div class="sheet-foot"><button class="btn btn-outline${phone ? " btn-block" : ""}" data-act="close">${icon("user-plus")}Add members</button></div>` : "";
+    return `<div class="sheet-head"><div class="t"><h2>Members</h2><p>${esc(titleOf(conv))} · ${audience.length} members</p></div>${phone ? "" : `<button class="btn btn-ghost btn-icon" data-act="close" aria-label="Close">${icon("x")}</button>`}</div><div class="sheet-body"><ul class="sheet-rows">${rows}</ul></div>${foot}`;
+  }
+
+  function newRoomHTML() {
+    const chip = (id, on) => `<button class="chip" aria-pressed="${on}" data-act="pick" data-member="${id}">${avatar(id, "sm")}${esc(nameOf(id))}${icon("check", "tick")}</button>`;
+    return `<div class="scene center"><div class="overlay" data-act="close"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="nr-title">
+      <div class="dialog-head"><h2 id="nr-title">New room</h2><button class="btn btn-ghost btn-icon" data-act="close" aria-label="Close">${icon("x")}</button></div>
+      <div class="dialog-body">
+        <label class="field"><span class="label">Name</span><input class="input" value="Christmas Eve" data-room-name maxlength="80"></label>
+        <div class="switch-row"><span class="t"><strong>Private room</strong><span class="help">Only the people you pick, and you, see it.</span></span><span class="switch" role="switch" aria-checked="true" tabindex="0" aria-label="Private room" data-act="private"></span></div>
+        <div class="field" data-members-field><span class="label">Members</span><div class="chips">${chip("babcia", true)}${chip("jan", false)}${chip("tomek", true)}${chip("marek", false)}${chip("zosia", false)}</div></div>
+      </div>
+      <div class="dialog-foot"><button class="btn btn-ghost" data-act="close">Cancel</button><button class="btn btn-primary" data-act="create-room">Create room</button></div>
+    </div></div>`;
+  }
+
+  // ---------------------------------------------------------------- render
+  function frameHTML(st) {
+    const conv = `<section class="cv" aria-label="Conversation">${convHTML(st)}</section>`;
+    switch (st.cfg.type) {
+      case "desktop":
+      case "tablet":
+        return `<div class="app">${sidebarHTML(st)}<div class="main fill"><div class="chat">${listPaneHTML(st)}${conv}</div></div></div>${overlayHTML(st)}`;
+      case "pane":
+        return conv + overlayHTML(st);
+      case "list":
+        return listPaneHTML(st);
+      case "phone":
+        return st.screen === "list"
+          ? `<div class="phone-app">${appBarHTML()}${listPaneHTML(st)}${bottomBarHTML(st)}</div>${overlayHTML(st)}`
+          : `<div class="phone-app">${conv}</div>${overlayHTML(st)}`;
+    }
+    return "";
+  }
+
+  function render(st) {
+    st.el.innerHTML = frameHTML(st);
+    afterConversation(st);
+  }
+
+  function afterConversation(st, focusComposer) {
+    const scroll = st.el.querySelector("[data-scroll]");
+    if (scroll) {
+      const rule = scroll.querySelector(".newrule");
+      scroll.scrollTop = rule ? rule.offsetTop - 72 : scroll.scrollHeight;
+    }
+    const field = st.el.querySelector("[data-draft]");
+    if (field) {
+      field.value = st.drafts[st.selected] || "";
+      st.el.querySelector("[data-act=send]").disabled = !field.value.trim();
+      if (focusComposer) field.focus({ preventScroll: true });
+    }
+  }
+
+  function updateList(st) {
+    const list = st.el.querySelector("[data-list]");
+    if (!list) return;
+    const top = list.scrollTop;
+    const focused = st.el.contains(document.activeElement) && document.activeElement.dataset.key;
+    list.innerHTML = listItemsHTML(st);
+    list.scrollTop = top;
+    if (focused) { const row = list.querySelector(`[data-key="${focused}"]`); if (row) row.focus({ preventScroll: true }); }
+  }
+
+  function updateCounts(st) {
+    const sidebar = st.el.querySelector(".sidebar");
+    if (sidebar) sidebar.outerHTML = sidebarHTML(st);
+  }
+
+  function updateConversation(st, focusComposer) {
+    const pane = st.el.querySelector(".cv");
+    if (!pane) return;
+    pane.innerHTML = convHTML(st);
+    afterConversation(st, focusComposer);
+  }
+
+  function updateFoot(st) {
+    const foot = st.el.querySelector("[data-foot]");
+    const conv = conversation(st, st.selected);
+    if (!foot || !conv) return;
+    foot.innerHTML = footHTML(st, conv);
+    afterConversation(st, true);
+  }
+
+  function updateOverlay(st) {
+    st.el.querySelectorAll(":scope > .scene").forEach((n) => n.remove());
+    st.el.insertAdjacentHTML("beforeend", overlayHTML(st));
+  }
+
+  // ---------------------------------------------------------------- behaviour
+  function open(st, id, { focusComposer = true, focusRow = false } = {}) {
+    select(st, id);
+    st.overlay = null;
+    if (st.cfg.type === "phone") { st.screen = "conversation"; render(st); return; }
+    updateOverlay(st);
+    updateList(st);
+    updateCounts(st);
+    updateConversation(st, focusComposer);
+    if (focusRow) { const row = st.el.querySelector(`.ci[data-conv="${id}"]`); if (row) row.focus({ preventScroll: false }); }
+  }
+
+  function openPerson(st, memberId) {
+    const existing = directWith(st, memberId);
+    if (existing) { open(st, existing.id); return; }
+    if (st.pending) return;
+    st.pending = memberId;
+    st.overlay = null;
+    updateOverlay(st);
+    updateList(st);
+    setTimeout(() => {
+      // useOpenDirectMessage answered: the pair's direct message, new and empty.
+      st.data.push({ id: "dm-" + memberId, kind: "direct", memberIds: [VIEWER, memberId], unread: 0, messages: [] });
+      st.pending = null;
+      open(st, "dm-" + memberId);
+    }, 650);
+  }
+
+  function send(st) {
+    const conv = conversation(st, st.selected);
+    const text = (st.drafts[st.selected] || "").trim();
+    if (!conv || !text) return;
+    st.clock += 1;
+    conv.messages.push({ id: "s" + st.clock, by: VIEWER, day: TODAY, at: `10:${String(10 + st.clock).padStart(2, "0")}`, text, reply: st.reply || undefined });
+    conv.typing = [];
+    st.drafts[st.selected] = "";
+    st.reply = null;
+    updateConversation(st, true);
+  }
+
+  function bind(st) {
+    const el = st.el;
+    el.addEventListener("click", (event) => {
+      const row = event.target.closest(".ci");
+      if (row) {
+        event.preventDefault();
+        if (row.dataset.conv) open(st, row.dataset.conv);
+        else if (row.dataset.person) openPerson(st, row.dataset.person);
+        return;
+      }
+      const action = event.target.closest("[data-act]");
+      if (event.target.closest("a[href^='#chat']")) event.preventDefault();
+      if (!action) {
+        const message = event.target.closest(".m");
+        if (message) message.classList.toggle("show-time");
+        if (st.overlay === "menu" && !event.target.closest(".menu")) { st.overlay = null; updateConversation(st); }
+        return;
+      }
+      const phone = st.cfg.type === "phone";
+      switch (action.dataset.act) {
+        case "back": select(st, null); st.screen = "list"; render(st); break;
+        case "menu":
+          if (phone) { st.overlay = "actions-sheet"; updateOverlay(st); }
+          else { st.overlay = st.overlay === "menu" ? null : "menu"; updateConversation(st); }
+          break;
+        case "members": st.overlay = "members"; if (!phone) updateConversation(st); updateOverlay(st); break;
+        case "new-room": st.overlay = "new-room"; updateOverlay(st); el.querySelector("[data-room-name]").focus(); break;
+        case "close": {
+          const wasMenu = st.overlay === "menu";
+          st.overlay = null;
+          if (wasMenu) updateConversation(st); else updateOverlay(st);
+          break;
+        }
+        case "message": openPerson(st, action.dataset.member); break;
+        case "private": {
+          const on = action.getAttribute("aria-checked") !== "true";
+          action.setAttribute("aria-checked", String(on));
+          el.querySelector("[data-members-field]").hidden = !on;
+          break;
+        }
+        case "pick": action.setAttribute("aria-pressed", String(action.getAttribute("aria-pressed") !== "true")); break;
+        case "create-room": {
+          const name = el.querySelector("[data-room-name]").value.trim() || "New room";
+          const isPrivate = el.querySelector("[data-act=private]").getAttribute("aria-checked") === "true";
+          const memberIds = [VIEWER, ...[...el.querySelectorAll("[data-act=pick][aria-pressed=true]")].map((chip) => chip.dataset.member)];
+          const id = "room-" + Date.now();
+          st.data.push({ id, kind: isPrivate ? "private-room" : "family-room", name, memberIds, unread: 0, messages: [] });
+          open(st, id);
+          break;
+        }
+        case "reply": st.reply = action.closest(".m").dataset.msg; updateFoot(st); break;
+        case "cancel-reply": st.reply = null; updateFoot(st); break;
+        case "send": send(st); break;
+        case "jump": {
+          const target = el.querySelector(`.m[data-msg="${action.dataset.to}"]`);
+          if (target) { target.scrollIntoView({ block: "center", behavior: "smooth" }); target.classList.add("jump"); setTimeout(() => target.classList.remove("jump"), 1600); }
+          break;
+        }
+      }
+    });
+
+    el.addEventListener("input", (event) => {
+      if (event.target.matches("[data-search]")) { st.search = event.target.value; updateList(st); }
+      if (event.target.matches("[data-draft]")) {
+        st.drafts[st.selected] = event.target.value;
+        el.querySelector("[data-act=send]").disabled = !event.target.value.trim();
+      }
+    });
+
+    el.addEventListener("keydown", (event) => {
+      const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+      const step = event.key === "ArrowUp" ? -1 : 1;
+      if (vertical && event.altKey && st.cfg.type !== "phone") {
+        event.preventDefault();
+        const rows = [...el.querySelectorAll(".ci[data-conv]")];
+        const at = rows.findIndex((r) => r.dataset.conv === st.selected);
+        const next = rows[Math.min(rows.length - 1, Math.max(0, at + step))];
+        const fromRow = event.target.classList.contains("ci");
+        if (next) open(st, next.dataset.conv, { focusComposer: !fromRow, focusRow: fromRow });
+        return;
+      }
+      if (vertical && event.target.classList.contains("ci")) {
+        event.preventDefault();
+        const rows = [...el.querySelectorAll(".ci")];
+        const next = rows[rows.indexOf(event.target) + step];
+        if (next) next.focus();
+        return;
+      }
+      if (event.key === "Enter" && !event.shiftKey && event.target.matches("[data-draft]")) { event.preventDefault(); send(st); return; }
+      if (event.key === "Escape") {
+        if (st.overlay) { const wasMenu = st.overlay === "menu"; st.overlay = null; if (wasMenu) updateConversation(st); else updateOverlay(st); }
+        else if (st.reply) { st.reply = null; updateFoot(st); }
+      }
+      if ((event.key === "Enter" || event.key === " ") && event.target.matches("[role=switch]")) { event.preventDefault(); event.target.click(); }
+    });
+  }
+
+  // ---------------------------------------------------------------- simulations of live events
+  const SIMULATIONS = {
+    marek(st) {
+      let dm = directWith(st, "marek");
+      if (!dm) { dm = { id: "dm-marek", kind: "direct", memberIds: [VIEWER, "marek"], unread: 0, messages: [] }; st.data.push(dm); }
+      st.clock += 1;
+      dm.messages.push({ id: "live" + st.clock, by: "marek", day: TODAY, at: `10:${String(10 + st.clock).padStart(2, "0")}`, text: "Hi Ola! Are you free on Saturday? I could help with the garden 🌱" });
+      if (st.selected === dm.id) updateConversation(st);
+      else dm.unread += 1;
+      updateList(st);
+      updateCounts(st);
+    },
+    gone(st) {
+      const gifts = conversation(st, "gifts");
+      if (gifts.hidden) { gifts.hidden = false; updateList(st); return; }
+      open(st, "gifts", { focusComposer: false });
+      setTimeout(() => { gifts.hidden = true; updateList(st); updateCounts(st); updateConversation(st); }, 900);
+    },
+  };
+
+  // ---------------------------------------------------------------- mount
+  function mount(slot) {
+    const cfg = JSON.parse(slot.dataset.frame);
+    const st = { cfg, data: JSON.parse(JSON.stringify(SEED)), selected: null, screen: cfg.screen || (cfg.type === "phone" ? "list" : "conversation"), search: cfg.search || "", drafts: {}, reply: null, pending: cfg.pending || null, firstUnread: null, overlay: cfg.overlay || null, clock: 2 };
+    if (cfg.selected) select(st, cfg.selected);
+    if (cfg.reply) st.reply = cfg.reply;
+    if (cfg.draft) st.drafts[cfg.selected] = cfg.draft;
+    (cfg.hide || []).forEach((id) => { conversation(st, id).hidden = true; });
+    const el = document.createElement("div");
+    el.className = `frame frame-${cfg.type}${cfg.type === "phone" ? " is-phone" : ""}`;
+    el.dataset.theme = theme;
+    slot.appendChild(el);
+    st.el = el;
+    render(st);
+    if (cfg.interactive) bind(st);
+    if (cfg.id) st.id = cfg.id;
+    frames.push(st);
+  }
+
+  document.querySelectorAll(".frame-slot").forEach(mount);
+
+  document.querySelectorAll("[data-sim]").forEach((button) => button.addEventListener("click", () => {
+    const st = frames.find((f) => f.id === button.dataset.target);
+    if (st) SIMULATIONS[button.dataset.sim](st);
+  }));
+
+  document.querySelectorAll("[data-theme-set]").forEach((button) => button.addEventListener("click", () => {
+    theme = button.dataset.themeSet;
+    document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    frames.forEach((st) => { st.el.dataset.theme = theme; });
+  }));
+})();
+</script>
+</body>
+</html>

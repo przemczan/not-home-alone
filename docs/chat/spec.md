@@ -51,6 +51,37 @@ in the [README](README.md#open-questions).
 - **Permission none:** the member keeps their memberships but sees nothing
   until it is restored ([modules 0009](../modules/decisions/0009-none-hides-the-module.md)).
 
+## Screens
+
+The [mockup](research/chat-redesign.html) shows every screen and state.
+
+- **From 768px:** the list of rooms and people sits beside the open
+  conversation. `/chat` shows "Pick a conversation"; `/chat/<id>` opens one
+  beside the list, which stays mounted with its search and scroll position.
+- **Below 768px:** `/chat` is the list; opening an item shows the
+  conversation full screen with a back arrow, and the bottom bar is hidden
+  while the composer shows. Action menus open as sheets, and a long press on
+  a message opens its reactions and actions in one.
+- **The list:** search at the top, then **Rooms** (General first, then family
+  and private rooms, with "New room") and **People** (every active member).
+  Each item shows its unread count, and its name in bold when unread. A
+  view-only member sees only the people they already have a direct message
+  with; a removed member's closed direct message shows muted.
+- **One click on a person** opens the direct message with them, or makes it
+  and opens it (one per pair), with no dialog. A new direct message the other
+  member makes shows up live under People.
+- **Switching:** a conversation and its messages are prefetched on hover or
+  focus. ↑/↓ move within the list and Alt+↑/↓ open the previous or next
+  conversation. Each conversation keeps its own unsent draft.
+- **The conversation:** a header with the name, member count or "Direct
+  message", pins and an actions menu (members open in a sheet). Messages by
+  the same author within 5 minutes form a group, with the avatar and name on
+  the first only; day separators and a "New messages" line split them.
+- **States:** a new direct message ("Say hi to …"), an empty room, loading,
+  error, a closed direct message (no composer, a line saying why), view only
+  (a line in place of the composer) and "no longer available" when an open conversation is
+  hidden or deleted.
+
 ## Messages
 
 - @mentions, replies, reactions, pins, a typing line, and "Send to chat" from

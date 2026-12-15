@@ -10,3 +10,11 @@ export const chatPath: string = `/${CHAT_MODULE_KEY}`;
 export function conversationPath(conversationId: string): string {
   return `${chatPath}/${encodeURIComponent(conversationId)}`;
 }
+
+/** The conversation a path of Chat opens, if any. */
+export function conversationIdOf(pathname: string): string | undefined {
+  const prefix = `${chatPath}/`;
+  if (!pathname.startsWith(prefix)) return undefined;
+  const rest = pathname.slice(prefix.length);
+  return rest === "" || rest.includes("/") ? undefined : decodeURIComponent(rest);
+}

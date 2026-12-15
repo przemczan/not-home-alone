@@ -1,10 +1,13 @@
 import { chatRoutes, type ChatConversation, type ChatMessage } from "@nothomealone/contracts";
 import {
+  infiniteQueryOptions,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { callRoute } from "./client.ts";
@@ -58,17 +61,15 @@ export function useConversations() {
   });
 }
 
-/** A conversation; a private one the member isn't in is `not-found`. */
-export function useConversation(conversationId: string) {
-  return useQuery({
+function conversationQuery(conversationId: string) {
+  return queryOptions({
     queryKey: conversationQueryKey(conversationId),
     queryFn: () => callRoute(chatRoutes.getConversation, { params: { conversationId } }),
   });
 }
 
-/** A conversation's messages, newest page first; each next page is older. */
-export function useMessages(conversationId: string, enabled = true) {
-  return useInfiniteQuery({
+function messagesQuery(conversationId: string) {
+  return infiniteQueryOptions({
     queryKey: messagesQueryKey(conversationId),
     queryFn: ({ pageParam }) =>
       callRoute(chatRoutes.listMessages, {
@@ -77,8 +78,38 @@ export function useMessages(conversationId: string, enabled = true) {
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    enabled,
   });
+}
+
+/** A conversation; a private one the member isn't in is `not-found`. */
+export function useConversation(conversationId: string) {
+  return useQuery(conversationQuery(conversationId));
+}
+
+/** A conversation's messages, newest page first; each next page is older. */
+export function useMessages(conversationId: string, enabled = true) {
+  return useInfiniteQuery({ ...messagesQuery(conversationId), enabled });
+}
+
+/** How long a conversation read ahead counts as fresh, so pointing at it again reads nothing. */
+const PREFETCH_FRESH_MS = 10_000;
+
+/**
+ * Reads a conversation and its newest page of messages ahead, as the member points at it in the
+ * list, so it opens at once; opening it still reads both again, as the screen marks read only
+ * what it read itself. A failure is the screen's to show when it opens.
+ */
+export function prefetchConversation(queryClient: QueryClient, conversationId: string): void {
+  void queryClient
+    .query({ ...conversationQuery(conversationId), staleTime: PREFETCH_FRESH_MS })
+    .catch(ignoreFailure);
+  void queryClient
+    .infiniteQuery({ ...messagesQuery(conversationId), staleTime: PREFETCH_FRESH_MS })
+    .catch(ignoreFailure);
+}
+
+function ignoreFailure(): void {
+  // The screen reads it again as it opens, and shows the failure then.
 }
 
 /** Reads the member's unread messages over every conversation they see. */
@@ -165,13 +196,19 @@ export function useCreatePrivateRoom() {
   });
 }
 
-/** Gives the member's direct message with another, making it when they have none. */
+/**
+ * Gives the member's direct message with another, making it when they have none; the answer goes
+ * into its own query, so it opens without reading it again.
+ */
 export function useOpenDirectMessage() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (memberId: string) =>
       callRoute(chatRoutes.openDirectMessage, { body: { memberId } }),
-    onSuccess: () => refreshConversations(queryClient),
+    onSuccess: (conversation) => {
+      queryClient.setQueryData(conversationQueryKey(conversation.id), conversation);
+      return refreshConversations(queryClient);
+    },
   });
 }
 
@@ -356,12 +393,12 @@ export function useSendTyping(conversationId: string): () => void {
 }
 
 /** The conversations, whose names, members and order a change to one can make out of date. */
-function refreshConversations(queryClient: ReturnType<typeof useQueryClient>) {
+function refreshConversations(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
 }
 
 /** A conversation's messages, and the conversations, ordered by their latest message. */
-function refreshMessages(queryClient: ReturnType<typeof useQueryClient>, conversationId: string) {
+function refreshMessages(queryClient: QueryClient, conversationId: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),
     refreshConversations(queryClient),
@@ -369,7 +406,7 @@ function refreshMessages(queryClient: ReturnType<typeof useQueryClient>, convers
 }
 
 /** A conversation's pins, its messages' pin marks, and its pinned count. */
-function refreshPins(queryClient: ReturnType<typeof useQueryClient>, conversationId: string) {
+function refreshPins(queryClient: QueryClient, conversationId: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: pinsQueryKey(conversationId) }),
     queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),

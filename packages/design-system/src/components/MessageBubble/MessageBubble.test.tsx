@@ -52,6 +52,36 @@ describe("MessageBubble", () => {
     expect(screen.queryByText("Anna")).toBeNull();
   });
 
+  it("heads a group with the sender's name, avatar and time, and joins the bubbles after it", () => {
+    const sender = { name: "Ben Nowak", avatar: <Avatar name="Ben Nowak" /> };
+    const { rerender } = render(
+      <MessageBubble side="other" grouped="first" sender={sender} time="14:02" dateTime="t">
+        First
+      </MessageBubble>,
+    );
+    expect(screen.getByText("Ben Nowak")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Ben Nowak" })).toBeTruthy();
+    expect(screen.getByText("First").classList).toContain("rounded-bl-xs");
+
+    rerender(
+      <MessageBubble side="other" grouped="middle" sender={sender} time="14:03" dateTime="t">
+        Middle
+      </MessageBubble>,
+    );
+    expect(screen.queryByText("Ben Nowak")).toBeNull();
+    expect(screen.queryByRole("img", { name: "Ben Nowak" })).toBeNull();
+    expect(screen.getByText("Middle").classList).toContain("rounded-l-xs");
+    // Its time shows beside the bubble while the message is pointed at or focused.
+    expect(screen.getByText("14:03").parentElement?.classList).toContain("opacity-0");
+
+    rerender(
+      <MessageBubble side="own" grouped="last" time="14:04" dateTime="t">
+        Last
+      </MessageBubble>,
+    );
+    expect(screen.getByText("Last").classList).toContain("rounded-tr-xs");
+  });
+
   it("marks an edited message beside its time", () => {
     render(
       <MessageBubble side="own" time="14:05" dateTime="2026-12-13T14:05:00Z" edited="edited">
@@ -150,7 +180,7 @@ describe("MessageBubble", () => {
       </MessageBubble>,
     );
     const pin = screen.getByRole("img", { name: "Pinned" });
-    expect(pin.previousElementSibling?.tagName).toBe("TIME");
+    expect(pin.nextElementSibling?.querySelector("time")).not.toBeNull();
     expect(pin.querySelector("svg")).not.toBeNull();
     rerender(
       <MessageBubble side="other" time="14:05" dateTime="2026-12-13T14:05:00Z">

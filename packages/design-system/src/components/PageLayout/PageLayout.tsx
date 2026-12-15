@@ -7,7 +7,8 @@ const widthClasses = {
 } as const;
 
 // Undoes the app's page padding (16px on phones, page-padding from 768px) and grows to the height
-// left, for a split view that scrolls its own panes.
+// left, for a split view that scrolls its own panes. No w-full: the column stretches it, margins
+// included, where 100% would keep it the padded width and leave a strip on the right.
 const fillClasses = "-mx-4 -mt-4 min-h-0 flex-1 md:-m-page";
 
 export interface PageLayoutProps {
@@ -49,9 +50,11 @@ export function PageLayout({
   return (
     <div
       data-slot="page-layout"
+      // The app's frame keeps a filling page to the height left (apps/web root-layout.tsx).
+      data-fill={fill ? "" : undefined}
       className={cn(
-        "flex w-full min-w-0 flex-col",
-        fill ? fillClasses : ["mx-auto gap-4", widthClasses[width]],
+        "flex min-w-0 flex-col",
+        fill ? fillClasses : ["mx-auto w-full gap-4", widthClasses[width]],
         className,
       )}
     >

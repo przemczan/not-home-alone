@@ -5,12 +5,18 @@
   "list": {
     "title": "Czat",
     "loadFailed": "Nie udało się wczytać rozmów. Spróbuj ponownie.",
-    "empty": "Na razie jest tylko Ogólny. Załóż pokój na jakiś temat, prywatny pokój dla kilku osób albo napisz wiadomość prywatną.",
-    "emptyViewOnly": "Na razie jest tylko Ogólny.",
     "unread_one": "{{count}} nieprzeczytana wiadomość",
     "unread_few": "{{count}} nieprzeczytane wiadomości",
     "unread_many": "{{count}} nieprzeczytanych wiadomości",
-    "unread_other": "{{count}} nieprzeczytanej wiadomości"
+    "unread_other": "{{count}} nieprzeczytanej wiadomości",
+    "search": "Szukaj pokoi i osób",
+    "rooms": "Pokoje",
+    "people": "Osoby",
+    "newRoom": "Nowy pokój",
+    "removed": "Usunięty",
+    "noMatch": "Żaden pokój ani osoba nie pasuje do „{{query}}”.",
+    "loading": "Wczytywanie rozmów",
+    "retry": "Spróbuj ponownie"
   },
   "kind": {
     "general": "Cała rodzina",
@@ -19,24 +25,15 @@
     "direct": "Wiadomość prywatna"
   },
   "new": {
-    "menu": "Nowa",
-    "room": "Pokój",
-    "privateRoom": "Pokój prywatny",
-    "directMessage": "Wiadomość prywatna",
     "roomTitle": "Nowy pokój",
     "roomHint": "Pokój widzi każdy w rodzinie, kto korzysta z czatu.",
-    "privateRoomTitle": "Nowy pokój prywatny",
-    "privateRoomHint": "Pokój prywatny widzisz tylko Ty i osoby, które wybierzesz.",
-    "directMessageTitle": "Nowa wiadomość prywatna",
     "name": "Nazwa",
     "members": "Członkowie",
-    "member": "Z kim",
-    "pickMember": "Wybierz osobę",
     "create": "Utwórz",
-    "open": "Otwórz",
     "needsName": "Nadaj pokojowi nazwę.",
     "needsMembers": "Wybierz co najmniej jedną osobę.",
-    "needsMember": "Wybierz osobę, do której chcesz napisać."
+    "private": "Pokój prywatny",
+    "privateHint": "Widzą go tylko wybrane osoby i Ty."
   },
   "dialog": {
     "close": "Zamknij",
@@ -46,14 +43,19 @@
   "conversation": {
     "backToChat": "Wszystkie rozmowy",
     "gone": "Ta rozmowa nie jest już dostępna",
-    "loadFailed": "Nie udało się wczytać rozmowy. Spróbuj ponownie."
+    "loadFailed": "Nie udało się wczytać rozmowy. Spróbuj ponownie.",
+    "goneBody": "Została usunięta albo nie należysz już do jej członków.",
+    "readOnly": "Możesz czytać tę rozmowę, ale nie możesz w niej pisać.",
+    "loading": "Wczytywanie rozmowy"
   },
   "actions": {
     "menu": "Działania na rozmowie",
     "members": "Członkowie",
     "rename": "Zmień nazwę",
     "leave": "Opuść",
-    "delete": "Usuń"
+    "delete": "Usuń",
+    "pins": "Przypięte wiadomości",
+    "about": "{{kind}} · {{members}}"
   },
   "rename": {
     "title": "Zmień nazwę pokoju",
@@ -77,7 +79,8 @@
     "count_other": "{{count}} osoby",
     "addTitle": "Dodaj członków",
     "add": "Dodaj",
-    "noneToAdd": "Nie ma już nikogo do dodania."
+    "noneToAdd": "Nie ma już nikogo do dodania.",
+    "open": "Członkowie, {{count}}"
   },
   "messages": {
     "today": "Dzisiaj",
@@ -100,18 +103,20 @@
     "unpin": "Odepnij",
     "pinned": "Przypięta",
     "newMessages": "Nowe wiadomości",
-    "seenBy": "Widziane przez: {{names}}"
+    "seenBy": "Widziane przez: {{names}}",
+    "loading": "Wczytywanie wiadomości"
   },
   "composer": {
     "label": "Wiadomość",
-    "placeholder": "Napisz wiadomość",
+    "placeholder": "Wiadomość do: {{name}}",
     "send": "Wyślij",
     "closed": "{{name}} nie należy już do rodziny, więc w tej rozmowie nie można pisać nowych wiadomości.",
     "closedNow": "W tej rozmowie nie można już pisać nowych wiadomości.",
     "attach": "Załącz pliki",
     "fileInput": "Pliki do załączenia",
     "drop": "Upuść pliki, aby je załączyć",
-    "dropDescription": "Do {{max}} plików w jednej wiadomości"
+    "dropDescription": "Do {{max}} plików w jednej wiadomości",
+    "hint": "Enter wysyła · Shift+Enter zaczyna nowy wiersz"
   },
   "files": {
     "tooMany": "Do wiadomości możesz załączyć najwyżej {{max}} plików",
@@ -226,14 +231,11 @@
     }
   },
   "pins": {
-    "bar_one": "{{count}} przypięta wiadomość",
-    "bar_few": "{{count}} przypięte wiadomości",
-    "bar_many": "{{count}} przypiętych wiadomości",
-    "bar_other": "{{count}} przypiętej wiadomości",
     "title": "Przypięte wiadomości",
     "empty": "Nie ma przypiętych wiadomości.",
     "loadFailed": "Nie udało się wczytać przypiętych wiadomości. Spróbuj ponownie.",
-    "unpin": "Odepnij"
+    "unpin": "Odepnij",
+    "more": "Przypięte: {{count}}"
   },
   "typing": {
     "one": "{{name}} pisze…",
@@ -278,5 +280,20 @@
     "newFiles_few": "{{author}} wysyła {{count}} pliki",
     "newFiles_many": "{{author}} wysyła {{count}} plików",
     "newFiles_other": "{{author}} wysyła {{count}} pliku"
+  },
+  "pick": {
+    "title": "Wybierz rozmowę",
+    "body": "Wybierz pokój lub osobę, aby zacząć rozmowę.",
+    "keys": "Alt+↑ i Alt+↓ przechodzą między rozmowami"
+  },
+  "direct": {
+    "sayHi": "Przywitaj się z: {{name}}",
+    "start": "To początek Waszych wiadomości bezpośrednich ({{name}}). Widzicie je tylko Wy dwoje.",
+    "openFailed": "Nie udało się otworzyć wiadomości bezpośredniej ({{name}}). Spróbuj ponownie.",
+    "message": "Napisz do: {{name}}"
+  },
+  "room": {
+    "emptyFamily": "Ten pokój widzą wszyscy w rodzinie, którzy korzystają z czatu.",
+    "emptyPrivate": "Ten pokój widzą tylko jego członkowie."
   }
 }
