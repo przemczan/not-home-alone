@@ -38,6 +38,7 @@ an API that a future native mobile app can use.
 
 - [Docs index](../README.md)
 - [modules](../modules/README.md), [live-updates](../live-updates/README.md), [installation](../installation/README.md).
+- [mobile-app](../mobile-app/README.md): the native mobile app's stack, on the API described here.
 - Reference: the-office's `AGENTS.md`, `apps/service/docs/module-template.md` and `tools/lint-rules/`.
 - Reference: not-unreachable's `docs/design/stack.md` (Fastify, SQLite, one process serving the API and the web app).
 

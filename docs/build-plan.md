@@ -226,6 +226,7 @@ These are not build parts. A later Initiative picks each one up:
   ([notifications README › Later: mobile app](notifications/README.md#later-mobile-app)),
   [architecture/spec.md › The mobile app](architecture/spec.md#the-mobile-app)
   and [live-updates/spec.md › The mobile app](live-updates/spec.md#the-mobile-app).
+  Its foundations are decided in [mobile-app](mobile-app/README.md).
 - **Webhooks and Home Assistant**
   ([architecture 0018](architecture/decisions/0018-webhooks-and-home-assistant-later.md)).
 - **Integration sessions**
