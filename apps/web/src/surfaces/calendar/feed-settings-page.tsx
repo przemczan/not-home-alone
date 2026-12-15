@@ -12,6 +12,7 @@ import {
   DataTable,
   Dialog,
   PageHeader,
+  PageLayout,
   Switch,
   useToast,
   type CopyOutcome,
@@ -43,11 +44,11 @@ export function CalendarSettingsPage() {
   const session = useSession();
   const admin = session.data?.signedIn === true && actsAsAdmin(session.data.member);
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader eyebrow={<BackLink />} title={t("feed.pageTitle")} />
       <PhoneCalendarSection />
       {admin ? <MemberFeedLinksSection /> : null}
-    </div>
+    </PageLayout>
   );
 }
 

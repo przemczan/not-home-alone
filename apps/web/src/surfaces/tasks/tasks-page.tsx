@@ -6,6 +6,7 @@ import {
   EmptyState,
   Icon,
   PageHeader,
+  PageLayout,
   SegmentedControl,
   TabPanel,
   Tabs,
@@ -48,7 +49,7 @@ export function TasksPage() {
   const [view, setView] = useState<TaskView>("mine");
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         title={t("list.title")}
         actions={
@@ -96,7 +97,7 @@ export function TasksPage() {
           />
         )}
       </TabPanel>
-    </div>
+    </PageLayout>
   );
 }
 

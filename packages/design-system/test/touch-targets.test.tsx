@@ -38,12 +38,18 @@ import {
   Drawer,
   DropZone,
   EmptyState,
+  ErrorState,
   Field,
+  FieldGroup,
+  FieldRow,
+  FormActions,
+  FormDialog,
   Icon,
   IconButton,
   IconButtonLink,
   ImageViewer,
   Input,
+  LoadingState,
   MarkdownEditor,
   MarkdownView,
   MentionInput,
@@ -54,6 +60,7 @@ import {
   MessageBubble,
   MessageQuote,
   PageHeader,
+  PageLayout,
   Pagination,
   PasswordInput,
   ProgressBar,
@@ -62,6 +69,7 @@ import {
   ReactionChips,
   ReactionPicker,
   RadioGroup,
+  Section,
   SegmentedControl,
   Select,
   SelectMenu,
@@ -551,6 +559,89 @@ const cases: Readonly<Record<string, Case>> = {
       expect(await screen.findByRole("region", { name: "Drop files to upload" })).toBeTruthy();
     },
     targets: 0,
+  },
+  ErrorState: {
+    element: (
+      <ErrorState
+        title="The files didn't load."
+        description="Check the connection."
+        onRetry={() => undefined}
+        retryLabel="Try again"
+      />
+    ),
+    targets: 1,
+  },
+  FieldGroup: {
+    element: (
+      <FieldGroup legend="When">
+        <Input label="Starts" />
+      </FieldGroup>
+    ),
+    targets: 1,
+  },
+  FieldRow: {
+    element: (
+      <FieldRow>
+        <Input label="Date" />
+        <Input label="Time" />
+      </FieldRow>
+    ),
+    targets: 2,
+  },
+  FormActions: {
+    element: (
+      <FormActions
+        error={<Alert tone="danger">The folder wasn't saved.</Alert>}
+        destructive={<Button variant="danger">Delete</Button>}
+        cancel={<Button variant="secondary">Cancel</Button>}
+        primary={<Button type="submit">Save changes</Button>}
+      />
+    ),
+    targets: 3,
+  },
+  FormDialog: {
+    element: (
+      <FormDialog
+        open
+        onOpenChange={() => undefined}
+        title="New folder"
+        description="Folders are your own."
+        primary={{ label: "Make the folder" }}
+        cancelLabel="Cancel"
+        closeLabel="Close"
+        onSubmit={() => undefined}
+      >
+        <Input label="Name" />
+      </FormDialog>
+    ),
+    targets: 4,
+  },
+  LoadingState: {
+    element: <LoadingState label="Loading files" rows={2} slowMessage="This is taking longer." />,
+    targets: 0,
+  },
+  PageLayout: {
+    element: (
+      <PageLayout
+        width="narrow"
+        header={<PageHeader title="Files" actions={<Button>Upload</Button>} />}
+      >
+        <Card>Content</Card>
+      </PageLayout>
+    ),
+    targets: 1,
+  },
+  Section: {
+    element: (
+      <Section
+        title="Members"
+        description="Everyone in the family."
+        actions={<Button>Invite</Button>}
+      >
+        Rows
+      </Section>
+    ),
+    targets: 1,
   },
   EmptyState: {
     element: <EmptyState title="No files yet" action={<Button>Upload files</Button>} />,

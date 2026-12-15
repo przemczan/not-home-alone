@@ -6,6 +6,7 @@ import {
   DescriptionList,
   Icon,
   PageHeader,
+  PageLayout,
 } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -37,23 +38,25 @@ export function MemberPage({
 
   if (members.isError) {
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageLayout>
         {backLink}
         <Alert tone="danger">{t("members.loadFailed")}</Alert>
-      </div>
+      </PageLayout>
     );
   }
-  if (!members.isSuccess || viewer === undefined) return backLink;
+  if (!members.isSuccess || viewer === undefined) {
+    return <PageLayout>{backLink}</PageLayout>;
+  }
   // A removed member's page is gone, as the server answers for their every route.
   const member = members.data.members.find(
     (candidate) => candidate.id === memberId && candidate.state !== "removed",
   );
   if (member === undefined) {
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageLayout>
         {backLink}
         <Alert tone="danger">{t("member.notFound")}</Alert>
-      </div>
+      </PageLayout>
     );
   }
   return <MemberDetails viewer={viewer} member={member} surfaces={surfaces} backLink={backLink} />;
@@ -75,7 +78,7 @@ function MemberDetails({
   const self = viewer.id === member.id;
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         eyebrow={backLink}
         title={
@@ -92,9 +95,8 @@ function MemberDetails({
           </span>
         }
         description={t("member.username", { username: member.username })}
-      >
-        <MemberBadges member={member} />
-      </PageHeader>
+      />
+      <MemberBadges member={member} />
       {member.birthday === null ? null : <BirthdayDetails birthday={member.birthday} />}
       {sections.map(({ key, Component }) => (
         <Component key={key} viewer={viewer} member={member} surfaces={surfaces} />
@@ -104,7 +106,7 @@ function MemberDetails({
           {self ? t("member.nothingForSelf") : t("member.nothingToManage")}
         </p>
       ) : null}
-    </div>
+    </PageLayout>
   );
 }
 

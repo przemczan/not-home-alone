@@ -259,7 +259,7 @@
   --nha-sidebar-collapsed: 56px; /* Collapsed (icons-only) sidebar width. */
   --nha-topbar-height: 56px; /* Sticky topbar height. */
   --nha-bottom-bar-height: 64px; /* Phone bottom bar height, above the bottom safe area. */
-  --nha-page-padding: 24px; /* Padding around page content. */
+  --nha-page-padding: 32px; /* Padding around page content from 768px; 16px (space-4) on phones. */
   --nha-card-padding: 20px; /* Card body padding. */
   --nha-field-xs: 112px; /* Field width: numbers. */
   --nha-field-sm: 128px; /* Field width: times. */

@@ -2,6 +2,7 @@ import { expect, test } from "./support/test.ts";
 import { watchCspViolations } from "./support/csp.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
+import { familyHeader } from "./support/navigation.ts";
 
 test("the shell loads in the instance's default language", async ({ page }) => {
   await page.goto("/");
@@ -121,4 +122,56 @@ test("a theme choice is kept on the device, and shows before the app renders", a
     expect(await page.evaluate(() => window.localStorage.getItem("nha-theme"))).toBeNull();
   });
   expect(await cspViolations()).toEqual([]);
+});
+
+test("the Settings tab bar stays put, whatever the section's description", async ({ browser }) => {
+  const [page] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
+
+  /** The tab bar's height and its bottom edge, from the viewport's top, on the section's page. */
+  async function tabBarOn(path: string, section: string) {
+    await page.goto(path);
+    const sections = page.getByRole("navigation", { name: "Sekcje ustawień" });
+    await expect(sections.getByRole("link", { name: section })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    // The page header's tab strip, which holds the tabs.
+    const box = await page.locator('[data-slot="page-header-tabs"]').boundingBox();
+    if (box === null) throw new Error(`No tab bar on ${path}`);
+    return { height: box.height, bottom: box.y + box.height };
+  }
+
+  for (const viewport of [
+    { width: 360, height: 800 },
+    { width: 1280, height: 800 },
+  ]) {
+    await test.step(`at ${viewport.width}px`, async () => {
+      await page.setViewportSize(viewport);
+      // Family and Sign-in have descriptions of different lengths.
+      const family = await tabBarOn("/settings/family", "Rodzina");
+      const signIn = await tabBarOn("/settings/sign-in", "Logowanie");
+      expect(family.height, "the tab bar's height").toBe(48);
+      expect(signIn, "the tab bar on Sign-in, as on Family").toEqual(family);
+    });
+  }
+});
+
+test("from desktop width the side bar holds the bell and the avatar menu, and there is no top bar", async ({
+  browser,
+}) => {
+  const [page] = await signedInFamily(browser, [{ role: "parent" }]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.goto("/");
+
+  const sideBar = familyHeader(page);
+  await expect(sideBar.getByRole("link", { name: /^Powiadomienia/ })).toBeVisible();
+  await expect(sideBar.getByRole("button", { name: /^Konto: / })).toBeVisible();
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expectTouchFriendly(page);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  const appBar = page.getByRole("banner");
+  await expect(appBar.getByRole("link", { name: /^Powiadomienia/ })).toBeVisible();
+  await expect(appBar.getByRole("button", { name: /^Konto: / })).toBeVisible();
 });

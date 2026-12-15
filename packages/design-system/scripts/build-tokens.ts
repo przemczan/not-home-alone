@@ -166,7 +166,8 @@ const focusRingInsetUtility = `@utility focus-ring-inset {
 /**
  * Padding for the device's safe areas (a notch, the home indicator), which the page reaches with
  * `viewport-fit=cover`. `pb-safe-bottom-bar` is a phone page's bottom padding: the 16px page padding
- * (space-4) above the bottom bar and the safe area under it.
+ * (space-4) above the bottom bar and the safe area under it. `top-safe-app-bar` sticks an element
+ * under the phone's app bar, which is the topbar's height plus the top safe area.
  */
 const safeAreaUtilities = `@utility pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
@@ -186,6 +187,10 @@ const safeAreaUtilities = `@utility pt-safe {
 
 @utility pb-safe-bottom-bar {
   padding-bottom: calc(var(--nha-space-4) + var(--nha-bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+@utility top-safe-app-bar {
+  top: calc(var(--nha-topbar-height) + env(safe-area-inset-top, 0px));
 }
 
 @utility scroll-mb-safe-bottom-bar {

@@ -16,6 +16,7 @@ import {
   DataTable,
   Input,
   PageHeader,
+  PageLayout,
 } from "@nothomealone/design-system";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -50,14 +51,14 @@ function FilesSettings({ surfaces }: { readonly surfaces: readonly WebSurface[] 
   const { t } = useTranslation();
   const settings = useFileSettings();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.files.title")} description={t("settings.files.intro")}>
         <SettingsSections current="files" />
       </PageHeader>
       {settings.isError ? <Alert tone="danger">{t("settings.files.loadFailed")}</Alert> : null}
       {settings.isSuccess ? <FileSettingsForm settings={settings.data} /> : null}
       <StorageUseCard surfaces={surfaces} />
-    </div>
+    </PageLayout>
   );
 }
 

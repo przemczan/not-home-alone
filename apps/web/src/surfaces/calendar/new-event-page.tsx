@@ -1,4 +1,4 @@
-import { Alert, PageHeader } from "@nothomealone/design-system";
+import { Alert, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackLink } from "./event-parts.tsx";
@@ -29,7 +29,7 @@ export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
   const { family } = useShownTimeZone();
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader eyebrow={<BackLink />} title={t("form.newTitle")} />
       {viewer === undefined || family === undefined ? null : mayEdit(viewer) ? (
         <EventForm
@@ -47,6 +47,6 @@ export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
       ) : (
         <Alert tone="danger">{t("errors.modulePermissionTooLow", { ns: "common" })}</Alert>
       )}
-    </div>
+    </PageLayout>
   );
 }

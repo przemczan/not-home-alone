@@ -1,5 +1,5 @@
 import type { SignInMethods } from "@nothomealone/contracts";
-import { Alert, PageHeader } from "@nothomealone/design-system";
+import { Alert, PageHeader, PageLayout } from "@nothomealone/design-system";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useOwnSignInMethods } from "../../../api/sign-in-methods.ts";
@@ -30,12 +30,12 @@ export function SignInMethodsPage() {
   const { t } = useTranslation("accounts");
   const methods = useOwnSignInMethods();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("signInMethods.title")} description={t("signInMethods.intro")} />
       {methods.isError ? <Alert tone="danger">{t("signInMethods.loadFailed")}</Alert> : null}
       {methods.isSuccess
         ? sections.map(([key, Section]) => <Section key={key} methods={methods.data} />)
         : null}
-    </div>
+    </PageLayout>
   );
 }

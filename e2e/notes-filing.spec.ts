@@ -1,7 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import { memberIdByUsername, signedInFamily } from "./support/family.ts";
 import { apiHeaders, ORIGIN } from "./support/instance.ts";
+import { expectTouchFriendly, isPhone } from "./support/layout.ts";
 import { makeNote, noteCard, shareNote } from "./support/notes.ts";
 import { displayNameOf, openLive, unique } from "./support/shopping-list.ts";
 
@@ -10,10 +11,23 @@ function folderBar(page: Page) {
   return page.getByRole("navigation", { name: "Foldery" });
 }
 
-/** Makes a folder of the colour through the "New folder" dialog; the screen then shows it. */
+/**
+ * Makes a folder of the colour through the "New folder" form: a sheet from the screen's foot on a
+ * phone, a dialog in the middle from 768px. The screen then shows it.
+ */
 async function makeFolder(page: Page, name: string, colour: string): Promise<void> {
   await folderBar(page).getByRole("button", { name: "Nowy folder" }).click();
   const dialog = page.getByRole("dialog", { name: "Nowy folder" });
+  await expect(dialog).toBeVisible();
+  // Measured once the sheet or dialog has finished opening.
+  await expectTouchFriendly(page);
+  await expectFormOpensForTheWidth(page, dialog);
+
+  // Made without a name, the form says so at the field and puts the focus there.
+  await dialog.getByRole("button", { name: "Utwórz folder" }).click();
+  await expect(dialog.getByText("Nadaj folderowi nazwę.")).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Nazwa" })).toBeFocused();
+
   await dialog.getByRole("textbox", { name: "Nazwa" }).fill(name);
   await dialog
     .getByRole("radiogroup", { name: "Kolor" })
@@ -23,6 +37,20 @@ async function makeFolder(page: Page, name: string, colour: string): Promise<voi
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/notes\\?folder=`));
   await expect(folderBar(page).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+}
+
+/** A form opens as a bottom sheet on a phone and as a centred dialog from 768px (spec.md › Forms). */
+async function expectFormOpensForTheWidth(page: Page, form: Locator): Promise<void> {
+  const viewport = page.viewportSize();
+  const box = await form.boundingBox();
+  if (viewport === null || box === null) throw new Error("The form has no box on the page");
+  if (isPhone(page)) {
+    expect(box.y + box.height, "the sheet's foot").toBeCloseTo(viewport.height, 0);
+    expect(box.width, "the sheet's width").toBeCloseTo(viewport.width, 0);
+  } else {
+    expect(box.y + box.height, "the dialog's foot").toBeLessThan(viewport.height);
+    expect(box.width, "the dialog's width").toBeLessThanOrEqual(560);
+  }
 }
 
 /** Opens the actions menu of the note's card. */

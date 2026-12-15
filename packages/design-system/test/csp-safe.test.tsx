@@ -37,12 +37,18 @@ import {
   Drawer,
   DropZone,
   EmptyState,
+  ErrorState,
   Field,
+  FieldGroup,
+  FieldRow,
+  FormActions,
+  FormDialog,
   Icon,
   IconButton,
   IconButtonLink,
   ImageViewer,
   Input,
+  LoadingState,
   Logo,
   MarkdownEditor,
   MarkdownView,
@@ -54,6 +60,7 @@ import {
   MessageBubble,
   MessageQuote,
   PageHeader,
+  PageLayout,
   Pagination,
   PasswordInput,
   ProgressBar,
@@ -62,6 +69,7 @@ import {
   ReactionChips,
   ReactionPicker,
   RadioGroup,
+  Section,
   SegmentedControl,
   Select,
   SelectMenu,
@@ -734,6 +742,81 @@ const cases: Readonly<Record<string, Case>> = {
       >
         Fields
       </Drawer>
+    ),
+  },
+  ErrorState: {
+    element: (
+      <ErrorState
+        title="The files didn't load."
+        description="Check the connection."
+        onRetry={() => undefined}
+        retryLabel="Try again"
+      />
+    ),
+  },
+  FieldGroup: {
+    element: (
+      <FieldGroup legend="When">
+        <Input label="Starts" />
+      </FieldGroup>
+    ),
+  },
+  FieldRow: {
+    element: (
+      <FieldRow>
+        <Input label="Date" />
+        <Input label="Time" />
+      </FieldRow>
+    ),
+  },
+  FormActions: {
+    element: (
+      <FormActions
+        error={<Alert tone="danger">The folder wasn't saved.</Alert>}
+        destructive={<Button variant="danger">Delete</Button>}
+        cancel={<Button variant="secondary">Cancel</Button>}
+        primary={<Button type="submit">Save changes</Button>}
+      />
+    ),
+  },
+  FormDialog: {
+    element: (
+      <FormDialog
+        open
+        onOpenChange={() => undefined}
+        title="New folder"
+        description="Folders are your own."
+        primary={{ label: "Make the folder" }}
+        cancelLabel="Cancel"
+        closeLabel="Close"
+        onSubmit={() => undefined}
+      >
+        <Input label="Name" />
+      </FormDialog>
+    ),
+  },
+  LoadingState: {
+    element: <LoadingState label="Loading files" rows={2} slowMessage="This is taking longer." />,
+  },
+  PageLayout: {
+    element: (
+      <PageLayout
+        width="narrow"
+        header={<PageHeader title="Files" actions={<Button>Upload</Button>} />}
+      >
+        <Card>Content</Card>
+      </PageLayout>
+    ),
+  },
+  Section: {
+    element: (
+      <Section
+        title="Members"
+        description="Everyone in the family."
+        actions={<Button>Invite</Button>}
+      >
+        Rows
+      </Section>
     ),
   },
   EmptyState: {

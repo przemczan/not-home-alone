@@ -13,6 +13,7 @@ import {
   Dialog,
   Icon,
   PageHeader,
+  PageLayout,
   Textarea,
   useToast,
 } from "@nothomealone/design-system";
@@ -75,13 +76,15 @@ export function TaskPage({ taskId }: { readonly taskId: string }) {
     // A task deleted while the member looks at it, or another's private one, is not found.
     const notFound = problemTypeOf(details.error) === problemTypes.notFound;
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageLayout>
         {backLink}
         <Alert tone="danger">{t(notFound ? "task.notFound" : "task.loadFailed")}</Alert>
-      </div>
+      </PageLayout>
     );
   }
-  if (!details.isSuccess || viewer === undefined) return backLink;
+  if (!details.isSuccess || viewer === undefined) {
+    return <PageLayout>{backLink}</PageLayout>;
+  }
   const task = details.data;
 
   if (editing) {
@@ -89,15 +92,15 @@ export function TaskPage({ taskId }: { readonly taskId: string }) {
       setEditing(false);
     };
     return (
-      <div className="flex min-w-0 flex-col gap-6">
+      <PageLayout width="narrow">
         <PageHeader eyebrow={backLink} title={t("form.editTitle")} />
         <TaskForm task={task} onSaved={close} onCancel={close} />
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <TaskHeading
         task={task}
         viewer={viewer}
@@ -110,7 +113,7 @@ export function TaskPage({ taskId }: { readonly taskId: string }) {
       <TaskFacts task={task} />
       {task.checklist.length > 0 ? <Checklist task={task} viewer={viewer} /> : null}
       <TaskComments task={task} viewer={viewer} />
-    </div>
+    </PageLayout>
   );
 }
 

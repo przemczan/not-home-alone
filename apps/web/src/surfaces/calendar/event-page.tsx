@@ -8,6 +8,7 @@ import {
   Dialog,
   Icon,
   PageHeader,
+  PageLayout,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -55,18 +56,20 @@ export function EventPage({
     // An event deleted while the member looks at it, or another's private one, is not found.
     const notFound = problemTypeOf(details.error) === problemTypes.notFound;
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageLayout>
         {backLink}
         <Alert tone="danger">{t(notFound ? "event.notFound" : "event.loadFailed")}</Alert>
-      </div>
+      </PageLayout>
     );
   }
-  if (!details.isSuccess || viewer === undefined || family === undefined) return backLink;
+  if (!details.isSuccess || viewer === undefined || family === undefined) {
+    return <PageLayout>{backLink}</PageLayout>;
+  }
   const event = details.data;
 
   if (editing) {
     return (
-      <div className="flex min-w-0 flex-col gap-6">
+      <PageLayout width="narrow">
         <PageHeader eyebrow={backLink} title={t("form.editTitle")} />
         <EventForm
           event={event}
@@ -80,12 +83,12 @@ export function EventPage({
             setEditing(false);
           }}
         />
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <EventHeading
         event={event}
         viewer={viewer}
@@ -98,7 +101,7 @@ export function EventPage({
       <EventFacts event={event} />
       <MyReminders event={event} />
       <EventComments event={event} viewer={viewer} />
-    </div>
+    </PageLayout>
   );
 }
 

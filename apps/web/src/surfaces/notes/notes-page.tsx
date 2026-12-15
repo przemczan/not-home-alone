@@ -6,6 +6,7 @@ import {
   EmptyState,
   Icon,
   PageHeader,
+  PageLayout,
   useToast,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
@@ -46,7 +47,7 @@ export function NotesPage({ search }: { readonly search: NotesSearch }) {
     search.folder !== undefined && problemTypeOf(notes.error) === problemTypes.notFound;
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         title={t("list.title")}
         actions={
@@ -78,7 +79,7 @@ export function NotesPage({ search }: { readonly search: NotesSearch }) {
       {notes.isSuccess && notes.data.notes.length > 0 ? (
         <NoteSections notes={notes.data.notes} canEdit={canEdit} />
       ) : null}
-    </div>
+    </PageLayout>
   );
 }
 

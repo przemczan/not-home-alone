@@ -1,9 +1,9 @@
 import type { NoteVersionEntry } from "@nothomealone/contracts";
-import { Alert, Button, Drawer, Icon } from "@nothomealone/design-system";
+import { Alert, Button, Drawer, Icon, useMediaQuery } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNoteVersions } from "../../api/notes.ts";
-import { SIDE_BAR_QUERY, useMediaQuery } from "../../shell/use-media-query.ts";
+import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { NoteVersionView, VersionLabel, VersionSaved } from "./note-version-view.tsx";
 
 /**

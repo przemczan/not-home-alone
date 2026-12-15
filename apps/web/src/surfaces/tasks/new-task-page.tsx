@@ -1,4 +1,4 @@
-import { Alert, PageHeader } from "@nothomealone/design-system";
+import { Alert, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { tasksPath, taskPath } from "./paths.ts";
@@ -14,7 +14,7 @@ export function NewTaskPage() {
   const viewer = useTaskViewer();
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader eyebrow={<BackLink />} title={t("form.newTitle")} />
       {viewer === undefined ? null : mayEdit(viewer) ? (
         <TaskForm
@@ -28,6 +28,6 @@ export function NewTaskPage() {
       ) : (
         <Alert tone="danger">{t("errors.modulePermissionTooLow", { ns: "common" })}</Alert>
       )}
-    </div>
+    </PageLayout>
   );
 }

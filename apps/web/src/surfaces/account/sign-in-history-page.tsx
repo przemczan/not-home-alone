@@ -1,4 +1,4 @@
-import { PageHeader } from "@nothomealone/design-system";
+import { PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useOwnSignIns } from "../../api/audit-log.ts";
 import { AuditEntriesList } from "../../shell/audit-entries-list.tsx";
@@ -8,7 +8,7 @@ export function SignInHistoryPage() {
   const { t } = useTranslation("accounts");
   const signIns = useOwnSignIns();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("signInHistory.title")} description={t("signInHistory.intro")} />
       <AuditEntriesList
         query={signIns}
@@ -19,6 +19,6 @@ export function SignInHistoryPage() {
         moduleName={(key) => key}
         showPeople={false}
       />
-    </div>
+    </PageLayout>
   );
 }

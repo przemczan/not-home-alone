@@ -9,7 +9,7 @@ import {
   type FirstAdmin,
 } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { goTo } from "./support/navigation.ts";
+import { familyHeader, goTo } from "./support/navigation.ts";
 import {
   enterCode,
   expectQrCode,
@@ -89,7 +89,7 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await expectTouchFriendly(page);
     const recoveryCodes = await saveRecoveryCodes(page, "Dalej");
     await expect(page.getByRole("button", { name: "Konto: Mama" })).toBeVisible();
-    await expect(page.getByRole("banner")).toContainText(FAMILY_NAME);
+    await expect(familyHeader(page)).toContainText(FAMILY_NAME);
     admin = { ...credentials, setupKey, recoveryCodes, lastUsedStep: step };
   });
   if (admin === undefined) throw new Error("Set-up made no admin");

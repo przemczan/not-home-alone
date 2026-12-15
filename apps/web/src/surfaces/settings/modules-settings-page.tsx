@@ -1,5 +1,5 @@
 import { problemTypes, type ModuleEntry } from "@nothomealone/contracts";
-import { Alert, Card, PageHeader, Switch } from "@nothomealone/design-system";
+import { Alert, Card, PageHeader, PageLayout, Switch } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useModules, useSwitchModule } from "../../api/modules.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
@@ -38,7 +38,7 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
           : t(commonErrorKey(error));
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.modules.title")} description={t("settings.modules.intro")}>
         <SettingsSections current="modules" />
       </PageHeader>
@@ -71,6 +71,6 @@ function ModuleSwitches({ surfaces }: { readonly surfaces: readonly WebSurface[]
         </Card>
       ) : null}
       {switchError === undefined ? null : <Alert tone="danger">{switchError}</Alert>}
-    </div>
+    </PageLayout>
   );
 }

@@ -16,6 +16,7 @@ import {
   DescriptionList,
   Disclosure,
   PageHeader,
+  PageLayout,
   ProgressBar,
   type CopyFieldMessages,
 } from "@nothomealone/design-system";
@@ -59,13 +60,13 @@ function UpdatesSettings() {
   const { t } = useTranslation();
   const updates = useUpdates();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.updates.title")} description={t("settings.updates.intro")}>
         <SettingsSections current="updates" />
       </PageHeader>
       {updates.isError ? <Alert tone="danger">{t("settings.updates.loadFailed")}</Alert> : null}
       {updates.isSuccess ? <Updates overview={updates.data} /> : null}
-    </div>
+    </PageLayout>
   );
 }
 

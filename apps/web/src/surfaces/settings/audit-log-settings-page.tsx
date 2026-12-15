@@ -13,6 +13,7 @@ import {
   Button,
   Input,
   PageHeader,
+  PageLayout,
   Select,
   type SelectOption,
 } from "@nothomealone/design-system";
@@ -42,7 +43,7 @@ function AuditLog({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const settings = useSecuritySettings();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.auditLog.title")} description={t("settings.auditLog.intro")}>
         <SettingsSections current="audit-log" />
       </PageHeader>
@@ -50,7 +51,7 @@ function AuditLog({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
       {settings.isError ? <Alert tone="danger">{t("settings.security.loadFailed")}</Alert> : null}
       {settings.isSuccess ? <Retention settings={settings.data} /> : null}
       <AuditEvents surfaces={surfaces} />
-    </div>
+    </PageLayout>
   );
 }
 

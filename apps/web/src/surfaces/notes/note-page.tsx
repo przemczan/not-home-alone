@@ -15,6 +15,7 @@ import {
   MarkdownEditor,
   MarkdownView,
   PageHeader,
+  PageLayout,
   Switch,
 } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
@@ -102,7 +103,8 @@ export function NotePage({
 
   if (gone !== undefined) {
     return (
-      <PageHeader title={t(`note.${gone}`)}>
+      <PageLayout>
+        <PageHeader title={t(`note.${gone}`)} />
         <div>
           <RouterButtonLink
             to={notesPath}
@@ -112,18 +114,24 @@ export function NotePage({
             {t("note.backToNotes")}
           </RouterButtonLink>
         </div>
-      </PageHeader>
+      </PageLayout>
     );
   }
   if (details.isError) {
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageLayout>
         <BackLink />
         <Alert tone="danger">{t(notFound ? "note.notFound" : "note.loadFailed")}</Alert>
-      </div>
+      </PageLayout>
     );
   }
-  if (!details.isSuccess || viewer === undefined) return <BackLink />;
+  if (!details.isSuccess || viewer === undefined) {
+    return (
+      <PageLayout>
+        <BackLink />
+      </PageLayout>
+    );
+  }
   return <NoteDetails note={details.data} viewer={viewer} newChecklist={newChecklist} />;
 }
 
@@ -153,7 +161,7 @@ function NoteDetails({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         eyebrow={<BackLink />}
         title={
@@ -184,7 +192,7 @@ function NoteDetails({
         <MarkdownView value={note.text} />
       )}
       <Checklist noteId={note.id} canEdit={canEdit} startNew={newChecklist} />
-    </div>
+    </PageLayout>
   );
 }
 

@@ -15,6 +15,7 @@ import {
   CopyField,
   DescriptionList,
   PageHeader,
+  PageLayout,
   type CopyFieldMessages,
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
@@ -43,13 +44,13 @@ function BackupsSettings() {
   const { t } = useTranslation();
   const backups = useBackups();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.backups.title")} description={t("settings.backups.intro")}>
         <SettingsSections current="backups" />
       </PageHeader>
       {backups.isError ? <Alert tone="danger">{t("settings.backups.loadFailed")}</Alert> : null}
       {backups.isSuccess ? <Backups status={backups.data} /> : null}
-    </div>
+    </PageLayout>
   );
 }
 

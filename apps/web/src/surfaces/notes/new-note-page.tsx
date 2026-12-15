@@ -1,5 +1,12 @@
 import { NOTE_TITLE_MAX_LENGTH } from "@nothomealone/contracts";
-import { Alert, Button, Input, MarkdownEditor, PageHeader } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Input,
+  MarkdownEditor,
+  PageHeader,
+  PageLayout,
+} from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,7 +44,7 @@ export function NewNotePage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader eyebrow={<BackLink />} title={t("newNote.title")} />
       {canEdit ? (
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -69,6 +76,6 @@ export function NewNotePage() {
       ) : (
         <Alert tone="danger">{t("errors.modulePermissionTooLow", { ns: "common" })}</Alert>
       )}
-    </div>
+    </PageLayout>
   );
 }

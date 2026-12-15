@@ -81,6 +81,31 @@ describe("the header", () => {
     expect(within(header).queryByRole("button")).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
   });
+
+  it("holds the bell and the avatar menu in the app bar on a phone", async () => {
+    signedInWith([]);
+    renderApp("/");
+
+    const account = await screen.findByRole("button", { name: "Account: Anna" });
+    const header = screen.getByRole("banner");
+    expect(header).toContainElement(account);
+    expect(within(header).getByRole("link", { name: /^Notifications/ })).toBeVisible();
+  });
+
+  it("goes at desktop width, the side bar holding the family name, the bell and the avatar menu", async () => {
+    atDesktopWidth();
+    signedInWith([]);
+    renderApp("/");
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const sideBar = nav.closest<HTMLElement>('[data-slot="sidebar"]');
+    if (sideBar === null) throw new Error("The navigation isn't in the side bar");
+    const inSideBar = within(sideBar);
+    expect(await inSideBar.findByRole("button", { name: "Account: Anna" })).toBeVisible();
+    expect(inSideBar.getByRole("link", { name: "NotHomeAlone" })).toHaveAttribute("href", "/");
+    expect(inSideBar.getByRole("link", { name: /^Notifications/ })).toBeVisible();
+    expect(screen.queryByRole("banner")).toBeNull();
+  });
 });
 
 describe("the theme picker", () => {

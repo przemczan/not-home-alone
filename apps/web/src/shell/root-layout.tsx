@@ -4,6 +4,7 @@ import {
   Icon,
   ToastProvider,
   cn,
+  useMediaQuery,
   useTheme,
   type UseThemeResult,
 } from "@nothomealone/design-system";
@@ -31,7 +32,7 @@ import { SsoConfirmErrorToast } from "./sso-confirm-error.tsx";
 import { forgetSsoJoinDraft } from "./sso-join-draft.ts";
 import { useUnreadCounts } from "./unread-counts.tsx";
 import { visibleSurfaces, type WebSurface } from "./surfaces.ts";
-import { SIDE_BAR_QUERY, useMediaQuery } from "./use-media-query.ts";
+import { SIDE_BAR_QUERY } from "./side-bar-query.ts";
 import { useOnline } from "./use-online.ts";
 import { useOutboxSender } from "./use-outbox-sender.ts";
 
@@ -135,8 +136,8 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
             {member === undefined ? (
               <>
                 <AppHeader familyName={familyName} />
-                <main className="flex-1 pr-safe pl-safe">
-                  <div className="p-4 md:p-page">{content}</div>
+                <main className="flex flex-1 flex-col pr-safe pl-safe">
+                  <div className="flex flex-1 flex-col p-4 md:p-page">{content}</div>
                 </main>
               </>
             ) : (
@@ -166,7 +167,10 @@ interface SignedInFrameProps {
   readonly children: ReactNode;
 }
 
-/** The header with the avatar menu, the one main navigation for the width, and the page. */
+/**
+ * The frame for the width, and the page: on phones the app bar on top and the bottom bar; from
+ * 768px the side bar alone, which holds what the app bar would (spec.md › Header).
+ */
 function SignedInFrame({ member, familyName, surfaces, theme, children }: SignedInFrameProps) {
   const modules = useModules();
   // As the gate: the modules kept in the offline copy show the navigation offline too.
@@ -177,17 +181,23 @@ function SignedInFrame({ member, familyName, surfaces, theme, children }: Signed
   const unreadCounts = useUnreadCounts(navigation.sideBar);
   // One main navigation at a time: two would give screen readers two "Main" landmarks.
   const wide = useMediaQuery(SIDE_BAR_QUERY);
+  const account = { member, settingsInAccountMenu: navigation.settingsInAccountMenu, theme };
 
   return (
     <>
-      <AppHeader
-        familyName={familyName}
-        account={{ member, settingsInAccountMenu: navigation.settingsInAccountMenu, theme }}
-      />
+      {!wide && <AppHeader familyName={familyName} account={account} />}
       <div className="flex flex-1 md:min-h-0">
-        {wide && <SideBar destinations={navigation.sideBar} unreadCounts={unreadCounts} />}
-        <main className="min-w-0 flex-1 pr-safe pb-safe-bottom-bar pl-safe md:overflow-y-auto md:pb-0">
-          <div className="p-4 pb-0 md:p-page lg:mx-auto lg:max-w-content">
+        {wide && (
+          <SideBar
+            familyName={familyName}
+            account={account}
+            destinations={navigation.sideBar}
+            unreadCounts={unreadCounts}
+          />
+        )}
+        {/* PageLayout sets the page's width; a page that fills the height grows in this column. */}
+        <main className="flex min-w-0 flex-1 flex-col pr-safe pb-safe-bottom-bar pl-safe md:overflow-y-auto md:pb-0">
+          <div className="flex flex-1 flex-col p-4 pb-0 md:p-page">
             {/* Sign-in methods and each Settings page say so themselves, in place of the banner. */}
             {member.secondFactorEnrolmentRequired &&
             pathname !== signInMethodsPath &&

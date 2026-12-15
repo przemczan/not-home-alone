@@ -19,6 +19,17 @@ export interface FieldControlProps {
   required: boolean;
 }
 
+/** A Field's width, by what it holds (spec.md › Forms). */
+export type FieldWidth = "xs" | "sm" | "md" | "lg" | "full";
+
+const fieldWidthClasses: Record<FieldWidth, string> = {
+  xs: "w-field-xs max-w-full",
+  sm: "w-field-sm max-w-full",
+  md: "w-field-md max-w-full",
+  lg: "w-field-lg max-w-full",
+  full: "w-full",
+};
+
 const FieldContext = createContext<FieldControlProps | null>(null);
 
 /**
@@ -47,6 +58,17 @@ export interface FieldProps {
    * @defaultValue false
    */
   required?: boolean | undefined;
+  /**
+   * The marker after the label of a field that may stay empty, in the screen's language:
+   * "(optional)". Forms mark the optional fields rather than the required ones.
+   */
+  optional?: string | undefined;
+  /**
+   * The width, by what the field holds: `xs` a number, `sm` a time, `md` a date or a short
+   * select, `lg` a long select, `full` free text. At most the width it sits in. As wide as its
+   * container when left out.
+   */
+  width?: FieldWidth | undefined;
   /** The control's `id`; generated when left out. Give it when the control has its own `id`. */
   htmlFor?: string | undefined;
   /** The control: Input, Textarea, Select, or a custom control reading `useFieldControl()`. */
@@ -63,6 +85,9 @@ export interface FieldProps {
  * renders no box of its own.
  *
  * @example
+ * <Field label="Starts" width="md">
+ *   <Input type="date" />
+ * </Field>
  * <Field label="Email" hint="Used for sign-in" required>
  *   <Input type="email" />
  * </Field>
@@ -72,6 +97,8 @@ export function Field({
   hint,
   error,
   required = false,
+  optional,
+  width,
   htmlFor,
   children,
   className,
@@ -96,7 +123,13 @@ export function Field({
 
   return (
     <FieldContext value={context}>
-      <div className={cn(ownChrome ? "flex min-w-0 flex-col gap-1.5" : "contents", className)}>
+      <div
+        className={cn(
+          ownChrome ? "flex min-w-0 flex-col gap-1.5" : "contents",
+          ownChrome && width !== undefined && fieldWidthClasses[width],
+          className,
+        )}
+      >
         {label !== undefined && (
           <label id={labelId} htmlFor={context.id} className="type-label text-foreground">
             {label}
@@ -104,6 +137,9 @@ export function Field({
               <span aria-hidden="true" className="ml-0.5 text-destructive-text">
                 *
               </span>
+            )}
+            {optional !== undefined && (
+              <span className="ml-1 font-normal text-subtle-foreground">{optional}</span>
             )}
           </label>
         )}

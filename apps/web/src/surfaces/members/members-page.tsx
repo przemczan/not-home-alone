@@ -15,6 +15,7 @@ import {
   Icon,
   Input,
   PageHeader,
+  PageLayout,
   RadioGroup,
 } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
@@ -36,7 +37,7 @@ export function MembersPage() {
   const me = session.data?.signedIn === true ? session.data.member : undefined;
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader title={t("members.title")} />
       {members.isError ? <Alert tone="danger">{t("members.loadFailed")}</Alert> : null}
       {members.isSuccess ? (
@@ -77,7 +78,7 @@ export function MembersPage() {
       ) : null}
       {me !== undefined && mayInvite(me) ? <InvitationsSection /> : null}
       {me?.role === "parent" ? <AddMemberForm me={me} /> : null}
-    </div>
+    </PageLayout>
   );
 }
 

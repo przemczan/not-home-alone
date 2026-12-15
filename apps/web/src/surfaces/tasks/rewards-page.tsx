@@ -18,6 +18,7 @@ import {
   Icon,
   Input,
   PageHeader,
+  PageLayout,
   Textarea,
   useToast,
 } from "@nothomealone/design-system";
@@ -55,7 +56,7 @@ export function RewardsPage() {
       : totals.data?.totals.find((entry) => entry.memberId === viewer.memberId)?.points;
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         eyebrow={<BackLink />}
         title={t("rewards.title")}
@@ -64,7 +65,7 @@ export function RewardsPage() {
         }
       />
       {viewer === undefined ? null : <RewardsOverview viewer={viewer} total={total} />}
-    </div>
+    </PageLayout>
   );
 }
 

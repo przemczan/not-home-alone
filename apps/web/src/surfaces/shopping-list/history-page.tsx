@@ -8,6 +8,7 @@ import {
   Icon,
   IconButton,
   PageHeader,
+  PageLayout,
   type IconName,
 } from "@nothomealone/design-system";
 import { useId, useState, type ReactNode } from "react";
@@ -71,7 +72,7 @@ export function HistoryPage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         eyebrow={<BackLink />}
         title={t("history.title")}
@@ -146,7 +147,7 @@ export function HistoryPage() {
           }}
         />
       )}
-    </div>
+    </PageLayout>
   );
 }
 

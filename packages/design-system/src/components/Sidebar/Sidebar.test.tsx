@@ -16,12 +16,16 @@ const sections: SidebarSection[] = [
 ];
 
 describe("Sidebar", () => {
-  it("is the main navigation with header, grouped items and footer", () => {
+  it("is the main navigation between its header and footer, with grouped items", () => {
     render(<Sidebar header={<span>Logo</span>} sections={sections} footer={<span>Jan</span>} />);
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(nav.classList).toContain("w-sidebar");
-    expect(within(nav).getByText("Logo")).toBeTruthy();
-    expect(within(nav).getByText("Jan")).toBeTruthy();
+    const rail = nav.parentElement;
+    expect(rail?.classList).toContain("w-sidebar");
+    // The header and footer aren't destinations, so they sit beside the landmark, not in it.
+    expect(within(nav).queryByText("Logo")).toBeNull();
+    expect(within(nav).queryByText("Jan")).toBeNull();
+    expect(rail?.firstElementChild?.textContent).toBe("Logo");
+    expect(rail?.lastElementChild?.textContent).toBe("Jan");
     const manage = screen.getByRole("list", { name: "Manage" });
     expect(within(manage).getByRole("link", { name: /Users/ })).toBeTruthy();
     expect(within(manage).getByRole("button", { name: "Settings" })).toBeTruthy();
@@ -74,7 +78,9 @@ describe("Sidebar", () => {
 
   it("shows icons only when collapsed, keeping each item named by its label", () => {
     render(<Sidebar sections={sections} collapsed />);
-    expect(screen.getByRole("navigation").classList).toContain("w-sidebar-collapsed");
+    expect(screen.getByRole("navigation").parentElement?.classList).toContain(
+      "w-sidebar-collapsed",
+    );
     const users = screen.getByRole("link", { name: "Users" });
     expect(users.getAttribute("title")).toBe("Users");
     expect(users.textContent).toBe("");

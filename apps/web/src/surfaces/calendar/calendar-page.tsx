@@ -4,8 +4,10 @@ import {
   CalendarView,
   Icon,
   PageHeader,
+  PageLayout,
   type CalendarViewLabels,
   type CalendarViewRange,
+  useMediaQuery,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
@@ -13,7 +15,6 @@ import { useTranslation } from "react-i18next";
 import { useOccurrences } from "../../api/calendar.ts";
 import { useMembers } from "../../api/members.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
-import { useMediaQuery } from "../../shell/use-media-query.ts";
 import { CalendarFilters, CalendarToolbar } from "./calendar-toolbar.tsx";
 import {
   calendarViewHref,
@@ -112,7 +113,7 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <PageLayout>
       <PageHeader
         title={t("name")}
         actions={
@@ -171,6 +172,6 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
           {compact ? <DayList day={date} events={events} /> : null}
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }

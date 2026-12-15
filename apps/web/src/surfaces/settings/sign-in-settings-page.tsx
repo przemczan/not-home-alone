@@ -4,7 +4,7 @@ import {
   SIGN_IN_FAILURES_PER_MINUTE_MIN,
   type SecuritySettings,
 } from "@nothomealone/contracts";
-import { Alert, Button, Input, PageHeader } from "@nothomealone/design-system";
+import { Alert, Button, Input, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeSecuritySettings, useSecuritySettings } from "../../api/security-settings.ts";
@@ -31,7 +31,7 @@ function SignInSettings() {
   const { t } = useTranslation();
   const settings = useSecuritySettings();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.signIn.title")} description={t("settings.signIn.intro")}>
         <SettingsSections current="sign-in" />
       </PageHeader>
@@ -39,7 +39,7 @@ function SignInSettings() {
       {settings.isSuccess ? <FailedSignInLimits settings={settings.data} /> : null}
       <SessionLifetimesGroup />
       <SsoProvidersGroup />
-    </div>
+    </PageLayout>
   );
 }
 

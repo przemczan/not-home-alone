@@ -1,5 +1,5 @@
 import type { CategoryKey } from "@nothomealone/contracts";
-import { Alert, Card, Icon, IconButton, PageHeader } from "@nothomealone/design-system";
+import { Alert, Card, Icon, IconButton, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -37,7 +37,7 @@ export function CategoryOrderPage() {
   const categories = orderedCategories(order.data?.categories);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader
         eyebrow={<BackLink />}
         title={<span id={headingId}>{t("categoryOrder.title")}</span>}
@@ -95,6 +95,6 @@ export function CategoryOrderPage() {
       {change.isError ? (
         <Alert tone="danger">{t(commonErrorKey(change.error), { ns: "common" })}</Alert>
       ) : null}
-    </div>
+    </PageLayout>
   );
 }

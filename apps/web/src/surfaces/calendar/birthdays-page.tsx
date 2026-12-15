@@ -1,5 +1,5 @@
 import type { UpcomingBirthday } from "@nothomealone/contracts";
-import { Alert, Card, EmptyState, PageHeader } from "@nothomealone/design-system";
+import { Alert, Card, EmptyState, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useUpcomingBirthdays } from "../../api/calendar.ts";
 import { AddBirthdayLink, BirthdayList, birthdayRangeFrom } from "./birthday-parts.tsx";
@@ -36,7 +36,7 @@ export function BirthdaysPage() {
   const months = byMonth(birthdays.data?.birthdays ?? []);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         eyebrow={<BackLink />}
         title={t("birthdays.upcoming")}
@@ -59,6 +59,6 @@ export function BirthdaysPage() {
           </section>
         );
       })}
-    </div>
+    </PageLayout>
   );
 }

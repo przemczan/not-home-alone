@@ -4,7 +4,15 @@ import {
   problemTypes,
   type Family,
 } from "@nothomealone/contracts";
-import { Alert, Button, Card, Input, PageHeader, Select } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Card,
+  Input,
+  PageHeader,
+  PageLayout,
+  Select,
+} from "@nothomealone/design-system";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeFamilySettings, useFamilySettings } from "../../api/family-settings.ts";
@@ -29,13 +37,13 @@ function FamilySettings() {
   const { t } = useTranslation();
   const settings = useFamilySettings();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.family.title")} description={t("settings.family.intro")}>
         <SettingsSections current="family" />
       </PageHeader>
       {settings.isError ? <Alert tone="danger">{t("settings.family.loadFailed")}</Alert> : null}
       {settings.isSuccess ? <FamilySettingsForm settings={settings.data} /> : null}
-    </div>
+    </PageLayout>
   );
 }
 

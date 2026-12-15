@@ -1,5 +1,13 @@
 import { LIST_NAME_MAX_LENGTH, problemTypes, type ShoppingList } from "@nothomealone/contracts";
-import { Alert, Button, Icon, Input, PageHeader, Switch } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Icon,
+  Input,
+  PageHeader,
+  PageLayout,
+  Switch,
+} from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -49,17 +57,17 @@ export function ListPage({ listId }: { readonly listId: string }) {
     );
   }, [gone, listId, navigate, queryClient]);
 
-  if (gone) return backLink;
+  if (gone) return <PageLayout>{backLink}</PageLayout>;
   // A list kept in the offline copy shows even when reading it again failed.
   if (details.data === undefined) {
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageLayout>
         {backLink}
         <OfflineBanner />
         {details.isError ? (
           <Alert tone="danger">{t(notFound ? "list.notFound" : "list.loadFailed")}</Alert>
         ) : null}
-      </div>
+      </PageLayout>
     );
   }
   const { list, items } = details.data;
@@ -68,7 +76,7 @@ export function ListPage({ listId }: { readonly listId: string }) {
   const canChange = canEdit && !archived;
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <ListHeading
         list={list}
         canEdit={canChange}
@@ -80,7 +88,7 @@ export function ListPage({ listId }: { readonly listId: string }) {
       {archived ? <Alert tone="info">{t("list.archivedNotice")}</Alert> : null}
       {canChange ? <QuickAdd listId={list.id} /> : null}
       <ListView listId={list.id} items={items} canEdit={canChange} />
-    </div>
+    </PageLayout>
   );
 }
 
@@ -185,7 +193,7 @@ function ListHeading({
 
   // While renaming, the heading stays as it is now, so the page keeps its title for screen readers.
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <PageHeader eyebrow={backLink} title={title} description={madeBy} />
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Input
@@ -217,6 +225,6 @@ function ListHeading({
           </Button>
         </div>
       </form>
-    </div>
+    </>
   );
 }

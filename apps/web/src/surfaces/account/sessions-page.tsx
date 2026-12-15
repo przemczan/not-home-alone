@@ -8,6 +8,7 @@ import {
   Dialog,
   EmptyState,
   PageHeader,
+  PageLayout,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
 import { useState } from "react";
@@ -42,7 +43,7 @@ export function SessionsPage() {
     endSessions.error === null ? undefined : t(commonErrorKey(endSessions.error), { ns: "common" });
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader
         title={t("sessions.title")}
         description={t("sessions.intro")}
@@ -111,7 +112,7 @@ export function SessionsPage() {
           </>
         }
       />
-    </div>
+    </PageLayout>
   );
 }
 

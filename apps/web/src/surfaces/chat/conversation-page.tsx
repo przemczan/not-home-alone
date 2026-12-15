@@ -1,5 +1,5 @@
 import { problemTypes, type ChatConversation, type ChatMessage } from "@nothomealone/contracts";
-import { Alert, Icon, PageHeader } from "@nothomealone/design-system";
+import { Alert, Icon, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConversation } from "../../api/chat.ts";
@@ -29,7 +29,8 @@ export function ConversationPage({ conversationId }: { readonly conversationId: 
 
   if (problemTypeOf(conversation.error) === problemTypes.notFound) {
     return (
-      <PageHeader title={t("conversation.gone")}>
+      <PageLayout>
+        <PageHeader title={t("conversation.gone")} />
         <div>
           <RouterButtonLink
             to={chatPath}
@@ -39,18 +40,24 @@ export function ConversationPage({ conversationId }: { readonly conversationId: 
             {t("conversation.backToChat")}
           </RouterButtonLink>
         </div>
-      </PageHeader>
+      </PageLayout>
     );
   }
   if (conversation.isError) {
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageLayout>
         <BackLink />
         <Alert tone="danger">{t("conversation.loadFailed")}</Alert>
-      </div>
+      </PageLayout>
     );
   }
-  if (!conversation.isSuccess) return <BackLink />;
+  if (!conversation.isSuccess) {
+    return (
+      <PageLayout>
+        <BackLink />
+      </PageLayout>
+    );
+  }
   return (
     <ConversationDetails
       conversation={conversation.data}
@@ -85,7 +92,7 @@ function ConversationDetails({
   useMarkingRead(conversation, newMessagesFrom !== undefined);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         eyebrow={<BackLink />}
         title={
@@ -128,6 +135,6 @@ function ConversationDetails({
           />
         ) : null}
       </div>
-    </div>
+    </PageLayout>
   );
 }

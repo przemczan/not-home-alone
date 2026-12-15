@@ -5,6 +5,14 @@ import type { SidebarSection } from "../../components/Sidebar/index.ts";
 import { AppShell } from "./AppShell.tsx";
 import { THEME_STORAGE_KEY } from "./useTheme.ts";
 
+/** The Sidebar around the main navigation: its header holds the Logo, its root the width. */
+function sidebar(): HTMLElement {
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  const root = nav.closest<HTMLElement>('[data-slot="sidebar"]');
+  if (root === null) throw new Error("The main navigation isn't in a Sidebar");
+  return root;
+}
+
 const sections: SidebarSection[] = [
   {
     items: [
@@ -38,7 +46,8 @@ describe("AppShell", () => {
     expect(within(nav).getByRole("link", { name: "Users" }).getAttribute("aria-current")).toBe(
       "page",
     );
-    expect(within(nav).getByText("NotHomeAlone")).toBeDefined();
+    expect(within(sidebar()).getByText("NotHomeAlone")).toBeDefined();
+    expect(banner.contains(sidebar())).toBe(false);
     expect(within(banner).getByText("Crumbs")).toBeDefined();
     expect(banner.className).toContain("h-topbar");
     expect(banner.className).toContain("sticky");
@@ -51,18 +60,15 @@ describe("AppShell", () => {
 
     await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
 
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(nav.className).toContain("w-sidebar-collapsed");
-    expect(within(nav).getByRole("img", { name: "NotHomeAlone" })).toBeDefined();
+    expect(sidebar().className).toContain("w-sidebar-collapsed");
+    expect(within(sidebar()).getByRole("img", { name: "NotHomeAlone" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeDefined();
   });
 
   it("admin: takes the collapsed state from its prop", () => {
     render(<AppShell variant="admin" sections={sections} collapsed />);
 
-    expect(screen.getByRole("navigation", { name: "Main" }).className).toContain(
-      "w-sidebar-collapsed",
-    );
+    expect(sidebar().className).toContain("w-sidebar-collapsed");
   });
 
   it("user: no Sidebar; the Logo and the navigation are in the Topbar", () => {

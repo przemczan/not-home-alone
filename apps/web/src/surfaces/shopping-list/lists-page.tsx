@@ -9,6 +9,7 @@ import {
   Icon,
   Input,
   PageHeader,
+  PageLayout,
   type IconName,
 } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
@@ -41,7 +42,7 @@ export function ListsPage() {
   const archived = all.filter((list) => list.archivedAt !== null);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         title={<span id={headingId}>{t("lists.title")}</span>}
         actions={
@@ -84,7 +85,7 @@ export function ListsPage() {
         </Disclosure>
       ) : null}
       {canEdit ? <NewListForm /> : null}
-    </div>
+    </PageLayout>
   );
 }
 

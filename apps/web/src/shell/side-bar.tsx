@@ -1,19 +1,28 @@
 import { Sidebar, type SidebarItem } from "@nothomealone/design-system";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { AccountMenu, type MemberAccount } from "./account-menu.tsx";
+import { FamilyLink } from "./app-header.tsx";
 import { activeDestination, type Destination } from "./navigation.ts";
+import { NotificationsBell } from "./notifications-bell.tsx";
 import { isPlainClick } from "./plain-click.ts";
 import { shownCount } from "./shown-count.ts";
 import type { UnreadCounts } from "./unread-counts.tsx";
 
 interface SideBarProps {
+  /** The family's name, or "NotHomeAlone" without one. */
+  readonly familyName: string | undefined;
+  readonly account: MemberAccount;
   /** Every destination, in order. */
   readonly destinations: readonly Destination[];
   readonly unreadCounts: UnreadCounts;
 }
 
-/** The main navigation from 768px: every destination, in the package's Sidebar. */
-export function SideBar({ destinations, unreadCounts }: SideBarProps) {
+/**
+ * The frame's side from 768px, where there is no top bar: the mark, the family name and the bell
+ * on top, every destination, and the member's avatar menu at the foot (spec.md › Header).
+ */
+export function SideBar({ familyName, account, destinations, unreadCounts }: SideBarProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -42,6 +51,13 @@ export function SideBar({ destinations, unreadCounts }: SideBarProps) {
 
   return (
     <Sidebar
+      header={
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <FamilyLink familyName={familyName} />
+          <NotificationsBell />
+        </div>
+      }
+      footer={<AccountMenu account={account} trigger="row" />}
       label={t("nav.label")}
       sections={[{ items }]}
       {...(active === undefined ? {} : { activeId: active.id })}
@@ -52,7 +68,7 @@ export function SideBar({ destinations, unreadCounts }: SideBarProps) {
         event.preventDefault();
         void navigate({ to: destination.path });
       }}
-      className="h-full"
+      className="h-full pt-safe pl-safe"
     />
   );
 }

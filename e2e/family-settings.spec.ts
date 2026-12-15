@@ -4,7 +4,7 @@ import { expect, test } from "./support/test.ts";
 import { newDevice, signedInFamily, signedInMember } from "./support/family.ts";
 import { apiHeaders, FAMILY_NAME, ORIGIN, printAdminResetLink } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { goTo } from "./support/navigation.ts";
+import { familyHeader, goTo } from "./support/navigation.ts";
 import { enterCode, readSetupKey, saveRecoveryCodes } from "./support/second-factor.ts";
 import { nextTotpCode } from "./support/totp.ts";
 
@@ -38,11 +38,11 @@ test("an admin renames the family in Settings › Family, and the header shows t
 
   try {
     await saveFamilyName(admin, "Nowakowie");
-    await expect(admin.getByRole("banner")).toContainText("Nowakowie");
+    await expect(familyHeader(admin)).toContainText("Nowakowie");
   } finally {
     await saveFamilyName(admin, FAMILY_NAME);
   }
-  await expect(admin.getByRole("banner")).toContainText(FAMILY_NAME);
+  await expect(familyHeader(admin)).toContainText(FAMILY_NAME);
 });
 
 test("`pnpm reset-admin` signs a locked-out admin out, and its link sets a new password", async ({

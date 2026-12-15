@@ -97,4 +97,41 @@ describe("Field", () => {
     );
     expect(container.firstElementChild?.classList).toContain("mt-2");
   });
+
+  it.each([
+    ["xs", "w-field-xs"],
+    ["sm", "w-field-sm"],
+    ["md", "w-field-md"],
+    ["lg", "w-field-lg"],
+    ["full", "w-full"],
+  ] as const)("sets the %s width on its box", (width, expected) => {
+    const { container } = render(
+      <Field label="Date" width={width}>
+        <Input />
+      </Field>,
+    );
+    expect(container.firstElementChild?.classList).toContain(expected);
+  });
+
+  it("has no width class without width", () => {
+    const { container } = render(
+      <Field label="Date">
+        <Input />
+      </Field>,
+    );
+    expect(
+      [...(container.firstElementChild?.classList ?? [])].some((c) => c.startsWith("w-")),
+    ).toBe(false);
+  });
+
+  it("shows the optional marker inside the label", () => {
+    render(
+      <Field label="Note" optional="(optional)">
+        <Input />
+      </Field>,
+    );
+    const input = screen.getByRole("textbox", { name: /\(optional\)/ });
+    expect(input.getAttribute("id")).toBe(screen.getByText("(optional)").closest("label")?.htmlFor);
+    expect(screen.getByText("(optional)").closest("label")?.textContent).toContain("Note");
+  });
 });

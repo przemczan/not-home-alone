@@ -14,6 +14,7 @@ import {
   Icon,
   Input,
   PageHeader,
+  PageLayout,
   Select,
   useToast,
 } from "@nothomealone/design-system";
@@ -35,14 +36,14 @@ export function PointsPage() {
   const totals = usePointsTotals();
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader eyebrow={<BackLink />} title={t("points.title")} />
       {totals.isError ? (
         <Alert tone="danger">{t("points.loadFailed")}</Alert>
       ) : totals.isSuccess && viewer !== undefined ? (
         <PointsOverview viewer={viewer} totals={totals.data.totals} />
       ) : null}
-    </div>
+    </PageLayout>
   );
 }
 

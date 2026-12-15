@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
+import { familyHeader } from "./support/navigation.ts";
 import { openControlledByServiceWorker } from "./support/service-worker.ts";
 
 interface ManifestIcon {
@@ -82,8 +83,8 @@ test("once the service worker controls the page, the app opens offline", async (
   await context.setOffline(true);
   try {
     await page.reload();
-    // The app's own header: the shell rendered, though its API calls wait for the signal.
-    await expect(page.getByRole("banner")).toContainText("NotHomeAlone");
+    // The app's own header or side bar: the shell rendered, though its API calls wait for the signal.
+    await expect(familyHeader(page)).toContainText("NotHomeAlone");
   } finally {
     await context.setOffline(false);
   }

@@ -1,5 +1,5 @@
 import { problemTypes } from "@nothomealone/contracts";
-import { Alert, PageHeader } from "@nothomealone/design-system";
+import { Alert, PageHeader, PageLayout } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useDeleteOwnAccount } from "../../api/member-management.ts";
@@ -20,12 +20,12 @@ export function ProfilePage() {
   const session = useSession();
   const parent = session.data?.signedIn === true && session.data.member.role === "parent";
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("profile.title")} description={t("profile.intro")} />
       {profile.isError ? <Alert tone="danger">{t("profile.loadFailed")}</Alert> : null}
       {profile.isSuccess ? <ProfileForm profile={profile.data} /> : null}
       {profile.isSuccess && parent ? <DeleteAccountSection /> : null}
-    </div>
+    </PageLayout>
   );
 }
 

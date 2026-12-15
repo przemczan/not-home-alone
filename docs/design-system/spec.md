@@ -153,6 +153,19 @@ Every screen uses one layout, and its header never moves
   - Loading: skeletons the size of the rows to come; after 10 seconds, a line
     saying it is taking longer.
   - Error: an `Alert` saying what failed and what to do, and "Try again".
+- **Components:**
+  - `PageLayout` frames every page: its `header` and the content groups,
+    16px apart. `width="narrow"` (`content-narrow`, 720px) for forms and
+    settings, `wide` (`content-max`) for the rest, and `fill` for split views
+    such as Chat, full height with no page padding.
+  - `PageHeader` is the title row (`title`, `actions`, `eyebrow` for a back
+    link) and the 48px tab bar, fed by its `children`. With tabs its
+    `description` renders under the tab bar.
+  - `Section` is a titled group: an `h2`, an optional description and
+    actions. `Card` is the box; a Card inside a Card draws a hairline.
+  - `EmptyState`, `LoadingState` (`rows` of skeletons, a `slowMessage` after
+    10 seconds) and `ErrorState` (`onRetry` with `retryLabel`) fill the
+    content card's slot.
 
 ## Interaction states
 
@@ -226,6 +239,17 @@ One pattern for every form
   keyboard and home indicator, with the primary wider. The primary says what
   happens ("Make the event", "Save changes"); while saving it shows a spinner
   and the form is read-only.
+- **Components:**
+  - `FormDialog` opens a form: a Dialog from 768px, a Vaul sheet below. It
+    holds one `<form>`, takes `primary` ({label, loading}), `cancelLabel`,
+    `destructive`, `error` and `onSubmit`, moves focus to the first
+    `aria-invalid` field after a submit, and is read-only while saving.
+  - `Field` takes `width` (`xs`, `sm`, `md`, `lg`, `full`) and an `optional`
+    marker.
+  - `FieldGroup` is a `fieldset` with its legend; `FieldRow` puts fields side
+    by side, 8px apart, on one row at 360px too.
+  - `FormActions` lays out the actions: the server-error `Alert` above, the
+    destructive action on the far left, Cancel, then the primary.
 
 ## Feedback
 
@@ -295,7 +319,8 @@ One pattern for every form
 - **Under 768px:** the app bar holds the logo, the family name, the bell and
   the avatar menu. **From 768px** there is no top bar: the logo, family name
   and bell top the side bar, and the avatar menu sits at its foot
-  ([0015](decisions/0015-redesign-direction.md)).
+  ([0015](decisions/0015-redesign-direction.md)). Signed-out pages keep the
+  app bar at every width and have no side bar.
 - For a signed-in member, the notifications bell sits before the avatar menu:
   an `IconButton` with the `bell` icon, linking to `/notifications`.
 - An accent `Badge` shows the unread count, "99+" above 99, and nothing at zero.

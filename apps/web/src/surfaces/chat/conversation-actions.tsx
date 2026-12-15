@@ -10,6 +10,7 @@ import {
   Input,
   Menu,
   type MenuItem,
+  useMediaQuery,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
@@ -21,7 +22,7 @@ import {
   useRenameConversation,
 } from "../../api/chat.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
-import { SIDE_BAR_QUERY, useMediaQuery } from "../../shell/use-media-query.ts";
+import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { MemberPicker } from "./member-picker.tsx";
 import { chatPath } from "./paths.ts";
 import { useChatMembers } from "./use-chat-members.ts";

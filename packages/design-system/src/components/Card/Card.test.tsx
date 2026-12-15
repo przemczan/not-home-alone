@@ -63,4 +63,17 @@ describe("Card", () => {
     expect(classList).toContain(expected);
     expect(classList).toContain("mt-4");
   });
+
+  it("draws a hairline instead of a second box for a Card inside a Card", () => {
+    render(
+      <Card title="Outer">
+        <Card title="Inner">Body</Card>
+      </Card>,
+    );
+    const inner = screen.getByRole("region", { name: "Inner" });
+    expect(inner.classList).toContain("border-t");
+    expect(inner.classList).not.toContain("rounded-lg");
+    expect(inner.classList).not.toContain("shadow-sm");
+    expect(screen.getByRole("region", { name: "Outer" }).classList).toContain("rounded-lg");
+  });
 });

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { isPhone } from "./layout.ts";
 
 /**
@@ -28,6 +28,15 @@ export async function goTo(page: Page, destination: string): Promise<void> {
     await expect(sheet).toBeHidden();
   }
 
+  // The avatar menu's trigger: in the app bar on a phone, at the side bar's foot from 768px.
   await page.getByRole("button", { name: /^Konto: / }).click();
   await page.getByRole("menuitem", { name: destination }).click();
+}
+
+/**
+ * Where the page shows the family's name, the bell and the avatar menu: the app bar on a phone and
+ * on signed-out pages; from 768px, signed in, the side bar, as there is no top bar.
+ */
+export function familyHeader(page: Page): Locator {
+  return page.getByRole("banner").or(page.locator('[data-slot="sidebar"]'));
 }

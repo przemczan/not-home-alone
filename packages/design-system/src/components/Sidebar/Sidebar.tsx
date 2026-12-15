@@ -24,7 +24,7 @@ export interface SidebarSection {
 }
 
 export interface SidebarProps {
-  /** The top strip, as tall as the Topbar: usually the Logo. */
+  /** The top strip, as tall as the Topbar: usually the Logo; outside the navigation landmark. */
   header?: React.ReactNode;
   /** The navigation, in groups. */
   sections?: SidebarSection[];
@@ -40,7 +40,7 @@ export interface SidebarProps {
    * @defaultValue "Main"
    */
   label?: string;
-  /** The bottom strip: usually the signed-in user. */
+  /** The bottom strip: usually the signed-in user's menu; outside the navigation landmark. */
   footer?: React.ReactNode;
   /**
    * Icons only, 56px wide; each item is then named by its label.
@@ -150,8 +150,8 @@ export function Sidebar({
   className,
 }: SidebarProps) {
   return (
-    <nav
-      aria-label={label}
+    <div
+      data-slot="sidebar"
       className={cn(
         "flex h-full flex-none flex-col overflow-hidden border-r border-solid border-border bg-sidebar transition-all duration-base ease-out",
         collapsed ? "w-sidebar-collapsed" : "w-sidebar",
@@ -168,7 +168,9 @@ export function Sidebar({
           {header}
         </div>
       )}
-      <div
+      {/* Only the items are the navigation landmark: the header and footer aren't destinations. */}
+      <nav
+        aria-label={label}
         className={cn(
           "flex flex-1 flex-col gap-4 overflow-y-auto py-3",
           // Collapsed, 56px less 2 × 6px leaves each item the 44px touch target.
@@ -199,7 +201,7 @@ export function Sidebar({
             </ul>
           </div>
         ))}
-      </div>
+      </nav>
       {footer != null && (
         <div
           className={cn(
@@ -210,6 +212,6 @@ export function Sidebar({
           {footer}
         </div>
       )}
-    </nav>
+    </div>
   );
 }

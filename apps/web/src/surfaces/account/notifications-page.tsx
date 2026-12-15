@@ -1,5 +1,5 @@
 import { problemTypes } from "@nothomealone/contracts";
-import { Alert, PageHeader, Switch } from "@nothomealone/design-system";
+import { Alert, PageHeader, PageLayout, Switch } from "@nothomealone/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -30,11 +30,11 @@ export function NotificationSettingsPage({
 }) {
   const { t } = useTranslation("notifications");
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout width="narrow">
       <PageHeader title={t("settings.title")} description={t("settings.intro")} />
       <PushSection />
       <NotificationSettingsSections surfaces={surfaces} />
-    </div>
+    </PageLayout>
   );
 }
 

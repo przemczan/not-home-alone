@@ -1,4 +1,4 @@
-import { Icon, PageHeader } from "@nothomealone/design-system";
+import { Icon, PageHeader, PageLayout } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { RouterButtonLink } from "./router-button-link.tsx";
 
@@ -12,12 +12,13 @@ interface PageMessageProps {
 export function PageMessage({ title, body }: PageMessageProps) {
   const { t } = useTranslation();
   return (
-    <PageHeader title={<span className="break-words">{title}</span>} description={body}>
+    <PageLayout width="narrow">
+      <PageHeader title={<span className="break-words">{title}</span>} description={body} />
       <div>
         <RouterButtonLink to="/" variant="secondary" iconLeft={<Icon name="house" size={14} />}>
           {t("notFound.backHome")}
         </RouterButtonLink>
       </div>
-    </PageHeader>
+    </PageLayout>
   );
 }

@@ -1,5 +1,14 @@
 import type { Notification } from "@nothomealone/contracts";
-import { Alert, Button, Card, EmptyState, Icon, PageHeader, cn } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  PageHeader,
+  PageLayout,
+  cn,
+} from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +45,7 @@ export function NotificationsPage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader
         title={<span id={headingId}>{t("page.title")}</span>}
         actions={
@@ -100,7 +109,7 @@ export function NotificationsPage() {
           </Button>
         </div>
       ) : null}
-    </div>
+    </PageLayout>
   );
 }
 

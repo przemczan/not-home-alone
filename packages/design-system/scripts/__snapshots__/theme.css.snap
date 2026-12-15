@@ -307,6 +307,10 @@
   );
 }
 
+@utility top-safe-app-bar {
+  top: calc(var(--nha-topbar-height) + env(safe-area-inset-top, 0px));
+}
+
 @utility scroll-mb-safe-bottom-bar {
   scroll-margin-bottom: calc(
     var(--nha-space-4) + var(--nha-bottom-bar-height) + env(safe-area-inset-bottom, 0px)

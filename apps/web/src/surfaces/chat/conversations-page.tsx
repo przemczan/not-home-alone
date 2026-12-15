@@ -8,6 +8,7 @@ import {
   Icon,
   Menu,
   PageHeader,
+  PageLayout,
   cn,
   type IconName,
 } from "@nothomealone/design-system";
@@ -49,7 +50,7 @@ export function ConversationsPage() {
   ];
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageLayout>
       <PageHeader title={t("list.title")} actions={canEdit ? <NewConversationMenu /> : null} />
       {conversations.isError ? <Alert tone="danger">{t("list.loadFailed")}</Alert> : null}
       {conversations.isSuccess ? (
@@ -70,7 +71,7 @@ export function ConversationsPage() {
           />
         </Card>
       ) : null}
-    </div>
+    </PageLayout>
   );
 }
 

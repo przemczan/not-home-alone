@@ -1,4 +1,4 @@
-import { Alert, PageHeader } from "@nothomealone/design-system";
+import { Alert, PageHeader, PageLayout } from "@nothomealone/design-system";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../api/session.ts";
@@ -26,22 +26,27 @@ export function AdminGate({ children }: { readonly children: ReactNode }) {
   if (member?.isAdmin !== true) return <NotAvailable />;
   if (member.recoveryCodesRequired) {
     return (
-      <PageHeader
-        title={t("recoveryCodesPrompt.title")}
-        description={t("recoveryCodesPrompt.body")}
-      >
+      <PageLayout width="narrow">
+        <PageHeader
+          title={t("recoveryCodesPrompt.title")}
+          description={t("recoveryCodesPrompt.body")}
+        />
         <SaveRecoveryCodes />
-      </PageHeader>
+      </PageLayout>
     );
   }
   return (
-    <PageHeader title={t("secondFactorPrompt.title")} description={t("secondFactorPrompt.body")}>
+    <PageLayout width="narrow">
+      <PageHeader
+        title={t("secondFactorPrompt.title")}
+        description={t("secondFactorPrompt.body")}
+      />
       <div>
         <RouterButtonLink to={signInMethodsPath} variant="primary">
           {t("secondFactorPrompt.action")}
         </RouterButtonLink>
       </div>
-    </PageHeader>
+    </PageLayout>
   );
 }
 
