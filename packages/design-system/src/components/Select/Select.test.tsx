@@ -57,7 +57,8 @@ describe("Select", () => {
     const { container } = render(<Select aria-label="Role" options={["Admin"]} className="w-48" />);
     const select = screen.getByRole("combobox");
     expect(select.classList).toContain("border-input");
-    expect(select.classList).toContain("focus-visible:shadow-focus");
+    expect(select.classList).toContain("enabled:hover:border-muted-foreground");
+    expect(select.classList).toContain("cursor-pointer");
     expect(select.classList).toContain("h-control-md");
     expect(select.classList).toContain("type-body");
     expect(select.classList).toContain("appearance-none");

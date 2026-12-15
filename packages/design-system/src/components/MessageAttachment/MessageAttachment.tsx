@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { formatBytes } from "../../lib/formatBytes.ts";
 import { Icon, type IconName } from "../Icon/index.ts";
 
@@ -109,11 +110,12 @@ function FileChip({
       aria-describedby={note === undefined ? sizeId : `${sizeId} ${noteId}`}
       className={cn(
         "flex min-h-control-md max-w-full min-w-0 items-center gap-2.5 rounded-lg border border-solid border-border bg-card px-3 py-2 text-foreground no-underline",
-        "whitespace-normal transition-colors duration-fast ease-out hover:bg-accent focus-visible:shadow-focus",
+        "whitespace-normal transition-colors duration-fast ease-out hover:border-border-strong hover:bg-accent",
+        interactive,
         className,
       )}
     >
-      <span className="grid size-8 flex-none place-items-center rounded-md bg-muted text-muted-foreground">
+      <span className="grid size-8 flex-none place-items-center rounded-sm bg-muted text-muted-foreground">
         <Icon name={iconOf(kind, mediaType)} size={16} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -171,7 +173,9 @@ export function MessageAttachment({
         onClick={onOpen}
         aria-label={labels.openImage(name)}
         className={cn(
-          "m-0 block min-h-control-md min-w-control-md max-w-full cursor-pointer rounded-lg border-0 bg-muted p-0 whitespace-normal focus-visible:shadow-focus",
+          "m-0 block min-h-control-md min-w-control-md max-w-full rounded-lg border-0 bg-muted p-0 whitespace-normal",
+          "transition-opacity duration-fast ease-out hover:opacity-90",
+          interactive,
           className,
         )}
       >
@@ -237,7 +241,10 @@ export function MessageAttachment({
         <a
           href={url}
           download={name}
-          className="relative hit-area inline-flex flex-none items-center gap-1 font-medium text-current underline underline-offset-2 focus-visible:shadow-focus"
+          className={cn(
+            "relative hit-area inline-flex flex-none items-center gap-1 font-medium text-current underline underline-offset-2 hover:decoration-2",
+            interactive,
+          )}
         >
           <Icon name="download" size={14} />
           {labels.download}

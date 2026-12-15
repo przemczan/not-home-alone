@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Dialog } from "../Dialog/index.ts";
 import {
   ReactionPicker,
   type ReactionOption,
@@ -69,6 +70,11 @@ const trigger = () => screen.getByRole("button", { name: "Add reaction" });
 const matching = (wide: boolean) => (query: string) =>
   Object.assign(new EventTarget(), { matches: wide, media: query });
 
+// Vaul reads `(display-mode: standalone)` as the drawer opens; jsdom has no matchMedia.
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", matching(false));
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -80,6 +86,7 @@ describe("ReactionPicker", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(trigger());
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(trigger().getAttribute("aria-haspopup")).toBe("dialog");
     const dialog = screen.getByRole("dialog", { name: "Reactions" });
     expect(trigger().getAttribute("aria-controls")).toBe(dialog.id);
     const buttons = within(dialog).getAllByRole("button");
@@ -144,38 +151,65 @@ describe("ReactionPicker", () => {
   });
 
   it("closes on Escape, giving focus back to the trigger, and on a click outside", async () => {
-    const outer = vi.fn<(event: KeyboardEvent) => void>();
     const { onPick } = renderPicker();
-    document.addEventListener("keydown", outer);
     await userEvent.click(trigger());
     await userEvent.keyboard("{Escape}");
-    document.removeEventListener("keydown", outer);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger());
-    // Only the picker closed, not a dialog it sits in.
-    expect(outer).not.toHaveBeenCalled();
     await userEvent.click(trigger());
     await userEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  it("keeps Tab inside, wrapping from the last button to the first emoji", async () => {
+    renderPicker();
+    await userEvent.click(trigger());
+    screen.getByRole("button", { name: "More reactions" }).focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Thumbs up" }));
+  });
+
+  it("takes Escape before a Dialog it sits in", async () => {
+    const onClose = vi.fn<() => void>();
+    render(
+      <Dialog open title="Message" onClose={onClose}>
+        <ReactionPicker
+          triggerLabel="Add reaction"
+          title="Reactions"
+          moreLabel="More reactions"
+          quick={quick}
+          groups={groups}
+          onPick={() => undefined}
+          presentation="popover"
+        />
+      </Dialog>,
+    );
+    await userEvent.click(trigger());
+    expect(screen.getByRole("dialog", { name: "Reactions" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Reactions" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Message" })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("opens in a bottom drawer titled by title, which Escape closes", async () => {
     const { onPick } = renderPicker({ presentation: "drawer" });
     await userEvent.click(trigger());
     const drawer = screen.getByRole("dialog", { name: "Reactions" });
-    expect(drawer.tagName).toBe("DIALOG");
-    expect(drawer.hasAttribute("open")).toBe(true);
+    expect(drawer.hasAttribute("data-vaul-drawer")).toBe(true);
+    expect(drawer.getAttribute("data-vaul-drawer-direction")).toBe("bottom");
     expect(document.activeElement).toBe(within(drawer).getByRole("button", { name: "Thumbs up" }));
     await userEvent.click(within(drawer).getByRole("button", { name: "More reactions" }));
     expect(within(drawer).getByRole("heading", { name: "Smileys" })).toBeTruthy();
     await userEvent.keyboard("{Escape}");
-    expect(drawer.hasAttribute("open")).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger());
     await userEvent.click(trigger());
     await userEvent.click(screen.getByRole("button", { name: "Thumbs up" }));
     expect(onPick).toHaveBeenCalledWith("👍");
-    expect(drawer.hasAttribute("open")).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger());
   });
 
   it("is a drawer on a phone and a popover from md up, when not told", async () => {
@@ -192,12 +226,16 @@ describe("ReactionPicker", () => {
     );
     const { unmount } = render(picker);
     await userEvent.click(trigger());
-    expect(screen.getByRole("dialog", { name: "Reactions" }).tagName).toBe("DIALOG");
+    expect(screen.getByRole("dialog", { name: "Reactions" }).hasAttribute("data-vaul-drawer")).toBe(
+      true,
+    );
     unmount();
     vi.stubGlobal("matchMedia", matching(true));
     render(picker);
     await userEvent.click(trigger());
-    expect(screen.getByRole("dialog", { name: "Reactions" }).tagName).toBe("DIV");
+    expect(screen.getByRole("dialog", { name: "Reactions" }).hasAttribute("data-vaul-drawer")).toBe(
+      false,
+    );
   });
 
   it("doesn't open when disabled", async () => {

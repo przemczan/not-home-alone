@@ -34,18 +34,17 @@ function Resources({ onChange, ...props }: Partial<SelectMenuProps>) {
 }
 
 const trigger = () => screen.getByRole("combobox", { name: "Resource" });
-const listbox = () => screen.getByRole("listbox", { hidden: true });
 const activeOption = () =>
   document.getElementById(trigger().getAttribute("aria-activedescendant") ?? "")?.textContent;
 
 describe("SelectMenu", () => {
-  it("is a combobox button named by its label, showing the chosen label, controlling a closed listbox", () => {
+  it("is a combobox button named by its label, showing the chosen label, with its listbox closed", () => {
     render(<Resources />);
     expect(trigger().tagName).toBe("BUTTON");
     expect(trigger().textContent).toBe("Music");
     expect(trigger().getAttribute("aria-haspopup")).toBe("listbox");
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
-    expect(trigger().getAttribute("aria-controls")).toBe(listbox().id);
+    expect(trigger().getAttribute("aria-controls")).toBeNull();
     expect(trigger().getAttribute("aria-activedescendant")).toBeNull();
     expect(screen.getByText("Whose files to show").id).toBe(
       trigger().getAttribute("aria-describedby"),
@@ -57,6 +56,7 @@ describe("SelectMenu", () => {
     render(<Resources />);
     await userEvent.click(trigger());
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(trigger().getAttribute("aria-controls")).toBe(screen.getByRole("listbox").id);
     const music = screen.getByRole("option", { name: "Music" });
     expect(trigger().getAttribute("aria-activedescendant")).toBe(music.id);
     expect(music.getAttribute("aria-selected")).toBe("true");
@@ -272,7 +272,9 @@ describe("SelectMenu", () => {
     );
     expect(trigger().parentElement?.classList).toContain("w-48");
     await userEvent.click(trigger());
-    expect(screen.getByRole("listbox").classList).toContain("min-w-full");
+    expect(screen.getByRole("listbox").classList).toContain(
+      "min-w-(--radix-popover-trigger-width)",
+    );
     expect(screen.getByRole("listbox").classList).toContain("max-w-96");
   });
 

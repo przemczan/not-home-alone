@@ -45,7 +45,7 @@ export function EmptyState({
         className,
       )}
     >
-      <span className="grid size-10 place-items-center rounded-lg border border-solid border-border bg-muted text-subtle-foreground">
+      <span className="grid size-10 place-items-center rounded-md border border-solid border-border bg-muted text-subtle-foreground">
         <Icon name={icon} size={20} />
       </span>
       <div className="max-w-90">

@@ -1,7 +1,9 @@
 import { cva } from "class-variance-authority";
+import { ToggleGroup } from "radix-ui";
 import { useRef, useState } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 
 const segmentedVariants = cva(
   "inline-flex flex-none gap-0.5 rounded-md border border-solid border-border bg-muted p-0.5",
@@ -17,8 +19,10 @@ const segmentedVariants = cva(
 
 const segmentVariants = cva(
   [
-    "relative hit-area inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border-0 bg-transparent px-2.5 text-muted-foreground",
-    "transition-colors duration-fast ease-out hover:text-foreground focus-visible:shadow-focus",
+    // rounded-sm: the group's 12px less its 1px border and 2px padding, to the scale's nearest step.
+    "relative hit-area inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border-0 bg-transparent px-2.5 text-muted-foreground",
+    "transition-colors duration-fast ease-out hover:text-foreground",
+    interactive,
     "aria-checked:bg-card aria-checked:text-foreground aria-checked:shadow-xs aria-checked:ring-1 aria-checked:ring-border",
   ],
   {
@@ -61,10 +65,13 @@ export interface SegmentedControlProps extends Omit<
   size?: "md";
 }
 
+/** The keys that move between segments, which select the segment they land on. */
+const navigationKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
+
 /**
- * A compact single-choice toggle for time ranges, view modes and chart types: a `radiogroup` of
- * buttons. Tab reaches the selected option; the arrow keys, Home and End move and select. Name it
- * with `aria-label`.
+ * A compact single-choice toggle for time ranges, view modes and chart types: a Radix
+ * ToggleGroup, a `radiogroup` of `radio` buttons. Tab reaches the selected option; the arrow keys,
+ * Home and End move and select, as in a radio group. Name it with `aria-label`.
  *
  * @example
  * <SegmentedControl aria-label="Range" options={["24h", "7d", "30d", "90d"]} value={range} onChange={setRange} />
@@ -76,66 +83,62 @@ export function SegmentedControl({
   onChange,
   size = "md",
   className,
+  dir,
+  onKeyDown,
+  onBlur,
   ...rest
 }: SegmentedControlProps) {
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   const selected = value ?? uncontrolledValue;
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  /** Set by an arrow, Home or End: the segment Radix moves focus to next gets selected too. */
+  const navigating = useRef(false);
   const items = options.map((option) =>
     typeof option === "string" ? { value: option, label: option } : option,
   );
-  const selectedIndex = items.findIndex((item) => item.value === selected);
-  const focusableIndex = selectedIndex === -1 ? 0 : selectedIndex;
 
-  const select = (index: number) => {
-    const item = items[index];
-    if (item === undefined) return;
-    buttons.current[index]?.focus();
-    if (item.value === selected) return;
-    setUncontrolledValue(item.value);
-    onChange?.(item.value);
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = items.length - 1;
-    const targets: Partial<Record<string, number>> = {
-      ArrowLeft: index === 0 ? last : index - 1,
-      ArrowUp: index === 0 ? last : index - 1,
-      ArrowRight: index === last ? 0 : index + 1,
-      ArrowDown: index === last ? 0 : index + 1,
-      Home: 0,
-      End: last,
-    };
-    const target = targets[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    select(target);
+  const select = (next: string) => {
+    if (next === selected) return;
+    setUncontrolledValue(next);
+    onChange?.(next);
   };
 
   return (
-    <div role="radiogroup" {...rest} className={cn(segmentedVariants({ size }), className)}>
-      {items.map((item, index) => {
-        const checked = item.value === selected;
-        return (
-          <button
-            key={item.value}
-            ref={(node) => {
-              buttons.current[index] = node;
-            }}
-            type="button"
-            // A button, not a native radio: one Tab stop with the roving tabindex and selection on arrow keys, as specified.
-            role="radio"
-            aria-checked={checked}
-            tabIndex={index === focusableIndex ? 0 : -1}
-            onClick={() => select(index)}
-            onKeyDown={(event) => onKeyDown(event, index)}
-            className={segmentVariants({ size })}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup.Root
+      type="single"
+      {...rest}
+      dir={dir === "rtl" ? "rtl" : dir === "ltr" ? "ltr" : undefined}
+      // Always controlled here; a click on the selected segment would clear it, which a radio
+      // group never does, so an empty value is ignored.
+      value={selected ?? ""}
+      onValueChange={(next) => {
+        if (next !== "") select(next);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (navigationKeys.has(event.key)) navigating.current = true;
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        // A key that moved nowhere (Home on the first) mustn't select whatever is focused next.
+        if (!event.currentTarget.contains(event.relatedTarget)) navigating.current = false;
+      }}
+      className={cn(segmentedVariants({ size }), className)}
+    >
+      {items.map((item) => (
+        <ToggleGroup.Item
+          key={item.value}
+          value={item.value}
+          onFocus={() => {
+            if (!navigating.current) return;
+            navigating.current = false;
+            select(item.value);
+          }}
+          className={segmentVariants({ size })}
+        >
+          {item.icon}
+          <span>{item.label}</span>
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
   );
 }

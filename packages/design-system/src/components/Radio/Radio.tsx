@@ -1,15 +1,29 @@
-import { useId } from "react";
+import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import { createContext, use, useId } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { clickable, interactive } from "../../lib/interactive.ts";
+
+/** True inside a RadioGroup, whose Radix root a Radio's item joins. */
+const InRadioGroup = createContext(false);
 
 export interface RadioProps extends Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
-  "type" | "checked" | "onChange" | "size"
+  React.ComponentProps<typeof RadioGroupPrimitive.Item>,
+  "value" | "checked" | "onChange" | "asChild" | "children" | "ref"
 > {
+  /**
+   * The value it stands for, submitted with `name` inside a form.
+   * @defaultValue "on"
+   */
+  value?: string;
   /** Checked, controlled; leave it out (with `defaultChecked`) for an uncontrolled radio. */
   checked?: boolean | undefined;
-  /** Called with `true` and the change event when the user selects this radio. */
-  onChange?: (checked: boolean, event: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Checked at first, uncontrolled. */
+  defaultChecked?: boolean | undefined;
+  /** The name it is submitted under inside a form. */
+  name?: string | undefined;
+  /** Called with `true` when the user selects this radio. */
+  onChange?: (checked: boolean) => void;
   /** The visible label, beside the dot. Without it, give the radio an `aria-label`. */
   label?: React.ReactNode;
   /** Secondary text under the label, linked with `aria-describedby`. */
@@ -18,26 +32,25 @@ export interface RadioProps extends Omit<
   disabled?: boolean | undefined;
   /** Classes for the `<label>` around the dot and its text. */
   className?: string;
-  ref?: React.Ref<HTMLInputElement>;
+  /** The `role="radio"` button. */
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
-/**
- * A single native radio with optional label and description. Radios sharing a `name` form a group
- * with native arrow-key selection; prefer `RadioGroup` for a list of options.
- *
- * @example
- * <Radio name="channel" value="email" label="Email" description="Default" defaultChecked />
- */
-export function Radio({
-  checked,
-  onChange,
+type RadioRowProps = Omit<
+  RadioProps,
+  "checked" | "defaultChecked" | "name" | "onChange" | "value" | "required"
+> & { value: string };
+
+/** The label row around a Radix radio item: the dot, then its label and description. */
+function RadioRow({
+  value,
   label,
   description,
   disabled = false,
   className,
   "aria-describedby": ariaDescribedBy,
   ...rest
-}: RadioProps) {
+}: RadioRowProps) {
   const id = useId();
   const labelId = `${id}-label`;
   const descriptionId = `${id}-description`;
@@ -48,29 +61,32 @@ export function Radio({
   return (
     <label
       className={cn(
-        "group inline-flex min-h-control-md min-w-control-md cursor-pointer items-center gap-2 has-disabled:cursor-not-allowed has-disabled:opacity-50",
+        "group inline-flex min-h-control-md min-w-control-md items-center gap-2 has-disabled:cursor-not-allowed",
+        clickable,
         className,
       )}
     >
-      <span className="relative grid size-4 flex-none place-items-center">
-        <input
-          type="radio"
-          checked={checked}
-          disabled={disabled}
-          // The label text alone names the control; the wrapping <label> would add the description to the name.
-          aria-labelledby={label != null ? labelId : undefined}
-          aria-describedby={describedBy === "" ? undefined : describedBy}
-          onChange={(event) => onChange?.(event.target.checked, event)}
-          className={cn(
-            "peer absolute inset-0 m-0 size-4 cursor-pointer appearance-none rounded-full border border-solid border-input bg-card",
-            "transition-colors duration-fast ease-out focus-visible:shadow-focus checked:border-indicator disabled:cursor-not-allowed",
-          )}
-          {...rest}
+      <RadioGroupPrimitive.Item
+        value={value}
+        disabled={disabled}
+        // The label text alone names the control; the wrapping <label> would add the description to the name.
+        aria-labelledby={label != null ? labelId : undefined}
+        aria-describedby={describedBy === "" ? undefined : describedBy}
+        className={cn(
+          "relative hit-area grid size-4 flex-none place-items-center rounded-full border border-solid border-input bg-card p-0 shadow-xs",
+          "transition-colors duration-fast ease-out group-hover:not-data-disabled:data-[state=unchecked]:border-muted-foreground data-[state=checked]:border-indicator",
+          interactive,
+        )}
+        {...rest}
+      >
+        {/* Always mounted, so the dot fades in `fast` instead of popping in. */}
+        <RadioGroupPrimitive.Indicator
+          forceMount
+          className="block size-2 rounded-full bg-indicator transition-opacity duration-fast ease-out data-[state=unchecked]:opacity-0"
         />
-        <span className="pointer-events-none relative hidden size-2 rounded-full bg-indicator peer-checked:block" />
-      </span>
+      </RadioGroupPrimitive.Item>
       {label != null && (
-        <span className="flex flex-col">
+        <span className="flex flex-col group-has-disabled:opacity-50">
           <span id={labelId} className="type-label text-foreground">
             {label}
           </span>
@@ -82,6 +98,44 @@ export function Radio({
         </span>
       )}
     </label>
+  );
+}
+
+/**
+ * A single radio on Radix RadioGroup, with optional label and description: a `role="radio"`
+ * button, with a hidden native radio inside a form so it submits its `name` and `value`. On its own
+ * it is a group of one: radios that share a `name` don't uncheck each other, so a list of options
+ * is always a `RadioGroup`, which gives the arrow keys; inside one, a Radio is one of its items.
+ *
+ * @example
+ * <Radio name="consent" value="yes" label="I agree" checked={agreed} onChange={() => setAgreed(true)} />
+ */
+export function Radio({
+  value = "on",
+  checked,
+  defaultChecked,
+  name,
+  required,
+  onChange,
+  disabled,
+  ...rest
+}: RadioProps) {
+  const inGroup = use(InRadioGroup);
+  if (inGroup) return <RadioRow value={value} disabled={disabled} {...rest} />;
+  return (
+    // A radio on its own still needs Radix's group around it; it adds no role of its own.
+    <RadioGroupPrimitive.Root
+      role="none"
+      className="contents"
+      name={name}
+      required={required}
+      disabled={disabled}
+      value={checked === undefined ? undefined : checked ? value : ""}
+      defaultValue={defaultChecked === true ? value : undefined}
+      onValueChange={() => onChange?.(true)}
+    >
+      <RadioRow value={value} {...rest} />
+    </RadioGroupPrimitive.Root>
   );
 }
 
@@ -97,7 +151,7 @@ export interface RadioGroupOption {
 
 export interface RadioGroupProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "onChange" | "defaultValue" | "role"
+  "onChange" | "defaultValue" | "role" | "dir"
 > {
   /**
    * The options, 2 to 5 mutually exclusive choices.
@@ -117,15 +171,21 @@ export interface RadioGroupProps extends Omit<
   direction?: "row" | "column";
   /** The group's visible label, naming the `radiogroup`. Without it, give the group an `aria-label`. */
   label?: React.ReactNode;
-  /** The `name` the radios share; generated when left out. */
+  /** The `name` the radios are submitted under inside a form. */
   name?: string;
+  /**
+   * Requires a choice before a form submits.
+   * @defaultValue false
+   */
+  required?: boolean;
   /** @defaultValue false */
   disabled?: boolean;
 }
 
 /**
- * A `radiogroup` of native radios sharing one `name`: Tab moves into the group, the arrow keys move
- * and select, as the browser does for radios.
+ * A `radiogroup` of radios on Radix RadioGroup: Tab moves into the group at the chosen radio, the
+ * arrow keys move and select, as the browser does for native radios. Inside a form, hidden native
+ * radios submit the chosen value under `name`.
  *
  * @example
  * <RadioGroup
@@ -143,18 +203,23 @@ export function RadioGroup({
   direction = "column",
   label,
   name,
+  required = false,
   disabled = false,
   className,
   ...rest
 }: RadioGroupProps) {
   const id = useId();
   const labelId = `${id}-label`;
-  const groupName = name ?? id;
 
   return (
-    <div
-      role="radiogroup"
+    <RadioGroupPrimitive.Root
       aria-labelledby={label != null ? labelId : undefined}
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={onChange}
+      name={name}
+      required={required}
+      disabled={disabled}
       {...rest}
       className={cn("flex flex-col gap-2", className)}
     >
@@ -170,26 +235,18 @@ export function RadioGroup({
           direction === "row" ? "flex-row flex-wrap gap-x-5" : "flex-col",
         )}
       >
-        {options.map((option) => (
-          <Radio
-            key={option.value}
-            name={groupName}
-            value={option.value}
-            label={option.label}
-            description={option.description}
-            disabled={disabled || option.disabled}
-            checked={value === undefined ? undefined : value === option.value}
-            defaultChecked={
-              value === undefined && defaultValue !== undefined
-                ? defaultValue === option.value
-                : undefined
-            }
-            onChange={(checked) => {
-              if (checked) onChange?.(option.value);
-            }}
-          />
-        ))}
+        <InRadioGroup value>
+          {options.map((option) => (
+            <Radio
+              key={option.value}
+              value={option.value}
+              label={option.label}
+              description={option.description}
+              disabled={disabled || option.disabled}
+            />
+          ))}
+        </InRadioGroup>
       </div>
-    </div>
+    </RadioGroupPrimitive.Root>
   );
 }

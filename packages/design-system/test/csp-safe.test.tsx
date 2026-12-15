@@ -1,12 +1,14 @@
 /**
  * Every component and layout the package exports renders under the production CSP
  * (`style-src 'self'`, no inline script, nothing loaded from another origin): no `<style>`,
- * `<script>`, `<link>` or `<iframe>` is put on the page, an inline `style` only sets custom
- * properties (`--*`, read by the compiled classes) or, inside CalendarView, FullCalendar's
- * positions and sizes, and no `src`/`href` leaves the origin.
+ * `<script>`, `<link>` or `<iframe>` is put on the page, no `style` attribute is written as markup,
+ * a style written through the CSSOM only sets custom properties (`--*`, read by the compiled
+ * classes) or what a named library exemption covers (FullCalendar, Radix, Motion, Vaul), and no
+ * `src`/`href` leaves the origin.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent, type UserEvent } from "@testing-library/user-event";
+import { visualElementStore } from "motion/react";
 import { useState } from "react";
 import type * as React from "react";
 import { describe, expect, it } from "vitest";
@@ -276,7 +278,12 @@ const cases: Readonly<Record<string, Case>> = {
     ),
   },
   Checkbox: {
-    element: <Checkbox label="Remember me" description="On this device" indeterminate />,
+    // In a form, so Radix renders its hidden native input (the bubble input) too.
+    element: (
+      <form>
+        <Checkbox label="Remember me" description="On this device" indeterminate />
+      </form>
+    ),
   },
   CodeInput: {
     element: (
@@ -443,7 +450,8 @@ const cases: Readonly<Record<string, Case>> = {
     ),
     interact: async (user) => {
       await user.hover(screen.getByRole("button", { name: "Red heart: Grace" }));
-      expect(screen.getByRole("tooltip")).toBeTruthy();
+      // The tooltip shows once the pointer has rested on the chip.
+      expect(await screen.findByRole("tooltip")).toBeTruthy();
     },
   },
   ReactionPicker: {
@@ -573,15 +581,18 @@ const cases: Readonly<Record<string, Case>> = {
   },
   Radio: { element: <Radio label="One" description="The first" /> },
   RadioGroup: {
+    // In a form, so Radix renders its hidden native inputs (the bubble inputs) too.
     element: (
-      <RadioGroup
-        label="Plan"
-        options={[
-          { value: "a", label: "A", description: "First" },
-          { value: "b", label: "B" },
-        ]}
-        defaultValue="a"
-      />
+      <form>
+        <RadioGroup
+          label="Plan"
+          options={[
+            { value: "a", label: "A", description: "First" },
+            { value: "b", label: "B" },
+          ]}
+          defaultValue="a"
+        />
+      </form>
     ),
   },
   SegmentedControl: {
@@ -623,7 +634,14 @@ const cases: Readonly<Record<string, Case>> = {
   Sidebar: {
     element: <Sidebar header={<Logo />} sections={sections} activeId="files" footer="Footer" />,
   },
-  Switch: { element: <Switch label="Notifications" description="By email" /> },
+  Switch: {
+    // In a form, so Radix renders its hidden native input (the bubble input) too.
+    element: (
+      <form>
+        <Switch label="Notifications" description="By email" />
+      </form>
+    ),
+  },
   Textarea: { element: <Textarea label="Notes" hint="Optional" /> },
   Tooltip: {
     element: (
@@ -885,10 +903,184 @@ const exportedComponents = Object.entries(designSystem)
   .filter(([name, value]) => isComponent(name, value))
   .map(([name]) => name);
 
+/*
+ * How a style gets onto an element decides whether the CSP (`style-src 'self'`, no
+ * 'unsafe-inline') lets it through. A `style` attribute written as markup (parsed HTML, or
+ * `setAttribute("style", …)`) is refused, whatever it holds. A CSSOM write (`element.style.x = …`,
+ * `style.setProperty`, `style.cssText`, and React's `style` prop, which React DOM applies through
+ * the CSSOM) is allowed. jsdom shows both as the same `style` attribute, so the test watches the
+ * markup ways of writing one below: each is a failure. What is left on the page was written through
+ * the CSSOM, and may set only custom properties (`--*`, read by the compiled classes) or what a
+ * named library exemption below covers.
+ */
+
+/** Every `style` attribute written as markup since the test began, as the element it ended on. */
+const markupStyleWrites: string[] = [];
+
+function noteMarkupStyle(element: Element | null, how: string): void {
+  if (element !== null) markupStyleWrites.push(`${how}: ${element.outerHTML}`);
+}
+
+/** The elements with a `style` attribute under `root`, itself included. */
+function styledElements(root: Node | null): Element[] {
+  if (root === null) return [];
+  const own = root instanceof Element && root.hasAttribute("style") ? [root] : [];
+  const descendants =
+    root instanceof Element || root instanceof Document || root instanceof DocumentFragment
+      ? Array.from(root.querySelectorAll("[style]"))
+      : [];
+  return [...own, ...descendants];
+}
+
+/** Runs `parse` and notes each element it left with a `style` attribute under `root` that wasn't there before. */
+function noteParsedStyles<T>(root: Node | null, how: string, parse: () => T): T {
+  const before = new Set(styledElements(root));
+  const result = parse();
+  for (const element of styledElements(root)) {
+    if (!before.has(element)) noteMarkupStyle(element, how);
+  }
+  return result;
+}
+
+function isStyleName(name: string): boolean {
+  return name.toLowerCase() === "style";
+}
+
+/** What a watched call does around the original: `call` runs it and answers its result. */
+type Around = (call: () => unknown, receiver: unknown, args: readonly unknown[]) => unknown;
+
+/** Replaces a prototype's method with one that runs `around` the original. */
+function watchMethod(prototype: object, name: string, around: Around): void {
+  const original: unknown = Object.getOwnPropertyDescriptor(prototype, name)?.value;
+  if (typeof original !== "function") throw new Error(`No method ${name} to watch.`);
+  Object.defineProperty(prototype, name, {
+    configurable: true,
+    writable: true,
+    value: function watched(this: unknown, ...args: unknown[]): unknown {
+      return around(() => Reflect.apply(original, this, args), this, args);
+    },
+  });
+}
+
+/** Replaces a prototype's setter with one that runs `around` the original. */
+function watchSetter(prototype: object, name: string, around: Around): void {
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+  const set: unknown = descriptor === undefined ? undefined : Reflect.get(descriptor, "set");
+  if (descriptor === undefined || typeof set !== "function") {
+    throw new Error(`No setter ${name} to watch.`);
+  }
+  Object.defineProperty(prototype, name, {
+    ...descriptor,
+    set: function watched(this: unknown, value: unknown): void {
+      around(() => Reflect.apply(set, this, [value]), this, [value]);
+    },
+  });
+}
+
+/** The attribute name a watched call names, if it is a string. */
+function nameArgument(args: readonly unknown[], index: number): string {
+  const name = args[index];
+  return typeof name === "string" ? name : "";
+}
+
+// Attribute writes: the CSP refuses `setAttribute("style", …)` and its kin.
+watchMethod(Element.prototype, "setAttribute", (call, receiver, args) => {
+  const result = call();
+  if (receiver instanceof Element && isStyleName(nameArgument(args, 0))) {
+    noteMarkupStyle(receiver, "setAttribute");
+  }
+  return result;
+});
+watchMethod(Element.prototype, "setAttributeNS", (call, receiver, args) => {
+  const result = call();
+  const namespace = args[0];
+  if (
+    receiver instanceof Element &&
+    (namespace === null || namespace === undefined || namespace === "") &&
+    isStyleName(nameArgument(args, 1))
+  ) {
+    noteMarkupStyle(receiver, "setAttributeNS");
+  }
+  return result;
+});
+for (const [prototype, name] of [
+  [Element.prototype, "setAttributeNode"],
+  [Element.prototype, "setAttributeNodeNS"],
+  [NamedNodeMap.prototype, "setNamedItem"],
+  [NamedNodeMap.prototype, "setNamedItemNS"],
+] as const) {
+  watchMethod(prototype, name, (call, _receiver, args) => {
+    const result = call();
+    const attribute = args[0];
+    if (attribute instanceof Attr && isStyleName(attribute.name)) {
+      noteMarkupStyle(attribute.ownerElement, name);
+    }
+    return result;
+  });
+}
+for (const [prototype, name] of [
+  [Attr.prototype, "value"],
+  [Node.prototype, "nodeValue"],
+  [Node.prototype, "textContent"],
+] as const) {
+  watchSetter(prototype, name, (call, receiver) => {
+    call();
+    if (receiver instanceof Attr && isStyleName(receiver.name)) {
+      noteMarkupStyle(receiver.ownerElement, `Attr.${name}`);
+    }
+    return undefined;
+  });
+}
+// Parsed HTML: the CSP refuses a `style` attribute in markup it parses.
+watchSetter(Element.prototype, "innerHTML", (call, receiver) =>
+  noteParsedStyles(receiver instanceof Element ? receiver : null, "innerHTML", call),
+);
+watchSetter(Element.prototype, "outerHTML", (call, receiver) =>
+  noteParsedStyles(receiver instanceof Element ? receiver.parentNode : null, "outerHTML", call),
+);
+watchMethod(Element.prototype, "insertAdjacentHTML", (call, receiver) =>
+  noteParsedStyles(
+    receiver instanceof Element ? (receiver.parentNode ?? receiver) : null,
+    "insertAdjacentHTML",
+    call,
+  ),
+);
+for (const [prototype, name] of [
+  [Range.prototype, "createContextualFragment"],
+  [DOMParser.prototype, "parseFromString"],
+] as const) {
+  watchMethod(prototype, name, (call) => {
+    const parsed = call();
+    for (const element of styledElements(parsed instanceof Node ? parsed : null)) {
+      noteMarkupStyle(element, name);
+    }
+    return parsed;
+  });
+}
+for (const name of ["write", "writeln"] as const) {
+  watchMethod(Document.prototype, name, (call, receiver) =>
+    noteParsedStyles(receiver instanceof Document ? receiver : null, `document.${name}`, call),
+  );
+}
+
 /**
- * The one exception to custom-property-only styles: FullCalendar (inside CalendarView's
- * `[data-nha-calendar]` root, and in the day popover it appends to <body>) positions and sizes its
- * parts through React `style` props, which the CSP allows (CSSOM, not markup). These are the
+ * A library's CSSOM style writes, which the CSP allows: named after the library, and as narrow as
+ * what it writes (the elements and properties, sometimes the values). It never covers a markup
+ * `style` attribute, which fails above whatever wrote it.
+ */
+interface StyleExemption {
+  readonly name: string;
+  readonly covers: (element: Element, property: string, value: string) => boolean;
+}
+
+/** Whether `property` is one of `names`, or a longhand of one (`transition` → `transition-duration`). */
+function isPropertyOf(property: string, names: readonly string[]): boolean {
+  return names.some((name) => property === name || property.startsWith(`${name}-`));
+}
+
+/**
+ * FullCalendar (inside CalendarView's `[data-nha-calendar]` root, and in the day popover it
+ * appends to <body>) positions and sizes its parts through its `style` props. These are the
  * properties it sets: those seen rendering every view and the "+N more" popover here, and those its
  * source sets once a browser has measured the layout (event and now-line positions, scrollbar
  * gutters), which jsdom never does.
@@ -923,11 +1115,134 @@ const FULLCALENDAR_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
 /** FullCalendar's "+N more" popover: a dialog of one day, which it appends to <body>. */
 const FULLCALENDAR_POPOVER = "[role=dialog][data-date][id*='_popover-']";
 
-/** Whether an inline style declaration is one FullCalendar sets inside CalendarView. */
-function isFullCalendarStyle(element: Element, declaration: string): boolean {
-  const property = declaration.split(":")[0]?.trim() ?? "";
-  const inCalendar = element.closest(`[data-nha-calendar], ${FULLCALENDAR_POPOVER}`) !== null;
-  return inCalendar && FULLCALENDAR_STYLE_PROPERTIES.has(property);
+/** The Radix Popper wrapper every Radix popover, menu and tooltip content is placed in. */
+const RADIX_POPPER_WRAPPER = "[data-radix-popper-content-wrapper]";
+
+const STYLE_EXEMPTIONS: readonly StyleExemption[] = [
+  {
+    name: "FullCalendar",
+    covers: (element, property) =>
+      element.closest(`[data-nha-calendar], ${FULLCALENDAR_POPOVER}`) !== null &&
+      FULLCALENDAR_STYLE_PROPERTIES.has(property),
+  },
+  {
+    // Floating UI places the wrapper (fixed position and transform, off the page until measured)
+    // and hides it when its anchor is hidden.
+    name: "Radix Popper",
+    covers: (element, property) =>
+      element.matches(RADIX_POPPER_WRAPPER) &&
+      isPropertyOf(property, [
+        "position",
+        "left",
+        "top",
+        "transform",
+        "min-width",
+        "z-index",
+        "visibility",
+        "pointer-events",
+        "will-change",
+      ]),
+  },
+  {
+    // Popper keeps the content's own animation off (`animation: none`) until it is placed.
+    name: "Radix Popper content",
+    covers: (element, property) =>
+      element.parentElement?.matches(RADIX_POPPER_WRAPPER) === true &&
+      isPropertyOf(property, ["animation"]),
+  },
+  {
+    // FocusGuards: the invisible focusable spans at the ends of <body> that trap focus in a layer.
+    name: "Radix focus guards",
+    covers: (element, property) =>
+      element.matches("span[data-radix-focus-guard]") &&
+      isPropertyOf(property, ["outline", "opacity", "position", "pointer-events"]),
+  },
+  {
+    // DismissableLayer: `pointer-events: none` on <body> while a modal layer is open, and
+    // `pointer-events: auto` (or none) on its layers and overlays, which Radix marks with data-state.
+    name: "Radix dismissable layer",
+    covers: (element, property, value) =>
+      property === "pointer-events" &&
+      (element === document.body
+        ? value === "none"
+        : element.hasAttribute("data-state") && (value === "auto" || value === "none")),
+  },
+  {
+    // RovingFocusGroup: `outline: none` on the focusable group (tab list, radio group, toggle
+    // group, menu; Radio's lone group is role none), which hands focus to its items at once.
+    name: "Radix roving focus group",
+    covers: (element, property) =>
+      property === "outline" &&
+      element.hasAttribute("tabindex") &&
+      ["radiogroup", "tablist", "menu", "none"].includes(element.getAttribute("role") ?? ""),
+  },
+  {
+    // Collapsible: turns its content's transition and animation off for a moment, to measure it.
+    name: "Radix collapsible",
+    covers: (element, property) =>
+      element.matches("[data-state][id^='radix-']") &&
+      isPropertyOf(property, ["transition-duration", "animation-name"]),
+  },
+  {
+    // The hidden native input Checkbox, Radio and Switch render in a form (the bubble input),
+    // laid over the button, invisible and click-through, so the form sees its value.
+    name: "Radix bubble input",
+    covers: (element, property) =>
+      element.matches("input[aria-hidden='true'][tabindex='-1']") &&
+      element.previousElementSibling?.matches(
+        "button[role=checkbox], button[role=radio], button[role=switch]",
+      ) === true &&
+      isPropertyOf(property, [
+        "position",
+        "pointer-events",
+        "opacity",
+        "margin",
+        "transform",
+        "width",
+        "height",
+      ]),
+  },
+  {
+    // Motion animates opacity and transforms through the CSSOM, only on the elements it renders
+    // (its visual elements).
+    name: "Motion",
+    covers: (element, property) =>
+      visualElementStore.has(element) && isPropertyOf(property, ["opacity", "transform"]),
+  },
+  {
+    // Vaul moves the drawer while it opens and is dragged, and sizes it above a phone's keyboard;
+    // it also shifts a focused field inside (for iOS Safari) out of the way.
+    name: "Vaul drawer",
+    covers: (element, property) =>
+      element.closest("[data-vaul-drawer]") !== null &&
+      (element.matches("[data-vaul-drawer]")
+        ? isPropertyOf(property, ["transform", "transition", "height", "bottom"])
+        : property === "transform"),
+  },
+  {
+    // Vaul fades the overlay with the drag.
+    name: "Vaul overlay",
+    covers: (element, property) =>
+      element.matches("[data-vaul-overlay]") && isPropertyOf(property, ["opacity", "transition"]),
+  },
+  {
+    // Vaul turns smooth scrolling off while open, pads <html> for the scrollbar, pins <body> in
+    // place on iOS Safari and gives <body> its pointer events back as it closes.
+    name: "Vaul page",
+    covers: (element, property) =>
+      (element === document.documentElement &&
+        (property === "scroll-behavior" || property === "padding-right")) ||
+      (element === document.body &&
+        ["position", "top", "left", "right", "height", "pointer-events"].includes(property)),
+  },
+];
+
+/** The exemption that covers a CSSOM style declaration, if one does. */
+function exemptionFor(element: Element, declaration: string): StyleExemption | undefined {
+  const [property = "", ...rest] = declaration.split(":");
+  const name = property.trim();
+  const value = rest.join(":").trim();
+  return STYLE_EXEMPTIONS.find((exemption) => exemption.covers(element, name, value));
 }
 
 /** A `src`/`href` that would load or lead to another origin. */
@@ -938,12 +1253,15 @@ function expectCspSafe(headBefore: readonly Element[]): void {
   // test/setup.ts adds a test-only <style> to <head> before any test: only compare with that.
   expect(Array.from(document.head.children)).toEqual(headBefore);
   expect(document.body.querySelectorAll("style, script, link, iframe")).toHaveLength(0);
+  // A style attribute written as markup fails, custom properties and libraries alike.
+  expect(markupStyleWrites).toEqual([]);
+  // What is left was written through the CSSOM.
   const nonCustomStyles = Array.from(document.querySelectorAll("[style]")).flatMap((element) =>
     (element.getAttribute("style") ?? "")
       .split(";")
       .map((declaration) => declaration.trim())
       .filter((declaration) => declaration !== "" && !/^--[\w-]+\s*:/.test(declaration))
-      .filter((declaration) => !isFullCalendarStyle(element, declaration))
+      .filter((declaration) => exemptionFor(element, declaration) === undefined)
       .map((declaration) => `${declaration} in ${element.outerHTML}`),
   );
   expect(nonCustomStyles).toEqual([]);
@@ -966,6 +1284,29 @@ describe("CSP safety of every exported component", () => {
     expect(exportedComponents.toSorted()).toEqual(Object.keys(cases).toSorted());
   });
 
+  it("tells a style attribute written as markup from a CSSOM write", () => {
+    markupStyleWrites.length = 0;
+    const host = document.createElement("div");
+    host.style.opacity = "0";
+    host.style.setProperty("--x", "1");
+    host.style.cssText += "transform: none;";
+    expect(markupStyleWrites).toEqual([]);
+
+    host.setAttribute("style", "--x: 1");
+    host.innerHTML = `<span style="color: red"></span><span></span>`;
+    host.insertAdjacentHTML("beforeend", `<b style="color: red"></b>`);
+    const attribute = document.createAttribute("style");
+    attribute.value = "color: red";
+    host.querySelectorAll("span")[1]?.setAttributeNode(attribute);
+    expect(markupStyleWrites.map((write) => write.split(":")[0])).toEqual([
+      "setAttribute",
+      "innerHTML",
+      "insertAdjacentHTML",
+      "setAttributeNode",
+    ]);
+    markupStyleWrites.length = 0;
+  });
+
   it.each(exportedComponents)(
     "%s renders no style/script/link/iframe, only custom-property styles, nothing off-origin",
     async (name) => {
@@ -973,6 +1314,7 @@ describe("CSP safety of every exported component", () => {
       if (testCase === undefined)
         throw new Error(`Add a case for ${name} to test/csp-safe.test.tsx.`);
       const headBefore = Array.from(document.head.children);
+      markupStyleWrites.length = 0;
       const user = userEvent.setup();
       render(testCase.element);
       expectCspSafe(headBefore);

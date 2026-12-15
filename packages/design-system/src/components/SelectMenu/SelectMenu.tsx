@@ -1,7 +1,12 @@
 import { cva } from "class-variance-authority";
+import { AnimatePresence, motion } from "motion/react";
+import { Popover as PopoverPrimitive } from "radix-ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
+import { popoverMotion, snappy, useMotionTransition } from "../../lib/motion.ts";
+import { popoverContainer } from "../../lib/popover-container.ts";
 import { Field, joinIds, useFieldControl } from "../Field/index.ts";
 import { Icon } from "../Icon/index.ts";
 
@@ -10,10 +15,11 @@ const TYPE_AHEAD_RESET_MS = 500;
 
 const triggerVariants = cva(
   [
-    "flex w-full cursor-pointer items-center rounded-md border border-solid border-input bg-card pr-8 pl-2.5 text-left text-foreground shadow-xs outline-none",
-    "transition duration-fast ease-out focus-visible:border-ring focus-visible:shadow-focus",
-    "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive",
-    "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
+    "peer flex w-full items-center rounded-md border border-solid border-input bg-card pr-8 pl-2.5 text-left text-foreground shadow-xs",
+    "transition duration-fast ease-out enabled:hover:border-muted-foreground",
+    "aria-invalid:border-destructive aria-invalid:hover:border-destructive",
+    interactive,
+    "disabled:bg-muted",
   ],
   {
     variants: {
@@ -26,14 +32,17 @@ const triggerVariants = cva(
   },
 );
 
-/** Under the trigger, at least as wide as it and at most 24rem: the wrapper is its positioned ancestor. */
+/** Under the trigger, at least as wide as it and at most 24rem. */
 const listboxClasses = [
-  "absolute top-full left-0 z-dropdown m-0 mt-1 max-h-64 w-max max-w-96 min-w-full list-none overflow-y-auto",
-  "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-lg",
+  "z-dropdown m-0 max-h-64 w-max max-w-96 min-w-(--radix-popover-trigger-width) list-none overflow-y-auto",
+  "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-md",
 ];
 
 const optionVariants = cva(
-  "flex min-h-control-md cursor-pointer items-center gap-2 rounded-xs px-2.5 py-1.5 hover:bg-accent",
+  [
+    "flex min-h-control-md items-center gap-2 rounded-sm px-2.5 py-1.5 hover:bg-accent",
+    interactive,
+  ],
   {
     variants: {
       active: {
@@ -146,7 +155,9 @@ function SelectMenuControl({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const typeAhead = useTypeAhead();
+  const transition = useMotionTransition(snappy);
   const [open, setOpen] = useState(false);
+  const [container, setContainer] = useState<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const selectedIndex = options.findIndex((option) => option.value === value);
   const selected = options[selectedIndex];
@@ -156,21 +167,12 @@ function SelectMenuControl({
   useEffect(() => {
     if (!open || active < 0) return;
     const element = document.getElementById(`${listboxId}-option-${String(active)}`);
-    // jsdom has no scrollIntoView.
-    if (typeof element?.scrollIntoView === "function") element.scrollIntoView({ block: "nearest" });
+    element?.scrollIntoView({ block: "nearest" });
   }, [open, active, listboxId]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
 
   const openAt = (index: number) => {
     if (options.length === 0) return;
+    setContainer(popoverContainer(rootRef.current));
     setActiveIndex(index);
     setOpen(true);
   };
@@ -242,11 +244,6 @@ function SelectMenuControl({
       case "Enter":
         choose(active);
         return true;
-      case "Escape":
-        // Closes the list only, not a dialog or drawer the menu sits in.
-        event.stopPropagation();
-        close();
-        return true;
       case "Tab":
         close();
         return false;
@@ -259,108 +256,149 @@ function SelectMenuControl({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     onKeyDown?.(event);
+    // Radix's Popover closes the list on Escape first, preventing the key's default; the key still
+    // goes no further, so a Dialog or a page around the menu doesn't take it too.
+    if (event.key === "Escape" && open) {
+      event.stopPropagation();
+      close();
+      return;
+    }
     if (event.defaultPrevented) return;
     // Handled keys never reach the button's own behaviour: Enter and Space would click it.
     if (open ? keyWhenOpen(event) : keyWhenClosed(event)) event.preventDefault();
   };
 
   return (
-    <div ref={rootRef} className={cn("relative min-w-0", className)}>
-      <button
-        ref={(element) => {
-          triggerRef.current = element;
-          if (typeof ref === "function") return ref(element);
-          if (ref) ref.current = element;
-          return undefined;
-        }}
-        type="button"
-        id={field?.id}
-        disabled={disabled}
-        // A button that controls a listbox: the ARIA combobox role, which no native element has.
-        role="combobox"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listboxId}
-        aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
-        aria-required={(required ?? field?.required) === true ? true : undefined}
-        aria-describedby={joinIds(field?.describedBy, ariaDescribedBy)}
-        aria-invalid={ariaInvalid ?? (field?.invalid === true ? true : undefined)}
-        className={triggerVariants({ size })}
-        {...rest}
-        onClick={(event) => {
-          onClick?.(event);
-          if (event.defaultPrevented) return;
-          if (open) close();
-          else openAt(Math.max(selectedIndex, 0));
-        }}
-        onKeyDown={handleKeyDown}
-        // Firefox clicks a button on Space's keyup: the keydown already handled it.
-        onKeyUp={(event) => {
-          if (event.key === " ") event.preventDefault();
-        }}
-        onBlur={(event) => {
-          onBlur?.(event);
-          close();
-        }}
-      >
-        {selected === undefined ? (
-          <span className="min-w-0 truncate text-subtle-foreground">{placeholder}</span>
-        ) : (
-          <span className="min-w-0 truncate" title={selected.label}>
-            {selected.label}
-          </span>
-        )}
-      </button>
-      <Icon
-        name="chevron-down"
-        size={14}
-        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-subtle-foreground"
-      />
-      {/* The trigger keeps focus and handles the keys (aria-activedescendant), so the list needs neither. */}
-      <ul
-        id={listboxId}
-        role="listbox"
-        hidden={!open}
-        className={cn(listboxClasses)}
-        // Keeps focus on the trigger, so the list stays open, also when its scrollbar is dragged.
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        {options.map((option, index) => (
-          <li
-            key={option.value}
-            id={optionId(index)}
-            role="option"
-            aria-selected={index === active}
-            className={optionVariants({ active: index === active })}
-            onClick={() => choose(index)}
+    <PopoverPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+    >
+      <PopoverPrimitive.Anchor asChild>
+        <div ref={rootRef} className={cn("relative min-w-0", className)}>
+          <button
+            ref={(element) => {
+              triggerRef.current = element;
+              if (typeof ref === "function") return ref(element);
+              if (ref) ref.current = element;
+              return undefined;
+            }}
+            type="button"
+            id={field?.id}
+            disabled={disabled}
+            // A button that controls a listbox: the ARIA combobox role, which no native element has.
+            role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-controls={open ? listboxId : undefined}
+            aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
+            aria-required={(required ?? field?.required) === true ? true : undefined}
+            aria-describedby={joinIds(field?.describedBy, ariaDescribedBy)}
+            aria-invalid={ariaInvalid ?? (field?.invalid === true ? true : undefined)}
+            className={triggerVariants({ size })}
+            {...rest}
+            onClick={(event) => {
+              onClick?.(event);
+              if (event.defaultPrevented) return;
+              if (open) close();
+              else openAt(Math.max(selectedIndex, 0));
+            }}
+            onKeyDown={handleKeyDown}
+            // Firefox clicks a button on Space's keyup: the keydown already handled it.
+            onKeyUp={(event) => {
+              if (event.key === " ") event.preventDefault();
+            }}
+            onBlur={(event) => {
+              onBlur?.(event);
+              close();
+            }}
           >
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate type-body-sm text-foreground" title={option.label}>
-                {option.label}
+            {selected === undefined ? (
+              <span className="min-w-0 truncate text-subtle-foreground">{placeholder}</span>
+            ) : (
+              <span className="min-w-0 truncate" title={selected.label}>
+                {selected.label}
               </span>
-              {option.description !== undefined && (
-                <span
-                  className="truncate type-caption text-subtle-foreground"
-                  title={option.description}
-                >
-                  {option.description}
-                </span>
-              )}
-            </span>
-            <span className="grid w-3.5 flex-none text-indicator">
-              {index === selectedIndex && <Icon name="check" size={14} />}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+            )}
+          </button>
+          <Icon
+            name="chevron-down"
+            size={14}
+            className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground peer-disabled:opacity-50"
+          />
+        </div>
+      </PopoverPrimitive.Anchor>
+      <AnimatePresence>
+        {open && (
+          <PopoverPrimitive.Portal forceMount container={container}>
+            {/* The trigger keeps focus and handles the keys (aria-activedescendant), so the list
+                takes neither focus on open nor back on close. */}
+            <PopoverPrimitive.Content
+              asChild
+              forceMount
+              id={listboxId}
+              role="listbox"
+              side="bottom"
+              align="start"
+              sideOffset={4}
+              collisionPadding={8}
+              onOpenAutoFocus={(event) => event.preventDefault()}
+              onCloseAutoFocus={(event) => event.preventDefault()}
+              // A press on the trigger toggles the list itself.
+              onInteractOutside={(event) => {
+                if (event.target instanceof Node && rootRef.current?.contains(event.target)) {
+                  event.preventDefault();
+                }
+              }}
+            >
+              <motion.ul
+                className={cn(listboxClasses)}
+                // Keeps focus on the trigger, so the list stays open, also when its scrollbar is dragged.
+                onMouseDown={(event) => event.preventDefault()}
+                {...popoverMotion}
+                transition={transition}
+              >
+                {options.map((option, index) => (
+                  <li
+                    key={option.value}
+                    id={optionId(index)}
+                    role="option"
+                    aria-selected={index === active}
+                    className={optionVariants({ active: index === active })}
+                    onClick={() => choose(index)}
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate type-body-sm text-foreground" title={option.label}>
+                        {option.label}
+                      </span>
+                      {option.description !== undefined && (
+                        <span
+                          className="truncate type-caption text-subtle-foreground"
+                          title={option.description}
+                        >
+                          {option.description}
+                        </span>
+                      )}
+                    </span>
+                    <span className="grid w-3.5 flex-none text-indicator">
+                      {index === selectedIndex && <Icon name="check" size={14} />}
+                    </span>
+                  </li>
+                ))}
+              </motion.ul>
+            </PopoverPrimitive.Content>
+          </PopoverPrimitive.Portal>
+        )}
+      </AnimatePresence>
+    </PopoverPrimitive.Root>
   );
 }
 
 /**
  * A dropdown of options with a label and an optional description each, by the WAI-ARIA 1.2
  * select-only combobox pattern: a button showing the chosen option's label, opening a listbox under
- * it. Use it over Select when the options need a second line. Click, Enter, Space or the arrow keys
+ * it in a Radix Popover, which places it, flips it above near the screen's bottom and fades it in. Use it over Select when the options need a second line. Click, Enter, Space or the arrow keys
  * open it at the chosen option; the arrow keys, Home, End and typing a label's start move through
  * the options; Enter, Space or a click chooses one and closes it; Escape, Tab or a click outside
  * closes it without choosing. Focus stays on the trigger throughout.

@@ -1,50 +1,73 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { toCssLength } from "../../lib/toCssLength.ts";
+import { useEffect, useRef, useState } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
 
 function renderMenu(props: Partial<MenuProps> = {}) {
   const onEdit = vi.fn<() => void>();
   const onDelete = vi.fn<() => void>();
+  const onArchive = vi.fn<() => void>();
   const items: MenuItem[] = [
     { heading: "Row" },
     { label: "Edit", onSelect: onEdit, shortcut: "E" },
     { label: "Duplicate" },
-    { label: "Archive", disabled: true },
+    { label: "Archive", disabled: true, onSelect: onArchive },
     { divider: true },
     { label: "Delete", danger: true, onSelect: onDelete },
   ];
-  render(
+  const view = render(
     <>
       <Menu trigger={<button type="button">Actions</button>} items={items} {...props} />
       <button type="button">Outside</button>
     </>,
   );
-  return { onEdit, onDelete, trigger: screen.getByRole("button", { name: "Actions" }) };
+  return {
+    ...view,
+    onEdit,
+    onDelete,
+    onArchive,
+    trigger: screen.getByRole("button", { name: "Actions" }),
+  };
 }
 
-const menu = () => screen.getByRole("menu", { hidden: true });
-const isOpen = () => menu().hasAttribute("data-popover-open");
+/** A menu whose "Reply" focuses a composer, as the chat's message menu does, from an effect. */
+function WithComposer() {
+  const [replying, setReplying] = useState(false);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (replying) composer.current?.focus();
+  }, [replying]);
+  return (
+    <>
+      <Menu
+        trigger={<button type="button">Message actions</button>}
+        items={[{ label: "Reply", onSelect: () => setReplying(true) }]}
+      />
+      <textarea aria-label="Message" ref={composer} />
+    </>
+  );
+}
+
+const queryMenu = () => screen.queryByRole("menu");
+const menu = () => screen.getByRole("menu");
 const item = (name: string | RegExp) => screen.getByRole("menuitem", { name });
 
 describe("Menu", () => {
-  it("wires the trigger to a closed manual popover menu", () => {
+  it("wires the trigger to a closed menu", () => {
     const { trigger } = renderMenu();
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.getAttribute("aria-controls")).toBe(menu().id);
-    expect(menu().getAttribute("popover")).toBe("manual");
-    expect(menu().getAttribute("aria-labelledby")).toBe(trigger.id);
-    expect(isOpen()).toBe(false);
+    expect(queryMenu()).toBeNull();
   });
 
-  it("opens on click, named by its trigger, and focuses the first item", async () => {
-    const { trigger } = renderMenu();
+  it("opens on click, portalled into the body, named by its trigger, and focuses the menu", async () => {
+    const { trigger, container } = renderMenu();
     await userEvent.click(trigger);
-    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+    expect(screen.getByRole("menu", { name: "Actions" })).toBe(menu());
+    expect(container.contains(menu())).toBe(false);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(item(/^Edit/));
+    expect(trigger.getAttribute("aria-controls")).toBe(menu().id);
     expect(screen.getAllByRole("menuitem").map((element) => element.textContent)).toEqual([
       "EditE",
       "Duplicate",
@@ -52,26 +75,22 @@ describe("Menu", () => {
       "Delete",
     ]);
     expect(screen.getByRole("separator")).toBeTruthy();
+    expect(menu().contains(document.activeElement)).toBe(true);
   });
 
   it.each(["{Enter}", " ", "{ArrowDown}"])("opens from the keyboard with %s", async (key) => {
     const { trigger } = renderMenu();
     trigger.focus();
     await userEvent.keyboard(key);
-    expect(isOpen()).toBe(true);
+    expect(menu()).toBeTruthy();
     expect(document.activeElement).toBe(item(/^Edit/));
-  });
-
-  it("opens at the last item with ArrowUp", async () => {
-    const { trigger } = renderMenu();
-    trigger.focus();
-    await userEvent.keyboard("{ArrowUp}");
-    expect(document.activeElement).toBe(item("Delete"));
   });
 
   it("moves with the arrow keys, skipping disabled items and wrapping, and jumps with Home/End", async () => {
     const { trigger } = renderMenu();
-    await userEvent.click(trigger);
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(item(/^Edit/));
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement).toBe(item("Duplicate"));
     await userEvent.keyboard("{ArrowDown}");
@@ -90,103 +109,86 @@ describe("Menu", () => {
     const { trigger } = renderMenu();
     await userEvent.click(trigger);
     await userEvent.keyboard("{Escape}");
-    expect(isOpen()).toBe(false);
+    expect(queryMenu()).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger);
   });
 
   it("calls the item's handler on selection, closes and refocuses the trigger", async () => {
     const { trigger, onEdit, onDelete } = renderMenu();
-    await userEvent.click(trigger);
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard("{Enter}");
     expect(onEdit).toHaveBeenCalledTimes(1);
-    expect(isOpen()).toBe(false);
+    expect(queryMenu()).toBeNull();
     expect(document.activeElement).toBe(trigger);
 
     await userEvent.click(trigger);
     await userEvent.click(item("Delete"));
     expect(onDelete).toHaveBeenCalledTimes(1);
-    expect(isOpen()).toBe(false);
+    expect(queryMenu()).toBeNull();
+  });
+
+  it("leaves focus where the chosen item moved it", async () => {
+    render(<WithComposer />);
+    await userEvent.click(screen.getByRole("button", { name: "Message actions" }));
+    await userEvent.click(item("Reply"));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Message" }));
   });
 
   it("does not select a disabled item", async () => {
-    const { trigger } = renderMenu();
+    const { trigger, onArchive } = renderMenu();
     await userEvent.click(trigger);
-    expect(item("Archive").hasAttribute("disabled")).toBe(true);
+    const archive = item("Archive");
+    expect(archive.getAttribute("aria-disabled")).toBe("true");
+    expect(archive.hasAttribute("data-disabled")).toBe(true);
+    expect(archive.classList).toContain("data-disabled:opacity-50");
+    await userEvent.click(archive);
+    expect(onArchive).not.toHaveBeenCalled();
+    expect(menu()).toBeTruthy();
   });
 
-  it("closes on a click outside and on a second trigger click", async () => {
+  it("closes on a click outside and on a second trigger press", async () => {
     const { trigger } = renderMenu();
     await userEvent.click(trigger);
-    await userEvent.click(screen.getByRole("button", { name: "Outside" }));
-    expect(isOpen()).toBe(false);
-    await userEvent.click(trigger);
-    expect(isOpen()).toBe(true);
-    await userEvent.click(trigger);
-    expect(isOpen()).toBe(false);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Outside" }));
+    expect(queryMenu()).toBeNull();
+    await user.click(trigger);
+    expect(menu()).toBeTruthy();
+    await user.click(trigger);
+    expect(queryMenu()).toBeNull();
   });
 
-  it("styles danger items and places itself through custom properties", async () => {
-    const { trigger } = renderMenu({ width: 240, align: "start" });
+  it("styles its panel and items: concentric corners, pointer, highlight fills, danger", async () => {
+    const { trigger } = renderMenu({ width: 240 });
     await userEvent.click(trigger);
+    expect(menu().classList).toContain("rounded-lg");
+    expect(menu().classList).toContain("p-1");
+    expect(menu().classList).toContain("shadow-md");
+    expect(menu().style.getPropertyValue("--nha-menu-w")).toBe("240px");
+    const edit = item(/^Edit/);
+    expect(edit.classList).toContain("rounded-md");
+    expect(edit.classList).toContain("cursor-pointer");
+    expect(edit.classList).toContain("focus-ring-inset");
+    expect(edit.classList).toContain("text-foreground");
+    expect(edit.classList).toContain("data-highlighted:bg-accent");
     expect(item("Delete").classList).toContain("text-destructive-text");
-    expect(item(/^Edit/).classList).toContain("text-foreground");
-    expect(menu().style.getPropertyValue("--nha-menu-w")).toBe(toCssLength(240));
-    expect(menu().classList).toContain("left-(--nha-menu-x)");
-    expect(menu().classList).not.toContain("-translate-x-full");
-  });
-
-  describe("placed by the room the viewport has", () => {
-    const MENU_HEIGHT = 200;
-
-    function triggerAt(top: number) {
-      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(MENU_HEIGHT);
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-        DOMRect.fromRect({ x: 100, y: top, width: 32, height: 32 }),
-      );
-    }
-
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it("opens under its trigger when it fits there", async () => {
-      triggerAt(100);
-      const { trigger } = renderMenu();
-      await userEvent.click(trigger);
-      expect(menu().style.getPropertyValue("--nha-menu-y")).toBe(toCssLength(100 + 32 + 4));
-    });
-
-    it("opens above its trigger near the viewport's bottom", async () => {
-      triggerAt(window.innerHeight - 40);
-      const { trigger } = renderMenu();
-      await userEvent.click(trigger);
-      expect(menu().style.getPropertyValue("--nha-menu-y")).toBe(
-        toCssLength(window.innerHeight - 40 - 4 - MENU_HEIGHT),
-      );
-    });
-
-    it("stays under its trigger when there is no room above either", async () => {
-      vi.spyOn(window, "innerHeight", "get").mockReturnValue(220);
-      triggerAt(100);
-      const { trigger } = renderMenu();
-      await userEvent.click(trigger);
-      expect(menu().style.getPropertyValue("--nha-menu-y")).toBe(toCssLength(100 + 32 + 4));
-    });
-  });
-
-  it("aligns to the trigger's end by default", () => {
-    renderMenu();
-    expect(menu().classList).toContain("-translate-x-full");
   });
 
   it("follows a controlled open prop and reports changes", async () => {
     const onOpenChange = vi.fn<(open: boolean) => void>();
     renderMenu({ open: true, onOpenChange });
-    expect(isOpen()).toBe(true);
+    expect(menu()).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(isOpen()).toBe(true);
+    expect(menu()).toBeTruthy();
+  });
+
+  it("gives a text trigger a button", async () => {
+    render(<Menu trigger="Sort" items={[{ label: "By name" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Sort" }));
+    expect(item("By name")).toBeTruthy();
   });
 
   it("shows a group of choices as radio items, the current one checked", async () => {
@@ -198,6 +200,8 @@ describe("Menu", () => {
           { heading: "Theme" },
           { label: "Auto", checked: true },
           { label: "Dark", checked: false, onSelect: onDark },
+          { divider: true },
+          { label: "Sign out" },
         ]}
       />,
     );
@@ -207,6 +211,7 @@ describe("Menu", () => {
     );
     const dark = screen.getByRole("menuitemradio", { name: "Dark" });
     expect(dark.getAttribute("aria-checked")).toBe("false");
+    expect(item("Sign out")).toBeTruthy();
     await userEvent.click(dark);
     expect(onDark).toHaveBeenCalledTimes(1);
   });

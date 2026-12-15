@@ -29,8 +29,8 @@ describe("Textarea", () => {
     render(<Textarea aria-label="Note" className="mt-2" />);
     const { classList } = screen.getByRole("textbox");
     expect(classList).toContain("border-input");
-    expect(classList).toContain("focus-visible:border-ring");
-    expect(classList).toContain("focus-visible:shadow-focus");
+    expect(classList).toContain("focus:border-ring");
+    expect(classList).toContain("focus:shadow-halo");
     expect(classList).toContain("mt-2");
   });
 

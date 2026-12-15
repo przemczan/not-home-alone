@@ -61,7 +61,7 @@ describe("ReactionChips", () => {
   it("names who reacted in a tooltip", async () => {
     renderChips();
     await userEvent.hover(screen.getByRole("button", { name: "Thumbs up: you and Tom" }));
-    expect(screen.getByRole("tooltip").textContent).toBe("You, Tom");
+    expect((await screen.findByRole("tooltip")).textContent).toBe("You, Tom");
   });
 
   it("shows the chips read-only when disabled, still focusable", async () => {

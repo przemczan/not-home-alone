@@ -1,0 +1,37 @@
+diff --git a/dist/es2015/component.js b/dist/es2015/component.js
+index 4a7ee5b055a3c1e26445977eea909e369aee857b..3f15925faf2ee9bad598ef8195da8be472d720a1 100644
+--- a/dist/es2015/component.js
++++ b/dist/es2015/component.js
+@@ -49,5 +49,6 @@ export var RemoveScrollBar = function (_a) {
+      due to singleton nature of <Style
+      */
+     var gap = React.useMemo(function () { return getGapWidth(gapMode); }, [gapMode]);
+-    return React.createElement(Style, { styles: getStyles(gap, !noRelative, gapMode, !noImportant ? '!important' : '') });
++    // nothomealone: the lock's CSS ships in the design system's stylesheet (style-src 'self').
++    return null;
+ };
+diff --git a/dist/es2019/component.js b/dist/es2019/component.js
+index 96f6bbb506e7c26e46def0dc1876a34d349ea221..516ca626691446a830ac9e51989b51da850a47f7 100644
+--- a/dist/es2019/component.js
++++ b/dist/es2019/component.js
+@@ -81,5 +81,6 @@ export const RemoveScrollBar = ({ noRelative, noImportant, gapMode = 'margin' })
+      due to singleton nature of <Style
+      */
+     const gap = React.useMemo(() => getGapWidth(gapMode), [gapMode]);
+-    return React.createElement(Style, { styles: getStyles(gap, !noRelative, gapMode, !noImportant ? '!important' : '') });
++    // nothomealone: the lock's CSS ships in the design system's stylesheet (style-src 'self').
++    return null;
+ };
+diff --git a/dist/es5/component.js b/dist/es5/component.js
+index c29d6d8fe783a81bf1468511070f47db5c2fbacc..0fc8d85dc22894b07c85f079696d3aab1de9bc9c 100644
+--- a/dist/es5/component.js
++++ b/dist/es5/component.js
+@@ -54,6 +54,7 @@ var RemoveScrollBar = function (_a) {
+      due to singleton nature of <Style
+      */
+     var gap = React.useMemo(function () { return (0, utils_1.getGapWidth)(gapMode); }, [gapMode]);
+-    return React.createElement(Style, { styles: getStyles(gap, !noRelative, gapMode, !noImportant ? '!important' : '') });
++    // nothomealone: the lock's CSS ships in the design system's stylesheet (style-src 'self').
++    return null;
+ };
+ exports.RemoveScrollBar = RemoveScrollBar;

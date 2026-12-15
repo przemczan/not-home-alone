@@ -4,10 +4,11 @@ import { cn } from "../../lib/cn.ts";
 
 const boxClasses = [
   "h-control-lg w-11 shrink-0 rounded-md border border-solid border-input bg-card p-0 text-center",
+  // A field shows its focus by the Ember edge and the 3px halo while typing, not the ring outline.
   "type-section-title tabular-nums text-foreground shadow-xs outline-none",
-  "transition duration-fast ease-out focus:border-ring focus:shadow-focus",
+  "transition duration-fast ease-out enabled:hover:not-focus:not-aria-invalid:border-muted-foreground focus:border-ring focus:shadow-halo",
   "aria-invalid:border-destructive aria-invalid:focus:border-destructive",
-  "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
+  "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50",
 ];
 
 export interface CodeInputProps {

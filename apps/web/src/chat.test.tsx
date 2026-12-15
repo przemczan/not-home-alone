@@ -17,7 +17,7 @@ import {
   type Permission,
 } from "@nothomealone/contracts";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
   conversationQueryKey,
@@ -38,11 +38,6 @@ import {
   type ApiCall,
   type ApiRoutes,
 } from "./test-app.tsx";
-
-beforeAll(() => {
-  // jsdom lays nothing out, so it has no scrollIntoView; the conversation scrolls to its newest.
-  Element.prototype.scrollIntoView = () => undefined;
-});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -1092,7 +1087,10 @@ describe("pins", () => {
     expect(within(items[1]!).queryByRole("button", { name: "Unpin" })).toBeNull();
 
     await user.click(within(items[0]!).getByRole("button", { name: "Unpin" }));
-    expect(await screen.findByRole("button", { name: "1 pinned message" })).toBeVisible();
+    // Behind the modal drawer, so hidden from assistive technology meanwhile.
+    expect(
+      await screen.findByRole("button", { name: "1 pinned message", hidden: true }),
+    ).toBeVisible();
     await waitFor(() => {
       expect(within(drawer).getAllByRole("listitem")).toHaveLength(1);
     });

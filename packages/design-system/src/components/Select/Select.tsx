@@ -1,15 +1,17 @@
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { Field, joinIds, useFieldControl } from "../Field/index.ts";
 import { Icon } from "../Icon/index.ts";
 
 const selectVariants = cva(
   [
-    "block w-full cursor-pointer appearance-none rounded-md border border-solid border-input bg-card pr-8 pl-2.5 text-foreground shadow-xs outline-none",
-    "transition duration-fast ease-out focus-visible:border-ring focus-visible:shadow-focus",
-    "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive",
-    "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
+    "peer block w-full appearance-none rounded-md border border-solid border-input bg-card pr-8 pl-2.5 text-foreground shadow-xs",
+    "transition duration-fast ease-out enabled:hover:border-muted-foreground",
+    "aria-invalid:border-destructive aria-invalid:hover:border-destructive",
+    interactive,
+    "disabled:bg-muted",
   ],
   {
     variants: {
@@ -119,7 +121,7 @@ function SelectControl({
       <Icon
         name="chevron-down"
         size={14}
-        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-subtle-foreground"
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground peer-disabled:opacity-50"
       />
     </div>
   );

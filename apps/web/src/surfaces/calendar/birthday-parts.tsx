@@ -77,7 +77,7 @@ export function BirthdayList({
               // The href, which keeps an occurrence's `?at=`, wins over `to`.
               to={address}
               href={address}
-              className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
+              className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-ring-inset"
             >
               <span aria-hidden="true" className="flex-none type-body">
                 {BIRTHDAY_MARK}

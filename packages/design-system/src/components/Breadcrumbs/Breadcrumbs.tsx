@@ -1,4 +1,5 @@
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 
 export interface BreadcrumbItem {
   label: string;
@@ -44,7 +45,10 @@ export function Breadcrumbs({ items = [], className }: BreadcrumbsProps) {
                       event.preventDefault();
                       item.onClick();
                     }}
-                    className="relative hit-area whitespace-nowrap text-subtle-foreground no-underline hover:text-foreground focus-visible:shadow-focus"
+                    className={cn(
+                      "relative hit-area whitespace-nowrap text-subtle-foreground no-underline transition-colors duration-fast ease-out hover:text-foreground",
+                      interactive,
+                    )}
                   >
                     {item.label}
                   </a>

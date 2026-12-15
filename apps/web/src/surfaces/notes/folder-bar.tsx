@@ -107,7 +107,7 @@ function Place({
         to={notesPath}
         href={notesViewHref(search)}
         aria-current={current ? "page" : undefined}
-        className="flex min-h-control-md items-center gap-2 rounded-md px-3 type-body-sm text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
+        className="flex min-h-control-md items-center gap-2 rounded-md px-3 type-body-sm text-foreground no-underline hover:bg-accent focus-ring-inset"
       >
         {children}
       </Link>

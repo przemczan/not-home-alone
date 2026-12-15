@@ -121,7 +121,7 @@ function VersionEntry({
     <button
       type="button"
       onClick={onChoose}
-      className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-md border-0 bg-transparent px-2.5 py-2 text-left text-foreground transition-colors duration-fast ease-out hover:bg-accent focus-visible:shadow-focus"
+      className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-md border-0 bg-transparent px-2.5 py-2 text-left text-foreground transition-colors duration-fast ease-out hover:bg-accent focus-ring-inset"
     >
       <VersionLabel version={version} current={current} />
       <span className="type-body wrap-anywhere">

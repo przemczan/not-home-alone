@@ -313,14 +313,15 @@ export function CalendarView({
     const dayTopInnerClass = (info: DayCellInfo): string =>
       compact
         ? cn(
-            "flex min-h-row w-full flex-col items-center justify-center gap-0.5 rounded-md py-1 outline-none",
-            "hover:bg-accent focus-visible:shadow-focus",
+            "flex min-h-row w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md py-1",
+            // Inset: the grid crops a ring drawn outside the cell.
+            "transition-colors duration-fast ease-out hover:bg-accent focus-ring-inset",
             dayOf(info.date) === pickedDate && "bg-row-selected",
           )
         : cn(
             "rounded-full",
             slotsPickable &&
-              "relative hit-area outline-none hover:bg-accent focus-visible:shadow-focus",
+              "relative hit-area cursor-pointer transition-colors duration-fast ease-out hover:bg-accent",
           );
 
     const renderTimeGridDayHeader = (info: DayHeaderInfo) => (
@@ -412,8 +413,8 @@ export function CalendarView({
 
       eventClass: (info) =>
         cn(
-          "cursor-pointer overflow-hidden rounded-xs border-s-4 type-body-sm outline-none",
-          "focus-visible:shadow-focus",
+          "cursor-pointer overflow-hidden rounded-xs border-s-4 type-body-sm",
+          "transition-shadow duration-fast ease-out hover:shadow-sm focus-ring-inset",
           toneOf(info),
         ),
       eventContent: renderEvent,
@@ -421,7 +422,7 @@ export function CalendarView({
       columnEventClass: cn("ring-1 ring-card"),
 
       moreLinkClass: cn(
-        "cursor-pointer rounded-xs text-muted-foreground outline-none hover:bg-accent focus-visible:shadow-focus",
+        "cursor-pointer rounded-xs text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground focus-ring-inset",
       ),
       rowMoreLinkClass: cn("mx-0.5 px-1.5 type-body-sm"),
       columnMoreLinkClass: cn("bg-muted px-1 type-body-sm ring-1 ring-card"),
@@ -429,7 +430,8 @@ export function CalendarView({
         "min-w-56 overflow-hidden rounded-lg border border-border bg-popover text-foreground shadow-lg",
       ),
       popoverCloseClass: cn(
-        "relative hit-area me-1 grid size-7 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:shadow-focus",
+        // Inset: the popover clips to its corners.
+        "relative hit-area me-1 grid size-7 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground focus-ring-inset",
       ),
       popoverCloseContent,
       dayCellInnerClass: (info) => cn(info.inPopover && "p-1"),

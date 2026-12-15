@@ -152,10 +152,7 @@ function ReminderSettingsForm({ settings }: { readonly settings: CalendarReminde
       />
       <p className="m-0 type-caption text-subtle-foreground">
         {t("reminders.settings.timeZone")}{" "}
-        <Link
-          to="/account/profile"
-          className="text-indicator underline hover:text-foreground focus-visible:shadow-focus"
-        >
+        <Link to="/account/profile" className="text-indicator underline hover:text-foreground">
           {t("reminders.settings.changeTimeZone")}
         </Link>
       </p>

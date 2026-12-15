@@ -42,7 +42,7 @@ describe("Input", () => {
     const box = screen.getByRole("textbox").parentElement;
     expect(box?.classList).toContain("border-input");
     expect(box?.classList).toContain("focus-within:border-ring");
-    expect(box?.classList).toContain("focus-within:shadow-focus");
+    expect(box?.classList).toContain("focus-within:shadow-halo");
     expect(box?.classList).toContain("h-control-md");
   });
 

@@ -1,6 +1,7 @@
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { Icon } from "../Icon/index.ts";
 import type { IconName } from "../Icon/index.ts";
 
@@ -51,8 +52,9 @@ export interface SidebarProps {
 
 const itemVariants = cva(
   [
-    "flex h-control-md w-full cursor-pointer items-center gap-2.5 rounded-md border-0 text-left type-label no-underline",
-    "transition-colors duration-fast ease-out focus-visible:shadow-focus",
+    "flex h-control-md w-full items-center gap-2.5 rounded-md border-0 text-left type-label no-underline",
+    "transition-colors duration-fast ease-out focus-ring-inset",
+    interactive,
   ],
   {
     variants: {
@@ -101,7 +103,7 @@ function SidebarNavItem({ item, active, collapsed, onSelect }: SidebarNavItemPro
       {!collapsed && item.badge != null && (
         <span
           className={cn(
-            "rounded-xs border border-solid border-border px-1.5 py-0.75 type-overline text-muted-foreground",
+            "rounded-full border border-solid border-border px-1.5 py-0.75 type-overline text-muted-foreground",
             active ? "bg-card" : "bg-muted",
           )}
         >

@@ -65,7 +65,7 @@ const shadows: Readonly<Record<string, string>> = {
   "shadow-sm": "--shadow-sm",
   "shadow-md": "--shadow-md",
   "shadow-lg": "--shadow-lg",
-  "focus-ring": "--shadow-focus",
+  "shadow-halo": "--shadow-halo",
 };
 
 const fontWeights: Readonly<Record<string, string>> = {

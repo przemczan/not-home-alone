@@ -11,7 +11,8 @@ import { useKeyboardInset } from "./useKeyboardInset.ts";
 
 const boxClasses = [
   "relative flex min-w-0 flex-col rounded-md border border-solid border-input bg-card shadow-xs",
-  "transition duration-fast ease-out focus-within:border-ring focus-within:shadow-focus",
+  // A field: its edge darkens on hover, and turns Ember with the 3px halo while typing, as Input.
+  "transition duration-fast ease-out hover:not-focus-within:border-muted-foreground focus-within:border-ring focus-within:shadow-halo",
 ];
 
 export interface MarkdownEditorProps {
@@ -131,8 +132,9 @@ function MarkdownEditorControl({
     <div
       className={cn(
         boxClasses,
-        invalid && "border-destructive focus-within:border-destructive",
-        disabled && "cursor-not-allowed bg-muted opacity-60",
+        invalid &&
+          "border-destructive hover:not-focus-within:border-destructive focus-within:border-destructive",
+        disabled && "cursor-not-allowed bg-muted opacity-50 hover:not-focus-within:border-input",
         className,
       )}
       onFocus={() => {

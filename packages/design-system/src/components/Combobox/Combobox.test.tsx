@@ -31,12 +31,12 @@ function Fruits(props: Partial<ComboboxProps>) {
 }
 
 const input = () => screen.getByRole<HTMLInputElement>("combobox", { name: "Fruit" });
-const listbox = () => screen.getByRole("listbox", { hidden: true });
+const listbox = () => screen.getByRole("listbox");
 
 describe("Combobox", () => {
-  it("is a combobox named by its label, controlling a listbox, closed at first", () => {
+  it("is a combobox named by its label, its listbox closed at first", () => {
     render(<Fruits />);
-    expect(input().getAttribute("aria-controls")).toBe(listbox().id);
+    expect(input().getAttribute("aria-controls")).toBeNull();
     expect(input().getAttribute("aria-expanded")).toBe("false");
     expect(input().getAttribute("aria-autocomplete")).toBe("list");
     expect(input().getAttribute("autocomplete")).toBe("off");
@@ -48,6 +48,7 @@ describe("Combobox", () => {
     render(<Fruits />);
     await userEvent.type(input(), "ap");
     expect(input().getAttribute("aria-expanded")).toBe("true");
+    expect(input().getAttribute("aria-controls")).toBe(listbox().id);
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "apple",
       "apricot",

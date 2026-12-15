@@ -1,46 +1,31 @@
 import { cva } from "class-variance-authority";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import type * as React from "react";
+import { Drawer as Sheet } from "vaul";
+import { breakpointQueries } from "../../lib/breakpoints.ts";
 import { cn } from "../../lib/cn.ts";
 import { toCssLength } from "../../lib/toCssLength.ts";
-import { useModalDialog } from "../../lib/useModalDialog.ts";
+import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import { Icon } from "../Icon/index.ts";
 import { IconButton } from "../IconButton/index.ts";
 
-const drawerVariants = cva("flex-col bg-popover text-foreground", {
+const drawerVariants = cva("flex flex-col bg-popover text-foreground", {
   variants: {
-    inline: {
-      // `open:flex`, never `flex`: a display class would show the closed dialog.
-      false: [
-        "fixed m-0 max-w-full open:flex",
-        "border-0 border-solid border-border shadow-lg",
-        "transition duration-slow ease-out starting:open:opacity-0",
-      ],
-      true: "flex h-full w-(--nha-drawer-w) max-w-full border-l border-solid border-border",
-    },
-    placement: { right: "", bottom: "" },
-  },
-  compoundVariants: [
-    {
-      inline: false,
-      placement: "right",
-      className:
-        "inset-y-0 right-0 left-auto h-full max-h-full w-(--nha-drawer-w) border-l starting:open:translate-x-6",
-    },
-    {
-      inline: false,
-      placement: "bottom",
+    side: {
+      right:
+        "fixed inset-y-0 right-0 z-drawer h-full w-(--nha-drawer-w) max-w-full border-l border-solid border-border shadow-lg",
       // The bottom safe area pads the sheet, so its last row stays above the home indicator.
-      className:
-        "inset-x-0 top-auto bottom-0 max-h-full w-full rounded-t-xl border-t pb-safe starting:open:translate-y-6",
+      bottom:
+        "fixed inset-x-0 bottom-0 z-drawer max-h-11/12 w-full rounded-t-xl border-t border-solid border-border pb-safe shadow-lg",
+      inline: "h-full w-(--nha-drawer-w) max-w-full border-l border-solid border-border",
     },
-  ],
+  },
 });
 
 export interface DrawerProps {
   /**
-   * Shown as a modal side panel while true. Like Dialog, it never closes itself: Escape, the close
-   * button and a click on the backdrop call `onClose`.
+   * Shown as a modal sheet while true. Like Dialog, it never closes itself: Escape, the close
+   * button, a click outside and a drag down call `onClose`.
    * @defaultValue true
    */
   open?: boolean;
@@ -50,23 +35,25 @@ export interface DrawerProps {
   description?: React.ReactNode;
   /** The scrolling body. */
   children?: React.ReactNode;
-  /** Footer actions, right-aligned on a sunken strip that stays at the bottom. */
+  /** Footer actions, right-aligned under a hairline that stays at the bottom. */
   footer?: React.ReactNode;
-  /** Called on Escape, the close button and a click on the backdrop; without it there is no close button. */
+  /** Called on Escape, the close button, a click outside and a drag down; without it there is no close button. */
   onClose?: () => void;
   /**
    * The close button's name in the screen's language.
    * @defaultValue "Close"
    */
   closeLabel?: string;
+  /** The element focused when the drawer opens; the first focusable element when left out. */
+  initialFocus?: React.RefObject<HTMLElement | null>;
   /**
-   * Where the panel comes from: `right`, a side panel; `bottom`, a full-width sheet with rounded top
-   * corners that clears the bottom safe area, for phones.
+   * Where the panel comes from: `right`, a bottom sheet on phones and a side sheet from the right
+   * from 768px; `bottom`, a bottom sheet at every width.
    * @defaultValue "right"
    */
   placement?: "right" | "bottom";
   /**
-   * Width in px, at most the viewport; only for `placement="right"`.
+   * Width in px, at most the viewport; only for the side sheet.
    * @defaultValue 480
    */
   width?: number;
@@ -79,51 +66,49 @@ export interface DrawerProps {
   className?: string;
 }
 
-/**
- * A side panel from the right for a record's details or a longer form, or a bottom sheet on phones
- * (`placement="bottom"`), on the native `<dialog>` and `showModal()` like Dialog: focus stays
- * inside, the page behind is inert, Escape closes. It slides in 24px and fades over 280ms (none
- * with reduced motion). The content renders only while open.
- *
- * @example
- * <Drawer open={event !== null} onClose={() => setEvent(null)} title="Session signed out" description="20 Oct, 14:02 UTC · evt_10482">
- *   <DescriptionList items={fields} />
- * </Drawer>
- */
-export function Drawer({
-  open = true,
+interface DrawerBodyProps extends Pick<
+  DrawerProps,
+  "title" | "description" | "children" | "footer" | "onClose" | "closeLabel"
+> {
+  /** Vaul's Title and Description in the modal, so they name and describe it; plain elements inline. */
+  readonly Title: React.ElementType;
+  readonly Description: React.ElementType;
+  /** Inline only: Radix gives the modal's ids itself. */
+  readonly titleId?: string;
+  readonly descriptionId?: string;
+}
+
+function DrawerBody({
   title,
   description,
   children,
   footer,
   onClose,
   closeLabel = "Close",
-  placement = "right",
-  width = 480,
-  inline = false,
-  className,
-}: DrawerProps) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const { ref, handlers } = useModalDialog(open && !inline, onClose);
-  const labels = {
-    "aria-labelledby": title != null ? titleId : undefined,
-    "aria-describedby": description != null ? descriptionId : undefined,
-  };
-
-  const content = (
+  Title,
+  Description,
+  titleId,
+  descriptionId,
+}: DrawerBodyProps) {
+  return (
     <>
       <header className="flex flex-none items-start gap-3 border-b border-solid border-border px-5 py-4">
         <div className="min-w-0 flex-1">
           {title != null && (
-            <h2 id={titleId} className="m-0 type-section-title text-foreground">
+            <Title
+              {...(titleId !== undefined && { id: titleId })}
+              className="m-0 type-section-title text-foreground"
+            >
               {title}
-            </h2>
+            </Title>
           )}
           {description != null && (
-            <p id={descriptionId} className="m-0 mt-0.5 type-body-sm text-subtle-foreground">
+            <Description
+              {...(descriptionId !== undefined && { id: descriptionId })}
+              className="m-0 mt-0.5 type-body-sm text-subtle-foreground"
+            >
               {description}
-            </p>
+            </Description>
           )}
         </div>
         {onClose && (
@@ -137,35 +122,98 @@ export function Drawer({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
       {footer != null && (
-        <footer className="flex flex-none justify-end gap-2 border-t border-solid border-border bg-muted px-5 py-3">
+        <footer className="flex flex-none justify-end gap-2 border-t border-solid border-border px-5 py-3">
           {footer}
         </footer>
       )}
     </>
   );
+}
+
+/**
+ * A sheet for a record's details or a longer form, on Vaul: a bottom sheet with a drag handle on
+ * phones (and at every width with `placement="bottom"`), a side sheet from the right from 768px.
+ * Focus stays inside, the page behind doesn't scroll, and Escape, a click outside or a drag down
+ * asks to close. It slides in over `slow` and out over `base` on the sheet easing (none with
+ * reduced motion). The content renders only while open.
+ *
+ * @example
+ * <Drawer open={event !== null} onClose={() => setEvent(null)} title="Session signed out" description="20 Oct, 14:02 UTC · evt_10482">
+ *   <DescriptionList items={fields} />
+ * </Drawer>
+ */
+export function Drawer({
+  open = true,
+  placement = "right",
+  width = 480,
+  inline = false,
+  initialFocus,
+  className,
+  ...body
+}: DrawerProps) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const wide = useMediaQuery(breakpointQueries.md);
+  const side = placement === "right" && wide ? "right" : "bottom";
+  /** The element focused before the drawer opened, which gets focus back when it closes. */
+  const opener = useRef<HTMLElement | null>(null);
 
   if (inline) {
     return (
       <aside
-        {...labels}
+        aria-labelledby={body.title != null ? titleId : undefined}
+        aria-describedby={body.description != null ? descriptionId : undefined}
         style={{ "--nha-drawer-w": toCssLength(width) }}
-        className={cn(drawerVariants({ inline }), className)}
+        className={cn(drawerVariants({ side: "inline" }), className)}
       >
-        {content}
+        <DrawerBody
+          {...body}
+          Title="h2"
+          Description="p"
+          titleId={titleId}
+          descriptionId={descriptionId}
+        />
       </aside>
     );
   }
 
   return (
-    // The dialog takes Escape natively (as `cancel`); the click only catches the backdrop.
-    <dialog
-      ref={ref}
-      {...labels}
-      {...handlers}
-      style={{ "--nha-drawer-w": toCssLength(width) }}
-      className={cn(drawerVariants({ inline, placement }), className)}
+    <Sheet.Root
+      open={open}
+      direction={side}
+      onOpenChange={(next) => {
+        if (!next) body.onClose?.();
+      }}
+      // Without onClose nothing closes it, so it can't be dragged away either.
+      dismissible={body.onClose !== undefined}
+      // A modal takes focus as it opens: Vaul leaves it on the opener unless told.
+      autoFocus
     >
-      {open && content}
-    </dialog>
+      <Sheet.Portal>
+        <Sheet.Overlay className="fixed inset-0 z-drawer bg-overlay" />
+        <Sheet.Content
+          {...(body.description == null && { "aria-describedby": undefined })}
+          onOpenAutoFocus={(event) => {
+            // Still the opener: Radix moves focus only after this event.
+            opener.current =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            if (initialFocus?.current == null) return;
+            event.preventDefault();
+            initialFocus.current.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            // Radix gives focus back to its Trigger, which this Drawer doesn't use: back to the opener instead.
+            event.preventDefault();
+            if (opener.current?.isConnected === true) opener.current.focus();
+            opener.current = null;
+          }}
+          style={{ "--nha-drawer-w": toCssLength(width) }}
+          className={cn(drawerVariants({ side }), className)}
+        >
+          {side === "bottom" && <Sheet.Handle className="mt-2 mb-1 flex-none" aria-hidden="true" />}
+          <DrawerBody {...body} Title={Sheet.Title} Description={Sheet.Description} />
+        </Sheet.Content>
+      </Sheet.Portal>
+    </Sheet.Root>
   );
 }

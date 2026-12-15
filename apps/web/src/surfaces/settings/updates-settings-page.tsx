@@ -139,7 +139,7 @@ function Release({
                     href={latest.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="type-body-sm text-indicator underline hover:text-foreground focus-visible:shadow-focus"
+                    className="type-body-sm text-indicator underline hover:text-foreground"
                   >
                     {t("settings.updates.release.notesLink")}
                   </a>

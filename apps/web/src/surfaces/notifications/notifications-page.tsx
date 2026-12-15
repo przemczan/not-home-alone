@@ -165,7 +165,7 @@ function NotificationRow({ notification, onChoose }: NotificationRowProps) {
       onClick={onChoose}
       className={cn(
         rowClass,
-        "cursor-pointer border-0 bg-transparent hover:bg-accent focus-visible:shadow-focus",
+        "cursor-pointer border-0 bg-transparent hover:bg-accent focus-ring-inset",
       )}
     >
       {content}

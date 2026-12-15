@@ -6,9 +6,11 @@ import { Field, joinIds, useFieldControl } from "../Field/index.ts";
 const inputBoxVariants = cva(
   [
     "flex min-w-0 items-center gap-2 rounded-md border border-solid border-input bg-card px-2.5 text-subtle-foreground shadow-xs",
-    "transition duration-fast ease-out focus-within:border-ring focus-within:shadow-focus",
+    // The box is the field: its edge darkens on hover, and turns Ember with the 3px halo while typing.
+    "transition duration-fast ease-out hover:not-focus-within:not-has-disabled:not-has-aria-invalid:border-muted-foreground",
+    "focus-within:border-ring focus-within:shadow-halo",
     "has-aria-invalid:border-destructive has-aria-invalid:focus-within:border-destructive",
-    "has-disabled:cursor-not-allowed has-disabled:bg-muted has-disabled:opacity-60",
+    "has-disabled:cursor-not-allowed has-disabled:bg-muted has-disabled:opacity-50",
   ],
   {
     variants: {
@@ -23,8 +25,10 @@ const inputBoxVariants = cva(
 
 const inputVariants = cva(
   [
+    // The box's Ember edge and halo show the focus (spec.md › Interaction states), not a ring around
+    // the bare text inside it.
     "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-foreground shadow-none outline-none",
-    "placeholder:text-subtle-foreground focus-visible:shadow-none disabled:cursor-not-allowed",
+    "placeholder:text-subtle-foreground disabled:cursor-not-allowed",
   ],
   {
     variants: {

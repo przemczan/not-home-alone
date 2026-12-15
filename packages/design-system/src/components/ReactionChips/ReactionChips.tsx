@@ -1,13 +1,14 @@
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { clickable } from "../../lib/interactive.ts";
 import { Tooltip } from "../Tooltip/index.ts";
 
 /** A chip is 28px tall: it reaches the 44px touch target with `hit-area`. */
 const chipVariants = cva(
   [
     "relative hit-area inline-flex h-7 flex-none items-center gap-1 whitespace-nowrap rounded-full border border-solid px-2 type-body-sm",
-    "transition-colors duration-fast ease-out select-none focus-visible:shadow-focus",
+    "transition-colors duration-fast ease-out select-none",
   ],
   {
     variants: {
@@ -16,13 +17,13 @@ const chipVariants = cva(
         true: "border-indicator bg-brand-subtle text-brand-subtle-foreground",
         false: "border-border bg-card text-muted-foreground",
       },
-      disabled: {
-        true: "cursor-default",
-        false: "cursor-pointer",
-      },
+      // Read-only chips are content to read, not a control turned off: full strength, no hover
+      // fill, and still focusable for their tooltips.
+      disabled: { true: "cursor-default", false: clickable },
     },
     compoundVariants: [
       { pressed: false, disabled: false, className: "hover:bg-accent hover:text-foreground" },
+      { pressed: true, disabled: false, className: "hover:border-indicator-hover" },
     ],
   },
 );

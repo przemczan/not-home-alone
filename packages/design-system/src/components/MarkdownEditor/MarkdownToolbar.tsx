@@ -206,7 +206,8 @@ export function MarkdownToolbar({
             onClick={() => {
               format.toggle(selectingText(editor.chain().focus())).run();
             }}
-            className={cn(active && "bg-accent-pressed text-foreground")}
+            // Inset: the toolbar scrolls sideways, which would crop a ring drawn outside.
+            className={cn("focus-ring-inset", active && "bg-accent-pressed text-foreground")}
           />
         );
       })}
@@ -222,6 +223,7 @@ export function MarkdownToolbar({
           setFocusIndex(formats.length);
         }}
         onClick={onLink}
+        className="focus-ring-inset"
       />
     </div>
   );

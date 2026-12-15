@@ -8,6 +8,7 @@ import { Menu, type MenuItem } from "../../components/Menu/index.ts";
 import { Sidebar, type SidebarItem, type SidebarSection } from "../../components/Sidebar/index.ts";
 import { Topbar } from "../../components/Topbar/index.ts";
 import { cn } from "../../lib/index.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { useTheme } from "./useTheme.ts";
 
 export interface AppShellAccount {
@@ -94,8 +95,9 @@ function TopbarNav({
             "aria-current": active ? ("page" as const) : undefined,
             onClick: () => onSelect?.(item.id),
             className: cn(
-              "flex h-control-md cursor-pointer items-center gap-2 rounded-md border-0 px-2.5 type-label no-underline",
-              "transition-colors duration-fast ease-out focus-visible:shadow-focus",
+              "flex h-control-md items-center gap-2 rounded-md border-0 px-2.5 type-label no-underline",
+              "transition-colors duration-fast ease-out",
+              interactive,
               active
                 ? "bg-sidebar-accent text-sidebar-accent-foreground hover:text-sidebar-accent-foreground"
                 : "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",

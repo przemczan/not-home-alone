@@ -56,14 +56,14 @@ Voice is **a senior engineer talking to a peer**, but in an app most copy is lab
 - **Member colours:** eight (`red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `pink`), each a strong tone `--nha-member-<colour>` (ring, bar; ≥3:1 on the surface), a tint `--nha-member-<colour>-subtle` and a text tone `--nha-member-<colour>-foreground` (≥4.5:1 on the tint), in both themes: classes such as `bg-member-teal-subtle text-member-teal-foreground ring-member-teal` (`docs/design-system/decisions/0007-member-colours.md`). On avatars, calendar events, assignees and the member filter; never on chat bubbles.
 - **Backgrounds:** flat. Page `--nha-background` (gray-50), cards `--nha-card` (white). No gradients, textures, illustrations or imagery in product chrome. The only gradient is the skeleton shimmer.
 - **Borders:** 1px hairlines do the structural work: cards, table rows (`--nha-border-subtle`), header dividers. Inputs use `--nha-input` (3:1 against the card) + `shadow-xs`; secondary buttons use `--nha-border-strong`.
-- **Cards:** white, 1px border, 16px radius (`rounded-lg`), **no shadow**. Title row inside; `padding="none"` for tables puts a divider under the header. No coloured left borders, no tinted card backgrounds.
-- **Shadows:** cool-black, low. `shadow-xs` on inputs and secondary buttons, `shadow-md` raised panels (sign-in card), `shadow-lg` for anything floating: menus, tooltips, dialogs, drawers, toasts. In dark mode shadows add a white 1px ring.
-- **Radii:** one scale, 6, 8, 12, 16, 20 and full (`rounded-xs` to `rounded-xl`, `rounded-full`): 6 badges and tooltips, 12 controls (`rounded-md`), 16 cards and menus (`rounded-lg`), 20 dialogs, the sign-in card and, on phones, the top of sheets (`rounded-xl`, `rounded-t-xl`), pills only for filter Tags and Switches, circles for avatars and status dots.
-- **Hover:** background tint, never opacity. Ghost/secondary → `--nha-accent`; primary ink → gray-700; table rows → `--nha-row-hover`; danger-ghost → `--nha-destructive-subtle`.
-- **Press:** one step darker + 1px translateY on buttons. No scale, no bounce.
-- **Focus:** ember border + 3px 30% ember ring (`--nha-focus-ring`) on every focusable control.
+- **Cards:** white, 1px border, 16px radius (`rounded-lg`), `shadow-sm`. Title row inside; `padding="none"` for tables puts a divider under the header. No coloured left borders, no tinted card backgrounds.
+- **Shadows:** cool-black, low. `shadow-xs` on inputs and buttons, `shadow-sm` on cards, `shadow-md` on menus, popovers and toasts (and a clickable card's hover), `shadow-lg` on dialogs and sheets. In dark mode shadows add a white 1px ring.
+- **Radii:** one scale, 6, 8, 12, 16, 20 and full (`rounded-xs` to `rounded-xl`, `rounded-full`): 12 controls (`rounded-md`), 16 cards, menus and toasts (`rounded-lg`), 20 dialogs, the sign-in card and the top of sheets (`rounded-xl`, `rounded-t-xl`), full for badges, filter Tags, Switches, avatars and status dots. An element within 8px of its container's corner takes the container's radius minus the gap, so corners stay concentric; nothing crops a focus ring with `overflow-hidden`.
+- **Hover:** background tint, never opacity, only under `@media (hover: hover)` (Tailwind's `hover:`), with a pointer cursor on everything clickable (`clickable` in `src/lib/interactive.ts`); disabled is `not-allowed` at 50% opacity (`disabledState`). Ghost/secondary → `--nha-accent`; primary ink → gray-700; table rows → `--nha-row-hover`; danger-ghost → `--nha-destructive-subtle`.
+- **Press:** one step darker, and buttons scale to `--nha-press-scale` (0.97) on Motion's `snappy` spring (`src/lib/motion.ts`).
+- **Focus:** a solid 2px `ring` outline, 2px outside the element, on `:focus-visible` only (the base layer draws it; components add nothing); `focus-ring-inset` draws it inside where a scroll container would clip it. Fields show the Ember edge with a 3px halo (`shadow-halo`) while typed in.
 - **Selection:** selected rows get `--nha-row-selected` (ember-50). Checked checkbox/radio/switch = ember.
-- **Motion:** fast and functional: 80ms press, 120ms hover/colour, 200ms menus and switches, 280ms drawers. `--nha-ease-out`. Drawer slides 24px + fade; dialogs simply appear over the overlay. No decorative animation, and none at all with `prefers-reduced-motion`.
+- **Motion:** fast and functional: 120ms hover/colour, 200ms switches, 280ms sheets and toasts, 150ms exits. Menus and popovers fade and scale in from their trigger on `snappy`, dialogs on `gentle`; sheets slide on `--nha-ease-sheet` (Vaul). No decorative animation, and none at all with `prefers-reduced-motion`.
 - **Transparency & blur:** sticky topbar (card @88% + blur) and dialog/drawer overlay (gray-950 @45%). Nowhere else.
 - **Layout:** fixed 240px sidebar (56px collapsed) + 56px sticky topbar; content max 1440px. Page = PageHeader (title, description, actions, tabs) → filters/toolbar → content cards. Detail pages: 2:1 with a details column on the right. Settings: label-left/controls-right rows.
 - **Dark mode:** `data-theme="dark"` on `<html>` remaps every alias. Primary button inverts to light; Ember stays the same hue.
@@ -95,6 +95,24 @@ Voice is **a senior engineer talking to a peer**, but in an app most copy is lab
 - `lint/fixtures/bad-screen.tsx` breaks every rule; `lint/fixtures.test.ts` lints it with the
   adherence config alone and expects each rule to fire. The main lint and the typecheck leave
   `lint/fixtures/` out.
+
+## Patches
+
+The server's CSP is `style-src 'self'`: a `<style>` element a library injects at run time is
+refused. Each library below ships its CSS in `src/libraries.css` instead (restyled to the tokens),
+and where it has no option to stop injecting, a minimal `pnpm patch` (`patches/`, listed under
+`patchedDependencies` in `pnpm-workspace.yaml`) stops it:
+
+| Package                   | Patch                             | Why                                                                                                                           |
+| ------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `sonner`                  | `__insertCSS` returns at once     | Sonner injects its stylesheet on import, with no option to turn it off; `libraries.css` imports `sonner/dist/styles.css`.     |
+| `vaul`                    | `__insertCSS` returns at once     | The same for Vaul; its CSS is copied to `src/vendor/vaul.css`, as the package exports none.                                   |
+| `react-remove-scroll-bar` | `RemoveScrollBar` renders nothing | Radix's modal scroll lock writes its rules in a `<style>`; the same rules sit in the base layer (`body[data-scroll-locked]`). |
+
+Inline styles that libraries write through the CSSOM (Radix Popper's position, Motion's
+transform and opacity, Vaul's drag) are allowed by `style-src 'self'`; `test/csp-safe.test.tsx`
+names each one it exempts. Never use the parts that still inject a `<style>`: Radix Select and
+ScrollArea, Motion's `AnimatePresence mode="popLayout"` and its view transitions.
 
 ## LOGO
 
@@ -370,13 +388,13 @@ A missing component is added here, never styled ad hoc in a screen.
 
 ### Shadows and focus
 
-| Token              | Value (light / dark)                                                                                                                      | Usage                                                                         | In Tailwind      |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------- |
-| `--nha-shadow-xs`  | `0 1px 2px rgba(16,16,15,.05)` / `0 0 0 1px rgba(255,255,255,.04)`                                                                        | Buttons and fields.                                                           | `--shadow-xs`    |
-| `--nha-shadow-sm`  | `0 1px 2px rgba(16,16,15,.04), 0 2px 6px -2px rgba(16,16,15,.06)` / `0 1px 2px rgba(0,0,0,.4), 0 2px 6px -2px rgba(0,0,0,.4)`             | Cards.                                                                        | `--shadow-sm`    |
-| `--nha-shadow-md`  | `0 4px 12px -2px rgba(16,16,15,.08), 0 1px 3px rgba(16,16,15,.05)` / `0 4px 12px -2px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06)`    | Raised panels (sign-in card, raised Card) and a clickable card's hover.       | `--shadow-md`    |
-| `--nha-shadow-lg`  | `0 16px 40px -8px rgba(16,16,15,.18), 0 2px 6px rgba(16,16,15,.06)` / `0 16px 40px -8px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08)` | Anything floating: menus, tooltips, dialogs, drawers, toasts, chart tooltips. | `--shadow-lg`    |
-| `--nha-focus-ring` | `0 0 0 3px rgba(242,61,15,0.3)`                                                                                                           | 3px ember halo at 30% on every focusable control, with ring.                  | `--shadow-focus` |
+| Token               | Value (light / dark)                                                                                                                      | Usage                                                                                                 | In Tailwind     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------- |
+| `--nha-shadow-xs`   | `0 1px 2px rgba(16,16,15,.05)` / `0 0 0 1px rgba(255,255,255,.04)`                                                                        | Buttons and fields.                                                                                   | `--shadow-xs`   |
+| `--nha-shadow-sm`   | `0 1px 2px rgba(16,16,15,.04), 0 2px 6px -2px rgba(16,16,15,.06)` / `0 1px 2px rgba(0,0,0,.4), 0 2px 6px -2px rgba(0,0,0,.4)`             | Cards.                                                                                                | `--shadow-sm`   |
+| `--nha-shadow-md`   | `0 4px 12px -2px rgba(16,16,15,.08), 0 1px 3px rgba(16,16,15,.05)` / `0 4px 12px -2px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06)`    | Raised panels (sign-in card, raised Card) and a clickable card's hover.                               | `--shadow-md`   |
+| `--nha-shadow-lg`   | `0 16px 40px -8px rgba(16,16,15,.18), 0 2px 6px rgba(16,16,15,.06)` / `0 16px 40px -8px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08)` | Anything floating: menus, tooltips, dialogs, drawers, toasts, chart tooltips.                         | `--shadow-lg`   |
+| `--nha-shadow-halo` | `0 0 0 3px var(--nha-ring-halo)`                                                                                                          | A field being typed in: the 3px halo outside its ring edge (focus elsewhere is the 2px ring outline). | `--shadow-halo` |
 
 ### Font weights
 

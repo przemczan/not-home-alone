@@ -233,10 +233,10 @@ describe("the lists screen", () => {
     expect(within(links[0]!).getByRole("img", { name: "Pinned" })).toBeVisible();
     expect(within(links[1]!).queryByRole("img")).toBeNull();
 
-    const archived = screen.getByText("Archived").closest("details")!;
-    expect(archived).not.toHaveAttribute("open");
-    await user.click(screen.getByText("Archived"));
-    expect(archived).toHaveAttribute("open");
+    const archived = screen.getByRole("button", { name: "Archived" });
+    expect(archived).toHaveAttribute("aria-expanded", "false");
+    await user.click(archived);
+    expect(archived).toHaveAttribute("aria-expanded", "true");
     expect(
       within(screen.getByRole("list", { name: "Archived" })).getByRole("link", {
         name: /^Christmas/,
@@ -956,9 +956,10 @@ describe("the list menu", () => {
     await user.click(screen.getByRole("menuitem", { name: "Pin" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("menuitem", { name: "Unpin", hidden: true })).toBeInTheDocument();
+      expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
     });
-    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    await menuItems(user);
+    expect(await screen.findByRole("menuitem", { name: "Unpin" })).toBeInTheDocument();
   });
 
   it("shares a private list after a confirmation that it can't be undone", async () => {
@@ -1504,6 +1505,10 @@ describe("offline", () => {
     await user.clear(name);
     await user.type(name, "Oat milk");
     await user.click(within(details).getByRole("button", { name: "Save the item" }));
+    // The dialog closes once the edit is in the outbox; until then the page behind it is inert.
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
     await user.type(screen.getByRole("combobox", { name: "Item name" }), "Eggs{Enter}");
 
     expect(await screen.findByRole("checkbox", { name: "Eggs" })).toBeVisible();
@@ -1554,7 +1559,7 @@ describe("offline", () => {
     await user.click(screen.getByRole("button", { name: "List actions" }));
     for (const item of ["Pin", "Archive", "Delete the list"]) {
       const menuItem = screen.getByRole("menuitem", { name: `${item} Needs a connection` });
-      expect(menuItem).toBeDisabled();
+      expect(menuItem).toHaveAttribute("aria-disabled", "true");
     }
     await user.keyboard("{Escape}");
     // Adding, ticking and editing go in the outbox instead.

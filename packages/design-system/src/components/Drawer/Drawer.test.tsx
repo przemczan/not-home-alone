@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { useRef, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Drawer } from "./Drawer.tsx";
 
 function Harness({ onClose }: { readonly onClose?: () => void }) {
@@ -27,69 +27,116 @@ function Harness({ onClose }: { readonly onClose?: () => void }) {
   );
 }
 
-const drawer = () => screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
+function WithInitialFocus() {
+  const field = useRef<HTMLInputElement>(null);
+  return (
+    <Drawer title="Rename" onClose={() => undefined} initialFocus={field}>
+      <input aria-label="Name" ref={field} />
+    </Drawer>
+  );
+}
+
+const named = (name: string) => screen.getByRole("dialog", { name });
+
+/** A matchMedia stand-in that matches every `min-width` query (wide) or none (a phone). */
+function stubMatchMedia(wide: boolean): void {
+  vi.stubGlobal("matchMedia", (query: string) =>
+    Object.assign(new EventTarget(), {
+      matches: wide && query.includes("min-width"),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    }),
+  );
+}
 
 describe("Drawer", () => {
-  it("opens as a modal side panel named by its title, with body and footer", async () => {
-    render(<Harness />);
-    expect(drawer().open).toBe(false);
+  // Vaul reads `(display-mode: standalone)` as it opens; jsdom has no matchMedia.
+  beforeEach(() => stubMatchMedia(true));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens portalled into the body, named and described, with body and footer", async () => {
+    const { container } = render(<Harness />);
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("Fields")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Details" }));
-    const named = screen.getByRole("dialog", { name: "Session signed out" });
-    expect(named).toBe(drawer());
-    expect(drawer().hasAttribute("data-modal")).toBe(true);
-    expect(named.getAttribute("aria-describedby")).toBe(screen.getByText("20 Oct, 14:02 UTC").id);
+    const drawer = named("Session signed out");
+    expect(container.contains(drawer)).toBe(false);
+    expect(drawer.getAttribute("aria-describedby")).toBe(screen.getByText("20 Oct, 14:02 UTC").id);
     expect(screen.getByText("Fields")).toBeTruthy();
     expect(screen.getByText("Copy JSON").closest("footer")).not.toBeNull();
   });
 
-  it("shows only while open: a display class would show the closed dialog", () => {
-    render(<Drawer open={false} title="Closed" />);
-    expect(drawer().classList).toContain("open:flex");
-    expect(drawer().classList).not.toContain("flex");
-    expect(drawer().classList).toContain("starting:open:translate-x-6");
+  it("has no aria-describedby without a description", () => {
+    render(<Drawer title="History" onClose={() => undefined} />);
+    expect(named("History").hasAttribute("aria-describedby")).toBe(false);
   });
 
-  it("asks the caller to close on Escape, the close button and the backdrop", async () => {
+  it("asks the caller to close on Escape, the close button and the overlay", async () => {
     const onClose = vi.fn<() => void>();
     render(<Harness onClose={onClose} />);
     const opener = screen.getByRole("button", { name: "Details" });
     await userEvent.click(opener);
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(drawer().open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(opener);
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(opener);
-    // jsdom lays nothing out: give the drawer a box, so a point left of it is on the backdrop.
-    vi.spyOn(drawer(), "getBoundingClientRect").mockReturnValue(
-      DOMRect.fromRect({ x: 500, y: 0, width: 480, height: 800 }),
-    );
-    fireEvent.pointerDown(drawer(), { clientX: 20, clientY: 400 });
-    fireEvent.click(drawer(), { clientX: 20, clientY: 400 });
+    const overlay = document.body.querySelector("[data-vaul-overlay]");
+    if (overlay === null) throw new Error("No overlay");
+    await userEvent.click(overlay);
     expect(onClose).toHaveBeenCalledTimes(3);
-    expect(drawer().open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("names its close button in the screen's language", () => {
-    render(<Drawer title="Historia" closeLabel="Zamknij" onClose={() => undefined} />);
-    expect(screen.getByRole("button", { name: "Zamknij" })).toBeTruthy();
+  it("takes focus as it opens and gives it back to the opener when it closes", async () => {
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Details" });
+    await userEvent.click(opener);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    await userEvent.keyboard("{Escape}");
+    expect(document.activeElement).toBe(opener);
   });
 
-  it("sets its width only through a custom property", () => {
-    render(<Drawer title="Wide" width={560} />);
-    expect(drawer().getAttribute("style")).toBe("--nha-drawer-w: 560px;");
+  it("focuses initialFocus when it opens", () => {
+    render(<WithInitialFocus />);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Name" }));
   });
 
-  it("renders inline as a named aside", () => {
-    render(
-      <Drawer inline title="Preview">
-        Body
-      </Drawer>,
+  it("stays open on Escape until the caller closes it", async () => {
+    render(<Drawer title="Stay" onClose={() => undefined} />);
+    await userEvent.keyboard("{Escape}");
+    expect(named("Stay")).toBeTruthy();
+  });
+
+  it("names its close button in the screen's language, and has none without onClose", () => {
+    const { unmount } = render(
+      <Drawer title="Historia" closeLabel="Zamknij" onClose={() => undefined} />,
     );
-    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
-    expect(screen.getByRole("complementary", { name: "Preview" }).textContent).toContain("Body");
+    expect(screen.getByRole("button", { name: "Zamknij" })).toBeTruthy();
+    unmount();
+    render(<Drawer title="Historia" />);
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("opens as a side sheet from the right from md, its width through a custom property", () => {
+    render(<Drawer title="Wide" width={560} />);
+    const sheet = named("Wide");
+    expect(sheet.style.getPropertyValue("--nha-drawer-w")).toBe("560px");
+    expect(sheet.classList).toContain("right-0");
+    expect(sheet.classList).toContain("w-(--nha-drawer-w)");
+  });
+
+  it("is a bottom sheet with a handle on a phone", () => {
+    stubMatchMedia(false);
+    render(<Drawer title="Phone">Tasks</Drawer>);
+    const sheet = named("Phone");
+    expect(sheet.classList).toContain("bottom-0");
+    expect(sheet.querySelector("[data-vaul-handle]")).not.toBeNull();
   });
 
   it("opens as a full-width bottom sheet with rounded top corners above the safe area", () => {
@@ -98,13 +145,21 @@ describe("Drawer", () => {
         Tasks
       </Drawer>,
     );
-    const sheet = screen.getByRole("dialog", { name: "More" });
+    const sheet = named("More");
     expect(sheet.classList).toContain("bottom-0");
     expect(sheet.classList).toContain("w-full");
     expect(sheet.classList).toContain("rounded-t-xl");
     expect(sheet.classList).toContain("pb-safe");
-    expect(sheet.classList).toContain("starting:open:translate-y-6");
     expect(sheet.classList).not.toContain("w-(--nha-drawer-w)");
-    expect(sheet.classList).not.toContain("starting:open:translate-x-6");
+  });
+
+  it("renders inline as a named aside", () => {
+    render(
+      <Drawer inline title="Preview">
+        Body
+      </Drawer>,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Preview" }).textContent).toContain("Body");
   });
 });

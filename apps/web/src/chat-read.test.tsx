@@ -8,16 +8,11 @@ import {
   type Member,
 } from "@nothomealone/contracts";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { surfaces } from "./surfaces.ts";
 import { renderApp, signedInAs, stubApi, type ApiCall, type ApiRoutes } from "./test-app.tsx";
-
-beforeAll(() => {
-  // jsdom lays nothing out, so it has no scrollIntoView; the conversation scrolls when it opens.
-  Element.prototype.scrollIntoView = () => undefined;
-});
 
 afterEach(() => {
   vi.unstubAllGlobals();

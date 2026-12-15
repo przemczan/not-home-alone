@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { toCssLength } from "../../lib/toCssLength.ts";
 import { Icon } from "../Icon/index.ts";
 
@@ -58,7 +59,8 @@ function CopyButton({ text }: { readonly text: string }) {
       title={copied ? "Copied" : "Copy"}
       onClick={() => void copy().catch(() => undefined)}
       className={cn(
-        "relative hit-area ml-1.5 inline-grid cursor-pointer place-items-center rounded-xs border-0 bg-transparent p-0.5 align-middle focus-visible:shadow-focus",
+        "relative hit-area ml-1.5 inline-grid place-items-center rounded-xs border-0 bg-transparent p-0.5 align-middle transition-colors duration-fast ease-out hover:bg-accent",
+        interactive,
         copied ? "text-success" : "text-subtle-foreground hover:text-foreground",
       )}
     >

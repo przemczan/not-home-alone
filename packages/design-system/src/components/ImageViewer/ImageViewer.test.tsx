@@ -23,15 +23,12 @@ function Harness() {
   );
 }
 
-const dialog = () => screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
-
 describe("ImageViewer", () => {
   it("opens as a modal named by the file, showing the display copy", async () => {
     render(<Harness />);
-    expect(dialog().open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    expect(dialog().open).toBe(true);
-    expect(screen.getByRole("dialog", { name: "cat.jpg" })).toBe(dialog());
+    expect(screen.getByRole("dialog", { name: "cat.jpg" })).toBeTruthy();
     const image = screen.getByRole("img", { name: "cat.jpg" });
     expect(image.getAttribute("src")).toBe("/files/1/display");
   });
@@ -48,13 +45,13 @@ describe("ImageViewer", () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
     await userEvent.click(screen.getByRole("button", { name: "Zamknij" }));
-    expect(dialog().open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("closes on Escape", async () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
     await userEvent.keyboard("{Escape}");
-    expect(dialog().open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

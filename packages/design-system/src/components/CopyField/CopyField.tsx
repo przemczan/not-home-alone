@@ -102,7 +102,10 @@ export function CopyField({
         <IconButton
           label={outcome === "copied" ? messages.copied : messages.copy(name)}
           icon={<Icon name={outcome === "copied" ? "check" : "copy"} size={14} />}
-          className={cn("relative hit-area size-8", outcome === "copied" && "text-success")}
+          className={cn(
+            "relative hit-area size-8 rounded-sm",
+            outcome === "copied" && "text-success",
+          )}
           onClick={() => void copy()}
         />
       </div>

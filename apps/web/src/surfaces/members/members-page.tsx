@@ -50,7 +50,7 @@ export function MembersPage() {
                   <Link
                     to="/members/$memberId"
                     params={{ memberId: member.id }}
-                    className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
+                    className="flex min-h-row min-w-0 flex-wrap items-center gap-3 px-4 py-2 text-foreground no-underline hover:bg-accent focus-ring-inset"
                   >
                     {/* The name beside it says who it is; the avatar is decoration here. */}
                     <span aria-hidden="true" className="grid flex-none">

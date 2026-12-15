@@ -13,3 +13,7 @@ allowBuilds:
   better-sqlite3: true
   # drizzle-kit's bundler; its binaries come as optional dependencies, so its script isn't needed.
   esbuild: false
+patchedDependencies:
+  react-remove-scroll-bar@2.3.9: patches/react-remove-scroll-bar@2.3.9.patch
+  sonner@2.0.8: patches/sonner@2.0.8.patch
+  vaul@1.1.2: patches/vaul@1.1.2.patch

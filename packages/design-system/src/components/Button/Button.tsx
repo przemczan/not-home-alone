@@ -1,13 +1,18 @@
 import { cva } from "class-variance-authority";
+import { motion } from "motion/react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { clickable } from "../../lib/interactive.ts";
+import { usePressMotion, type MotionConflictingProps } from "../../lib/motion.ts";
 import { Icon } from "../Icon/index.ts";
 
 const buttonVariants = cva(
   [
     "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-md border border-solid font-sans",
-    "cursor-pointer transition duration-fast ease-out enabled:active:translate-y-px focus-visible:shadow-focus",
-    "disabled:cursor-not-allowed disabled:not-aria-busy:opacity-45",
+    clickable,
+    "transition-colors duration-fast ease-out",
+    // A loading button is disabled but keeps its full colour behind the spinner.
+    "disabled:cursor-not-allowed disabled:not-aria-busy:opacity-50",
   ],
   {
     variants: {
@@ -38,7 +43,10 @@ const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  MotionConflictingProps
+> {
   /**
    * `primary` = ink fill, the one main action of a view; `accent` = ember fill, only for brand
    * moments such as sign-in; `secondary` = bordered surface, for everything else in toolbars;
@@ -72,7 +80,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 /**
- * The action control. One `primary` per view; `accent` only for brand moments like sign-in.
+ * The action control. One `primary` per view; `accent` only for brand moments like sign-in. It
+ * scales to `pressScale` while pressed, on Motion's `snappy` spring (not under reduced motion).
  *
  * @example
  * <Button iconLeft={<Icon name="plus" size={14} />}>New user</Button>
@@ -91,8 +100,10 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
+  const pressMotion = usePressMotion();
   return (
-    <button
+    <motion.button
+      {...(!disabled && !loading && pressMotion)}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -109,14 +120,15 @@ export function Button({
         <span className={size === "lg" ? "font-medium" : undefined}>{children}</span>
       )}
       {iconRight}
-    </button>
+    </motion.button>
   );
 }
 
 const buttonLinkVariants = cva(
   [
     "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-md border border-solid font-sans no-underline",
-    "cursor-pointer transition duration-fast ease-out active:translate-y-px focus-visible:shadow-focus",
+    clickable,
+    "transition-colors duration-fast ease-out",
   ],
   {
     variants: {
@@ -141,7 +153,7 @@ const buttonLinkVariants = cva(
 
 export interface ButtonLinkProps extends Omit<
   React.AnchorHTMLAttributes<HTMLAnchorElement>,
-  "href"
+  "href" | MotionConflictingProps
 > {
   /** Where the link goes: a page, or a file the browser downloads (with `download`). */
   href: string;
@@ -183,11 +195,15 @@ export function ButtonLink({
   ...rest
 }: ButtonLinkProps) {
   return (
-    <a className={cn(buttonLinkVariants({ variant, size, fullWidth }), className)} {...rest}>
+    <motion.a
+      {...usePressMotion()}
+      className={cn(buttonLinkVariants({ variant, size, fullWidth }), className)}
+      {...rest}
+    >
       {iconLeft}
       {children != null && (
         <span className={size === "lg" ? "font-medium" : undefined}>{children}</span>
       )}
-    </a>
+    </motion.a>
   );
 }

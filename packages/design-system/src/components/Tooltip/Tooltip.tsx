@@ -1,56 +1,31 @@
-import { cva } from "class-variance-authority";
-import {
-  cloneElement,
-  isValidElement,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Tooltip as TooltipPrimitive } from "radix-ui";
+import { cloneElement, isValidElement, useId, useState } from "react";
 import type * as React from "react";
-import { toCssLength } from "../../lib/toCssLength.ts";
+import { popoverMotion, snappy, useMotionTransition } from "../../lib/motion.ts";
 
 /** The gap between the trigger and the tooltip, in px. */
 const GAP = 6;
 
+/** How long the pointer rests on the trigger before the tooltip shows, in ms; focus shows it at once. */
+const DELAY = 300;
+
 type Side = "top" | "bottom" | "left" | "right";
 
-/** Anchors the tooltip's box at the measured point: centred on the trigger's side, outside it. */
-const tooltipVariants = cva(
-  [
-    "fixed inset-auto top-(--nha-tooltip-y) left-(--nha-tooltip-x) z-tooltip m-0 overflow-visible",
-    "pointer-events-none whitespace-nowrap rounded-xs border-0 bg-inverse px-2 py-1.25 type-caption text-inverse-foreground shadow-md",
-  ],
-  {
-    variants: {
-      side: {
-        top: "-translate-x-1/2 -translate-y-full",
-        bottom: "-translate-x-1/2",
-        left: "-translate-x-full -translate-y-1/2",
-        right: "-translate-y-1/2",
-      },
-    },
-  },
-);
-
-/** The point the tooltip is anchored at, per side: the middle of the trigger's side, GAP outside it. */
-const anchors: Record<Side, (rect: DOMRect) => { x: number; y: number }> = {
-  top: (rect) => ({ x: rect.left + rect.width / 2, y: rect.top - GAP }),
-  bottom: (rect) => ({ x: rect.left + rect.width / 2, y: rect.bottom + GAP }),
-  left: (rect) => ({ x: rect.left - GAP, y: rect.top + rect.height / 2 }),
-  right: (rect) => ({ x: rect.right + GAP, y: rect.top + rect.height / 2 }),
-};
+const tooltipClasses = [
+  "pointer-events-none z-tooltip origin-(--radix-tooltip-content-transform-origin)",
+  "whitespace-nowrap rounded-xs bg-inverse px-2 py-1.25 type-caption text-inverse-foreground shadow-md",
+].join(" ");
 
 export interface TooltipProps {
   /** The hint: a few words. */
   content: React.ReactNode;
   /**
-   * The side of the trigger it shows on.
+   * The side of the trigger it shows on; it flips to the other side where there's no room.
    * @defaultValue "top"
    */
   side?: Side;
-  /** The trigger: a focusable element, which gets `aria-describedby` pointing at the tooltip. */
+  /** The trigger: a focusable element, which gets `aria-describedby` pointing at the hint. */
   children: React.ReactNode;
   /** Forces it open (docs and previews); left out, it follows hover and focus. */
   open?: boolean;
@@ -58,8 +33,10 @@ export interface TooltipProps {
 
 /**
  * A short hint on hover and keyboard focus: labels icon-only buttons, explains truncated values or
- * metric definitions. It is a native `popover="manual"` (it never takes focus), and hides on blur,
- * mouse leave and Escape.
+ * metric definitions. It is a Radix Tooltip, portalled into the body and placed by its trigger: it
+ * shows after a short rest of the pointer, or at once on keyboard focus, never takes focus, and
+ * hides on blur, pointer leave and Escape. The trigger sits in a wrapper, so a disabled button
+ * still shows it; the trigger is described by the hint whether it shows or not.
  *
  * @example
  * <Tooltip content="Export CSV">
@@ -68,32 +45,9 @@ export interface TooltipProps {
  */
 export function Tooltip({ content, side = "top", children, open: forced }: TooltipProps) {
   const id = useId();
-  const wrapperRef = useRef<HTMLSpanElement>(null);
-  const tooltipRef = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(false);
-  const [anchor, setAnchor] = useState({ x: 0, y: 0 });
   const open = forced ?? shown;
-
-  useLayoutEffect(() => {
-    const tooltip = tooltipRef.current;
-    const wrapper = wrapperRef.current;
-    if (!tooltip || !wrapper) return;
-    if (open) {
-      setAnchor(anchors[side](wrapper.getBoundingClientRect()));
-      tooltip.showPopover();
-    } else {
-      tooltip.hidePopover();
-    }
-  }, [open, side]);
-
-  useEffect(() => {
-    if (!open || forced !== undefined) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setShown(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, forced]);
+  const transition = useMotionTransition(snappy);
 
   const trigger = isValidElement<{ "aria-describedby"?: string }>(children)
     ? cloneElement(children, {
@@ -102,29 +56,39 @@ export function Tooltip({ content, side = "top", children, open: forced }: Toolt
     : children;
 
   return (
-    <span
-      ref={wrapperRef}
-      className="relative inline-flex"
-      onMouseEnter={() => setShown(true)}
-      onMouseLeave={() => setShown(false)}
-      onFocus={() => setShown(true)}
-      onBlur={() => setShown(false)}
-    >
-      {trigger}
-      <span
-        ref={tooltipRef}
-        id={id}
-        role="tooltip"
-        popover="manual"
-        className={tooltipVariants({ side })}
-        style={{
-          "--nha-tooltip-x": toCssLength(anchor.x),
-          "--nha-tooltip-y": toCssLength(anchor.y),
+    <TooltipPrimitive.Provider delayDuration={DELAY} disableHoverableContent>
+      <TooltipPrimitive.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (forced === undefined) setShown(next);
         }}
       >
-        {/* type-caption sets the size; the weight goes on the text, as the font shorthand would override it. */}
-        <span className="font-medium">{content}</span>
-      </span>
-    </span>
+        <TooltipPrimitive.Trigger asChild>
+          <span className="inline-flex">{trigger}</span>
+        </TooltipPrimitive.Trigger>
+        {/* Always there, so the trigger's description doesn't depend on the tooltip showing. */}
+        <span id={id} hidden>
+          {content}
+        </span>
+        <AnimatePresence>
+          {open && (
+            <TooltipPrimitive.Portal forceMount>
+              <TooltipPrimitive.Content
+                asChild
+                forceMount
+                side={side}
+                sideOffset={GAP}
+                collisionPadding={8}
+              >
+                <motion.div className={tooltipClasses} {...popoverMotion} transition={transition}>
+                  {/* type-caption sets the size; the weight goes on the text, as the font shorthand would override it. */}
+                  <span className="font-medium">{content}</span>
+                </motion.div>
+              </TooltipPrimitive.Content>
+            </TooltipPrimitive.Portal>
+          )}
+        </AnimatePresence>
+      </TooltipPrimitive.Root>
+    </TooltipPrimitive.Provider>
   );
 }

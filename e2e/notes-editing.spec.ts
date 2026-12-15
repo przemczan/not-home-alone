@@ -55,10 +55,14 @@ function itemTexts(page: Page): Promise<string[]> {
     );
 }
 
-/** Picks an action of the item's own menu. */
+/**
+ * Picks an action of the item's own menu, which its trigger names: another item's menu, just
+ * chosen from, still fades out for a moment.
+ */
 async function itemAction(page: Page, text: string, action: string): Promise<void> {
-  await page.getByRole("button", { name: `Więcej: ${text}` }).click();
-  await page.getByRole("menuitem", { name: action }).click();
+  const menuName = `Więcej: ${text}`;
+  await page.getByRole("button", { name: menuName }).click();
+  await page.getByRole("menu", { name: menuName }).getByRole("menuitem", { name: action }).click();
 }
 
 test("two Parents save the same shared note: the other's save shows, and a conflict asks which to keep", async ({

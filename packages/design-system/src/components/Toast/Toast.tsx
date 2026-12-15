@@ -1,10 +1,18 @@
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, use, useId, useMemo } from "react";
 import type * as React from "react";
+import { toast as sonner, Toaster } from "sonner";
+import { breakpointQueries } from "../../lib/breakpoints.ts";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
+import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import { Icon, type IconName } from "../Icon/index.ts";
 
-/** How long a toast stays by default, in ms. */
+/** How long a toast stays by default, in ms, and with an action, which takes longer to reach. */
 const DEFAULT_DURATION = 5000;
+const ACTION_DURATION = 8000;
+
+/** At most this many toasts show at once; older ones wait behind them. */
+const VISIBLE_TOASTS = 3;
 
 export type ToastTone = "neutral" | "info" | "success" | "warning" | "danger";
 
@@ -34,7 +42,7 @@ export interface ToastProps {
 }
 
 interface ToastCardProps extends ToastProps {
-  /** An `<output>` (a polite `status`) when it stands alone; a plain `<div>` inside the provider's live region. */
+  /** An `<output>` (a polite `status`) when it stands alone; a plain `<div>` inside the Toaster's live region. */
   readonly live?: boolean;
 }
 
@@ -52,7 +60,7 @@ function ToastCard({
   return (
     <Root
       className={cn(
-        "flex w-90 max-w-full items-start gap-2.5 rounded-lg border border-solid border-border bg-popover px-3.5 py-3 shadow-lg",
+        "flex w-90 max-w-full items-start gap-2.5 rounded-lg border border-solid border-border bg-popover px-3.5 py-3 shadow-md",
         className,
       )}
     >
@@ -73,7 +81,10 @@ function ToastCard({
           aria-label="Dismiss"
           title="Dismiss"
           onClick={onClose}
-          className="relative hit-area grid flex-none cursor-pointer rounded-xs border-0 bg-transparent p-0.5 text-subtle-foreground hover:text-foreground focus-visible:shadow-focus"
+          className={cn(
+            "relative hit-area grid flex-none rounded-xs border-0 bg-transparent p-0.5 text-subtle-foreground transition-colors duration-fast ease-out hover:text-foreground",
+            interactive,
+          )}
         >
           <Icon name="x" size={14} />
         </button>
@@ -103,7 +114,7 @@ export interface ToastOptions {
   action?: React.ReactNode;
   /**
    * How long it stays, in ms; 0 keeps it until dismissed.
-   * @defaultValue 5000
+   * @defaultValue 5000, or 8000 with an `action`
    */
   duration?: number;
 }
@@ -115,30 +126,15 @@ export interface ToastApi {
   dismiss: (id: string) => void;
 }
 
-interface QueuedToast extends ToastOptions {
-  readonly id: string;
-}
-
 const ToastContext = createContext<ToastApi | null>(null);
 
-function QueuedToastCard({
-  toast,
-  onDismiss,
-}: {
-  readonly toast: QueuedToast;
-  readonly onDismiss: (id: string) => void;
-}) {
-  const { id, duration = DEFAULT_DURATION, ...card } = toast;
-  useEffect(() => {
-    if (duration <= 0) return undefined;
-    const timer = setTimeout(() => onDismiss(id), duration);
-    return () => clearTimeout(timer);
-  }, [id, duration, onDismiss]);
-  return (
-    <div>
-      <ToastCard {...card} onClose={() => onDismiss(id)} />
-    </div>
-  );
+/** Numbers the toasts of every provider, as Sonner keeps one store for the page. */
+let lastToastId = 0;
+
+/** Sonner's lifetime of a toast: 0 or less never ends, which Sonner spells Infinity. */
+function lifetime({ duration, action }: ToastOptions): number {
+  const ms = duration ?? (action == null ? DEFAULT_DURATION : ACTION_DURATION);
+  return ms <= 0 ? Number.POSITIVE_INFINITY : ms;
 }
 
 export interface ToastProviderProps {
@@ -146,9 +142,11 @@ export interface ToastProviderProps {
 }
 
 /**
- * Holds the app's toasts and shows them bottom-right, newest last, above the page (`z-toast`).
- * The stack is one polite live region (an `<output>`, role `status`) that exists before any toast arrives, so
- * screen readers announce each new one. Wrap the app in it once; screens call `useToast()`.
+ * Holds the app's toasts and shows them with Sonner, above the page (`z-toast`): bottom right
+ * from `md` (768px), bottom centre on phones above the bottom bar (libraries.css). Three at most,
+ * newest in front; they pause while hovered and go with a swipe or Dismiss. The toasts sit in
+ * one polite live region, the "Notifications" landmark, which exists before any toast arrives,
+ * so screen readers announce each new one. Wrap the app in it once; screens call `useToast()`.
  *
  * @example
  * <ToastProvider><App /></ToastProvider>
@@ -157,34 +155,48 @@ export interface ToastProviderProps {
  * toast.show({ tone: "success", title: "Session signed out" });
  */
 export function ToastProvider({ children }: ToastProviderProps) {
-  const [toasts, setToasts] = useState<QueuedToast[]>([]);
-  const nextId = useRef(0);
-
-  const dismiss = useCallback(
-    (id: string) => setToasts((current) => current.filter((toast) => toast.id !== id)),
-    [],
+  // Each provider shows only its own toasts, though Sonner's store is shared.
+  const toasterId = useId();
+  const wide = useMediaQuery(breakpointQueries.md);
+  const api = useMemo<ToastApi>(
+    () => ({
+      show: (options) => {
+        lastToastId += 1;
+        const id = `toast-${lastToastId}`;
+        const { duration: _lifetime, ...card } = options;
+        sonner.custom(
+          () => (
+            <ToastCard
+              {...card}
+              onClose={() => {
+                sonner.dismiss(id);
+              }}
+              className="w-full"
+            />
+          ),
+          { id, toasterId, duration: lifetime(options) },
+        );
+        return id;
+      },
+      dismiss: (id) => {
+        sonner.dismiss(id);
+      },
+    }),
+    [toasterId],
   );
-  const show = useCallback((toast: ToastOptions) => {
-    nextId.current += 1;
-    const id = `toast-${nextId.current}`;
-    setToasts((current) => [...current, { ...toast, id }]);
-    return id;
-  }, []);
-  const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
 
   return (
     <ToastContext value={api}>
       {children}
-      <section
-        aria-label="Notifications"
-        className="pointer-events-none fixed right-6 bottom-6 z-toast max-w-full"
-      >
-        <output className="flex flex-col gap-2 *:pointer-events-auto">
-          {toasts.map((toast) => (
-            <QueuedToastCard key={toast.id} toast={toast} onDismiss={dismiss} />
-          ))}
-        </output>
-      </section>
+      <Toaster
+        id={toasterId}
+        position={wide ? "bottom-right" : "bottom-center"}
+        visibleToasts={VISIBLE_TOASTS}
+        expand
+        gap={8}
+        customAriaLabel="Notifications"
+        toastOptions={{ unstyled: true, className: "w-full" }}
+      />
     </ToastContext>
   );
 }

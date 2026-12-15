@@ -1,6 +1,7 @@
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { Icon, type IconName } from "../Icon/index.ts";
 
 const alertVariants = cva("flex items-start gap-2.5 rounded-lg border border-solid px-3 py-2.5", {
@@ -91,7 +92,10 @@ export function Alert({
           aria-label={closeLabel}
           title={closeLabel}
           onClick={onClose}
-          className="relative hit-area grid flex-none cursor-pointer rounded-xs border-0 bg-transparent p-0.5 text-subtle-foreground hover:text-foreground focus-visible:shadow-focus"
+          className={cn(
+            "relative hit-area grid flex-none rounded-xs border-0 bg-transparent p-0.5 text-subtle-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground",
+            interactive,
+          )}
         >
           <Icon name="x" size={14} />
         </button>

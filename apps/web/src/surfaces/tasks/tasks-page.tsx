@@ -86,7 +86,7 @@ export function TasksPage() {
           }}
         />
       </PageHeader>
-      <TabPanel tabsId={tabsId} value={view} className="focus-visible:shadow-focus">
+      <TabPanel tabsId={tabsId} value={view}>
         {view === "completed" ? (
           <CompletedTasks />
         ) : (
@@ -214,7 +214,7 @@ function TaskCard({ task }: { readonly task: Task }) {
   return (
     <Link
       to={taskPath(task.id)}
-      className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
+      className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-ring-inset"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span

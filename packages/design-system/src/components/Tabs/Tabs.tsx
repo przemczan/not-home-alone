@@ -1,15 +1,20 @@
-import { Fragment, useId, useRef } from "react";
+import { motion } from "motion/react";
+import { Tabs as TabsPrimitive } from "radix-ui";
+import { Fragment, useId } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
+import { snappy, useMotionTransition } from "../../lib/motion.ts";
 
-const tabClasses = [
-  // At least 44px wide too, so a short label ("Files") is still a whole touch target.
-  "-mb-px inline-flex h-control-md min-w-control-md flex-none cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-0 border-b-2 border-solid border-transparent bg-transparent p-0",
-  "type-label text-subtle-foreground no-underline transition-colors duration-fast ease-out hover:text-foreground focus-visible:shadow-focus",
-  "disabled:cursor-not-allowed disabled:text-disabled-foreground",
-].join(" ");
+const tabClasses = cn(
+  // At least 44px wide too, so a short label ("Files") is still a whole touch target. The strip
+  // scrolls, so the focus ring is drawn inside.
+  "relative -mb-px inline-flex h-control-md min-w-control-md flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-xs border-0 bg-transparent p-0 focus-ring-inset",
+  "type-label text-subtle-foreground no-underline transition-colors duration-fast ease-out hover:text-foreground",
+  interactive,
+);
 
-const activeTabClasses = "border-indicator font-semibold text-foreground";
+const activeTabClasses = "font-semibold text-foreground";
 
 /** One tab of Tabs. */
 export interface TabItem {
@@ -66,15 +71,39 @@ function normalize(tab: string | TabItem): TabItem {
   return typeof tab === "string" ? { value: tab, label: tab } : tab;
 }
 
-function TabLabel({ item }: { readonly item: TabItem }) {
+/**
+ * The 2px `indicator` line under the active tab. One per strip, by `layoutId`, so it slides to
+ * the tab chosen next on `snappy` (spec.md › Interaction states); at once under reduced motion.
+ */
+function ActiveIndicator({ layoutId }: { readonly layoutId: string }) {
+  const transition = useMotionTransition(snappy);
+  return (
+    <motion.span
+      layoutId={layoutId}
+      transition={transition}
+      aria-hidden
+      data-slot="tab-indicator"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-indicator"
+    />
+  );
+}
+
+function TabLabel({
+  item,
+  indicator,
+}: {
+  readonly item: TabItem;
+  readonly indicator: string | undefined;
+}) {
   return (
     <>
       {item.label}
       {item.count != null && (
-        <span className="rounded-xs border border-solid border-border bg-muted px-1.25 py-0.5 type-overline text-muted-foreground tabular-nums">
+        <span className="rounded-full border border-solid border-border bg-muted px-1.25 py-0.5 type-overline text-muted-foreground tabular-nums">
           {item.count}
         </span>
       )}
+      {indicator !== undefined && <ActiveIndicator layoutId={indicator} />}
     </>
   );
 }
@@ -84,11 +113,11 @@ function defaultLink({ children, ...props }: TabLinkProps) {
 }
 
 /**
- * The tab strip under a PageHeader: an ember underline marks the active tab.
+ * The tab strip under a PageHeader: an ember line marks the active tab and slides to the next.
  *
  * Two kinds, chosen by the items:
- * - **In-page tabs** (no `href`): a WAI-ARIA `tablist` of `tab` buttons. Tab reaches the selected
- *   tab; the arrow keys, Home and End move between tabs and select them. Put each panel in a
+ * - **In-page tabs** (no `href`): Radix Tabs, a WAI-ARIA `tablist` of `tab` buttons. Tab reaches
+ *   the selected tab; the arrow keys, Home and End move between tabs and select them. Put each panel in a
  *   `TabPanel` with the same `tabsId` (and give Tabs that `id`).
  * - **Link tabs** (every item has an `href`): a `nav` of links, the current one `aria-current="page"`,
  *   for sections that are routes (`/settings/profile`, `/settings/sessions`). Pass `renderLink` to
@@ -112,7 +141,7 @@ export function Tabs({
 }: TabsProps) {
   const generatedId = useId();
   const base = id ?? generatedId;
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const indicator = `${base}-indicator`;
   const items = tabs.map(normalize);
   const stripClasses = cn(
     "flex gap-5 overflow-x-auto overflow-y-hidden border-b border-solid border-border",
@@ -130,7 +159,7 @@ export function Tabs({
                 href: item.href ?? "",
                 "aria-current": active ? "page" : undefined,
                 className: cn(tabClasses, active && activeTabClasses),
-                children: <TabLabel item={item} />,
+                children: <TabLabel item={item} indicator={active ? indicator : undefined} />,
               })}
             </Fragment>
           );
@@ -139,61 +168,36 @@ export function Tabs({
     );
   }
 
-  const enabled = items
-    .map((item, index) => (item.disabled ? -1 : index))
-    .filter((index) => index !== -1);
-  const selectedIndex = items.findIndex((item) => item.value === value && !item.disabled);
-  const focusableIndex = selectedIndex === -1 ? (enabled[0] ?? -1) : selectedIndex;
-
-  const select = (index: number) => {
-    const item = items[index];
-    if (item === undefined) return;
-    buttons.current[index]?.focus();
-    if (item.value !== value) onChange?.(item.value);
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const position = enabled.indexOf(index);
-    const last = enabled.length - 1;
-    const targets: Partial<Record<string, number>> = {
-      ArrowLeft: position <= 0 ? last : position - 1,
-      ArrowRight: position === last ? 0 : position + 1,
-      Home: 0,
-      End: last,
-    };
-    const target = targets[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    select(enabled[target] ?? index);
-  };
+  const selected = items.find((item) => item.value === value && !item.disabled);
 
   return (
-    <div role="tablist" aria-label={ariaLabel} className={stripClasses}>
-      {items.map((item, index) => {
-        const active = index === selectedIndex;
-        const ids = tabIds(base, item.value);
-        return (
-          <button
-            key={item.value}
-            ref={(node) => {
-              buttons.current[index] = node;
-            }}
-            type="button"
-            role="tab"
-            id={ids.tab}
-            aria-selected={active}
-            aria-controls={id != null ? ids.panel : undefined}
-            tabIndex={index === focusableIndex ? 0 : -1}
-            disabled={item.disabled}
-            onClick={() => select(index)}
-            onKeyDown={(event) => onKeyDown(event, index)}
-            className={cn(tabClasses, active && activeTabClasses)}
-          >
-            <TabLabel item={item} />
-          </button>
-        );
-      })}
-    </div>
+    // The root and the list are one element: the tab panels are TabPanels elsewhere on the page.
+    <TabsPrimitive.Root
+      asChild
+      // Always controlled: without a `value` no tab is selected, and a click only calls onChange.
+      value={selected?.value ?? ""}
+      onValueChange={(next) => onChange?.(next)}
+    >
+      <TabsPrimitive.List aria-label={ariaLabel} className={stripClasses}>
+        {items.map((item) => {
+          const active = item === selected;
+          const ids = tabIds(base, item.value);
+          return (
+            <TabsPrimitive.Trigger
+              key={item.value}
+              value={item.value}
+              // Our ids, not Radix's, so a TabPanel outside the Root can name its tab.
+              id={ids.tab}
+              aria-controls={id != null ? ids.panel : undefined}
+              disabled={item.disabled}
+              className={cn(tabClasses, active && activeTabClasses)}
+            >
+              <TabLabel item={item} indicator={active ? indicator : undefined} />
+            </TabsPrimitive.Trigger>
+          );
+        })}
+      </TabsPrimitive.List>
+    </TabsPrimitive.Root>
   );
 }
 
@@ -207,7 +211,8 @@ export interface TabPanelProps extends Omit<React.HTMLAttributes<HTMLDivElement>
 
 /**
  * The content of one in-page tab: a `tabpanel` labelled by its tab. Render only the selected tab's
- * panel.
+ * panel. A plain element rather than Radix's Tabs.Content, which must sit inside the tab strip's
+ * root: a panel usually sits apart from its tabs (under a PageHeader's).
  */
 export function TabPanel({ tabsId, value, children, ...rest }: TabPanelProps) {
   const ids = tabIds(tabsId, value);

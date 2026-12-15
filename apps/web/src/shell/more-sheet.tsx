@@ -31,7 +31,7 @@ export function MoreSheet({ open, entries, active, unreadCounts, onClose }: More
                 onClick={onClose}
                 className={cn(
                   "flex min-h-control-md items-center gap-3 rounded-md px-2.5 type-label no-underline",
-                  "transition-colors duration-fast ease-out hover:bg-accent focus-visible:shadow-focus",
+                  "transition-colors duration-fast ease-out hover:bg-accent focus-ring-inset",
                   current
                     ? "font-semibold text-indicator hover:text-indicator"
                     : "text-foreground hover:text-foreground",

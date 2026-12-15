@@ -1193,8 +1193,14 @@ describe("a note's checklist", () => {
     await screen.findByRole("checkbox", { name: "Milk" });
 
     await user.click(screen.getByRole("button", { name: "More for Milk" }));
-    expect(screen.getByRole("menuitem", { name: "Move up" })).toBeDisabled();
-    expect(screen.getByRole("menuitem", { name: "Outdent" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Move up" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getByRole("menuitem", { name: "Outdent" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await user.click(screen.getByRole("menuitem", { name: "Indent" }));
     await waitFor(() => {
       expect(screen.getByRole("checkbox", { name: "Milk" }).closest("li")).toHaveClass("pl-8");

@@ -1,0 +1,80 @@
+/*
+ * The CSS of the libraries behind the components, shipped in the package's stylesheet because the
+ * CSP (`style-src 'self'`) refuses the <style> elements they would inject (README › Patches). Each
+ * sits in the components layer, so the components' utility classes win over it, and is restyled to
+ * the tokens below.
+ */
+@import "sonner/dist/styles.css" layer(components);
+@import "./vendor/vaul.css" layer(components);
+
+@layer components {
+  /* Sonner: toasts rise and fade in `slow`, leave in `exit` (spec.md › Interaction states). */
+  [data-sonner-toaster] {
+    z-index: var(--nha-z-toast);
+    font-family: var(--nha-font-sans);
+  }
+
+  /*
+   * Bottom centre on phones, above the bottom bar and the safe area (spec.md › Feedback); Sonner's
+   * own phone rule starts at 600px, so this covers up to `md` (768px), where the side bar replaces
+   * the bottom bar. The same selector as Sonner's, later, so it wins.
+   */
+  @media (width < 48rem) {
+    [data-sonner-toaster][data-y-position="bottom"] {
+      bottom: calc(
+        var(--nha-bottom-bar-height) + env(safe-area-inset-bottom, 0px) + var(--nha-space-4)
+      );
+    }
+  }
+
+  [data-sonner-toast] {
+    border-radius: var(--nha-radius-lg);
+    transition-duration: var(--nha-duration-slow);
+    transition-timing-function: var(--nha-ease-out);
+  }
+
+  /* Sonner sets `outline: 0` on a toast, which the keyboard reaches: give back the ring. */
+  [data-sonner-toast]:focus-visible {
+    outline: 2px solid var(--nha-ring);
+    outline-offset: 2px;
+  }
+
+  [data-sonner-toast][data-removed="true"] {
+    transition-duration: var(--nha-duration-exit);
+    transition-timing-function: var(--nha-ease-in);
+  }
+
+  /* Sonner stills its toasts under reduced motion, but not the stack's own lift. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-sonner-toaster],
+    [data-sonner-toast],
+    [data-sonner-toast] > * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+
+  /* Vaul: a sheet slides in `slow` and out in `base`, on the sheet easing. */
+  [data-vaul-drawer] {
+    transition-duration: var(--nha-duration-slow);
+    transition-timing-function: var(--nha-ease-sheet);
+    animation-duration: var(--nha-duration-slow);
+    animation-timing-function: var(--nha-ease-sheet);
+  }
+
+  [data-vaul-drawer][data-state="closed"],
+  [data-vaul-overlay][data-state="closed"] {
+    animation-duration: var(--nha-duration-base);
+  }
+
+  [data-vaul-overlay] {
+    animation-duration: var(--nha-duration-slow);
+    animation-timing-function: var(--nha-ease-sheet);
+  }
+
+  [data-vaul-handle] {
+    opacity: 1;
+    background: var(--nha-border-strong);
+    border-radius: var(--nha-radius-full);
+  }
+}

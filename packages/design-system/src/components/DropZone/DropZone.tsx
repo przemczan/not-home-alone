@@ -99,7 +99,7 @@ export function DropZone({
       )}
     >
       <div className="flex size-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-indicator bg-popover text-center shadow-lg">
-        <span className="grid size-10 place-items-center rounded-lg bg-brand-subtle text-brand-subtle-foreground">
+        <span className="grid size-10 place-items-center rounded-md bg-brand-subtle text-brand-subtle-foreground">
           <Icon name="upload" size={20} />
         </span>
         <p className="m-0 type-section-title text-foreground">{label}</p>

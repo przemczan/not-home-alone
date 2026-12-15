@@ -3,10 +3,12 @@ import { cn } from "../../lib/cn.ts";
 import { Field, joinIds, useFieldControl } from "../Field/index.ts";
 
 const textareaClasses = [
+  // A field shows its focus by the Ember edge and the 3px halo while typing, not the ring outline.
   "block min-h-control-md w-full resize-y rounded-md border border-solid border-input bg-card px-2.5 py-2 type-body text-foreground shadow-xs outline-none",
-  "transition duration-fast ease-out placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:shadow-focus",
-  "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive",
-  "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60",
+  "transition duration-fast ease-out placeholder:text-subtle-foreground enabled:hover:not-focus:not-aria-invalid:border-muted-foreground",
+  "focus:border-ring focus:shadow-halo",
+  "aria-invalid:border-destructive aria-invalid:focus:border-destructive",
+  "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50",
 ];
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {

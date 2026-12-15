@@ -87,6 +87,7 @@ describe("lint/fixtures/bad-screen.tsx under adherence.oxlintrc.json", () => {
     ["other kits", "react-icons/fa"],
     ["the Markdown editor's internals", "@tiptap/react"],
     ["the calendar views' internals", "@fullcalendar/react"],
+    ["the components' primitives", "radix-ui"],
     ["CSS", "./file-list.css"],
   ])("trips no-restricted-imports: %s", (_group, specifier) => {
     const restricted = diagnostics.filter(

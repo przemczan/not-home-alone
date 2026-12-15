@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -37,36 +37,38 @@ function WithInitialFocus() {
   const field = useRef<HTMLInputElement>(null);
   return (
     <Dialog open title="Confirm it's you" onClose={() => undefined} initialFocus={field}>
+      <button type="button">Show password</button>
       <input aria-label="Password" ref={field} />
     </Dialog>
   );
 }
 
-const dialog = () => screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
-
-/** jsdom lays nothing out: give the dialog a box, so a point outside it is on the backdrop. */
-function placeDialog(): void {
-  vi.spyOn(dialog(), "getBoundingClientRect").mockReturnValue(
-    DOMRect.fromRect({ x: 100, y: 100, width: 480, height: 200 }),
-  );
-}
-
-const backdrop = { clientX: 20, clientY: 20 };
-const insideBox = { clientX: 200, clientY: 290 };
+const named = (name: string) => screen.getByRole("dialog", { name });
+/** Radix's overlay: the element before the centring wrapper, in the portal. */
+const overlay = () => {
+  const element = document.body.querySelector(".bg-overlay");
+  if (element === null) throw new Error("No overlay");
+  return element;
+};
 
 describe("Dialog", () => {
-  it("opens as a modal named and described by its title and description", async () => {
-    render(<Harness />);
-    expect(dialog().open).toBe(false);
+  it("opens portalled into the body, named and described by its title and description", async () => {
+    const { container } = render(<Harness />);
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("Sign out this session?")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(dialog().open).toBe(true);
-    expect(dialog().hasAttribute("data-modal")).toBe(true);
-    const named = screen.getByRole("dialog", { name: "Sign out this session?" });
-    expect(named.getAttribute("aria-describedby")).toBe(
+    const dialog = named("Sign out this session?");
+    expect(container.contains(dialog)).toBe(false);
+    expect(document.body.contains(dialog)).toBe(true);
+    expect(dialog.getAttribute("aria-describedby")).toBe(
       screen.getByText("The device has to sign in again.").id,
     );
     expect(screen.getByRole("heading", { level: 2, name: "Sign out this session?" })).toBeTruthy();
+  });
+
+  it("has no aria-describedby without a description", () => {
+    render(<Dialog open title="Rename" onClose={() => undefined} />);
+    expect(named("Rename").hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("focuses the first focusable element when it opens", async () => {
@@ -75,54 +77,63 @@ describe("Dialog", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
   });
 
+  it("focuses initialFocus when it opens", () => {
+    render(<WithInitialFocus />);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Password" }));
+  });
+
+  it("gives focus back to the opener when it closes", async () => {
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Sign out" });
+    await userEvent.click(opener);
+    await userEvent.keyboard("{Escape}");
+    expect(document.activeElement).toBe(opener);
+  });
+
   it("asks the caller to close on Escape", async () => {
     const onClose = vi.fn<() => void>();
     render(<Harness onClose={onClose} />);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(dialog().open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("stays open on Escape until the caller closes it", async () => {
     render(<Dialog open title="Stay" onClose={() => undefined} />);
     await userEvent.keyboard("{Escape}");
-    expect(dialog().open).toBe(true);
+    expect(named("Stay")).toBeTruthy();
   });
 
-  it("closes from the close button and the backdrop, once each", async () => {
+  it("asks the caller to close from the close button and the overlay, once each", async () => {
     const onClose = vi.fn<() => void>();
     render(<Harness onClose={onClose} />);
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    const opener = screen.getByRole("button", { name: "Sign out" });
+    await userEvent.click(opener);
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    placeDialog();
-    fireEvent.pointerDown(dialog(), backdrop);
-    fireEvent.click(dialog(), backdrop);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(opener);
+    await userEvent.click(overlay());
     expect(onClose).toHaveBeenCalledTimes(2);
-    expect(dialog().open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("doesn't close on a click inside the panel, even on a gap between its parts", async () => {
+  it("doesn't close on a click inside the panel", async () => {
     const onClose = vi.fn<() => void>();
     render(<Harness onClose={onClose} />);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await userEvent.click(screen.getByText("The device has to sign in again."));
-    placeDialog();
-    fireEvent.pointerDown(dialog(), insideBox);
-    fireEvent.click(dialog(), insideBox);
     expect(onClose).not.toHaveBeenCalled();
+    expect(named("Sign out this session?")).toBeTruthy();
   });
 
-  it("doesn't close on a drag that starts inside the panel and ends on the backdrop", async () => {
+  it("closes without calling onClose when the caller sets open to false", async () => {
     const onClose = vi.fn<() => void>();
     render(<Harness onClose={onClose} />);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    placeDialog();
-    fireEvent.pointerDown(screen.getByText("The device has to sign in again."), insideBox);
-    // The click of a drag fires on the common ancestor: the dialog.
-    fireEvent.click(dialog(), backdrop);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -142,49 +153,44 @@ describe("Dialog", () => {
     render(<Nested />);
     await userEvent.click(screen.getByRole("button", { name: "Open inner" }));
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("heading", { name: "Inner" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Inner" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open inner" }));
-    const inner = screen.getByRole("heading", { name: "Inner" }).closest("dialog");
-    if (inner === null) throw new Error("No inner dialog");
-    await userEvent.click(within(inner).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("heading", { name: "Inner" })).toBeNull();
+    await userEvent.click(within(named("Inner")).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Inner" })).toBeNull();
+    expect(named("Outer")).toBeTruthy();
     expect(outerClose).not.toHaveBeenCalled();
   });
 
-  it("focuses initialFocus when it opens", () => {
-    render(<WithInitialFocus />);
-    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Password" }));
-  });
-
-  it("closes without calling onClose when the caller sets open to false", async () => {
-    const onClose = vi.fn<() => void>();
-    render(<Harness onClose={onClose} />);
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(dialog().open).toBe(false);
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it("has no close button without onClose, and a warning glyph for danger", () => {
-    const { container } = render(<Dialog open title="Delete 3 files?" tone="danger" />);
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    expect(container.querySelector(".bg-destructive-subtle svg")).not.toBeNull();
+    render(<Dialog open title="Delete 3 files?" tone="danger" />);
+    const dialog = named("Delete 3 files?");
+    expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
+    expect(dialog.querySelector(".bg-destructive-subtle svg")).not.toBeNull();
+  });
+
+  it("has no warning glyph without a tone", () => {
+    render(<Dialog open title="Rename" />);
+    expect(named("Rename").querySelector(".bg-destructive-subtle")).toBeNull();
   });
 
   it("sets its width only through a custom property", () => {
     render(<Dialog open title="Wide" width={640} />);
-    expect(dialog().getAttribute("style")).toBe("--nha-dialog-w: 640px;");
-    expect(dialog().classList).toContain("w-(--nha-dialog-w)");
-    expect(dialog().classList).toContain("rounded-xl");
+    const dialog = named("Wide");
+    expect(dialog.style.getPropertyValue("--nha-dialog-w")).toBe("640px");
+    expect(dialog.classList).toContain("w-(--nha-dialog-w)");
+    expect(dialog.classList).toContain("rounded-xl");
   });
 
   it("renders inline as a named section without a modal", () => {
-    render(
-      <Dialog inline title="Preview">
+    const { container } = render(
+      <Dialog inline title="Preview" description="As it shows">
         Body
       </Dialog>,
     );
-    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
-    expect(screen.getByRole("region", { name: "Preview" }).textContent).toContain("Body");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const region = screen.getByRole("region", { name: "Preview" });
+    expect(container.contains(region)).toBe(true);
+    expect(region.textContent).toContain("Body");
+    expect(region.getAttribute("aria-describedby")).toBe(screen.getByText("As it shows").id);
   });
 });

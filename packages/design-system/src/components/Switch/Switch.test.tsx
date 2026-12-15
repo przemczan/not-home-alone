@@ -8,7 +8,7 @@ describe("Switch", () => {
     render(<Switch label="Two-factor authentication" description="Required for all admins" />);
     const control = screen.getByLabelText("Two-factor authentication");
     expect(control).toBe(screen.getByRole("switch", { name: "Two-factor authentication" }));
-    expect(control.getAttribute("type")).toBe("checkbox");
+    expect(control.tagName).toBe("BUTTON");
     expect(control.getAttribute("aria-describedby")).toBe(
       screen.getByText("Required for all admins").id,
     );
@@ -25,18 +25,18 @@ describe("Switch", () => {
   it("calls onChange with the new state, controlled", async () => {
     const onChange = vi.fn<(checked: boolean) => void>();
     render(<Switch label="Alerts" checked onChange={onChange} />);
-    const control = screen.getByRole<HTMLInputElement>("switch", { name: "Alerts" });
-    expect(control.checked).toBe(true);
+    const control = screen.getByRole("switch", { name: "Alerts" });
+    expect(control.getAttribute("aria-checked")).toBe("true");
     await userEvent.click(control);
-    expect(onChange).toHaveBeenCalledWith(false, expect.anything());
+    expect(onChange).toHaveBeenCalledWith(false);
   });
 
   it("toggles uncontrolled with Space", async () => {
     render(<Switch aria-label="Alerts" />);
-    const control = screen.getByRole<HTMLInputElement>("switch", { name: "Alerts" });
+    const control = screen.getByRole("switch", { name: "Alerts" });
     control.focus();
     await userEvent.keyboard(" ");
-    expect(control.checked).toBe(true);
+    expect(control.getAttribute("aria-checked")).toBe("true");
   });
 
   it.each([
@@ -46,14 +46,14 @@ describe("Switch", () => {
     render(<Switch aria-label="Alerts" size={size} />);
     const control = screen.getByRole("switch");
     expect(control.classList).toContain(expected);
-    expect(control.classList).toContain("checked:bg-indicator");
-    expect(control.classList).toContain("focus-visible:shadow-focus");
+    expect(control.classList).toContain("data-[state=checked]:bg-indicator");
+    expect(control.classList).toContain("cursor-pointer");
   });
 
   it("is disabled and ignores clicks", async () => {
     const onChange = vi.fn<(checked: boolean) => void>();
     render(<Switch label="Alerts" disabled onChange={onChange} />);
-    const control = screen.getByRole<HTMLInputElement>("switch", { name: "Alerts" });
+    const control = screen.getByRole<HTMLButtonElement>("switch", { name: "Alerts" });
     expect(control.disabled).toBe(true);
     await userEvent.click(control);
     expect(onChange).not.toHaveBeenCalled();

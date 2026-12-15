@@ -2,6 +2,7 @@ import { cva } from "class-variance-authority";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { Avatar, type MemberColour } from "../Avatar/index.ts";
 import { Field } from "../Field/index.ts";
 import {
@@ -17,11 +18,14 @@ import type { MentionValue } from "./mention-value.ts";
 /** Under the textarea, as wide as it, as the Combobox's list. */
 const listboxClasses = [
   "absolute top-full right-0 left-0 z-dropdown m-0 mt-1 max-h-64 list-none overflow-y-auto",
-  "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-lg",
+  "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-md",
 ];
 
 const optionVariants = cva(
-  "flex h-control-md cursor-pointer items-center gap-2 rounded-xs px-2.5 type-body-sm text-foreground hover:bg-accent",
+  [
+    "flex h-control-md items-center gap-2 rounded-sm px-2.5 type-body-sm text-foreground hover:bg-accent",
+    interactive,
+  ],
   {
     variants: {
       active: {
@@ -156,8 +160,7 @@ export function MentionTextarea({
   useEffect(() => {
     if (!expanded) return;
     const active = document.getElementById(`${listboxId}-option-${String(activeIndex)}`);
-    // jsdom has no scrollIntoView.
-    if (typeof active?.scrollIntoView === "function") active.scrollIntoView({ block: "nearest" });
+    active?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, expanded, listboxId]);
 
   const change = (next: MentionValue) => {

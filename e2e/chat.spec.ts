@@ -261,9 +261,10 @@ test("reactions and pins in a private room show live to its members, and nothing
     await messageAction(anna, hotel, "Odepnij");
     await expect(pins).toHaveCount(1);
     await expect(pins.filter({ hasText: hotel })).toHaveCount(0);
-    await expect(pinnedBar(ben)).toHaveAccessibleName("1 przypięta wiadomość");
     await ben.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
+    // The open drawer hides the page behind it from assistive technology, the bar too.
+    await expect(pinnedBar(ben)).toHaveAccessibleName("1 przypięta wiadomość");
     await expect(messageItem(ben, hotel).getByRole("img", { name: "Przypięta" })).toHaveCount(0);
   });
 

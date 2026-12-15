@@ -3,21 +3,30 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Disclosure } from "./Disclosure.tsx";
 
-const groupOf = (title: string): HTMLDetailsElement => {
-  const details = screen.getByText(title).closest("details");
-  if (details === null) throw new Error("no details");
-  return details;
-};
-
 describe("Disclosure", () => {
-  it("starts closed, and opens and closes from its title", async () => {
+  it("starts closed, and opens and closes from its title, a button that controls the content", async () => {
     render(<Disclosure title="How to set this up">Steps</Disclosure>);
-    const details = groupOf("How to set this up");
-    expect(details.open).toBe(false);
-    await userEvent.click(screen.getByText("How to set this up"));
-    expect(details.open).toBe(true);
-    await userEvent.click(screen.getByText("How to set this up"));
-    expect(details.open).toBe(false);
+    const title = screen.getByRole("button", { name: "How to set this up" });
+    expect(title.getAttribute("aria-expanded")).toBe("false");
+    // Kept in the page while closed, only hidden, so form fields in it keep their values.
+    expect(screen.getByText("Steps").hidden).toBe(true);
+    await userEvent.click(title);
+    expect(title.getAttribute("aria-expanded")).toBe("true");
+    const content = screen.getByText("Steps");
+    expect(content.hidden).toBe(false);
+    expect(title.getAttribute("aria-controls")).toBe(content.id);
+    await userEvent.click(title);
+    expect(title.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("Steps").hidden).toBe(true);
+  });
+
+  it("opens and closes from the keyboard", async () => {
+    render(<Disclosure title="How to set this up">Steps</Disclosure>);
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button").getAttribute("aria-expanded")).toBe("true");
+    await userEvent.keyboard(" ");
+    expect(screen.getByRole("button").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("starts open when asked", () => {
@@ -26,7 +35,9 @@ describe("Disclosure", () => {
         Steps
       </Disclosure>,
     );
-    expect(groupOf("How to set this up").open).toBe(true);
-    expect(screen.getByText("Steps")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "How to set this up" }).getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(screen.getByText("Steps").hidden).toBe(false);
   });
 });

@@ -2,9 +2,10 @@ import { cva } from "class-variance-authority";
 import { useId } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive as interactiveStates } from "../../lib/interactive.ts";
 
 const quoteVariants = cva(
-  "flex w-full min-w-0 flex-col rounded-xs border-0 border-l-2 border-solid py-1 pr-2 pl-2 text-left type-body-sm",
+  "flex w-full min-w-0 flex-col rounded-sm border-0 border-l-2 border-solid py-1 pr-2 pl-2 text-left type-body-sm",
   {
     variants: {
       tone: {
@@ -14,7 +15,7 @@ const quoteVariants = cva(
         "on-accent": "border-brand-foreground bg-brand-foreground/15 text-brand-foreground",
       },
       interactive: {
-        true: "relative hit-area cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
+        true: ["relative hit-area transition-colors duration-fast ease-out", interactiveStates],
         false: "",
       },
     },

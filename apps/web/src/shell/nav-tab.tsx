@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 export function navTabClassName(active: boolean): string {
   return cn(
     "relative flex h-full min-h-control-md w-full flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1 type-label no-underline",
-    "cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
+    "cursor-pointer transition-colors duration-fast ease-out focus-ring-inset",
     active
       ? "font-semibold text-indicator hover:text-indicator"
       : "text-muted-foreground hover:text-foreground",

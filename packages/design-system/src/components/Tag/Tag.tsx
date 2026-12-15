@@ -1,6 +1,7 @@
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 
 const tagVariants = cva(
   "inline-flex h-7 flex-none items-center gap-1.5 whitespace-nowrap rounded-full border border-solid type-label transition-colors duration-fast ease-out select-none",
@@ -16,7 +17,7 @@ const tagVariants = cva(
 );
 
 /** A tag is 28px tall: its buttons reach the 44px touch target with `hit-area`. */
-const pressableClasses = "relative hit-area cursor-pointer focus-visible:shadow-focus";
+const pressableClasses = cn("relative hit-area", interactive);
 
 export interface TagProps {
   /**
@@ -73,7 +74,11 @@ export function Tag({
         type="button"
         aria-pressed={selected}
         onClick={onClick}
-        className={cn(classes, pressableClasses, !selected && "hover:bg-accent")}
+        className={cn(
+          classes,
+          pressableClasses,
+          selected ? "hover:bg-primary-hover" : "hover:bg-accent",
+        )}
       >
         {content}
       </button>
@@ -83,7 +88,18 @@ export function Tag({
   }
 
   return (
-    <span className={cn(tagVariants({ selected, removable: true }), className)}>
+    <span
+      className={cn(
+        tagVariants({ selected, removable: true }),
+        // The label button fills the pill on hover, as a plain pressable tag does (`hover:` keeps it
+        // to `(hover: hover)`).
+        onClick !== undefined &&
+          (selected
+            ? "hover:has-[>button:first-child:hover]:bg-primary-hover"
+            : "hover:has-[>button:first-child:hover]:bg-accent"),
+        className,
+      )}
+    >
       {onClick ? (
         <button
           type="button"
@@ -106,7 +122,7 @@ export function Tag({
         title={removeLabel}
         onClick={onRemove}
         className={cn(
-          "ml-1 grid size-6 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit opacity-70",
+          "ml-1 grid size-6 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit opacity-70 transition-opacity duration-fast ease-out hover:opacity-100",
           pressableClasses,
         )}
       >

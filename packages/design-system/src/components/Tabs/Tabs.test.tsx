@@ -32,13 +32,16 @@ function Harness({ onChange }: { readonly onChange?: (value: string) => void }) 
   );
 }
 
+const indicatorOf = (tab: HTMLElement) => tab.querySelector('[data-slot="tab-indicator"]');
+
 describe("Tabs", () => {
   it("is a named tablist whose selected tab controls its panel", () => {
     render(<Harness />);
     expect(screen.getByRole("tablist", { name: "Settings sections" })).toBeTruthy();
     const selected = screen.getByRole("tab", { selected: true });
     expect(selected.textContent).toBe("General");
-    expect(selected.classList).toContain("border-indicator");
+    expect(indicatorOf(selected)).not.toBeNull();
+    expect(document.querySelectorAll('[data-slot="tab-indicator"]')).toHaveLength(1);
     const panel = screen.getByRole("tabpanel", { name: "General" });
     expect(selected.getAttribute("aria-controls")).toBe(panel.id);
     expect(panel.textContent).toBe("Panel General");
@@ -55,11 +58,21 @@ describe("Tabs", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Security" }));
     expect(onChange).toHaveBeenCalledWith("Security");
     expect(screen.getByRole("tabpanel").textContent).toBe("Panel Security");
+    expect(indicatorOf(screen.getByRole("tab", { name: "Security" }))).not.toBeNull();
+    expect(indicatorOf(screen.getByRole("tab", { name: "General" }))).toBeNull();
+  });
+
+  it("doesn't select a disabled tab", async () => {
+    const onChange = vi.fn<(value: string) => void>();
+    render(<Harness onChange={onChange} />);
+    const email = screen.getByRole("tab", { name: "Email" });
+    expect(email).toHaveProperty("disabled", true);
+    await userEvent.click(email);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("has one Tab stop and moves with the arrow keys, Home and End, skipping disabled tabs", async () => {
     render(<Harness />);
-    expect(screen.getAllByRole("tab").map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1]);
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "General" }));
     await userEvent.keyboard("{ArrowRight}");
@@ -80,6 +93,10 @@ describe("Tabs", () => {
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "General" }));
     await userEvent.keyboard("{End}");
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Sign-in providers/ }));
+    // One Tab stop: the selected tab, the rest out of the Tab order.
+    expect(screen.getAllByRole("tab").map((tab) => tab.tabIndex)).toEqual([-1, -1, -1, 0]);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("tabpanel"));
   });
 
   it("shows a count", () => {
@@ -105,7 +122,8 @@ describe("Tabs", () => {
       const current = screen.getByRole("link", { name: "Sessions" });
       expect(current.getAttribute("href")).toBe("/settings/sessions");
       expect(current.getAttribute("aria-current")).toBe("page");
-      expect(current.classList).toContain("border-indicator");
+      expect(indicatorOf(current)).not.toBeNull();
+      expect(indicatorOf(screen.getByRole("link", { name: "Profile" }))).toBeNull();
       expect(screen.getByRole("link", { name: "Profile" }).hasAttribute("aria-current")).toBe(
         false,
       );

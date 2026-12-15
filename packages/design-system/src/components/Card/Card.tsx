@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn.ts";
 const cardVariants = cva("flex min-w-0 flex-col rounded-lg border border-solid border-border", {
   variants: {
     variant: {
-      outline: "bg-card",
+      outline: "bg-card shadow-sm",
       raised: "bg-popover shadow-md",
       sunken: "bg-muted",
     },

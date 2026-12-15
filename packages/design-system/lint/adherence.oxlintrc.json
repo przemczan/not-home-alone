@@ -159,6 +159,20 @@
                 "message": "Screens show the calendar with the design system's CalendarView, never FullCalendar directly (docs/design-system/decisions/0011-fullcalendar-views.md)."
               },
               {
+                "group": [
+                  "radix-ui",
+                  "radix-ui/**",
+                  "vaul",
+                  "sonner",
+                  "motion",
+                  "motion/**",
+                  "framer-motion",
+                  "framer-motion/**",
+                  "cmdk"
+                ],
+                "message": "Screens use the design system's components (Dialog, Drawer, Menu, useToast…), never Radix, Vaul, Sonner, Motion or cmdk directly: the package keeps them CSP-safe and styled (docs/design-system/decisions/0015-redesign-direction.md)."
+              },
+              {
                 "group": ["*.css", "!main.css"],
                 "message": "Screens import CSS only in apps/web's main.css: styles come from the design system's classes (docs/design-system/spec.md)."
               }

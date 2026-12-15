@@ -34,11 +34,26 @@ describe("SegmentedControl", () => {
     expect(screen.getByRole("radio", { name: "24h" }).getAttribute("aria-checked")).toBe("false");
   });
 
-  it("has a roving tabindex on the checked option", async () => {
-    render(<Controlled />);
-    expect(screen.getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([-1, 0, -1, -1]);
+  it("is one Tab stop, which lands on the checked option", async () => {
+    render(
+      <>
+        <Controlled />
+        <button type="button">After</button>
+      </>,
+    );
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "7d" }));
+    expect(screen.getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([-1, 0, -1, -1]);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+  });
+
+  it("keeps the checked option checked when it is clicked again", async () => {
+    const onChange = vi.fn<(value: string) => void>();
+    render(<Controlled onChange={onChange} />);
+    await userEvent.click(screen.getByRole("radio", { name: "7d" }));
+    expect(checkedName()).toBe("7d");
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("selects on click", async () => {
@@ -84,7 +99,9 @@ describe("SegmentedControl", () => {
     unmount();
 
     render(<SegmentedControl aria-label="View" options={["List", "Grid"]} />);
-    expect(screen.getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([0, -1]);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "List" }));
+    expect(checkedName()).toBeUndefined();
   });
 
   it("takes options with icons", () => {

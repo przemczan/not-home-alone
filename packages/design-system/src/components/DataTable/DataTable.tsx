@@ -1,6 +1,7 @@
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { interactive } from "../../lib/interactive.ts";
 import { toCssLength } from "../../lib/toCssLength.ts";
 import { Icon } from "../Icon/index.ts";
 
@@ -99,8 +100,9 @@ function SortButton({
       className={cn(
         // Middle, not baseline: an inline-flex box takes its baseline from the arrow when it comes first,
         // which lifts a right-aligned sorted header above its neighbours.
-        "relative hit-area -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-xs border-0 bg-transparent px-1 py-0.5 align-middle",
-        "type-caption font-medium text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground focus-visible:shadow-focus",
+        "relative hit-area -mx-1 inline-flex items-center gap-1 rounded-xs border-0 bg-transparent px-1 py-0.5 align-middle",
+        "type-caption font-medium text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground",
+        interactive,
         // Right-aligned headers keep their text on the column's edge, the arrow before it.
         align === "right" && "flex-row-reverse",
         order !== undefined && "text-foreground",

@@ -1,9 +1,13 @@
 import { cva } from "class-variance-authority";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Popover } from "radix-ui";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type * as React from "react";
 import { breakpointQueries } from "../../lib/breakpoints.ts";
 import { cn } from "../../lib/cn.ts";
-import { toCssLength } from "../../lib/toCssLength.ts";
+import { clickable } from "../../lib/interactive.ts";
+import { usePopoverContainer } from "../../lib/popover-container.ts";
+import { popoverMotion, snappy, useMotionTransition } from "../../lib/motion.ts";
 import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import { Drawer } from "../Drawer/index.ts";
 import { Icon } from "../Icon/index.ts";
@@ -17,14 +21,17 @@ const OPTION_SELECTOR = "[data-reaction-option]";
 
 /** By the trigger, as wide as the six quick emoji and the "more" button. */
 const popoverClasses = [
-  "fixed inset-auto top-(--nha-picker-y) left-(--nha-picker-x) z-dropdown m-0 w-84 max-w-full overflow-visible",
-  "rounded-lg border border-solid border-border bg-popover p-2 text-foreground shadow-lg",
-];
+  "z-dropdown w-84 max-w-(--radix-popover-content-available-width) origin-(--radix-popover-content-transform-origin)",
+  "rounded-lg border border-solid border-border bg-popover p-2 text-foreground shadow-md",
+].join(" ");
 
+// The panel's corner is 16px and its padding 8px, so an emoji's is 8px: concentric. The groups
+// scroll, so the focus ring is drawn inside.
 const optionVariants = cva(
   [
-    "grid size-control-md flex-none cursor-pointer place-items-center rounded-md border border-solid p-0 type-section-title",
-    "transition-colors duration-fast ease-out focus-visible:shadow-focus",
+    "grid size-control-md flex-none place-items-center rounded-sm border border-solid p-0 type-section-title",
+    "transition-colors duration-fast ease-out focus-ring-inset",
+    clickable,
   ],
   {
     variants: {
@@ -115,18 +122,17 @@ export function ReactionPicker({
   closeLabel = "Close",
   className,
 }: ReactionPickerProps) {
-  const panelId = useId();
   const groupsId = useId();
   const wide = useMediaQuery(breakpointQueries.md);
   const mode = presentation ?? (wide ? "popover" : "drawer");
-  const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const { anchorRef, container } = usePopoverContainer();
+  const firstOptionRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
   const [requested, setRequested] = useState(false);
   const [more, setMore] = useState(false);
-  const [anchor, setAnchor] = useState({ x: 0, y: 0 });
+  const transition = useMotionTransition(snappy);
   // Disabling closes it for good, so enabling it again never reopens it unasked.
   if (disabled && requested) setRequested(false);
   const open = requested && !disabled;
@@ -136,63 +142,18 @@ export function ReactionPicker({
     setRequested(false);
   }, []);
 
-  // Once closed, as the trigger can't take focus back while a drawer still holds it.
+  const openPicker = () => {
+    setMore(false);
+    setRequested(true);
+  };
+
+  // The drawer's: once closed, as the trigger can't take focus back while the drawer still holds
+  // it. The popover gives focus back itself.
   useEffect(() => {
     if (open || !returnFocus.current) return;
     returnFocus.current = false;
     triggerRef.current?.focus();
   }, [open]);
-
-  // Shown, or hidden, as a native popover; the first emoji takes focus either way.
-  useLayoutEffect(() => {
-    const popover = mode === "popover" ? popoverRef.current : null;
-    if (!open) {
-      popover?.hidePopover();
-      return;
-    }
-    popover?.showPopover();
-    contentRef.current?.querySelector<HTMLElement>(OPTION_SELECTOR)?.focus();
-  }, [open, mode]);
-
-  // Under the trigger, or above it when there is no room below; kept inside the viewport's width.
-  useLayoutEffect(() => {
-    const popover = popoverRef.current;
-    const trigger = triggerRef.current;
-    if (!open || mode !== "popover" || !popover || !trigger) return undefined;
-    const place = () => {
-      const rect = trigger.getBoundingClientRect();
-      const width = popover.offsetWidth;
-      const height = popover.offsetHeight;
-      const below = rect.bottom + GAP;
-      const above = rect.top - GAP - height;
-      const fitsBelow = below + height <= window.innerHeight;
-      setAnchor({
-        x: Math.max(GAP, Math.min(rect.left, window.innerWidth - width - GAP)),
-        y: fitsBelow || above < 0 ? below : above,
-      });
-    };
-    place();
-    // Placed again as it grows, when "more" shows the groups.
-    const resize = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
-    resize?.observe(popover);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      resize?.disconnect();
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [open, mode]);
-
-  // A click outside closes the popover; the drawer has its backdrop for that.
-  useEffect(() => {
-    if (!open || mode !== "popover") return undefined;
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) close(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open, mode, close]);
 
   const pick = (emoji: string) => {
     onPick(emoji);
@@ -218,11 +179,6 @@ export function ReactionPicker({
       case "End":
         focusAt(-1);
         break;
-      case "Escape":
-        // The drawer closes itself on Escape, through its onClose.
-        if (mode !== "popover") return;
-        close(true);
-        break;
       default:
         return;
     }
@@ -230,11 +186,13 @@ export function ReactionPicker({
     event.stopPropagation();
   };
 
-  const optionButton = (option: ReactionOption) => {
+  const optionButton = (option: ReactionOption, index: number, options: readonly unknown[]) => {
     const pressed = selected?.has(option.emoji) ?? false;
     return (
       <button
         key={option.emoji}
+        // The first quick emoji takes focus as the picker opens.
+        {...(options === quick && index === 0 && { ref: firstOptionRef })}
         type="button"
         data-reaction-option=""
         aria-label={option.name}
@@ -278,56 +236,72 @@ export function ReactionPicker({
     </div>
   );
 
-  return (
-    <div ref={rootRef} className={cn("relative inline-flex", className)}>
-      <IconButton
-        ref={triggerRef}
-        label={triggerLabel}
-        icon={<Icon name="smile-plus" />}
-        disabled={disabled}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open && mode === "popover" ? panelId : undefined}
-        onClick={() => {
-          if (open) {
-            close(false);
-            return;
-          }
-          setMore(false);
-          setRequested(true);
-        }}
-      />
-      {mode === "popover" ? (
-        <div
-          ref={popoverRef}
-          id={panelId}
-          role="dialog"
-          aria-label={title}
-          popover="manual"
-          className={cn(popoverClasses)}
-          style={{
-            "--nha-picker-x": toCssLength(anchor.x),
-            "--nha-picker-y": toCssLength(anchor.y),
-          }}
-          onBlur={(event) => {
-            // Tab past the last emoji, or out of the page's other way: the popover goes too.
-            const next = event.relatedTarget;
-            if (next instanceof Node && !rootRef.current?.contains(next)) close(false);
-          }}
-        >
-          {open && content}
-        </div>
-      ) : (
+  if (mode === "drawer") {
+    return (
+      <div className={cn("relative inline-flex", className)}>
+        <IconButton
+          ref={triggerRef}
+          label={triggerLabel}
+          icon={<Icon name="smile-plus" />}
+          disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={openPicker}
+        />
         <Drawer
           open={open}
           onClose={() => close(true)}
           title={title}
           closeLabel={closeLabel}
           placement="bottom"
+          initialFocus={firstOptionRef}
         >
           {content}
         </Drawer>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={anchorRef} className={cn("relative inline-flex", className)}>
+      <Popover.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (next) openPicker();
+          else close(false);
+        }}
+      >
+        <Popover.Trigger asChild>
+          <IconButton
+            ref={triggerRef}
+            label={triggerLabel}
+            icon={<Icon name="smile-plus" />}
+            disabled={disabled}
+          />
+        </Popover.Trigger>
+        <AnimatePresence>
+          {open && (
+            <Popover.Portal forceMount container={container}>
+              <Popover.Content
+                asChild
+                forceMount
+                align="start"
+                sideOffset={GAP}
+                collisionPadding={GAP}
+                aria-label={title}
+                onOpenAutoFocus={(event) => {
+                  event.preventDefault();
+                  firstOptionRef.current?.focus();
+                }}
+              >
+                <motion.div className={popoverClasses} {...popoverMotion} transition={transition}>
+                  {content}
+                </motion.div>
+              </Popover.Content>
+            </Popover.Portal>
+          )}
+        </AnimatePresence>
+      </Popover.Root>
     </div>
   );
 }

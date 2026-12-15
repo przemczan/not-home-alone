@@ -153,10 +153,7 @@ function QuietHoursSection({ settings }: { readonly settings: NotificationSettin
         )}
         <p className="m-0 type-caption text-subtle-foreground">
           {t("settings.quietHours.timeZone", { zone: zoneLabel(settings.timeZone) })}{" "}
-          <Link
-            to="/account/profile"
-            className="text-indicator underline hover:text-foreground focus-visible:shadow-focus"
-          >
+          <Link to="/account/profile" className="text-indicator underline hover:text-foreground">
             {t("settings.quietHours.changeTimeZone")}
           </Link>
         </p>

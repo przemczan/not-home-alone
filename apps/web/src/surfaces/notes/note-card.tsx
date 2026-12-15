@@ -40,7 +40,7 @@ export function NoteCard({
     >
       <Link
         to={notePath(note.id)}
-        className="flex min-h-row min-w-0 flex-1 flex-col gap-1 rounded-lg px-4 py-3 text-foreground no-underline focus-visible:shadow-focus"
+        className="flex min-h-row min-w-0 flex-1 flex-col gap-1 rounded-lg px-4 py-3 text-foreground no-underline focus-ring-inset"
       >
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1 type-body font-semibold wrap-anywhere">

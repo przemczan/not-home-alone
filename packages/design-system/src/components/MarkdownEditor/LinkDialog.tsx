@@ -17,8 +17,8 @@ export interface LinkDialogProps {
  * Adds, changes or removes the link at the editor's selection. With nothing selected, the address
  * is inserted as the link's text. Rendered only while open, so it starts from the current link.
  *
- * It has no `<form>`: the native `<dialog>` stays inside the editor in the DOM, and a screen's form
- * around the editor would hold it, so saving a link would send the screen's form too.
+ * It has no `<form>`: the Dialog is portalled into the body, but React passes a form's submit up
+ * through the portal to a screen's form around the editor, which would handle it as its own.
  */
 export function LinkDialog({ editor, labels, onClose }: LinkDialogProps) {
   const addressRef = useRef<HTMLInputElement>(null);
@@ -86,7 +86,7 @@ export function LinkDialog({ editor, labels, onClose }: LinkDialogProps) {
         }}
         onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
           if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-          // Enter would send a screen's form around the editor instead.
+          // Enter saves the link, and nothing else.
           event.preventDefault();
           save();
         }}

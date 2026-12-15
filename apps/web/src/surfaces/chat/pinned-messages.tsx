@@ -119,7 +119,7 @@ function PinItem({
     <div className="flex items-start gap-2">
       <button
         type="button"
-        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-lg border border-solid border-border bg-card px-3 py-2 text-left text-foreground hover:bg-accent focus-visible:shadow-focus"
+        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-lg border border-solid border-border bg-card px-3 py-2 text-left text-foreground hover:bg-accent"
         onClick={() => {
           onShowMessage(message.id);
         }}

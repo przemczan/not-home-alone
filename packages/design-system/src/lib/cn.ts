@@ -12,7 +12,7 @@ const twMerge = extendTailwindMerge<"type-role" | "duration-token" | "z-token">(
   override: {
     theme: {
       radius: ["xs", "sm", "md", "lg", "xl", "full"],
-      shadow: ["xs", "sm", "md", "lg", "focus"],
+      shadow: ["xs", "sm", "md", "lg", "halo"],
       container: [
         "field-xs",
         "field-sm",

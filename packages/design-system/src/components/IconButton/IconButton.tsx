@@ -1,12 +1,16 @@
 import { cva } from "class-variance-authority";
+import { motion } from "motion/react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { clickable, disabledState } from "../../lib/interactive.ts";
+import { usePressMotion, type MotionConflictingProps } from "../../lib/motion.ts";
 
 const iconButtonVariants = cva(
   [
     "inline-grid flex-none place-items-center rounded-md border border-solid p-0",
-    "cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
-    "disabled:cursor-not-allowed disabled:opacity-45",
+    clickable,
+    disabledState,
+    "transition-colors duration-fast ease-out",
   ],
   {
     variants: {
@@ -27,7 +31,10 @@ const iconButtonVariants = cva(
   },
 );
 
-export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface IconButtonProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  MotionConflictingProps
+> {
   /** The icon, usually `<Icon name="…" />`; it is decorative, `label` names the button. */
   icon: React.ReactNode;
   /** Required accessible label (`aria-label`); also shown as the native `title`. */
@@ -60,8 +67,10 @@ export function IconButton({
   className,
   ...rest
 }: IconButtonProps) {
+  const pressMotion = usePressMotion();
   return (
-    <button
+    <motion.button
+      {...(!disabled && pressMotion)}
       type={type}
       aria-label={label}
       title={label}
@@ -70,14 +79,15 @@ export function IconButton({
       {...rest}
     >
       {icon}
-    </button>
+    </motion.button>
   );
 }
 
 const iconButtonLinkVariants = cva(
   [
     "inline-grid flex-none place-items-center rounded-md border border-solid p-0 no-underline",
-    "cursor-pointer transition-colors duration-fast ease-out focus-visible:shadow-focus",
+    clickable,
+    "transition-colors duration-fast ease-out",
   ],
   {
     variants: {
@@ -98,7 +108,7 @@ const iconButtonLinkVariants = cva(
 
 export interface IconButtonLinkProps extends Omit<
   React.AnchorHTMLAttributes<HTMLAnchorElement>,
-  "href"
+  "href" | MotionConflictingProps
 > {
   /** Where the link goes: a page, or a file the browser downloads (with `download`). */
   href: string;
@@ -132,13 +142,14 @@ export function IconButtonLink({
   ...rest
 }: IconButtonLinkProps) {
   return (
-    <a
+    <motion.a
+      {...usePressMotion()}
       aria-label={label}
       title={label}
       className={cn(iconButtonLinkVariants({ variant, size }), className)}
       {...rest}
     >
       {icon}
-    </a>
+    </motion.a>
   );
 }

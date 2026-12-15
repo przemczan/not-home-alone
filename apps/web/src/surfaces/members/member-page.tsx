@@ -140,7 +140,7 @@ function BackLink() {
   return (
     <Link
       to="/members"
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground focus-visible:shadow-focus"
+      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground"
     >
       <Icon name="arrow-left" size={16} />
       {t("member.backToMembers")}

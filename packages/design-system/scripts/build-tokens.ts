@@ -154,6 +154,16 @@ const hitAreaUtility = `@utility hit-area {
 }`;
 
 /**
+ * The focus ring drawn 2px inside the element, for things in a scroll container that would clip it
+ * outside (tabs, rows, nav items).
+ */
+const focusRingInsetUtility = `@utility focus-ring-inset {
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}`;
+
+/**
  * Padding for the device's safe areas (a notch, the home indicator), which the page reaches with
  * `viewport-fit=cover`. `pb-safe-bottom-bar` is a phone page's bottom padding: the 16px page padding
  * (space-4) above the bottom bar and the safe area under it.
@@ -241,9 +251,20 @@ const baseRules = `@layer base {
     background: color-mix(in oklab, var(--nha-indicator) 25%, transparent);
   }
 
+  /* The one focus indicator: a solid 2px ring, 2px outside the element (decision 0015). */
   :focus-visible {
-    outline: none;
-    box-shadow: var(--nha-focus-ring);
+    outline: 2px solid var(--nha-ring);
+    outline-offset: 2px;
+  }
+
+  /* Radix's modal scroll lock marks <body>; its own <style> is patched out (README › Patches). */
+  body[data-scroll-locked] {
+    overflow: hidden !important;
+    overscroll-behavior: contain;
+  }
+
+  html:has(> body[data-scroll-locked]) {
+    scrollbar-gutter: stable;
   }
 
   h1,
@@ -252,18 +273,6 @@ const baseRules = `@layer base {
   h4,
   p {
     text-wrap: pretty;
-  }
-
-  dialog {
-    margin: auto;
-    padding: 0;
-    border: none;
-    background: transparent;
-    max-width: calc(100vw - 2rem);
-  }
-
-  dialog::backdrop {
-    background: var(--nha-overlay);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -283,6 +292,8 @@ export function renderThemeCss(source: TokenSource): string {
     '@import "./tokens.css";',
     // FullCalendar's skeleton and CalendarView's few rules, so screens import no CSS of their own.
     '@import "./components/CalendarView/calendar-view.css";',
+    // Sonner's and Vaul's CSS, which they would otherwise inject as a <style> the CSP refuses.
+    '@import "./libraries.css";',
     "",
     "/* The theme follows data-theme on <html>, not the system setting (see AppShell's theme switch). */",
     "@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));",
@@ -302,6 +313,8 @@ export function renderThemeCss(source: TokenSource): string {
     ...tokenUtilities(source),
     "",
     hitAreaUtility,
+    "",
+    focusRingInsetUtility,
     "",
     safeAreaUtilities,
     "",

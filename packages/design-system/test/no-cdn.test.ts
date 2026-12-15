@@ -69,6 +69,11 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
     reason: "The link in React's minified error messages: text, never fetched.",
   },
   {
+    url: "https://motion.dev/troubleshooting/",
+    files: /\.js$/,
+    reason: "The link in Motion's warning and error messages: text, never fetched.",
+  },
+  {
     url: "https://react.i18next.com/latest/usetranslation-hook",
     files: /\.js$/,
     reason:

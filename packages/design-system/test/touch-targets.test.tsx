@@ -299,9 +299,9 @@ const cases: Readonly<Record<string, Case>> = {
       await user.click(screen.getByRole("button", { name: "Account: Ada Lovelace" }));
       expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
     },
-    // admin: 2 sidebar items, toggle, breadcrumb, theme, account, menu item; collapsed: 2 + 3 + 1;
-    // user: 2 nav items, theme, account, menu item.
-    targets: 18,
+    // admin: 2 sidebar items, toggle, breadcrumb, theme, account, menu item; collapsed: 2 + 3;
+    // user: 2 nav items, theme, account. A closed Radix menu renders no items.
+    targets: 16,
   },
   AuthLayout: {
     element: (
@@ -671,7 +671,8 @@ const cases: Readonly<Record<string, Case>> = {
     ),
     interact: async (user) => {
       await user.hover(screen.getByRole("button", { name: "Red heart: Grace" }));
-      expect(screen.getByRole("tooltip")).toBeTruthy();
+      // Radix shows the tooltip after its hover delay.
+      expect(await screen.findByRole("tooltip")).toBeTruthy();
     },
     targets: 3,
   },
@@ -706,7 +707,8 @@ const cases: Readonly<Record<string, Case>> = {
       await user.click(screen.getByRole("button", { name: "Actions" }));
       expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
     },
-    targets: 6,
+    // Both triggers and the open menu's 3 items; the closed Radix menu renders no items.
+    targets: 5,
   },
   MessageAttachment: {
     element: (

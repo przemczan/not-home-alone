@@ -5,6 +5,7 @@ import { Button } from "@nothomealone/design-system/src/components/button/Button
 import { FaBeer } from "react-icons/fa";
 import { useEditor } from "@tiptap/react";
 import FullCalendar from "@fullcalendar/react";
+import { Dialog } from "radix-ui";
 import { cn } from "../../src/lib/cn.ts";
 import "./file-list.css";
 

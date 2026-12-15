@@ -46,7 +46,7 @@ export function DayList({
                   // The id is the occurrence's address; the href, which keeps its `?at=`, wins over `to`.
                   to={event.id}
                   href={event.id}
-                  className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-visible:shadow-focus"
+                  className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-ring-inset"
                 >
                   <span
                     aria-hidden="true"
