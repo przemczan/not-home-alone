@@ -52,6 +52,26 @@ function whenText(
   return parts.join(" · ");
 }
 
+/**
+ * A birthday in a line naming the next ones: "Grandma, tomorrow" when it is that near, else
+ * "Anna, Wed, Jan 20". "Today" and "Tomorrow" are lower-cased, as they come after the name.
+ */
+export function nextBirthdayText(
+  birthday: UpcomingBirthday,
+  today: string,
+  t: TFunction<"calendar">,
+  language: string,
+): string {
+  const near =
+    birthday.date === today
+      ? t("birthdays.today")
+      : birthday.date === addDays(today, 1)
+        ? t("birthdays.tomorrow")
+        : undefined;
+  const when = near?.toLocaleLowerCase(language) ?? formatBirthdayDate(birthday.date, language);
+  return t("birthdays.next", { name: nameOf(birthday), when });
+}
+
 /** Birthdays as a list, each with its cake, name and day, opening its member or its event. */
 export function BirthdayList({
   birthdays,

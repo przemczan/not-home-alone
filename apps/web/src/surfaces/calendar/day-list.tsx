@@ -1,8 +1,10 @@
-import { Card, cn, EmptyState, Icon, type CalendarViewEvent } from "@nothomealone/design-system";
+import { cn, EmptyState, Icon, type CalendarViewEvent } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { memberColourSwatches } from "../../shell/profile/colour-field.tsx";
 import { PrivateMark } from "./event-parts.tsx";
+import { newEventPath } from "./paths.ts";
 import { addDays, formatDayHeading } from "./time.ts";
 
 /**
@@ -21,70 +23,91 @@ function formatWallTime(wallClock: string, language: string): string {
   );
 }
 
-/** The phone month's chosen day: its events listed under the grid, each opening its occurrence. */
+const rowClasses =
+  "flex min-h-row items-center gap-3 rounded-sm px-2 py-2 text-foreground no-underline hover:bg-accent focus-ring-inset";
+
+/**
+ * The phone month's chosen day, under the grid in the calendar's card: its events, each opening
+ * its occurrence, then "New event on this day" for a member who may make events, as a tap on a
+ * day of the phone's month only picks it.
+ */
 export function DayList({
   day,
   events,
+  newEventHref,
 }: {
   readonly day: string;
   readonly events: readonly CalendarViewEvent[];
+  /** Where a new event on the day is made; none for a member who may not make events. */
+  readonly newEventHref?: string | undefined;
 }) {
   const { t, i18n } = useTranslation("calendar");
+  const headingId = useId();
   const heading = formatDayHeading(day, i18n.language);
   const onDay = events.filter((event) => fallsOn(event, day));
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="m-0 type-section-title text-foreground">{heading}</h2>
-      <Card padding="none">
-        {onDay.length === 0 ? (
-          <EmptyState icon="calendar" title={t("noEvents")} compact />
-        ) : (
-          <ul aria-label={heading} className="m-0 flex list-none flex-col p-0">
-            {onDay.map((event) => (
-              <li key={event.id} className="border-t border-solid border-border first:border-t-0">
-                <Link
-                  // The id is the occurrence's address; the href, which keeps its `?at=`, wins over `to`.
-                  to={event.id}
-                  href={event.id}
-                  className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-ring-inset"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "size-2.5 flex-none rounded-full",
-                      event.colour === null
-                        ? "bg-subtle-foreground"
-                        : memberColourSwatches[event.colour],
-                    )}
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="type-body font-semibold wrap-anywhere">{event.title}</span>{" "}
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <Icon name="clock" size={14} />
-                        {event.allDay
-                          ? t("allDay")
-                          : `${formatWallTime(event.start, i18n.language)} – ${formatWallTime(event.end, i18n.language)}`}
-                      </span>
-                      {event.private ? (
-                        <>
-                          {" "}
-                          <PrivateMark />
-                        </>
-                      ) : null}
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-1 border-t border-solid border-border px-2 pt-3 pb-2"
+    >
+      <h2 id={headingId} className="m-0 px-2 pb-1 type-card-title text-foreground">
+        {heading}
+      </h2>
+      {onDay.length === 0 ? (
+        <EmptyState icon="calendar" title={t("noEvents")} compact />
+      ) : (
+        <ul aria-label={heading} className="m-0 flex list-none flex-col gap-1 p-0">
+          {onDay.map((event) => (
+            <li key={event.id}>
+              <Link
+                // The id is the occurrence's address; the href, which keeps its `?at=`, wins over `to`.
+                to={event.id}
+                href={event.id}
+                className={rowClasses}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-2.5 flex-none rounded-full",
+                    event.colour === null
+                      ? "bg-subtle-foreground"
+                      : memberColourSwatches[event.colour],
+                  )}
+                />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="type-body font-semibold wrap-anywhere">{event.title}</span>{" "}
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Icon name="clock" size={14} />
+                      {event.allDay
+                        ? t("allDay")
+                        : `${formatWallTime(event.start, i18n.language)} – ${formatWallTime(event.end, i18n.language)}`}
                     </span>
+                    {event.private ? (
+                      <>
+                        {" "}
+                        <PrivateMark />
+                      </>
+                    ) : null}
                   </span>
-                  <Icon
-                    name="chevron-right"
-                    size={16}
-                    className="flex-none text-subtle-foreground"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+                </span>
+                <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {newEventHref === undefined ? null : (
+        <Link
+          // The href, which keeps the `?date=`, wins over `to`.
+          to={newEventPath}
+          href={newEventHref}
+          className={cn(rowClasses, "min-h-control-md type-label text-muted-foreground")}
+        >
+          <Icon name="plus" size={16} className="flex-none" />
+          {t("dayList.newEvent")}
+        </Link>
+      )}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 {
   "name": "Calendar",
-  "loadFailed": "The events couldn't be loaded. Try again.",
+  "loadFailed": "The events couldn't be loaded.",
   "views": {
     "month": "Month",
     "week": "Week",
@@ -16,7 +16,9 @@
   },
   "filter": {
     "members": "Whose events",
-    "mine": "Only events I take part in"
+    "mine": "Only events I take part in",
+    "title": "Filters",
+    "everyone": "Everyone"
   },
   "allDay": "All day",
   "more": "+{{count}} more",
@@ -24,7 +26,8 @@
   "grid": {
     "timed": "Times of day",
     "week": "Week",
-    "events": "Events"
+    "events": "Events",
+    "newEventOn": "New event on {{date}}"
   },
   "zone": {
     "showFamilyTime": "Show family time",
@@ -45,6 +48,7 @@
     "newTitle": "New event",
     "editTitle": "Edit the event",
     "title": "Title",
+    "needsTitle": "Give the event a title.",
     "allDay": "All day",
     "startDate": "Start date",
     "startTime": "Start time",
@@ -52,24 +56,32 @@
     "endTime": "End time",
     "endDateHint": "The last day of the event.",
     "endsBeforeStart": "The event can't end before it starts.",
+    "needsStart": "Choose when the event starts.",
+    "needsEnd": "Choose when the event ends.",
     "timeZone": "Time zone",
     "timeZoneHint": "The start and end are on this zone's clock.",
     "category": "Category",
     "place": "Place",
     "description": "Description",
+    "optional": "(optional)",
     "private": "Private",
     "privateHint": "Only you see a private event, and nobody else takes part. You can share it later.",
     "participants": "Taking part",
     "participantsPrivate": "Only you can take part in a private event.",
     "create": "Make the event",
-    "save": "Save",
+    "save": "Save changes",
     "cancel": "Cancel",
     "saveFailed": "The event couldn't be saved. Try again.",
     "repeatNotOnStart": "The repeat must fall on the day the event starts.",
     "participantNotAllowed": "One of the members chosen can't take part in this event.",
     "birthYear": "Year of birth",
     "birthYearHint": "Optional. With it, the calendar shows the age turned.",
-    "birthYearNotAllowed": "The year of birth must be from {{min}} to the year the birthday starts."
+    "birthYearNotAllowed": "The year of birth must be from {{min}} to the year the birthday starts.",
+    "groups": {
+      "when": "When",
+      "details": "Details",
+      "who": "Who"
+    }
   },
   "event": {
     "backToCalendar": "Calendar",
@@ -117,7 +129,8 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "turns_one": "Turns {{count}}",
-    "turns_other": "Turns {{count}}"
+    "turns_other": "Turns {{count}}",
+    "next": "{{name}}, {{when}}"
   },
   "reminders": {
     "none": "None",
@@ -208,7 +221,7 @@
     "address": "Feed link",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "The link couldn't be copied. Select it and copy it yourself.",
+    "copyFailed": "The link couldn't be copied. It's selected, so copy it yourself.",
     "addToCalendar": "Add to calendar",
     "done": "Done",
     "close": "Close",
@@ -247,6 +260,28 @@
       "confirmBody": "{{displayName}}'s phone calendar stops updating. They can make a new link.",
       "confirm": "End link",
       "done": "{{displayName}}'s link has ended."
-    }
+    },
+    "madeTitle": "Your phone calendar link",
+    "shownOnceTitle": "Shown only this once",
+    "steps": {
+      "title": "Add it to your phone",
+      "iphoneName": "iPhone",
+      "androidName": "Android",
+      "iphone": "Tap Add to calendar on the iPhone, or open Settings › Calendar › Accounts › Add Account › Other › Add Subscribed Calendar and paste the link.",
+      "android": "In Google Calendar on a computer, open Other calendars › + › From URL and paste the link. It reaches your phone with the next sync."
+    },
+    "active": "Active"
+  },
+  "loadFailedHint": "Check the connection and try again.",
+  "empty": {
+    "body": "Events you and your family make show here."
+  },
+  "dayList": {
+    "newEvent": "New event on this day"
+  },
+  "states": {
+    "loading": "Loading events",
+    "slow": "This is taking longer than usual.",
+    "tryAgain": "Try again"
   }
 }

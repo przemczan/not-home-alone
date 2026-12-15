@@ -1,5 +1,12 @@
 import { expect, test } from "./support/test.ts";
-import { makeEvent, openCalendar, thirdOfNextMonth, viewEvents } from "./support/calendar.ts";
+import {
+  eventForm,
+  makeEvent,
+  openCalendar,
+  renameEvent,
+  thirdOfNextMonth,
+  viewEvents,
+} from "./support/calendar.ts";
 import { signedInFamily } from "./support/family.ts";
 import { unique } from "./support/shopping-list.ts";
 import { useEnglish } from "./support/tasks.ts";
@@ -20,9 +27,9 @@ test("a Parent's weekly event shows live to a Child, who can't change it, and go
   await openCalendar(child, start);
 
   await test.step("the Child has no way to add an event", async () => {
-    await expect(child.getByRole("link", { name: "New event" })).toHaveCount(0);
+    await expect(child.getByRole("link", { name: "New event", exact: true })).toHaveCount(0);
     await openCalendar(parent, start);
-    await expect(parent.getByRole("link", { name: "New event" })).toBeVisible();
+    await expect(parent.getByRole("link", { name: "New event", exact: true })).toBeVisible();
   });
 
   await test.step("the Parent makes an event that repeats every week", async () => {
@@ -47,12 +54,11 @@ test("a Parent's weekly event shows live to a Child, who can't change it, and go
     await openCalendar(parent, start);
     await viewEvents(parent, title).first().click();
     await expect(parent.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-    await parent.getByRole("button", { name: "Edit" }).click();
-    await parent.getByLabel("Title").fill(changedTitle);
-    await parent.getByRole("button", { name: "Save" }).click();
+    await renameEvent(parent, changedTitle);
     const dialog = parent.getByRole("dialog", { name: "Change a repeating event?" });
     await dialog.getByRole("button", { name: "This event" }).click();
     await expect(dialog).toHaveCount(0);
+    await expect(eventForm(parent, "Edit the event")).toHaveCount(0);
     await expect(parent.getByRole("heading", { name: changedTitle, level: 1 })).toBeVisible();
 
     await openCalendar(parent, start);

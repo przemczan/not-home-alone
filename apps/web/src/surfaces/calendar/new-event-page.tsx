@@ -1,10 +1,11 @@
-import { Alert, PageHeader, PageLayout } from "@nothomealone/design-system";
-import { useNavigate } from "@tanstack/react-router";
+import { Alert, Button, Dialog } from "@nothomealone/design-system";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { BackLink } from "./event-parts.tsx";
+import { CalendarPage } from "./calendar-page.tsx";
+import { calendarViewHref } from "./calendar-search.ts";
 import { EventForm, type NewEventStart } from "./event-form.tsx";
 import { mayEdit } from "./event-rules.ts";
-import { calendarPath, eventPath, type NewEventSearch } from "./paths.ts";
+import type { NewEventSearch } from "./paths.ts";
 import { useShownTimeZone } from "./shown-time-zone.tsx";
 import { useEventViewer } from "./use-event-viewer.ts";
 
@@ -19,34 +20,69 @@ function startOf(search: NewEventSearch): NewEventStart | undefined {
 }
 
 /**
- * Makes an event, starting where it was picked on the calendar if it was, in the category the
- * address names if it does, then opens it; a member who may only view is told so instead of a form.
+ * Leaves the new event's address: back to the screen it was opened from, the calendar's view as
+ * the member left it (the views replace their history entry as they move); or, opened by its
+ * address alone, on to the calendar at the day given, in place of this entry.
+ */
+function useLeave(): (date: string | undefined) => void {
+  const router = useRouter();
+  const navigate = useNavigate();
+  const canGoBack = useCanGoBack();
+  return (date) => {
+    if (canGoBack) {
+      router.history.back();
+      return;
+    }
+    void navigate({ href: calendarViewHref({ date }), replace: true });
+  };
+}
+
+/**
+ * Makes an event in the form dialog over the calendar, which shows the day it starts on: where it
+ * was picked on the calendar if it was, in the category the address names if it does. Closing it
+ * goes back, and so does saving it, to the calendar where the new event now shows; a member who
+ * may only view is told so instead of a form.
  */
 export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
   const { t } = useTranslation("calendar");
-  const navigate = useNavigate();
   const viewer = useEventViewer();
   const { family } = useShownTimeZone();
+  const leave = useLeave();
+  const start = startOf(search);
+  const pickedDate = start?.start.date;
+  const close = () => {
+    leave(pickedDate);
+  };
 
   return (
-    <PageLayout width="narrow">
-      <PageHeader eyebrow={<BackLink />} title={t("form.newTitle")} />
+    <>
+      <CalendarPage search={pickedDate === undefined ? {} : { date: pickedDate }} />
       {viewer === undefined || family === undefined ? null : mayEdit(viewer) ? (
         <EventForm
           familyZone={family}
-          start={startOf(search)}
+          start={start}
           category={search.category}
           memberId={viewer.memberId}
           onSaved={(event) => {
-            void navigate({ href: eventPath(event.id, event.occurrence) });
+            leave(event.start.slice(0, "YYYY-MM-DD".length));
           }}
-          onCancel={() => {
-            void navigate({ to: calendarPath });
-          }}
+          onClose={close}
         />
       ) : (
-        <Alert tone="danger">{t("errors.modulePermissionTooLow", { ns: "common" })}</Alert>
+        <Dialog
+          open
+          title={t("form.newTitle")}
+          closeLabel={t("event.close")}
+          onClose={close}
+          actions={
+            <Button variant="secondary" onClick={close}>
+              {t("event.close")}
+            </Button>
+          }
+        >
+          <Alert tone="danger">{t("errors.modulePermissionTooLow", { ns: "common" })}</Alert>
+        </Dialog>
       )}
-    </PageLayout>
+    </>
   );
 }

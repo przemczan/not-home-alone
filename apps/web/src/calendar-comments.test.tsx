@@ -279,7 +279,9 @@ describe("a profile birthday", () => {
     });
     const { user, router } = renderApp("/calendar?view=list", surfaces);
 
-    const panel = await screen.findByRole("list", { name: "Upcoming birthdays" });
+    // Under 1280px the card is folded above the calendar.
+    await user.click(await screen.findByRole("button", { name: /^Upcoming birthdays/ }));
+    const panel = screen.getByRole("list", { name: "Upcoming birthdays" });
     await user.click(within(panel).getByRole("link", { name: /^Ben/ }));
     expect(router.state.location.pathname).toBe(`/members/${BEN}`);
     expect(screen.queryByRole("region", { name: "Comments" })).toBeNull();

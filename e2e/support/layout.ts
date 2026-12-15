@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Below this width the app lays out for a phone (the shell's `md` breakpoint). */
 const PHONE_WIDTH_BELOW = 768;
@@ -12,6 +12,26 @@ export function isPhone(page: Page): boolean {
   const viewport = page.viewportSize();
   if (viewport === null) throw new Error("The page has no fixed viewport");
   return viewport.width < PHONE_WIDTH_BELOW;
+}
+
+/** A form opens as a bottom sheet on a phone and as a centred dialog from 768px (spec.md › Forms). */
+export async function expectFormOpensForTheWidth(page: Page, form: Locator): Promise<void> {
+  // Measured once the sheet or dialog has finished opening.
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+  const viewport = page.viewportSize();
+  const box = await form.boundingBox();
+  if (viewport === null || box === null) throw new Error("The form has no box on the page");
+  if (isPhone(page)) {
+    expect(box.y + box.height, "the sheet's foot").toBeCloseTo(viewport.height, 0);
+    expect(box.width, "the sheet's width").toBeCloseTo(viewport.width, 0);
+  } else {
+    expect(box.y + box.height, "the dialog's foot").toBeLessThan(viewport.height);
+    expect(box.width, "the dialog's width").toBeLessThanOrEqual(560);
+  }
 }
 
 interface LayoutLimits {

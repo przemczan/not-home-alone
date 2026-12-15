@@ -1,8 +1,11 @@
 import {
-  Alert,
   breakpointQueries,
   CalendarView,
+  Card,
+  EmptyState,
+  ErrorState,
   Icon,
+  LoadingState,
   PageHeader,
   PageLayout,
   type CalendarViewLabels,
@@ -14,8 +17,8 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOccurrences } from "../../api/calendar.ts";
 import { useMembers } from "../../api/members.ts";
-import { RouterButtonLink } from "../../shell/router-button-link.tsx";
-import { CalendarFilters, CalendarToolbar } from "./calendar-toolbar.tsx";
+import { RouterButtonLink, RouterIconButtonLink } from "../../shell/router-button-link.tsx";
+import { CalendarToolbar } from "./calendar-toolbar.tsx";
 import {
   calendarViewHref,
   defaultCalendarView,
@@ -46,6 +49,7 @@ function useViewLabels(): CalendarViewLabels {
       timed: t("grid.timed"),
       week: t("grid.week"),
       events: t("grid.events"),
+      newEventOn: (date: string) => t("grid.newEventOn", { date }),
     }),
     [t],
   );
@@ -57,12 +61,16 @@ function useTurnsLabel(): (count: number) => string {
   return useCallback((count: number) => t("birthdays.turns", { count }), [t]);
 }
 
+/** How many skeleton rows stand in for the calendar while its events load. */
+const LOADING_ROWS = 6;
+
 /**
  * The calendar's day, week, month and list views of the events the member sees and the family's
- * profile birthdays, in the zone the screen shows times in, each in its members' colour, beside
- * the upcoming birthdays: a side panel on a wide screen, above the views on a phone. The view, the
- * day, the members picked and "Only events I take part in" are kept in the address; moving between
- * them replaces the history entry, so Back from an event returns to the view it was opened from.
+ * profile birthdays, in the zone the screen shows times in, each in its members' colour: a toolbar
+ * card, then the calendar's own card, beside the upcoming birthdays, a side card from 1280px and a
+ * folded card above the calendar under it. The view, the day, the members picked and "Only events
+ * I take part in" are kept in the address; moving between them replaces the history entry, so Back
+ * from an event returns to the view it was opened from.
  */
 export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   const { t, i18n } = useTranslation("calendar");
@@ -73,6 +81,8 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   const labels = useViewLabels();
   const turnsLabel = useTurnsLabel();
   const wide = useMediaQuery(breakpointQueries.md);
+  // From `xl` Upcoming birthdays is a side card; under it, another card folded above the calendar.
+  const sidePanel = useMediaQuery(breakpointQueries.xl);
   const now = useNow(zone.shown);
   const [range, setRange] = useState<CalendarViewRange | undefined>(undefined);
 
@@ -112,15 +122,66 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
     void navigate({ href: newEventHref({ start: `${familyClock.date}T${familyClock.time}` }) });
   }
 
+  /** What the calendar's card shows in place of the views, if anything. */
+  function viewsState() {
+    if (occurrences.isError) {
+      return (
+        <div className="p-4">
+          <ErrorState
+            title={t("loadFailed")}
+            description={t("loadFailedHint")}
+            retryLabel={t("states.tryAgain")}
+            retrying={occurrences.isFetching}
+            onRetry={() => {
+              void occurrences.refetch();
+            }}
+          />
+        </div>
+      );
+    }
+    // Only the first load: a later range keeps the events shown until its own arrive.
+    if (occurrences.isPending) {
+      return (
+        <LoadingState
+          label={t("states.loading")}
+          slowMessage={t("states.slow")}
+          rows={LOADING_ROWS}
+        />
+      );
+    }
+    // An empty month or week is still a grid whose days start an event; an empty list is not.
+    if (view === "list" && events.length === 0) {
+      return <EmptyState icon="calendar" title={t("noEvents")} description={t("empty.body")} />;
+    }
+    return null;
+  }
+  const state = viewsState();
+
+  const birthdays = <UpcomingBirthdays today={today} mayAdd={mayMake} folded={!sidePanel} />;
+
   return (
     <PageLayout>
       <PageHeader
         title={t("name")}
         actions={
           <>
-            <RouterButtonLink to={calendarSettingsPath} variant="secondary">
-              {t("feed.open")}
-            </RouterButtonLink>
+            {/* Its icon alone on a phone, so the title row keeps room for New event. */}
+            {wide ? (
+              <RouterButtonLink
+                to={calendarSettingsPath}
+                variant="secondary"
+                iconLeft={<Icon name="link" size={14} />}
+              >
+                {t("feed.open")}
+              </RouterButtonLink>
+            ) : (
+              <RouterIconButtonLink
+                to={calendarSettingsPath}
+                variant="secondary"
+                icon={<Icon name="link" />}
+                label={t("feed.open")}
+              />
+            )}
             {mayMake ? (
               <RouterButtonLink to={newEventPath} iconLeft={<Icon name="plus" size={14} />}>
                 {t("toolbar.newEvent")}
@@ -130,47 +191,53 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
         }
       />
       <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
-        <div className="xl:order-last xl:w-72 xl:flex-none">
-          <UpcomingBirthdays today={today} mayAdd={mayMake} />
-        </div>
         <div className="flex min-w-0 flex-col gap-4 xl:flex-1">
+          {sidePanel ? null : birthdays}
           <CalendarToolbar
             view={view}
             date={date}
             today={today}
-            onShow={(changes) => {
-              show(changes);
-            }}
-          />
-          <CalendarFilters
             members={members.data?.members ?? []}
             picked={picked}
             takingPart={takingPart}
+            folded={!wide}
             onShow={(changes) => {
               show(changes);
             }}
           />
-          {occurrences.isError ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
-          <CalendarView
-            view={view}
-            date={date}
-            now={now}
-            locale={i18n.language}
-            labels={labels}
-            compact={compact}
-            {...(compact ? { pickedDate: date } : {})}
-            events={events}
-            onRangeChange={setRange}
-            onEventOpen={(address) => {
-              void navigate({ href: address });
-            }}
-            onDayPick={(day) => {
-              show({ date: day });
-            }}
-            {...(mayMake ? { onSlotPick: makeEventAt } : {})}
-          />
-          {compact ? <DayList day={date} events={events} /> : null}
+          <Card padding="none" bodyClassName="rounded-inherit">
+            {state}
+            {/* Kept, only hidden, under a state: the views say which days to load. */}
+            <div hidden={state !== null}>
+              <CalendarView
+                view={view}
+                date={date}
+                now={now}
+                locale={i18n.language}
+                labels={labels}
+                compact={compact}
+                {...(compact ? { pickedDate: date } : {})}
+                events={events}
+                onRangeChange={setRange}
+                onEventOpen={(address) => {
+                  void navigate({ href: address });
+                }}
+                onDayPick={(day) => {
+                  show({ date: day });
+                }}
+                {...(mayMake ? { onSlotPick: makeEventAt } : {})}
+              />
+              {compact ? (
+                <DayList
+                  day={date}
+                  events={events}
+                  newEventHref={mayMake ? newEventHref({ date }) : undefined}
+                />
+              ) : null}
+            </div>
+          </Card>
         </div>
+        {sidePanel ? <div className="w-72 flex-none">{birthdays}</div> : null}
       </div>
     </PageLayout>
   );

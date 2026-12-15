@@ -113,7 +113,7 @@ describe("tokens.json against spec.md", () => {
 
   it.each([
     ["nha-field-xs", "112px"],
-    ["nha-field-sm", "128px"],
+    ["nha-field-sm", "144px"],
     ["nha-field-md", "176px"],
     ["nha-field-lg", "272px"],
     ["nha-form-max", "560px"],

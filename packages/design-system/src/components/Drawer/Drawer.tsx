@@ -37,7 +37,10 @@ export interface DrawerProps {
   children?: React.ReactNode;
   /** Footer actions, right-aligned under a hairline that stays at the bottom. */
   footer?: React.ReactNode;
-  /** Called on Escape, the close button, a click outside and a drag down; without it there is no close button. */
+  /**
+   * Called on Escape, the close button, a click outside and a drag down; without it there is no
+   * close button nor drag handle, and only the caller's own action closes it.
+   */
   onClose?: () => void;
   /**
    * The close button's name in the screen's language.
@@ -210,7 +213,10 @@ export function Drawer({
           style={{ "--nha-drawer-w": toCssLength(width) }}
           className={cn(drawerVariants({ side }), className)}
         >
-          {side === "bottom" && <Sheet.Handle className="mt-2 mb-1 flex-none" aria-hidden="true" />}
+          {/* No handle on a sheet that can't be dragged away. */}
+          {side === "bottom" && body.onClose !== undefined && (
+            <Sheet.Handle className="mt-2 mb-1 flex-none" aria-hidden="true" />
+          )}
           <DrawerBody {...body} Title={Sheet.Title} Description={Sheet.Description} />
         </Sheet.Content>
       </Sheet.Portal>

@@ -80,7 +80,7 @@ not-unreachable's, unchanged ([0001](decisions/0001-ember-accent.md),
   `snappy` (stiffness 520, damping 36) for indicators and knobs, `gentle`
   (320, 32) for lists making room.
 - **Sizes:** control and row 44, relaxed row 52, app bar 56, tab bar 48,
-  bottom bar 64, side bar 240; field widths `field-xs` 112, `-sm` 128,
+  bottom bar 64, side bar 240; field widths `field-xs` 112, `-sm` 144,
   `-md` 176, `-lg` 272; `form-max` 560, `content-narrow` 720,
   `content-max` 1440.
 

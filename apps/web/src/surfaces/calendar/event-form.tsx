@@ -13,14 +13,17 @@ import {
 } from "@nothomealone/contracts";
 import {
   Alert,
-  Button,
   Checkbox,
+  Field,
+  FieldGroup,
+  FieldRow,
+  FormDialog,
   Input,
   Select,
   Switch,
   Textarea,
 } from "@nothomealone/design-system";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useCalendarParticipants,
@@ -284,6 +287,54 @@ function changesFor(scope: EventScope, changes: CalendarEventChanges): CalendarE
   return own;
 }
 
+/** What a row of the When group says under it: an error, or else a hint. */
+interface RowMessage {
+  readonly text: string;
+  readonly error: boolean;
+}
+
+/**
+ * The wiring of a date or time input to its row's message: one message for the whole row, as the
+ * start or the end is wrong as a whole rather than its date or its time.
+ */
+function rowWiring(messageId: string, message: RowMessage | undefined) {
+  return {
+    "aria-describedby": message === undefined ? undefined : messageId,
+    "aria-invalid": message?.error === true ? true : undefined,
+  };
+}
+
+/** A date and its time side by side, on one row at 360px too, with the row's message under them. */
+function WhenRow({
+  messageId,
+  message,
+  children,
+}: {
+  readonly messageId: string;
+  readonly message: RowMessage | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <FieldRow>{children}</FieldRow>
+      {message === undefined ? null : (
+        <p
+          id={messageId}
+          className={`m-0 type-caption ${message.error ? "text-destructive-text" : "text-subtle-foreground"}`}
+        >
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Which fields show their errors: each once the member left it, and all of them on submit. */
+interface Checked {
+  readonly title: boolean;
+  readonly when: boolean;
+}
+
 export interface EventFormProps {
   /** The event to edit, at the occurrence shown; a new event without it. */
   readonly event?: CalendarEvent;
@@ -295,15 +346,17 @@ export interface EventFormProps {
   readonly category?: EventCategory | undefined;
   /** The member making or editing the event, who may take part in their private one. */
   readonly memberId: string;
-  /** Called with the event to open, as the server answered it. */
+  /** Called with the event as the server answered it, or as it was when nothing changed. */
   readonly onSaved: (event: CalendarEvent) => void;
-  readonly onCancel: () => void;
+  /** Called on Cancel, ✕, Escape, a click outside or, on a phone, a drag down. */
+  readonly onClose: () => void;
 }
 
 /**
- * Makes an event, or edits one: its title, when, its zone, category, place, description, who takes
- * part and how it repeats, and a Birthday's year of birth. A change to a repeating event asks first
- * what it is for.
+ * Makes an event, or edits one, in the one form dialog (a sheet on a phone): its title; When, its
+ * dates and times, zone and repeat; Details, its category, a Birthday's year of birth, place and
+ * description; and Who takes part. A change to a repeating event asks first what it is for.
+ * Rendered only while open, so each opening starts from the event as it is.
  */
 export function EventForm({
   event,
@@ -312,10 +365,14 @@ export function EventForm({
   category,
   memberId,
   onSaved,
-  onCancel,
+  onClose,
 }: EventFormProps) {
   const { t } = useTranslation("calendar");
   const participantsId = useId();
+  const startMessageId = useId();
+  const endMessageId = useId();
+  // The member just asked to make or edit the event, so the title takes the focus.
+  const titleInput = useRef<HTMLInputElement>(null);
   const participants = useCalendarParticipants();
   const createEvent = useCreateCalendarEvent();
   const changeEvent = useChangeCalendarEvent(event?.id ?? "");
@@ -323,14 +380,36 @@ export function EventForm({
   const [draft, setDraft] = useState<Draft>(() =>
     event === undefined ? newDraft(familyZone, start, category) : draftOf(event, familyZone),
   );
+  const [titleTyped, setTitleTyped] = useState(false);
+  const [checked, setChecked] = useState<Checked>({ title: false, when: false });
   const [asking, setAsking] = useState<CalendarEventChanges | undefined>(undefined);
   const [pendingScope, setPendingScope] = useState<EventScope | undefined>(undefined);
-  const endTooEarly = endsBeforeStart(draft);
   const serverEndRefused = problemTypeOf(save.error) === problemTypes.eventEndsBeforeStart;
   const birthYearRefused = problemTypeOf(save.error) === problemTypes.birthYearNotAllowed;
 
+  const needsTitle = draft.title.trim() === "";
+  const startMissing = !whole(startOf(draft));
+  const endMissing = !whole(endOf(draft));
+  const endTooEarly = endsBeforeStart(draft);
+  const startMessage: RowMessage | undefined =
+    checked.when && startMissing ? { text: t("form.needsStart"), error: true } : undefined;
+  function endMessageOf(): RowMessage | undefined {
+    if (checked.when && endMissing) return { text: t("form.needsEnd"), error: true };
+    if ((checked.when && endTooEarly) || serverEndRefused) {
+      return { text: t("form.endsBeforeStart"), error: true };
+    }
+    // An all-day event's end is its last day, not the day after.
+    return draft.allDay ? { text: t("form.endDateHint"), error: false } : undefined;
+  }
+  const endMessage = endMessageOf();
+
   function change(fields: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...fields }));
+  }
+
+  /** The start and end show what is wrong with them once the member leaves one of their fields. */
+  function checkWhen() {
+    setChecked((current) => ({ ...current, when: true }));
   }
 
   /**
@@ -356,17 +435,17 @@ export function EventForm({
     });
   }
 
-  function toggleParticipant(id: string, checked: boolean) {
+  function toggleParticipant(id: string, chosen: boolean) {
     change({
-      participants: checked
+      participants: chosen
         ? [...draft.participants, id]
-        : draft.participants.filter((chosen) => chosen !== id),
+        : draft.participants.filter((participant) => participant !== id),
     });
   }
 
-  function submit(formEvent: FormEvent<HTMLFormElement>) {
-    formEvent.preventDefault();
-    if (draft.title.trim() === "" || endTooEarly) return;
+  function submit() {
+    setChecked({ title: true, when: true });
+    if (needsTitle || startMissing || endMissing || endTooEarly) return;
     if (event === undefined) {
       createEvent.mutate(newEventOf(draft), { onSuccess: onSaved });
       return;
@@ -420,74 +499,108 @@ export function EventForm({
 
   return (
     <>
-      <form onSubmit={submit} className="flex min-w-0 flex-col gap-5">
+      <FormDialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+        title={t(event === undefined ? "form.newTitle" : "form.editTitle")}
+        primary={{
+          label: t(event === undefined ? "form.create" : "form.save"),
+          loading: save.isPending && asking === undefined,
+        }}
+        cancelLabel={t("form.cancel")}
+        closeLabel={t("event.close")}
+        // While the scope is asked, its dialog says why saving failed.
+        error={
+          saveError !== undefined && asking === undefined ? (
+            <Alert tone="danger">{saveError}</Alert>
+          ) : null
+        }
+        onSubmit={submit}
+        initialFocus={titleInput}
+      >
         <Input
+          ref={titleInput}
           label={t("form.title")}
           autoComplete="off"
-          // The member just asked to make or edit the event, so the title takes the focus.
-          autoFocus
           maxLength={EVENT_TITLE_MAX_LENGTH}
-          required
+          {...(checked.title && needsTitle ? { error: t("form.needsTitle") } : {})}
           value={draft.title}
           onChange={(input) => {
             change({ title: input.target.value });
+            setTitleTyped(true);
+          }}
+          onBlur={() => {
+            if (titleTyped) setChecked((current) => ({ ...current, title: true }));
           }}
         />
-        <Switch
-          label={t("form.allDay")}
-          checked={draft.allDay}
-          onChange={(allDay) => {
-            change({ allDay });
-          }}
-        />
-        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
-            type="date"
-            label={t("form.startDate")}
-            required
-            value={draft.startDate}
-            onChange={(input) => {
-              changeStart({ startDate: input.target.value });
+        <FieldGroup legend={t("form.groups.when")}>
+          <Switch
+            label={t("form.allDay")}
+            checked={draft.allDay}
+            onChange={(allDay) => {
+              change({ allDay });
             }}
           />
-          {draft.allDay ? null : (
-            <Input
-              type="time"
-              label={t("form.startTime")}
-              required
-              value={draft.startTime}
-              onChange={(input) => {
-                changeStart({ startTime: input.target.value });
-              }}
-            />
-          )}
-          <Input
-            type="date"
-            label={t("form.endDate")}
-            required
-            min={draft.startDate}
-            {...(draft.allDay ? { hint: t("form.endDateHint") } : {})}
-            {...(endTooEarly || serverEndRefused ? { error: t("form.endsBeforeStart") } : {})}
-            value={draft.endDate}
-            onChange={(input) => {
-              change({ endDate: input.target.value });
-            }}
-          />
-          {draft.allDay ? null : (
-            <Input
-              type="time"
-              label={t("form.endTime")}
-              required
-              value={draft.endTime}
-              onChange={(input) => {
-                change({ endTime: input.target.value });
-              }}
-            />
-          )}
+          <WhenRow messageId={startMessageId} message={startMessage}>
+            <Field label={t("form.startDate")} width="md">
+              <Input
+                type="date"
+                {...rowWiring(startMessageId, startMessage)}
+                value={draft.startDate}
+                onChange={(input) => {
+                  changeStart({ startDate: input.target.value });
+                }}
+                onBlur={checkWhen}
+              />
+            </Field>
+            {draft.allDay ? null : (
+              <Field label={t("form.startTime")} width="sm">
+                <Input
+                  type="time"
+                  {...rowWiring(startMessageId, startMessage)}
+                  value={draft.startTime}
+                  onChange={(input) => {
+                    changeStart({ startTime: input.target.value });
+                  }}
+                  onBlur={checkWhen}
+                />
+              </Field>
+            )}
+          </WhenRow>
+          <WhenRow messageId={endMessageId} message={endMessage}>
+            <Field label={t("form.endDate")} width="md">
+              <Input
+                type="date"
+                min={draft.startDate}
+                {...rowWiring(endMessageId, endMessage)}
+                value={draft.endDate}
+                onChange={(input) => {
+                  change({ endDate: input.target.value });
+                }}
+                onBlur={checkWhen}
+              />
+            </Field>
+            {draft.allDay ? null : (
+              <Field label={t("form.endTime")} width="sm">
+                <Input
+                  type="time"
+                  {...rowWiring(endMessageId, endMessage)}
+                  value={draft.endTime}
+                  onChange={(input) => {
+                    change({ endTime: input.target.value });
+                  }}
+                  onBlur={checkWhen}
+                />
+              </Field>
+            )}
+          </WhenRow>
           {draft.allDay ? null : (
             <Select
               label={t("form.timeZone")}
               hint={t("form.timeZoneHint")}
+              className="w-field-lg max-w-full"
               value={draft.timeZone}
               options={timeZoneOptions(draft.timeZone)}
               onChange={(timeZone) => {
@@ -495,127 +608,126 @@ export function EventForm({
               }}
             />
           )}
-        </div>
-        <RepeatFields
-          repeat={draft.repeat}
-          firstDate={draft.startDate}
-          onFirstDate
-          onChange={(repeat) => {
-            change({ repeat });
-          }}
-        />
-        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-          <Select
-            label={t("form.category")}
-            value={draft.category}
-            options={eventCategories.map((option) => ({
-              value: option,
-              label: t(`categories.${option}`),
-            }))}
-            onChange={(value) => {
-              const chosen = eventCategories.find((candidate) => candidate === value);
-              if (chosen === undefined) return;
-              // A new event made a Birthday takes a birthday's day and repeat.
-              if (chosen === "birthday" && event === undefined) {
-                setDraft(asBirthday);
-                return;
-              }
-              change({ category: chosen });
+          <RepeatFields
+            repeat={draft.repeat}
+            firstDate={draft.startDate}
+            onFirstDate
+            onChange={(repeat) => {
+              change({ repeat });
             }}
           />
-          <Input
-            label={t("form.place")}
-            autoComplete="off"
-            maxLength={EVENT_PLACE_MAX_LENGTH}
-            value={draft.place}
-            onChange={(input) => {
-              change({ place: input.target.value });
-            }}
-          />
-        </div>
-        {draft.category === "birthday" ? (
-          <Input
-            type="number"
-            label={t("form.birthYear")}
-            hint={t("form.birthYearHint")}
-            className="w-40"
-            inputMode="numeric"
-            min={EARLIEST_BIRTH_YEAR}
-            max={draft.startDate.slice(0, "YYYY".length)}
-            step={1}
-            {...(birthYearRefused
-              ? { error: t("form.birthYearNotAllowed", { min: EARLIEST_BIRTH_YEAR }) }
-              : {})}
-            value={draft.birthYear}
-            onChange={(input) => {
-              change({ birthYear: input.target.value });
-            }}
-          />
-        ) : null}
-        <Textarea
-          label={t("form.description")}
-          rows={3}
-          maxLength={EVENT_DESCRIPTION_MAX_LENGTH}
-          value={draft.description}
-          onChange={(input) => {
-            change({ description: input.target.value });
-          }}
-        />
-        {event === undefined ? (
-          <Switch
-            label={t("form.private")}
-            description={t("form.privateHint")}
-            checked={draft.private}
-            onChange={(checked) => {
-              // Nobody else takes part in a private event.
-              change({
-                private: checked,
-                ...(checked
-                  ? { participants: draft.participants.filter((chosen) => chosen === memberId) }
-                  : {}),
-              });
-            }}
-          />
-        ) : null}
-        <div
-          role="group"
-          aria-labelledby={participantsId}
-          className="flex min-w-0 flex-col gap-1.5"
-        >
-          <span id={participantsId} className="type-label text-foreground">
-            {t("form.participants")}
-          </span>
-          {draft.private ? (
-            <span className="type-body-sm text-subtle-foreground">
-              {t("form.participantsPrivate")}
-            </span>
-          ) : null}
-          <div className="flex flex-wrap gap-x-4">
-            {options.map((option) => (
-              <Checkbox
-                key={option.memberId}
-                label={option.displayName}
-                checked={draft.participants.includes(option.memberId)}
-                disabled={draft.private && option.memberId !== memberId}
-                onChange={(checked) => {
-                  toggleParticipant(option.memberId, checked);
+        </FieldGroup>
+        <FieldGroup legend={t("form.groups.details")}>
+          <Field label={t("form.category")} width="md">
+            <Select
+              value={draft.category}
+              options={eventCategories.map((option) => ({
+                value: option,
+                label: t(`categories.${option}`),
+              }))}
+              onChange={(value) => {
+                const chosen = eventCategories.find((candidate) => candidate === value);
+                if (chosen === undefined) return;
+                // A new event made a Birthday takes a birthday's day and repeat.
+                if (chosen === "birthday" && event === undefined) {
+                  setDraft(asBirthday);
+                  return;
+                }
+                change({ category: chosen });
+              }}
+            />
+          </Field>
+          {draft.category === "birthday" ? (
+            <Field
+              label={t("form.birthYear")}
+              {...(birthYearRefused
+                ? { error: t("form.birthYearNotAllowed", { min: EARLIEST_BIRTH_YEAR }) }
+                : { hint: t("form.birthYearHint") })}
+            >
+              <Input
+                type="number"
+                // The box alone is a year's width, so the hint keeps the form's.
+                className="w-field-xs max-w-full"
+                inputMode="numeric"
+                min={EARLIEST_BIRTH_YEAR}
+                max={draft.startDate.slice(0, "YYYY".length)}
+                step={1}
+                value={draft.birthYear}
+                onChange={(input) => {
+                  change({ birthYear: input.target.value });
                 }}
               />
-            ))}
+            </Field>
+          ) : null}
+          <Field label={t("form.place")} optional={t("form.optional")}>
+            <Input
+              autoComplete="off"
+              maxLength={EVENT_PLACE_MAX_LENGTH}
+              value={draft.place}
+              onChange={(input) => {
+                change({ place: input.target.value });
+              }}
+            />
+          </Field>
+          <Field label={t("form.description")} optional={t("form.optional")}>
+            <Textarea
+              rows={3}
+              maxLength={EVENT_DESCRIPTION_MAX_LENGTH}
+              value={draft.description}
+              onChange={(input) => {
+                change({ description: input.target.value });
+              }}
+            />
+          </Field>
+        </FieldGroup>
+        <FieldGroup legend={t("form.groups.who")}>
+          {event === undefined ? (
+            <Switch
+              label={t("form.private")}
+              description={t("form.privateHint")}
+              checked={draft.private}
+              onChange={(chosen) => {
+                // Nobody else takes part in a private event.
+                change({
+                  private: chosen,
+                  ...(chosen
+                    ? { participants: draft.participants.filter((id) => id === memberId) }
+                    : {}),
+                });
+              }}
+            />
+          ) : null}
+          <div
+            role="group"
+            aria-labelledby={participantsId}
+            className="flex min-w-0 flex-col gap-1.5"
+          >
+            <span id={participantsId} className="type-label text-foreground">
+              {t("form.participants")}
+            </span>
+            {draft.private ? (
+              <span className="type-caption text-subtle-foreground">
+                {t("form.participantsPrivate")}
+              </span>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {options.map((option) => (
+                <Checkbox
+                  key={option.memberId}
+                  label={option.displayName}
+                  // A checkbox as a chip: its whole pill is what the member taps.
+                  className="rounded-full border border-solid border-border-strong bg-card pr-3.5 pl-3 has-data-[state=checked]:border-foreground"
+                  checked={draft.participants.includes(option.memberId)}
+                  disabled={draft.private && option.memberId !== memberId}
+                  onChange={(chosen) => {
+                    toggleParticipant(option.memberId, chosen);
+                  }}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-        {saveError !== undefined && asking === undefined ? (
-          <Alert tone="danger">{saveError}</Alert>
-        ) : null}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" loading={save.isPending && asking === undefined}>
-            {t(event === undefined ? "form.create" : "form.save")}
-          </Button>
-          <Button variant="secondary" onClick={onCancel}>
-            {t("form.cancel")}
-          </Button>
-        </div>
-      </form>
+        </FieldGroup>
+      </FormDialog>
       {event === undefined ? null : (
         <ScopeDialog
           open={asking !== undefined}

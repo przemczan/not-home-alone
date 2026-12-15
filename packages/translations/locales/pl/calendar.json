@@ -1,6 +1,6 @@
 {
   "name": "Kalendarz",
-  "loadFailed": "Nie udało się wczytać wydarzeń. Spróbuj ponownie.",
+  "loadFailed": "Nie udało się wczytać wydarzeń.",
   "views": {
     "month": "Miesiąc",
     "week": "Tydzień",
@@ -16,7 +16,9 @@
   },
   "filter": {
     "members": "Czyje wydarzenia",
-    "mine": "Tylko wydarzenia, w których biorę udział"
+    "mine": "Tylko wydarzenia, w których biorę udział",
+    "title": "Filtry",
+    "everyone": "Wszyscy"
   },
   "allDay": "Cały dzień",
   "more": "+{{count}} więcej",
@@ -24,7 +26,8 @@
   "grid": {
     "timed": "Godziny",
     "week": "Tydzień",
-    "events": "Wydarzenia"
+    "events": "Wydarzenia",
+    "newEventOn": "Nowe wydarzenie: {{date}}"
   },
   "zone": {
     "showFamilyTime": "Pokaż czas rodziny",
@@ -45,6 +48,7 @@
     "newTitle": "Nowe wydarzenie",
     "editTitle": "Edytuj wydarzenie",
     "title": "Tytuł",
+    "needsTitle": "Podaj tytuł wydarzenia.",
     "allDay": "Cały dzień",
     "startDate": "Data rozpoczęcia",
     "startTime": "Godzina rozpoczęcia",
@@ -52,24 +56,32 @@
     "endTime": "Godzina zakończenia",
     "endDateHint": "Ostatni dzień wydarzenia.",
     "endsBeforeStart": "Wydarzenie nie może się skończyć, zanim się zacznie.",
+    "needsStart": "Wybierz, kiedy wydarzenie się zaczyna.",
+    "needsEnd": "Wybierz, kiedy wydarzenie się kończy.",
     "timeZone": "Strefa czasowa",
     "timeZoneHint": "Początek i koniec są według zegara tej strefy.",
     "category": "Kategoria",
     "place": "Miejsce",
     "description": "Opis",
+    "optional": "(opcjonalnie)",
     "private": "Prywatne",
     "privateHint": "Prywatne wydarzenie widzisz tylko ty i nikt inny w nim nie uczestniczy. Możesz je później udostępnić.",
     "participants": "Uczestnicy",
     "participantsPrivate": "W prywatnym wydarzeniu możesz uczestniczyć tylko ty.",
     "create": "Dodaj wydarzenie",
-    "save": "Zapisz",
+    "save": "Zapisz zmiany",
     "cancel": "Anuluj",
     "saveFailed": "Nie udało się zapisać wydarzenia. Spróbuj ponownie.",
     "repeatNotOnStart": "Powtarzanie musi przypadać na dzień rozpoczęcia wydarzenia.",
     "participantNotAllowed": "Któraś z wybranych osób nie może uczestniczyć w tym wydarzeniu.",
     "birthYear": "Rok urodzenia",
     "birthYearHint": "Opcjonalnie. Z nim kalendarz pokazuje, ile lat kończy.",
-    "birthYearNotAllowed": "Rok urodzenia musi być od {{min}} do roku, w którym zaczynają się urodziny."
+    "birthYearNotAllowed": "Rok urodzenia musi być od {{min}} do roku, w którym zaczynają się urodziny.",
+    "groups": {
+      "when": "Kiedy",
+      "details": "Szczegóły",
+      "who": "Kto"
+    }
   },
   "event": {
     "backToCalendar": "Kalendarz",
@@ -119,7 +131,8 @@
     "turns_one": "Kończy {{count}} rok",
     "turns_few": "Kończy {{count}} lata",
     "turns_many": "Kończy {{count}} lat",
-    "turns_other": "Kończy {{count}} roku"
+    "turns_other": "Kończy {{count}} roku",
+    "next": "{{name}}, {{when}}"
   },
   "reminders": {
     "none": "Brak",
@@ -220,7 +233,7 @@
     "address": "Link do kanału",
     "copy": "Kopiuj",
     "copied": "Skopiowano",
-    "copyFailed": "Nie udało się skopiować linku. Zaznacz go i skopiuj samodzielnie.",
+    "copyFailed": "Nie udało się skopiować linku. Jest zaznaczony, skopiuj go samodzielnie.",
     "addToCalendar": "Dodaj do kalendarza",
     "done": "Gotowe",
     "close": "Zamknij",
@@ -259,6 +272,28 @@
       "confirmBody": "Kalendarz w telefonie użytkownika {{displayName}} przestanie się aktualizować. Może utworzyć nowy link.",
       "confirm": "Zakończ link",
       "done": "Link użytkownika {{displayName}} został zakończony."
-    }
+    },
+    "madeTitle": "Twój link do kalendarza w telefonie",
+    "shownOnceTitle": "Widoczny tylko teraz",
+    "steps": {
+      "title": "Dodaj go w telefonie",
+      "iphoneName": "iPhone",
+      "androidName": "Android",
+      "iphone": "Stuknij „Dodaj do kalendarza” na iPhonie albo otwórz Ustawienia › Kalendarz › Konta › Dodaj konto › Inne › Dodaj subskrybowany kalendarz i wklej link.",
+      "android": "W Kalendarzu Google na komputerze otwórz Inne kalendarze › + › Z adresu URL i wklej link. Pojawi się w telefonie po następnej synchronizacji."
+    },
+    "active": "Aktywny"
+  },
+  "loadFailedHint": "Sprawdź połączenie i spróbuj ponownie.",
+  "empty": {
+    "body": "Tu pojawią się wydarzenia twoje i twojej rodziny."
+  },
+  "dayList": {
+    "newEvent": "Nowe wydarzenie tego dnia"
+  },
+  "states": {
+    "loading": "Wczytywanie wydarzeń",
+    "slow": "To trwa dłużej niż zwykle.",
+    "tryAgain": "Spróbuj ponownie"
   }
 }

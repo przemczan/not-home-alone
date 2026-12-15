@@ -74,6 +74,36 @@ function cellOf(container: HTMLElement, date: string): HTMLElement {
   return cell;
 }
 
+/** The calendar's own box, which the hovered slot is placed in. */
+function rootOf(container: HTMLElement): HTMLElement {
+  const root = container.querySelector<HTMLElement>("[data-nha-calendar]");
+  if (root === null) throw new Error("No calendar");
+  return root;
+}
+
+/** A fixed box, for jsdom, which lays nothing out. */
+function rect(x: number, y: number, width: number, height: number): () => DOMRect {
+  return () => new DOMRect(x, y, width, height);
+}
+
+/** Lays out the time grid: every hour row 44px from the top, every day lane 100px wide. */
+function layOut(container: HTMLElement) {
+  for (const row of container.querySelectorAll<HTMLElement>("[data-time]")) {
+    const hour = Number(row.getAttribute("data-time")?.slice(0, 2));
+    row.getBoundingClientRect = rect(64, hour * 44, 700, 44);
+  }
+  container.querySelectorAll<HTMLElement>("[data-nha-day-lane]").forEach((lane, index) => {
+    lane.getBoundingClientRect = rect(64 + index * 100, 0, 100, 24 * 44);
+  });
+  rootOf(container).getBoundingClientRect = rect(0, 0, 764, 24 * 44);
+}
+
+function laneOf(container: HTMLElement, date: string): HTMLElement {
+  const lane = container.querySelector<HTMLElement>(`[data-nha-day-lane="${date}"]`);
+  if (lane === null) throw new Error(`No day lane for ${date}`);
+  return lane;
+}
+
 describe("CalendarView", () => {
   // The day view shows Monday only; the trip starts on Tuesday.
   it.each([
@@ -105,19 +135,31 @@ describe("CalendarView", () => {
     expect(within(eventNamed("Trip")).queryByRole("img", { name: "Private" })).toBeNull();
   });
 
-  it("marks today in the accent: the month's day number and the week's column header", () => {
+  it("marks today in a brand circle: the month's day number and the week's column header", () => {
     const { container, unmount } = renderCalendar();
     const today = cellOf(container, "2026-12-14");
     expect(today.getAttribute("aria-current")).toBe("date");
-    expect(within(today).getByText("14").className).toContain("bg-indicator");
+    expect(within(today).getByText("14").className).toContain("bg-brand");
     expect(within(cellOf(container, "2026-12-15")).getByText("15").className).not.toContain(
-      "bg-indicator",
+      "bg-brand",
     );
     unmount();
 
     renderCalendar({ view: "week" });
     const header = screen.getByRole("columnheader", { name: /December 14, 2026/ });
-    expect(within(header).getByText("14").className).toContain("bg-indicator");
+    expect(within(header).getByText("14").className).toContain("bg-brand");
+  });
+
+  it("draws no frame of its own: the screen's card is the frame", () => {
+    renderCalendar();
+    const table = screen.getByRole("table", { name: /December 2026/ });
+    expect(table.className).not.toMatch(/\bborder\b|\brounded-lg\b|\bbg-card\b/);
+  });
+
+  it("tints the days of the months around", () => {
+    const { container } = renderCalendar();
+    expect(cellOf(container, "2026-11-30").className).toContain("bg-muted/50");
+    expect(cellOf(container, "2026-12-01").className).not.toContain("bg-muted/50");
   });
 
   it("reports the month's visible days from Monday to Sunday, both included", () => {
@@ -234,6 +276,128 @@ describe("CalendarView", () => {
       day.focus();
       fireEvent.keyDown(day, { key: " " });
       expect(onSlotPick).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows a month day's affordance only with onSlotPick: hover fill, pointer, + and ring", () => {
+      const { container, unmount } = renderCalendar({ onSlotPick: () => undefined });
+      const day = cellOf(container, "2026-12-18");
+      for (const name of [
+        "hover:bg-accent",
+        "hover:cursor-pointer",
+        "active:bg-accent-pressed",
+        "has-[[role=link]:focus-visible]:inset-ring-2",
+        "has-[[role=link]:focus-visible]:inset-ring-ring",
+      ]) {
+        expect(day.classList).toContain(name);
+      }
+      const add = day.querySelector("[data-day-add]");
+      expect(add?.getAttribute("aria-hidden")).toBe("true");
+      // Hidden at rest, shown on the day's hover and the link's focus.
+      expect(add?.classList).toContain("opacity-0");
+      expect(add?.classList).toContain("group-hover/day:opacity-100");
+      expect(add?.classList).toContain("in-focus-visible:opacity-100");
+      // The "+" is inside the day's link, before the number.
+      const link = within(day).getByRole("link");
+      expect(link.firstElementChild).toBe(add);
+      unmount();
+
+      const { container: plain } = renderCalendar();
+      const plainDay = cellOf(plain, "2026-12-18");
+      expect(plainDay.className).not.toMatch(/hover:|cursor-pointer|inset-ring|accent-pressed/);
+      expect(plain.querySelector("[data-day-add]")).toBeNull();
+    });
+
+    it("keeps the compact month free of the +", () => {
+      const { container } = renderCalendar({ compact: true, onSlotPick: () => undefined });
+      expect(container.querySelector("[data-day-add]")).toBeNull();
+      expect(cellOf(container, "2026-12-18").className).not.toContain("hover:bg-accent");
+    });
+
+    it("names a month day's link with newEventOn when given", () => {
+      renderCalendar({
+        onSlotPick: () => undefined,
+        labels: { ...labels, newEventOn: (date) => `New event on ${date}` },
+      });
+      expect(screen.getByRole("link", { name: "New event on December 18, 2026" })).toBeTruthy();
+    });
+
+    it("makes every month day reachable by keyboard and picks it with Enter", async () => {
+      const user = userEvent.setup();
+      const onSlotPick = vi.fn<(start: string, allDay: boolean) => void>();
+      renderCalendar({ onSlotPick });
+      // Monday 30 November to Sunday 3 January.
+      expect(screen.getAllByRole("link")).toHaveLength(35);
+      const day = screen.getByRole("link", { name: "December 22, 2026" });
+      expect(day.tabIndex).toBe(0);
+      day.focus();
+      await user.keyboard("{Enter}");
+      expect(onSlotPick).toHaveBeenCalledExactlyOnceWith("2026-12-22", true);
+    });
+
+    describe("the hovered slot of the time grids", () => {
+      it("fills the hour under a mouse, snapped to the slot, with + and its time", () => {
+        const { container } = renderCalendar({ view: "week", onSlotPick: () => undefined });
+        layOut(container);
+        fireEvent.pointerMove(laneOf(container, "2026-12-16"), {
+          pointerType: "mouse",
+          clientY: 17 * 44 + 30,
+        });
+        const slot = container.querySelector<HTMLElement>("[data-hovered-slot]");
+        expect(slot?.getAttribute("data-hovered-slot")).toBe("2026-12-16T17:00");
+        expect(slot?.getAttribute("aria-hidden")).toBe("true");
+        expect(slot?.classList).toContain("bg-accent");
+        // Written as FullCalendar writes the slot's own label.
+        expect(slot?.textContent).toBe("5:00PM");
+        expect(container.querySelector('[data-time="17:00:00"]')?.textContent).toBe("5:00PM");
+        expect(slot?.querySelector("svg")).toBeTruthy();
+        expect(slot?.style.getPropertyValue("--nha-slot-x")).toBe("264px");
+        expect(slot?.style.getPropertyValue("--nha-slot-y")).toBe(`${17 * 44}px`);
+        expect(slot?.style.getPropertyValue("--nha-slot-w")).toBe("100px");
+        expect(slot?.style.getPropertyValue("--nha-slot-h")).toBe("44px");
+
+        fireEvent.pointerLeave(rootOf(container));
+        expect(container.querySelector("[data-hovered-slot]")).toBeNull();
+      });
+
+      it("writes the time in the screen's language", () => {
+        const { container } = renderCalendar({
+          view: "day",
+          locale: "pl",
+          onSlotPick: () => undefined,
+        });
+        layOut(container);
+        fireEvent.pointerMove(laneOf(container, "2026-12-14"), {
+          pointerType: "mouse",
+          clientY: 17 * 44 + 1,
+        });
+        expect(container.querySelector("[data-hovered-slot]")?.textContent).toBe("17:00");
+      });
+
+      it("is not drawn for a touch, over an event, or without onSlotPick", () => {
+        const { container, unmount } = renderCalendar({
+          view: "week",
+          onSlotPick: () => undefined,
+        });
+        layOut(container);
+        fireEvent.pointerMove(laneOf(container, "2026-12-16"), {
+          pointerType: "touch",
+          clientY: 17 * 44,
+        });
+        expect(container.querySelector("[data-hovered-slot]")).toBeNull();
+        fireEvent.pointerMove(eventNamed("Dentist"), { pointerType: "mouse", clientY: 9 * 44 });
+        expect(container.querySelector("[data-hovered-slot]")).toBeNull();
+        expect(laneOf(container, "2026-12-16").className).toContain("hover:cursor-pointer");
+        unmount();
+
+        const { container: plain } = renderCalendar({ view: "week" });
+        layOut(plain);
+        fireEvent.pointerMove(laneOf(plain, "2026-12-16"), {
+          pointerType: "mouse",
+          clientY: 17 * 44,
+        });
+        expect(plain.querySelector("[data-hovered-slot]")).toBeNull();
+        expect(laneOf(plain, "2026-12-16").className).not.toContain("cursor-pointer");
+      });
     });
 
     it("gives a time slot as a wall-clock minute and a day as a date", () => {

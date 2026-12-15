@@ -133,10 +133,20 @@ describe("Drawer", () => {
 
   it("is a bottom sheet with a handle on a phone", () => {
     stubMatchMedia(false);
-    render(<Drawer title="Phone">Tasks</Drawer>);
+    render(
+      <Drawer title="Phone" onClose={() => {}}>
+        Tasks
+      </Drawer>,
+    );
     const sheet = named("Phone");
     expect(sheet.classList).toContain("bottom-0");
     expect(sheet.querySelector("[data-vaul-handle]")).not.toBeNull();
+  });
+
+  it("has no handle when nothing may close it", () => {
+    stubMatchMedia(false);
+    render(<Drawer title="Phone">Tasks</Drawer>);
+    expect(named("Phone").querySelector("[data-vaul-handle]")).toBeNull();
   });
 
   it("opens as a full-width bottom sheet with rounded top corners above the safe area", () => {

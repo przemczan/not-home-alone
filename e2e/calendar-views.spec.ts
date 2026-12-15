@@ -4,11 +4,13 @@ import { expect, test } from "./support/test.ts";
 import {
   addDays,
   chooseView,
+  eventForm,
   makeEvent,
   monthCell,
   monthTitle,
   occurrenceAddress,
   openView,
+  renameEvent,
   startingWith,
   thirdOfNextMonth,
   utcDay,
@@ -16,6 +18,7 @@ import {
 } from "./support/calendar.ts";
 import { watchCspViolations } from "./support/csp.ts";
 import { signedInFamily } from "./support/family.ts";
+import { expectFormOpensForTheWidth, isPhone } from "./support/layout.ts";
 import { unique } from "./support/shopping-list.ts";
 import { dayAfter, useEnglish } from "./support/tasks.ts";
 
@@ -39,21 +42,6 @@ function dayLinkName(day: string): string {
 /** The heading of the phone's day list: "Sunday, January 10, 2027". */
 function dayHeading(day: string): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "full", timeZone: "UTC" }).format(utcDay(day));
-}
-
-/** Makes a private event through the form, and waits for its own page. */
-async function makePrivateEvent(
-  page: Page,
-  event: { readonly title: string; readonly startDate: string; readonly startTime: string },
-): Promise<void> {
-  await page.goto("/calendar/new");
-  await page.getByLabel("Title").fill(event.title);
-  await page.getByLabel("Start date").fill(event.startDate);
-  await page.getByLabel("Start time").fill(event.startTime);
-  await page.getByRole("switch", { name: "Private" }).click();
-  await page.getByRole("button", { name: "Make the event" }).click();
-  await expect(page).toHaveURL(/\/calendar\/events\/[^/]+/);
-  await expect(page.getByRole("heading", { name: event.title, level: 1 })).toBeVisible();
 }
 
 // Events are made at midday and mid-afternoon on the family's clock, so they fall on the same day
@@ -80,7 +68,12 @@ test("a Parent's weekly and private events show in the month, week, day and list
       startTime: "12:00",
       repeat: "Weeks",
     });
-    await makePrivateEvent(parent, { title: privately, startDate: start, startTime: "15:00" });
+    await makeEvent(parent, {
+      title: privately,
+      startDate: start,
+      startTime: "15:00",
+      private: true,
+    });
   });
 
   // Only the Parent's own events, so another test's events never fill a day of the grid.
@@ -124,8 +117,27 @@ test("a Parent's weekly and private events show in the month, week, day and list
     await expect(viewEvents(parent, weekly).first()).toHaveClass(colourClass);
   });
 
-  await test.step("an occurrence of the weekly event opens its page at that occurrence", async () => {
+  await test.step("clicking a month day opens the New event form on that day, all day", async () => {
     await chooseView(parent, "Month");
+    const free = dayAfter(start);
+    const monthAddress = parent.url();
+    await monthCell(parent, free)
+      .getByRole("link", { name: /^New event on / })
+      .click();
+    await expect(parent).toHaveURL(new RegExp(`/calendar/new\\?date=${free}$`));
+    const form = eventForm(parent);
+    await expect(form).toBeVisible();
+    await expectFormOpensForTheWidth(parent, form);
+    await expect(form.getByRole("switch", { name: "All day" })).toBeChecked();
+    await expect(form.getByLabel("Start date")).toHaveValue(free);
+    await expect(form.getByLabel("End date")).toHaveValue(free);
+    // Cancel goes back to the month as it was.
+    await form.getByRole("button", { name: "Cancel" }).click();
+    await expect(form).toBeHidden();
+    await expect(parent).toHaveURL(monthAddress);
+  });
+
+  await test.step("an occurrence of the weekly event opens its page at that occurrence", async () => {
     await viewEvents(monthCell(parent, weeks[1] ?? start), weekly).click();
     await expect(parent).toHaveURL(occurrenceAddress(weeks[1] ?? start, "12:00"));
     await expect(parent.getByRole("heading", { name: weekly, level: 1 })).toBeVisible();
@@ -154,6 +166,8 @@ test("the member filter keeps the events of the members picked", async ({ browse
   await expect(viewEvents(parent, mine)).toBeVisible();
   await expect(viewEvents(parent, theirs)).toBeVisible();
 
+  // A phone folds the filters behind "Filters".
+  if (isPhone(parent)) await parent.getByRole("button", { name: /^Filters/ }).click();
   const whose = parent.getByRole("group", { name: "Whose events" });
   await test.step("picking the Parent alone hides the other Parent's event", async () => {
     await whose.getByRole("button", { name: me.displayName, exact: true }).click();
@@ -202,9 +216,8 @@ test("another Parent's new and renamed events show live, without a reload", asyn
   });
 
   await test.step("the other Parent renames it, which shows at once", async () => {
-    await otherParent.getByRole("button", { name: "Edit" }).click();
-    await otherParent.getByLabel("Title").fill(renamed);
-    await otherParent.getByRole("button", { name: "Save" }).click();
+    await renameEvent(otherParent, renamed);
+    await expect(eventForm(otherParent, "Edit the event")).toHaveCount(0);
     await expect(otherParent.getByRole("heading", { name: renamed, level: 1 })).toBeVisible();
 
     await expect(viewEvents(parent, renamed)).toBeVisible();
@@ -262,6 +275,22 @@ test("a phone's month shows each day's dots, and lists the day tapped", async ({
   await test.step("a day with nothing planned says so", async () => {
     await openView(parent, `/calendar?date=${dayAfter(start)}&members=${me.id}`, monthTitle(start));
     await expect(parent.getByText("Nothing planned.")).toBeVisible();
+  });
+
+  await test.step("New event on this day opens the New event form on that day, all day", async () => {
+    const free = dayAfter(start);
+    await parent.getByRole("link", { name: "New event on this day" }).click();
+    await expect(parent).toHaveURL(new RegExp(`/calendar/new\\?date=${free}$`));
+    const form = eventForm(parent);
+    await expect(form).toBeVisible();
+    await expectFormOpensForTheWidth(parent, form);
+    await expect(form.getByRole("switch", { name: "All day" })).toBeChecked();
+    await expect(form.getByLabel("Start date")).toHaveValue(free);
+    await expect(form.getByLabel("End date")).toHaveValue(free);
+    // Cancel goes back to the month at that day.
+    await form.getByRole("button", { name: "Cancel" }).click();
+    await expect(form).toBeHidden();
+    await expect(parent).toHaveURL(new RegExp(`/calendar\\?date=${free}&members=${me.id}$`));
   });
 
   expect(await cspViolations()).toEqual([]);

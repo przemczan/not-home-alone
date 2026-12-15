@@ -1,23 +1,8 @@
-import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { ORIGIN } from "./support/instance.ts";
-import { expectTouchFriendly, isPhone } from "./support/layout.ts";
+import { expectFormOpensForTheWidth, expectTouchFriendly } from "./support/layout.ts";
 import { openLive, unique } from "./support/shopping-list.ts";
-
-/** A form opens as a bottom sheet on a phone and as a centred dialog from 768px (spec.md › Forms). */
-async function expectFormOpensForTheWidth(page: Page, form: Locator): Promise<void> {
-  const viewport = page.viewportSize();
-  const box = await form.boundingBox();
-  if (viewport === null || box === null) throw new Error("The form has no box on the page");
-  if (isPhone(page)) {
-    expect(box.y + box.height, "the sheet's foot").toBeCloseTo(viewport.height, 0);
-    expect(box.width, "the sheet's width").toBeCloseTo(viewport.width, 0);
-  } else {
-    expect(box.y + box.height, "the dialog's foot").toBeLessThan(viewport.height);
-    expect(box.width, "the dialog's width").toBeLessThanOrEqual(560);
-  }
-}
 
 test("a list is made in the New list form, opens once made, and is renamed in a form", async ({
   browser,

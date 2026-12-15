@@ -1,8 +1,8 @@
 # Calendar spec
 
-The Calendar module keeps the family's events: what an event holds, who sees
-it, birthdays, time zones, reminders, comments, the iCal feed, and who may do
-what.
+The Calendar module keeps the family's events: what an event holds, its
+screens, who sees it, birthdays, time zones, reminders, comments, the iCal
+feed, and who may do what.
 Open questions are in the [README](README.md#open-questions).
 
 ## The module
@@ -29,10 +29,11 @@ Open questions are in the [README](README.md#open-questions).
   address. An event shows in the colour of its first participant in family
   order, with a dot for each, or its owner's when nobody takes part. The
   member filter keeps the events of the members picked. Tapping an event
-  opens that occurrence; with edit, picking a day or a time slot starts a new
-  event there. Events are moved through Edit, not by dragging. On a phone
-  the month shows dots in member colours and lists the picked day's events
-  under it.
+  opens that occurrence; with edit, clicking a month day or a time slot opens
+  the new event form on that day, all day, or at that time. Events are moved
+  through Edit, not by dragging. On a phone the month shows dots in member
+  colours, and a tap on a day only picks it: its events are listed under the
+  grid, ending with "New event on this day" for a member with edit.
 - **Taking part** is a list of members with view or edit on the calendar. It
   decides who gets the default reminder and who sees the event under "Only
   events I take part in", never who may edit it
@@ -40,6 +41,28 @@ Open questions are in the [README](README.md#open-questions).
 - One occurrence, this and the following ones, or the whole series can be
   changed or deleted; how each is stored is in
   [0008](decisions/0008-events-core-as-built.md).
+
+## The screens
+
+The layout follows the [redesign mockup](redesign-mockup.html).
+
+- **The calendar page** has a toolbar card (the range with Back, Today and
+  Forward, the view, then the filters), the calendar's own card, and
+  Upcoming birthdays. On a phone, under 768px, the filters fold behind a
+  "Filters" row that says whose events are shown. Upcoming birthdays is a side
+  card from 1280px, and a folded card above the calendar under that.
+- **The event form** opens over the page it is started from, never as a page
+  of its own: a dialog from 768px, a bottom sheet on a phone. "New event", at
+  `/calendar/new`, opens over the calendar; Edit opens "Edit the event" over
+  the event's page. Under the title it has three groups: **When** (all day,
+  start, end, time zone, repeat), **Details** (category, a Birthday's year of
+  birth, place, description) and **Who** (private, for a new event, and who
+  takes part). Its buttons are Cancel, then "Make the event" or "Save
+  changes".
+- Closing or saving the new event form goes back to where it was opened, or,
+  opened by its address alone, to the calendar at the event's day. Saving an
+  edit shows the saved event's page in place of the old one, as "This and
+  following" makes a new event.
 
 ## Who sees an event
 
@@ -72,7 +95,7 @@ From [0001](decisions/0001-birthdays.md) and
 - "Only events I take part in" keeps every profile birthday, which belongs to
   the whole family; a hand-made birthday follows who takes part, like any
   event.
-- **Upcoming birthdays** is a panel on the calendar with the 5 nearest
+- **Upcoming birthdays** is a card on the calendar with the 5 nearest
   birthdays in the next year (Today, Tomorrow, or the date, with "Turns
   {age}"). "Show all" opens a page of the next 12 months grouped by month.
   "Add birthday" opens the new event form as a yearly all-day Birthday, for a
@@ -218,6 +241,13 @@ From [0002](decisions/0002-ical-feed.md),
 - **The secret:** 256 bits of randomness, only its SHA-256 stored, shown once
   when made, compared in constant time, and cut to the link's public id in
   server logs. The token is `<12-character public id>_<43-character secret>`.
+- **Shown once.** On the calendar settings page, a link just made by "Make
+  link", or by confirming "Make a new link", opens in "Your phone calendar
+  link", a dialog from 768px and a bottom sheet on a phone. It warns "Shown
+  only this once" and shows the link read-only, with Copy (which says
+  "Copied"), "Add to calendar" (its `webcal:` address) and the steps for an
+  iPhone and Android. Only Done closes it: not Escape, a click outside or a
+  drag. After that the card says a link is active, never the link itself.
 - **No expiry.** "Make a new link" ends the old one at once; "Turn off feed"
   ends it. An admin may end any member's link.
 - It is ended at once when the member is removed, their calendar permission

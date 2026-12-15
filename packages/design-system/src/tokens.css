@@ -262,7 +262,7 @@
   --nha-page-padding: 32px; /* Padding around page content from 768px; 16px (space-4) on phones. */
   --nha-card-padding: 20px; /* Card body padding. */
   --nha-field-xs: 112px; /* Field width: numbers. */
-  --nha-field-sm: 128px; /* Field width: times. */
+  --nha-field-sm: 144px; /* Field width: times. */
   --nha-field-md: 176px; /* Field width: dates and short selects. */
   --nha-field-lg: 272px; /* Field width: long selects. */
   --nha-form-max: 560px; /* Maximum width of a form, and of a form's dialog. */

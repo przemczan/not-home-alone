@@ -180,6 +180,14 @@ function liveServer() {
   return { createClient, send };
 }
 
+/** A screen 768px wide or more, where a form opens as a dialog rather than a sheet. */
+function showWide() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+    Object.assign(matchMedia(query), { matches: query === "(min-width: 768px)" }),
+  );
+}
+
 it("is the app's registered surface, after the shopping list", () => {
   expect(surfaces.map((surface) => surface.key).slice(0, 2)).toEqual(["shopping-list", "calendar"]);
   expect(calendarSurface.navIcon).toBe("calendar");
@@ -215,15 +223,14 @@ describe("a Child with view", () => {
 });
 
 describe("the event form", () => {
-  it("makes a timed event on its own wall clock, in the family's zone, then opens it", async () => {
+  it("makes a timed event on its own wall clock, in the family's zone, then shows its day", async () => {
     const calls = stubApi({
       ...platform("edit"),
       "POST /api/v1/calendar/events": () => Response.json(event(), { status: 201 }),
-      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
     });
     const { user, router } = renderApp("/calendar/new", surfaces);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "New event" })).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "New event" })).toBeVisible();
     await user.type(screen.getByRole("textbox", { name: "Title" }), " Dentist ");
     expect(screen.getByRole("combobox", { name: /^Time zone/ })).toHaveValue(WARSAW);
     const startDate = screen.getByLabelText(/^Start date/);
@@ -236,13 +243,15 @@ describe("the event form", () => {
     expect(screen.getByLabelText(/^End date/)).toHaveValue("2026-12-17");
     expect(screen.getByLabelText(/^End time/)).toHaveValue("11:00");
     await user.selectOptions(screen.getByRole("combobox", { name: "Category" }), "Appointment");
-    await user.type(screen.getByRole("textbox", { name: "Place" }), "Main St 4");
+    await user.type(screen.getByRole("textbox", { name: /^Place/ }), "Main St 4");
     await user.click(await screen.findByRole("checkbox", { name: "Ben" }));
     await user.click(screen.getByRole("button", { name: "Make the event" }));
 
+    // Opened by its address alone, it goes on to the calendar at the saved event's day.
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/calendar/events/${EVENT_ID}`);
+      expect(router.state.location.href).toBe("/calendar?date=2026-12-15");
     });
+    expect(screen.queryByRole("dialog", { name: "New event" })).toBeNull();
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       title: "Dentist",
       description: "",
@@ -261,7 +270,6 @@ describe("the event form", () => {
     const calls = stubApi({
       ...platform("edit"),
       "POST /api/v1/calendar/events": () => Response.json(event(), { status: 201 }),
-      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
     });
     const { user } = renderApp("/calendar/new", surfaces);
 
@@ -297,7 +305,6 @@ describe("the event form", () => {
     const calls = stubApi({
       ...platform("edit"),
       "POST /api/v1/calendar/events": () => Response.json(swimming(), { status: 201 }),
-      [`GET /api/v1/calendar/events/${SERIES_ID}`]: () => swimming(),
     });
     const { user } = renderApp("/calendar/new", surfaces);
 
@@ -346,6 +353,160 @@ describe("the event form", () => {
   });
 });
 
+describe("the form dialog", () => {
+  it("is a form-width dialog from 768px, in groups, with Cancel before Make the event", async () => {
+    showWide();
+    stubApi(platform("edit"));
+    renderApp("/calendar/new", surfaces);
+
+    const dialog = await screen.findByRole("dialog", { name: "New event" });
+    expect(dialog.classList).toContain("w-form");
+    expect(document.body.querySelector("[data-vaul-drawer]")).toBeNull();
+    const form = within(dialog);
+    expect(form.getByRole("textbox", { name: "Title" })).toHaveFocus();
+    const when = within(form.getByRole("group", { name: "When" }));
+    expect(when.getByRole("switch", { name: "All day" })).toBeVisible();
+    expect(when.getByLabelText("Start date")).toBeVisible();
+    expect(when.getByLabelText("End time")).toBeVisible();
+    expect(when.getByRole("combobox", { name: /^Time zone/ })).toBeVisible();
+    expect(when.getByRole("combobox", { name: "Repeat" })).toBeVisible();
+    const details = within(form.getByRole("group", { name: "Details" }));
+    expect(details.getByRole("combobox", { name: "Category" })).toBeVisible();
+    expect(details.getByRole("textbox", { name: /^Place\s*\(optional\)$/ })).toBeVisible();
+    expect(details.getByRole("textbox", { name: /^Description\s*\(optional\)$/ })).toBeVisible();
+    const who = within(form.getByRole("group", { name: "Who" }));
+    expect(who.getByRole("switch", { name: "Private" })).toBeVisible();
+    expect(await who.findByRole("checkbox", { name: "Ben" })).toBeVisible();
+    const actions = form.getAllByRole("button").slice(-2);
+    expect(actions.map((button) => button.textContent)).toEqual(["Cancel", "Make the event"]);
+  });
+
+  it("is a bottom sheet under 768px", async () => {
+    stubApi(platform("edit"));
+    renderApp("/calendar/new", surfaces);
+
+    const sheet = await screen.findByRole("dialog", { name: "New event" });
+    expect(sheet.classList).not.toContain("w-form");
+    expect(sheet.querySelector("[data-vaul-handle]")).not.toBeNull();
+    expect(within(sheet).getByRole("group", { name: "Who" })).toBeVisible();
+  });
+
+  it("opens over the calendar at the day and time picked, and goes back to the view on Cancel", async () => {
+    stubApi(platform("edit"));
+    const { user, router } = renderApp("/calendar?view=week&date=2026-12-17", surfaces);
+
+    await screen.findByRole("heading", { level: 1, name: "Calendar" });
+    await act(async () => {
+      await router.navigate({ href: "/calendar/new?start=2026-12-17T15:00" });
+    });
+    const dialog = await screen.findByRole("dialog", { name: "New event" });
+    // The calendar page stays under the dialog.
+    expect(screen.getByRole("heading", { level: 1, name: "Calendar", hidden: true })).toBeTruthy();
+    expect(within(dialog).getByLabelText("Start date")).toHaveValue("2026-12-17");
+    expect(within(dialog).getByLabelText("Start time")).toHaveValue("15:00");
+    expect(within(dialog).getByLabelText("End time")).toHaveValue("16:00");
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(router.state.location.href).toBe("/calendar?view=week&date=2026-12-17");
+    });
+    expect(screen.queryByRole("dialog", { name: "New event" })).toBeNull();
+  });
+
+  it("tells a member who may only view that they can't make events", async () => {
+    stubApi(platform("view", asBen));
+    const { user, router } = renderApp("/calendar/new?date=2026-12-17", surfaces);
+
+    const dialog = await screen.findByRole("dialog", { name: "New event" });
+    expect(within(dialog).queryByRole("textbox", { name: "Title" })).toBeNull();
+    expect(within(dialog).getByRole("alert")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(router.state.location.href).toBe("/calendar?date=2026-12-17");
+    });
+  });
+
+  it("says at the end, once left, that it is before the start, and focuses it on submit", async () => {
+    const calls = stubApi(platform("edit"));
+    const { user } = renderApp("/calendar/new?start=2026-12-17T10:00", surfaces);
+
+    await user.type(await screen.findByRole("textbox", { name: "Title" }), "Dentist");
+    const endTime = screen.getByLabelText("End time");
+    await user.clear(endTime);
+    await user.type(endTime, "09:30");
+    expect(endTime).not.toHaveAttribute("aria-invalid");
+    await user.tab();
+
+    const reason = "The event can't end before it starts.";
+    expect(endTime).toHaveAttribute("aria-invalid", "true");
+    expect(endTime).toHaveAccessibleDescription(reason);
+    const endDate = screen.getByLabelText("End date");
+    expect(endDate).toHaveAccessibleDescription(reason);
+    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    expect(endDate).toHaveFocus();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("asks for a title on submit, focusing it", async () => {
+    const calls = stubApi(platform("edit"));
+    const { user } = renderApp("/calendar/new", surfaces);
+
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    expect(title).toHaveAccessibleDescription("Give the event a title.");
+    expect(title).toHaveFocus();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("shows the server's error above the actions and stays open", async () => {
+    stubApi({
+      ...platform("edit"),
+      "POST /api/v1/calendar/events": () => new Response(null, { status: 500 }),
+    });
+    const { user, router } = renderApp("/calendar/new", surfaces);
+
+    await user.type(await screen.findByRole("textbox", { name: "Title" }), "Dentist");
+    await user.click(screen.getByRole("button", { name: "Make the event" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The event couldn't be saved. Try again.");
+    expect(alert.closest("[data-slot=form-actions]")).not.toBeNull();
+    expect(router.state.location.pathname).toBe("/calendar/new");
+  });
+
+  it("edits an event over its screen with Save changes, and closes on Cancel", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
+      [`PATCH /api/v1/calendar/events/${EVENT_ID}`]: () => event({ title: "Dentist, moved" }),
+    });
+    const { user, router } = renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    let dialog = await screen.findByRole("dialog", { name: "Edit the event" });
+    // The event's screen stays under the dialog.
+    expect(screen.getByRole("heading", { level: 1, name: "Dentist", hidden: true })).toBeTruthy();
+    expect(within(dialog).queryByRole("switch", { name: "Private" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Edit the event" })).toBeNull();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit the event" });
+    await user.type(within(dialog).getByRole("textbox", { name: "Title" }), ", moved");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Edit the event" })).toBeNull();
+    });
+    expect(router.state.location.pathname).toBe(`/calendar/events/${EVENT_ID}`);
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      changes: { title: "Dentist, moved" },
+    });
+  });
+});
+
 describe("a repeating event", () => {
   it("moves one occurrence to another day alone, keeping the series' weekdays", async () => {
     const calls = stubApi({
@@ -359,7 +520,7 @@ describe("a repeating event", () => {
     const startDate = screen.getByLabelText(/^Start date/);
     await user.clear(startDate);
     await user.type(startDate, "2026-12-18");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     const dialog = await screen.findByRole("dialog", { name: "Change a repeating event?" });
     await user.click(within(dialog).getByRole("button", { name: "This event" }));
 
@@ -399,7 +560,7 @@ describe("a repeating event", () => {
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
       await user.type(screen.getByRole("textbox", { name: "Title" }), " lessons");
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
       const dialog = await screen.findByRole("dialog", { name: "Change a repeating event?" });
       await user.click(within(dialog).getByRole("button", { name: choice }));
 

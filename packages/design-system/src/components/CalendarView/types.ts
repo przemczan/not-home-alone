@@ -42,6 +42,12 @@ export interface CalendarViewLabels {
   readonly week: string;
   /** The screen reader name of a day's list of events in the list view. */
   readonly events: string;
+  /**
+   * With `onSlotPick`, the screen reader name of a month day's link, which starts a new event on
+   * it: "New event on December 18, 2026". It gets the full date as FullCalendar writes it in the
+   * screen's language. Without it the link is named by the date alone.
+   */
+  readonly newEventOn?: (date: string) => string;
 }
 
 /** The days the view shows, both included, `YYYY-MM-DD`. */

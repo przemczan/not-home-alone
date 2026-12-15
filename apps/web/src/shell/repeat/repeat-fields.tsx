@@ -4,7 +4,7 @@ import {
   repeatUnits,
   type RepeatEnd,
 } from "@nothomealone/contracts";
-import { Input, Select, Tag } from "@nothomealone/design-system";
+import { Field, FieldRow, Input, Select, Tag } from "@nothomealone/design-system";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { toggleWeekday, withUnit, type RepeatDraft } from "./repeat-draft.ts";
@@ -43,46 +43,58 @@ export function RepeatFields({
   const keptWeekday = onFirstDate && firstDate !== "" ? isoWeekdayOf(firstDate) : undefined;
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-      <Select
-        label={t("repeat.label")}
-        disabled={firstDate === ""}
-        {...needsDate}
-        value={repeat.unit}
-        options={[
-          { value: "", label: t("repeat.doesntRepeat") },
-          ...repeatUnits.map((unit) => ({ value: unit, label: t(`repeat.units.${unit}`) })),
-        ]}
-        onChange={(value) => {
-          const unit = repeatUnits.find((candidate) => candidate === value) ?? "";
-          onChange(withUnit(repeat, unit, firstDate));
-        }}
-      />
-      {repeat.unit === "" ? null : (
-        <Input
-          type="number"
-          label={t("repeat.interval")}
-          inputMode="numeric"
-          min={1}
-          max={REPEAT_INTERVAL_MAX}
-          required
-          value={repeat.interval}
-          suffix={t(`repeat.intervalUnits.${repeat.unit}`, { count: Number(repeat.interval) || 1 })}
-          onChange={(event) => {
-            onChange({ ...repeat, interval: event.target.value });
-          }}
-        />
-      )}
+    // Each field is as wide as what it holds (spec.md › Forms), the interval beside the repeat and
+    // the end's date or count beside Ends, on one row at 360px too.
+    <div className="flex min-w-0 flex-col gap-4">
+      <FieldRow>
+        <Field label={t("repeat.label")} width="md" {...needsDate}>
+          <Select
+            disabled={firstDate === ""}
+            value={repeat.unit}
+            options={[
+              { value: "", label: t("repeat.doesntRepeat") },
+              ...repeatUnits.map((unit) => ({ value: unit, label: t(`repeat.units.${unit}`) })),
+            ]}
+            onChange={(value) => {
+              const unit = repeatUnits.find((candidate) => candidate === value) ?? "";
+              onChange(withUnit(repeat, unit, firstDate));
+            }}
+          />
+        </Field>
+        {repeat.unit === "" ? null : (
+          <Field label={t("repeat.interval")}>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                className="w-field-xs max-w-full"
+                inputMode="numeric"
+                min={1}
+                max={REPEAT_INTERVAL_MAX}
+                required
+                value={repeat.interval}
+                onChange={(event) => {
+                  onChange({ ...repeat, interval: event.target.value });
+                }}
+              />
+              <span className="type-body text-muted-foreground">
+                {t(`repeat.intervalUnits.${repeat.unit}`, { count: Number(repeat.interval) || 1 })}
+              </span>
+            </div>
+          </Field>
+        )}
+      </FieldRow>
       {repeat.unit === "week" ? (
         <WeekdayChips repeat={repeat} kept={keptWeekday} onChange={onChange} />
       ) : null}
       {repeat.unit === "month" ? (
-        // Its own row, so Ends starts the next one.
-        <div className="sm:col-start-1">
+        <Field
+          label={t("repeat.dayOfMonth")}
+          hint={t(onFirstDate ? "repeat.dayOfMonthOnStart" : "repeat.dayOfMonthHint")}
+        >
           <Input
             type="number"
-            label={t("repeat.dayOfMonth")}
-            hint={t(onFirstDate ? "repeat.dayOfMonthOnStart" : "repeat.dayOfMonthHint")}
+            // The box alone is a number's width, so the hint keeps the form's.
+            className="w-field-xs max-w-full"
             inputMode="numeric"
             min={1}
             max={31}
@@ -93,47 +105,49 @@ export function RepeatFields({
               onChange({ ...repeat, dayOfMonth: event.target.value });
             }}
           />
-        </div>
+        </Field>
       ) : null}
-      <div className="sm:col-start-1">
-        <Select
-          label={t("repeat.ends")}
-          disabled={!repeats}
-          {...needsDate}
-          value={repeat.ends}
-          options={endKinds.map((kind) => ({ value: kind, label: t(`repeat.endKinds.${kind}`) }))}
-          onChange={(value) => {
-            const ends = endKinds.find((candidate) => candidate === value);
-            if (ends !== undefined) onChange({ ...repeat, ends });
-          }}
-        />
-      </div>
-      {repeats && repeat.ends === "on" ? (
-        <Input
-          type="date"
-          label={t("repeat.endDate")}
-          min={firstDate}
-          required
-          value={repeat.endDate}
-          onChange={(event) => {
-            onChange({ ...repeat, endDate: event.target.value });
-          }}
-        />
-      ) : null}
-      {repeats && repeat.ends === "after" ? (
-        <Input
-          type="number"
-          label={t("repeat.endTimes")}
-          inputMode="numeric"
-          min={1}
-          max={REPEAT_TIMES_MAX}
-          required
-          value={repeat.times}
-          onChange={(event) => {
-            onChange({ ...repeat, times: event.target.value });
-          }}
-        />
-      ) : null}
+      <FieldRow>
+        <Field label={t("repeat.ends")} width="md" {...needsDate}>
+          <Select
+            disabled={!repeats}
+            value={repeat.ends}
+            options={endKinds.map((kind) => ({ value: kind, label: t(`repeat.endKinds.${kind}`) }))}
+            onChange={(value) => {
+              const ends = endKinds.find((candidate) => candidate === value);
+              if (ends !== undefined) onChange({ ...repeat, ends });
+            }}
+          />
+        </Field>
+        {repeats && repeat.ends === "on" ? (
+          <Field label={t("repeat.endDate")} width="md">
+            <Input
+              type="date"
+              min={firstDate}
+              required
+              value={repeat.endDate}
+              onChange={(event) => {
+                onChange({ ...repeat, endDate: event.target.value });
+              }}
+            />
+          </Field>
+        ) : null}
+        {repeats && repeat.ends === "after" ? (
+          <Field label={t("repeat.endTimes")} width="xs">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={REPEAT_TIMES_MAX}
+              required
+              value={repeat.times}
+              onChange={(event) => {
+                onChange({ ...repeat, times: event.target.value });
+              }}
+            />
+          </Field>
+        ) : null}
+      </FieldRow>
     </div>
   );
 }
@@ -152,7 +166,7 @@ function WeekdayChips({
   const { t, i18n } = useTranslation("common");
   const labelId = useId();
   return (
-    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1.5 sm:col-span-2">
+    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1.5">
       <span id={labelId} className="type-label text-foreground">
         {t("repeat.weekdays")}
       </span>

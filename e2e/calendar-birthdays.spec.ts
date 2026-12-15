@@ -2,6 +2,7 @@ import { sessionSchema } from "@nothomealone/contracts";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import {
+  eventForm,
   monthCell,
   monthTitle,
   openView,
@@ -85,18 +86,20 @@ test("a Parent adds Grandma's birthday with her year of birth, and sees the age 
 
   await test.step("Add birthday opens a yearly all-day Birthday, with a year of birth", async () => {
     await openView(parent, `/calendar?date=${today}`, monthTitle(today));
+    const calendarAddress = parent.url();
     await parent.getByRole("link", { name: "Add birthday" }).click();
     await expect(parent).toHaveURL(/\/calendar\/new\?category=birthday$/);
-    await expect(parent.getByLabel("Category")).toHaveValue("birthday");
-    await expect(parent.getByRole("switch", { name: "All day" })).toBeChecked();
-    await expect(parent.getByLabel("Repeat")).toHaveValue("year");
-    await parent.getByLabel("Title").fill(grandma);
-    await parent.getByLabel("Start date").fill(today);
-    await parent.getByLabel("Year of birth").fill(String(birthYear));
-    await parent.getByRole("button", { name: "Make the event" }).click();
-    await expect(parent).toHaveURL(/\/calendar\/events\/[^/]+/);
-    await expect(parent.getByRole("heading", { name: grandma, level: 1 })).toBeVisible();
-    await expect(parent.getByText(String(birthYear), { exact: true })).toBeVisible();
+    const form = eventForm(parent);
+    await expect(form.getByLabel("Category")).toHaveValue("birthday");
+    await expect(form.getByRole("switch", { name: "All day" })).toBeChecked();
+    await expect(form.getByLabel("Repeat")).toHaveValue("year");
+    await form.getByLabel("Title").fill(grandma);
+    await form.getByLabel("Start date").fill(today);
+    await form.getByLabel("Year of birth").fill(String(birthYear));
+    await form.getByRole("button", { name: "Make the event" }).click();
+    // Saving goes back to the calendar the form was opened over.
+    await expect(form).toBeHidden();
+    await expect(parent).toHaveURL(calendarAddress);
   });
 
   // The Parent's own events alone, so another test's events never fill today's cell.

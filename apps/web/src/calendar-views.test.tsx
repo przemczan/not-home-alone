@@ -9,7 +9,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { surfaces } from "./surfaces.ts";
-import { renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
 const BEN = "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f";
@@ -181,6 +181,8 @@ describe("the calendar's views", () => {
     const { user, router } = renderApp("/calendar?view=list", surfaces);
     expect(await screen.findByRole("button", { name: /^Dentist/ })).toBeVisible();
 
+    // A phone folds the filters behind "Filters".
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
     const whose = screen.getByRole("group", { name: "Whose events" });
     await user.click(within(whose).getByRole("button", { name: "Ben" }));
     expect(addressOf(router)).toBe(`/calendar?view=list&members=${BEN}`);
@@ -238,6 +240,8 @@ describe("the calendar's views", () => {
     expect(await screen.findByRole("button", { name: /^Dentist/ })).toHaveTextContent(
       /4:00\D+5:00/,
     );
+    // "Show family time" joins the filters, which a phone folds.
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
     expect(screen.getByText("Times in New York time")).toBeVisible();
 
     await user.click(screen.getByRole("switch", { name: "Show family time" }));
@@ -252,16 +256,99 @@ describe("the calendar's views", () => {
   });
 });
 
+describe("the toolbar's filters", () => {
+  it("fold behind Filters on a phone, which says who is shown", async () => {
+    stubApi(platform());
+    const { user } = renderApp(`/calendar?view=list`, surfaces);
+
+    const filters = await screen.findByRole("button", { name: "Filters Everyone" });
+    expect(filters).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("group", { name: "Whose events" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Only events I take part in" })).toBeNull();
+
+    await user.click(filters);
+    expect(filters).toHaveAttribute("aria-expanded", "true");
+    const whose = screen.getByRole("group", { name: "Whose events" });
+    await user.click(within(whose).getByRole("button", { name: "Ben" }));
+    await user.click(screen.getByRole("switch", { name: "Only events I take part in" }));
+    expect(
+      await screen.findByRole("button", { name: "Filters Ben · Only events I take part in" }),
+    ).toBeVisible();
+  });
+
+  it("show in the toolbar from 768px", async () => {
+    wide = true;
+    stubApi(platform());
+    renderApp("/calendar?view=list", surfaces);
+
+    expect(await screen.findByRole("group", { name: "Whose events" })).toBeVisible();
+    expect(screen.getByRole("switch", { name: "Only events I take part in" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Filters/ })).toBeNull();
+  });
+});
+
+describe("the calendar's card", () => {
+  it("shows skeletons while the events load the first time", async () => {
+    stubApi({
+      ...platform(),
+      // Never answered, so the events stay loading.
+      "GET /api/v1/calendar/occurrences": () => new Promise<never>(() => undefined),
+    });
+    renderApp("/calendar?view=list", surfaces);
+
+    expect(await screen.findByRole("status", { name: "Loading events" })).toBeVisible();
+    // The toolbar stays, so the view or the period can still change.
+    expect(screen.getByRole("radio", { name: "List" })).toBeVisible();
+  });
+
+  it("says when the events couldn't be loaded, and loads them again on Try again", async () => {
+    let failing = true;
+    stubApi({
+      ...platform(),
+      "GET /api/v1/calendar/occurrences": () =>
+        failing ? problem("/problems/internal", 500) : { occurrences: [dentist] },
+    });
+    const { user } = renderApp("/calendar?view=list", surfaces);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The events couldn't be loaded.");
+    expect(alert).toHaveTextContent("Check the connection and try again.");
+    expect(screen.queryByRole("button", { name: /^Dentist/ })).toBeNull();
+
+    failing = false;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /^Dentist/ })).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says so when the list has no events, but keeps an empty month's grid", async () => {
+    wide = true;
+    stubApi(platform(() => []));
+    const { user } = renderApp("/calendar?view=list", surfaces);
+
+    expect(await screen.findByText("Events you and your family make show here.")).toBeVisible();
+    expect(screen.getByText("Nothing planned.", { selector: "p" })).toBeVisible();
+
+    await user.click(screen.getByRole("radio", { name: "Month" }));
+    expect(await screen.findByRole("link", { name: /December 16, 2026/ })).toBeVisible();
+    expect(screen.queryByText("Events you and your family make show here.")).toBeNull();
+  });
+});
+
 describe("making an event from the views", () => {
   it("starts a new event on a day picked by a member with edit", async () => {
     wide = true;
     stubApi(platform());
     const { user, router } = renderApp("/calendar?view=month&date=2026-12-14", surfaces);
 
-    await user.click(await screen.findByRole("link", { name: /December 16, 2026/ }));
+    await user.click(
+      await screen.findByRole("link", { name: /^New event on .*December 16, 2026/ }),
+    );
     expect(addressOf(router)).toBe("/calendar/new?date=2026-12-16");
-    expect(await screen.findByRole("switch", { name: "All day" })).toBeChecked();
-    expect(screen.getByLabelText(/^Start date/)).toHaveValue("2026-12-16");
+    // The form opens as a dialog over the calendar.
+    const dialog = await screen.findByRole("dialog", { name: "New event" });
+    expect(within(dialog).getByRole("switch", { name: "All day" })).toBeChecked();
+    expect(within(dialog).getByLabelText(/^Start date/)).toHaveValue("2026-12-16");
   });
 
   it("offers a member with view no New event, and no day to pick", async () => {
@@ -294,6 +381,26 @@ describe("the phone's month", () => {
       "href",
       `/calendar/events/${SWIMMING_ID}?at=2026-12-17T17%3A00`,
     );
+  });
+
+  it("ends the day's list with New event on this day, which starts an event on it", async () => {
+    stubApi(platform());
+    const { user, router } = renderApp("/calendar?date=2026-12-17", surfaces);
+
+    await screen.findByRole("list", { name: "Thursday, December 17, 2026" });
+    await user.click(screen.getByRole("link", { name: "New event on this day" }));
+    expect(addressOf(router)).toBe("/calendar/new?date=2026-12-17");
+    const sheet = await screen.findByRole("dialog", { name: "New event" });
+    expect(within(sheet).getByRole("switch", { name: "All day" })).toBeChecked();
+    expect(within(sheet).getByLabelText(/^Start date/)).toHaveValue("2026-12-17");
+  });
+
+  it("offers a member with view no New event on this day", async () => {
+    stubApi(platform(undefined, "view"));
+    renderApp("/calendar?date=2026-12-17", surfaces);
+
+    expect(await screen.findByRole("list", { name: "Thursday, December 17, 2026" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "New event on this day" })).toBeNull();
   });
 });
 

@@ -17,7 +17,11 @@ const GRANDMA_ID = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
 const AT = "2026-12-12T10:00:00.000Z";
 const WARSAW = "Europe/Warsaw";
 
+/** How wide the screen is, in px, as the tests play it; a phone's by default. */
+let screenWidth = 360;
+
 beforeEach(() => {
+  screenWidth = 360;
   // Today is Monday 14 December 2026, 10:30 in Warsaw. Only Date is faked, so timers still run.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-14T09:30:00.000Z"));
@@ -27,6 +31,14 @@ beforeEach(() => {
     this: Intl.DateTimeFormat,
   ) {
     return { ...resolvedOptions.call(this), timeZone: WARSAW };
+  });
+  // Each `(min-width: …px)` query matches up to the screen's width.
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const min = /\(min-width: (\d+)px\)/.exec(query)?.[1];
+    return Object.assign(matchMedia(query), {
+      matches: min !== undefined && screenWidth >= Number(min),
+    });
   });
 });
 
@@ -146,6 +158,11 @@ function addressOf(router: ReturnType<typeof renderApp>["router"]): string {
 }
 
 describe("Upcoming birthdays", () => {
+  beforeEach(() => {
+    // From 1280px, a side card beside the calendar.
+    screenWidth = 1280;
+  });
+
   it("lists the 5 nearest of the next 12 months, with Today, Tomorrow and the age turned", async () => {
     const calls = stubApi(platform());
     renderApp("/calendar?view=list", surfaces);
@@ -210,6 +227,25 @@ describe("Upcoming birthdays", () => {
     const december = screen.getByRole("list", { name: "December 2026" });
     expect(within(december).getAllByRole("link")).toHaveLength(2);
   });
+
+  it("is folded above the calendar under 1280px, its line naming the next two", async () => {
+    screenWidth = 1024;
+    stubApi(platform());
+    const { user } = renderApp("/calendar?view=list", surfaces);
+
+    const fold = await screen.findByRole("button", {
+      name: "Upcoming birthdays Ben, today · Grandma, tomorrow",
+    });
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "Upcoming birthdays" })).toBeNull();
+
+    await user.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByRole("list", { name: "Upcoming birthdays" });
+    expect(within(panel).getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "Show all" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Add birthday" })).toBeVisible();
+  });
 });
 
 describe("a profile birthday in the views", () => {
@@ -226,7 +262,8 @@ describe("a profile birthday in the views", () => {
     stubApi(platform({ occurrences: [bensBirthday] }));
     const { user } = renderApp(`/calendar?view=list&members=${ANNA}`, surfaces);
 
-    expect(await screen.findByText("Nothing planned.")).toBeVisible();
+    expect(await screen.findByText("Events you and your family make show here.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
     const whose = await screen.findByRole("group", { name: "Whose events" });
     await user.click(within(whose).getByRole("button", { name: "Ben" }));
     expect(await screen.findByRole("button", { name: /^🎂 Ben/ })).toBeVisible();
@@ -234,15 +271,15 @@ describe("a profile birthday in the views", () => {
 });
 
 describe("Add birthday", () => {
-  it("opens the form as a yearly all-day Birthday with a year of birth, which it sends", async () => {
+  it("opens the form as a yearly all-day Birthday with a year of birth, which it sends, then goes back", async () => {
     const calls = stubApi({
       ...platform(),
       "POST /api/v1/calendar/events": () => Response.json(grandma, { status: 201 }),
-      [`GET /api/v1/calendar/events/${GRANDMA_ID}`]: () => grandma,
     });
     const { user, router } = renderApp("/calendar?view=list", surfaces);
 
-    await user.click(await screen.findByRole("link", { name: "Add birthday" }));
+    await user.click(await screen.findByRole("button", { name: /^Upcoming birthdays/ }));
+    await user.click(screen.getByRole("link", { name: "Add birthday" }));
     expect(addressOf(router)).toBe("/calendar/new?category=birthday");
     await user.type(await screen.findByRole("textbox", { name: "Title" }), "Grandma");
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("birthday");
@@ -257,8 +294,9 @@ describe("Add birthday", () => {
     await user.type(year, "1946");
     await user.click(screen.getByRole("button", { name: "Make the event" }));
 
+    // Saved, the form goes back to the list it was opened from.
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/calendar/events/${GRANDMA_ID}`);
+      expect(addressOf(router)).toBe("/calendar?view=list");
     });
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       title: "Grandma",
@@ -272,14 +310,13 @@ describe("Add birthday", () => {
       repeat: { unit: "year", interval: 1, ends: { kind: "never" } },
       birthYear: 1946,
     });
-    expect(await screen.findByText("1946")).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "New event" })).toBeNull();
   });
 
   it("shows the year of birth only for a Birthday, and sends none for another category", async () => {
     const calls = stubApi({
       ...platform(),
       "POST /api/v1/calendar/events": () => Response.json(grandma, { status: 201 }),
-      [`GET /api/v1/calendar/events/${GRANDMA_ID}`]: () => grandma,
     });
     const { user } = renderApp("/calendar/new", surfaces);
 

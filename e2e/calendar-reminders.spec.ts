@@ -1,7 +1,7 @@
 import { CALENDAR_MODULE_KEY, sessionSchema } from "@nothomealone/contracts";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
-import { thirdOfNextMonth } from "./support/calendar.ts";
+import { makeEvent, thirdOfNextMonth } from "./support/calendar.ts";
 import { signedInFamily } from "./support/family.ts";
 import { memberIdOf, storedReminders } from "./support/notifications.ts";
 import { displayNameOf, unique } from "./support/shopping-list.ts";
@@ -45,18 +45,12 @@ test("a timed event reminds a member taking part by their default, their own rem
   let eventId = "";
 
   await test.step("an event the member takes part in reminds them 1 hour before by default", async () => {
-    await parent.goto("/calendar/new");
-    await parent.getByLabel("Title").fill(title);
-    await parent.getByLabel("Start date").fill(day);
-    await parent.getByLabel("Start time").fill("12:00");
-    await parent
-      .getByRole("group", { name: "Taking part" })
-      .getByLabel(await displayNameOf(parent))
-      .check();
-    await parent.getByRole("button", { name: "Make the event" }).click();
-    await expect(parent).toHaveURL(/\/calendar\/events\/[^/]+/);
-    await expect(parent.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-    eventId = new URL(parent.url()).pathname.split("/").at(-1) ?? "";
+    eventId = await makeEvent(parent, {
+      title,
+      startDate: day,
+      startTime: "12:00",
+      takingPart: await displayNameOf(parent),
+    });
     await expect(myReminders(parent).getByText("Default: 1 hour before")).toBeVisible();
     expect(storedReminders(CALENDAR_MODULE_KEY, eventId)).toEqual([
       { memberId, moment: start - 60 * MINUTE },

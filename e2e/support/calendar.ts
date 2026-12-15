@@ -74,6 +74,17 @@ export function occurrenceAddress(day: string, time: string): RegExp {
   return new RegExp(`/calendar/events/[^/?]+\\?at=${day}T${time.replace(":", "(:|%3A)")}$`);
 }
 
+/**
+ * The event form, a dialog from 768px and a bottom sheet on a phone, over the calendar or the
+ * event's page: "New event" or "Edit the event".
+ */
+export function eventForm(
+  page: Page,
+  title: "New event" | "Edit the event" = "New event",
+): Locator {
+  return page.getByRole("dialog", { name: title, exact: true });
+}
+
 export interface NewEvent {
   readonly title: string;
   /** `YYYY-MM-DD`. */
@@ -82,16 +93,60 @@ export interface NewEvent {
   readonly startTime: string;
   /** The Repeat choice; doesn't repeat when left out. */
   readonly repeat?: "Days" | "Weeks" | "Months" | "Years";
+  /** Made private; shared when left out. */
+  readonly private?: boolean;
+  /** The display name of a member ticked as taking part; nobody when left out. */
+  readonly takingPart?: string;
 }
 
-/** Makes an event through the form, and waits for the new event's own page. */
-export async function makeEvent(page: Page, event: NewEvent): Promise<void> {
+/**
+ * Makes an event in the New event form, opened by its address over the calendar: saving closes the
+ * form onto the calendar. Then opens the new event's own page and answers the event's id.
+ */
+export async function makeEvent(page: Page, event: NewEvent): Promise<string> {
   await page.goto("/calendar/new");
-  await page.getByLabel("Title").fill(event.title);
-  await page.getByLabel("Start date").fill(event.startDate);
-  await page.getByLabel("Start time").fill(event.startTime);
-  if (event.repeat !== undefined) await page.getByLabel("Repeat").selectOption(event.repeat);
-  await page.getByRole("button", { name: "Make the event" }).click();
-  await expect(page).toHaveURL(/\/calendar\/events\/[^/]+/);
+  const form = eventForm(page);
+  await form.getByLabel("Title").fill(event.title);
+  await form.getByLabel("Start date").fill(event.startDate);
+  await form.getByLabel("Start time").fill(event.startTime);
+  if (event.repeat !== undefined) await form.getByLabel("Repeat").selectOption(event.repeat);
+  if (event.private === true) await form.getByRole("switch", { name: "Private" }).click();
+  if (event.takingPart !== undefined) {
+    await form
+      .getByRole("group", { name: "Taking part" })
+      .getByLabel(event.takingPart, { exact: true })
+      .check();
+  }
+  const created = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === "/api/v1/calendar/events",
+  );
+  await form.getByRole("button", { name: "Make the event" }).click();
+  const answer = await created;
+  expect(answer.status(), "making the event").toBe(201);
+  const made: unknown = await answer.json();
+  if (typeof made !== "object" || made === null || !("id" in made) || typeof made.id !== "string") {
+    throw new Error("The event made has no id");
+  }
+  // Opened by its address alone, the form leaves for the calendar at the event's day.
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/calendar\\?(.*&)?date=${event.startDate}(&|$)`));
+
+  // At its first occurrence, as the calendar opens it.
+  const at =
+    "occurrence" in made && typeof made.occurrence === "string"
+      ? `?${new URLSearchParams({ at: made.occurrence }).toString()}`
+      : "";
+  await page.goto(`/calendar/events/${made.id}${at}`);
   await expect(page.getByRole("heading", { name: event.title, level: 1 })).toBeVisible();
+  return made.id;
+}
+
+/** Renames the event whose page is open in its Edit form; a repeating one then asks what for. */
+export async function renameEvent(page: Page, title: string): Promise<void> {
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const form = eventForm(page, "Edit the event");
+  await form.getByLabel("Title").fill(title);
+  await form.getByRole("button", { name: "Save changes" }).click();
 }

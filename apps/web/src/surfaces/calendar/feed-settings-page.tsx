@@ -5,20 +5,20 @@ import type {
 } from "@nothomealone/contracts";
 import {
   Alert,
+  Badge,
   Button,
-  ButtonLink,
   Card,
-  CopyField,
   DataTable,
   Dialog,
+  Icon,
   PageHeader,
   PageLayout,
+  Section,
   Switch,
   useToast,
-  type CopyOutcome,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
-import { useId, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useCalendarFeedLinks,
@@ -34,6 +34,7 @@ import { ConfirmedAction } from "../../shell/action-section.tsx";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
 import { BackLink } from "./event-parts.tsx";
+import { MadeLinkDialog } from "./made-link-dialog.tsx";
 
 /**
  * The calendar's settings at `/calendar/settings`: the member's phone calendar feed, and for an
@@ -52,63 +53,44 @@ export function CalendarSettingsPage() {
   );
 }
 
-/** Subscribing a phone's calendar app: no link yet, one just made, or one made earlier. */
+/** Makes a link, first or new, which then opens in the made-link dialog. */
+type MakeLink = (onlyTakingPart: boolean, options?: { readonly onSettled?: () => void }) => void;
+
+/**
+ * Subscribing a phone's calendar app: no link yet, or one made earlier. A link just made opens in
+ * a dialog over the card, which by then shows the link as active.
+ */
 export function PhoneCalendarSection() {
   const { t } = useTranslation("calendar");
   const link = useMyCalendarFeedLink();
+  // Held here, not in the cards: making the first link swaps NoLink for ExistingLink before the
+  // mutation settles, and React Query drops the callbacks of a mutate whose component unmounted.
+  const make = useMakeCalendarFeedLink();
   const [made, setMade] = useState<MadeCalendarFeedLink | undefined>(undefined);
   const mine = link.data?.link ?? null;
+  const makeLink: MakeLink = (onlyTakingPart, options) => {
+    make.mutate(onlyTakingPart, { onSuccess: setMade, ...options });
+  };
   return (
-    <FeedGroup title={t("feed.title")} description={t("feed.intro")}>
-      <div className="flex min-w-0 flex-col gap-4">
-        {link.isError ? <Alert tone="danger">{t("feed.loadFailed")}</Alert> : null}
-        {made !== undefined ? (
-          <MadeLink
-            key={made.url}
-            made={made}
-            onDismiss={() => {
-              setMade(undefined);
-            }}
-          />
-        ) : null}
-        {made === undefined && link.isSuccess ? (
-          mine === null ? (
-            <NoLink onMade={setMade} />
-          ) : (
-            <ExistingLink link={mine} onMade={setMade} />
-          )
-        ) : null}
-      </div>
-    </FeedGroup>
-  );
-}
-
-/** One group of the page: a heading that names the region, a line on what it does, and a Card. */
-function FeedGroup({
-  title,
-  description,
-  flush = false,
-  children,
-}: {
-  readonly title: string;
-  readonly description: string;
-  readonly flush?: boolean;
-  readonly children: ReactNode;
-}) {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={headingId} className="m-0 type-section-title text-foreground">
-          {title}
-        </h2>
-        <p className="m-0 type-body-sm text-muted-foreground">{description}</p>
-      </div>
-      {/* min-w-0, so a wide table scrolls inside the card rather than widening the page. */}
-      <Card padding={flush ? "none" : "md"} className="min-w-0">
-        {children}
-      </Card>
-    </section>
+    <Section title={t("feed.title")} description={t("feed.intro")}>
+      {link.isError ? <Alert tone="danger">{t("feed.loadFailed")}</Alert> : null}
+      {link.isSuccess ? (
+        mine === null ? (
+          <NoLink make={make} onMake={makeLink} />
+        ) : (
+          <ExistingLink link={mine} make={make} onMake={makeLink} />
+        )
+      ) : null}
+      {made !== undefined ? (
+        <MadeLinkDialog
+          key={made.url}
+          made={made}
+          onDone={() => {
+            setMade(undefined);
+          }}
+        />
+      ) : null}
+    </Section>
   );
 }
 
@@ -116,104 +98,93 @@ function errorText(error: unknown, t: TFunction<"calendar">): string {
   return t(commonErrorKey(error), { ns: "common" });
 }
 
-function NoLink({ onMade }: { readonly onMade: (made: MadeCalendarFeedLink) => void }) {
+/** The state of making a link, which the section holds for both cards. */
+type MakeState = Pick<
+  ReturnType<typeof useMakeCalendarFeedLink>,
+  "isPending" | "isError" | "error" | "reset"
+>;
+
+function NoLink({ make, onMake }: { readonly make: MakeState; readonly onMake: MakeLink }) {
   const { t } = useTranslation("calendar");
-  const make = useMakeCalendarFeedLink();
   const [onlyTakingPart, setOnlyTakingPart] = useState(false);
   return (
-    <>
-      <Switch
-        label={t("feed.onlyTakingPart")}
-        description={t("feed.onlyTakingPartHint")}
-        checked={onlyTakingPart}
-        onChange={setOnlyTakingPart}
-      />
-      {make.isError ? <Alert tone="danger">{errorText(make.error, t)}</Alert> : null}
-      <div>
+    <Card
+      padding="sm"
+      footer={
         <Button
+          iconLeft={<Icon name="link" size={14} />}
           loading={make.isPending}
           onClick={() => {
-            make.mutate(onlyTakingPart, { onSuccess: onMade });
+            onMake(onlyTakingPart);
           }}
         >
           {t("feed.make")}
         </Button>
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-4">
+        <Switch
+          label={t("feed.onlyTakingPart")}
+          description={t("feed.onlyTakingPartHint")}
+          checked={onlyTakingPart}
+          onChange={setOnlyTakingPart}
+        />
+        {make.isError ? <Alert tone="danger">{errorText(make.error, t)}</Alert> : null}
       </div>
-    </>
-  );
-}
-
-/** The link just made, with its address: shown this once. */
-function MadeLink({
-  made,
-  onDismiss,
-}: {
-  readonly made: MadeCalendarFeedLink;
-  readonly onDismiss: () => void;
-}) {
-  const { t } = useTranslation("calendar");
-  const toast = useToast();
-  const [copyFailed, setCopyFailed] = useState(false);
-
-  function onCopy(outcome: CopyOutcome) {
-    setCopyFailed(outcome === "failed");
-    if (outcome === "copied") toast.show({ tone: "success", title: t("feed.copied") });
-  }
-
-  return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <Alert tone="warning">{t("feed.shownOnce")}</Alert>
-      <CopyField
-        label={t("feed.address")}
-        value={made.url}
-        onCopy={onCopy}
-        messages={{ copy: () => t("feed.copy"), copied: t("feed.copied"), failed: null }}
-      />
-      {copyFailed ? <Alert tone="danger">{t("feed.copyFailed")}</Alert> : null}
-      <div className="flex flex-wrap gap-3">
-        <ButtonLink href={made.webcalUrl}>{t("feed.addToCalendar")}</ButtonLink>
-        <Button variant="secondary" onClick={onDismiss}>
-          {t("feed.done")}
-        </Button>
-      </div>
-    </div>
+    </Card>
   );
 }
 
 function ExistingLink({
   link,
-  onMade,
+  make,
+  onMake,
 }: {
   readonly link: CalendarFeedLink;
-  readonly onMade: (made: MadeCalendarFeedLink) => void;
+  readonly make: MakeState;
+  readonly onMake: MakeLink;
 }) {
   const { t } = useTranslation("calendar");
   const formatMoment = useFormatMoment();
   const toast = useToast();
   const set = useSetMyCalendarFeedLink();
-  const make = useMakeCalendarFeedLink();
   const turnOff = useTurnOffCalendarFeed();
   return (
-    <>
-      <p className="m-0 type-body text-foreground">
-        {link.lastFetchedAt === null
-          ? t("feed.madeNever", { createdAt: formatMoment(link.createdAt) })
-          : t("feed.madeFetched", {
-              createdAt: formatMoment(link.createdAt),
-              lastFetchedAt: formatMoment(link.lastFetchedAt),
-            })}
-      </p>
-      <Switch
-        label={t("feed.onlyTakingPart")}
-        description={t("feed.onlyTakingPartHint")}
-        checked={link.onlyTakingPart}
-        disabled={set.isPending}
-        onChange={(checked) => {
-          set.mutate(checked);
-        }}
-      />
-      {set.isError ? <Alert tone="danger">{errorText(set.error, t)}</Alert> : null}
-      <div className="-mx-4 -mb-4 flex min-w-0 flex-col border-t border-solid border-border">
+    <Card padding="none">
+      <div className="flex min-w-0 flex-col gap-4 p-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid size-9 flex-none place-items-center rounded-sm bg-success-subtle text-success-foreground">
+            <Icon name="link" size={16} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h3 className="m-0 flex flex-wrap items-center gap-2 type-body font-semibold text-foreground">
+              {t("feed.address")}
+              <Badge tone="success" size="sm">
+                {t("feed.active")}
+              </Badge>
+            </h3>
+            <p className="m-0 type-body-sm text-muted-foreground">
+              {link.lastFetchedAt === null
+                ? t("feed.madeNever", { createdAt: formatMoment(link.createdAt) })
+                : t("feed.madeFetched", {
+                    createdAt: formatMoment(link.createdAt),
+                    lastFetchedAt: formatMoment(link.lastFetchedAt),
+                  })}
+            </p>
+          </div>
+        </div>
+        <Switch
+          label={t("feed.onlyTakingPart")}
+          description={t("feed.onlyTakingPartHint")}
+          checked={link.onlyTakingPart}
+          disabled={set.isPending}
+          onChange={(checked) => {
+            set.mutate(checked);
+          }}
+        />
+        {set.isError ? <Alert tone="danger">{errorText(set.error, t)}</Alert> : null}
+      </div>
+      <div className="flex min-w-0 flex-col border-t border-solid border-border">
         <ConfirmedAction
           title={t("feed.renew.title")}
           description={t("feed.renew.description")}
@@ -228,7 +199,7 @@ function ExistingLink({
           }}
           confirm={{
             run: (close) => {
-              make.mutate(link.onlyTakingPart, { onSuccess: onMade, onSettled: close });
+              onMake(link.onlyTakingPart, { onSettled: close });
             },
           }}
         />
@@ -258,7 +229,7 @@ function ExistingLink({
           }}
         />
       </div>
-    </>
+    </Card>
   );
 }
 
@@ -276,61 +247,66 @@ function MemberFeedLinksSection() {
   }
 
   return (
-    <FeedGroup title={t("feed.members.title")} description={t("feed.members.intro")} flush>
-      {links.isError ? (
-        <div className="p-4">
-          <Alert tone="danger">{t("feed.members.loadFailed")}</Alert>
-        </div>
-      ) : null}
-      {end.isError ? (
-        <div className="p-4">
-          <Alert tone="danger">{errorText(end.error, t)}</Alert>
-        </div>
-      ) : null}
-      {links.isSuccess ? (
-        <DataTable<MemberCalendarFeedLink>
-          caption={t("feed.members.title")}
-          rowKey="memberId"
-          empty={
-            <p className="m-0 py-4 type-body-sm text-muted-foreground">{t("feed.members.empty")}</p>
-          }
-          columns={[
-            { key: "displayName", header: t("feed.members.member"), wrap: true },
-            {
-              key: "createdAt",
-              header: t("feed.members.madeOn"),
-              render: (row) => formatMoment(row.createdAt),
-              muted: true,
-            },
-            {
-              key: "lastFetchedAt",
-              header: t("feed.members.lastFetched"),
-              render: (row) =>
-                row.lastFetchedAt === null
-                  ? t("feed.members.neverFetched")
-                  : formatMoment(row.lastFetchedAt),
-              muted: true,
-            },
-            {
-              key: "actions",
-              header: <span className="sr-only">{t("feed.members.actions")}</span>,
-              align: "right",
-              render: (row) => (
-                <Button
-                  variant="danger-ghost"
-                  onClick={() => {
-                    end.reset();
-                    setEnding(row);
-                  }}
-                >
-                  {t("feed.members.end")}
-                </Button>
-              ),
-            },
-          ]}
-          rows={[...links.data.links]}
-        />
-      ) : null}
+    <Section title={t("feed.members.title")} description={t("feed.members.intro")}>
+      {/* Flush, and min-w-0 so on a phone the table scrolls sideways inside the card rather than widening the page. */}
+      <Card padding="none" className="min-w-0">
+        {links.isError ? (
+          <div className="p-4">
+            <Alert tone="danger">{t("feed.members.loadFailed")}</Alert>
+          </div>
+        ) : null}
+        {end.isError ? (
+          <div className="p-4">
+            <Alert tone="danger">{errorText(end.error, t)}</Alert>
+          </div>
+        ) : null}
+        {links.isSuccess ? (
+          <DataTable<MemberCalendarFeedLink>
+            caption={t("feed.members.title")}
+            rowKey="memberId"
+            empty={
+              <p className="m-0 py-4 type-body-sm text-muted-foreground">
+                {t("feed.members.empty")}
+              </p>
+            }
+            columns={[
+              { key: "displayName", header: t("feed.members.member"), wrap: true },
+              {
+                key: "createdAt",
+                header: t("feed.members.madeOn"),
+                render: (row) => formatMoment(row.createdAt),
+                muted: true,
+              },
+              {
+                key: "lastFetchedAt",
+                header: t("feed.members.lastFetched"),
+                render: (row) =>
+                  row.lastFetchedAt === null
+                    ? t("feed.members.neverFetched")
+                    : formatMoment(row.lastFetchedAt),
+                muted: true,
+              },
+              {
+                key: "actions",
+                header: <span className="sr-only">{t("feed.members.actions")}</span>,
+                align: "right",
+                render: (row) => (
+                  <Button
+                    variant="danger-ghost"
+                    onClick={() => {
+                      end.reset();
+                      setEnding(row);
+                    }}
+                  >
+                    {t("feed.members.end")}
+                  </Button>
+                ),
+              },
+            ]}
+            rows={[...links.data.links]}
+          />
+        ) : null}
+      </Card>
       <Dialog
         open={ending !== undefined}
         tone="danger"
@@ -364,6 +340,6 @@ function MemberFeedLinksSection() {
           </>
         }
       />
-    </FeedGroup>
+    </Section>
   );
 }

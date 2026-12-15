@@ -35,7 +35,7 @@ import { useEventViewer } from "./use-event-viewer.ts";
  * One event at one occurrence: when it is, in the zone shown, where, who takes part and how it
  * repeats, with the actions the member may take on it, each shown only when the server's rules
  * allow it (event-rules.ts), the member's own reminders on it, which anyone who sees it sets, and
- * the occurrence's comments.
+ * the occurrence's comments. Edit opens the event's form in a dialog over it.
  */
 export function EventPage({
   eventId,
@@ -67,26 +67,6 @@ export function EventPage({
   }
   const event = details.data;
 
-  if (editing) {
-    return (
-      <PageLayout width="narrow">
-        <PageHeader eyebrow={backLink} title={t("form.editTitle")} />
-        <EventForm
-          event={event}
-          familyZone={family}
-          memberId={viewer.memberId}
-          onSaved={(saved) => {
-            setEditing(false);
-            void navigate({ href: eventPath(saved.id, saved.occurrence) });
-          }}
-          onCancel={() => {
-            setEditing(false);
-          }}
-        />
-      </PageLayout>
-    );
-  }
-
   return (
     <PageLayout>
       <EventHeading
@@ -101,6 +81,22 @@ export function EventPage({
       <EventFacts event={event} />
       <MyReminders event={event} />
       <EventComments event={event} viewer={viewer} />
+      {editing ? (
+        <EventForm
+          event={event}
+          familyZone={family}
+          memberId={viewer.memberId}
+          onSaved={(saved) => {
+            setEditing(false);
+            // A change to this and the following occurrences answers a new series: it shows in
+            // this one's place, so Back still returns to the calendar.
+            void navigate({ href: eventPath(saved.id, saved.occurrence), replace: true });
+          }}
+          onClose={() => {
+            setEditing(false);
+          }}
+        />
+      ) : null}
     </PageLayout>
   );
 }
