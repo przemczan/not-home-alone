@@ -110,6 +110,7 @@ describe("the applied changes", () => {
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       instanceOrigin: "http://localhost:3000",
+      modules: { isOn: () => true },
       members: {
         find: () => undefined,
         list: () => [],

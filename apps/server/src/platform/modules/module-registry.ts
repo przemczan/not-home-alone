@@ -26,6 +26,7 @@ export class ModuleRegistry {
       }
       modules.set(definition.key, definition);
     }
+    assertRequirementsValid(modules);
     this.#modules = modules;
   }
 
@@ -36,6 +37,54 @@ export class ModuleRegistry {
   get(key: string): ModuleDefinition | undefined {
     return this.#modules.get(key);
   }
+
+  /** The modules the module requires, directly (docs/modules/decisions/0016-required-modules.md). */
+  requirementsOf(key: string): readonly string[] {
+    return this.#modules.get(key)?.requires ?? [];
+  }
+
+  /**
+   * Every module that needs the module, directly or through another, in the order they are listed:
+   * the ones switched off with it.
+   */
+  dependantsOf(key: string): readonly string[] {
+    const dependants = new Set<string>();
+    const reach = (requiredKey: string): void => {
+      for (const module of this.#modules.values()) {
+        if (module.requires?.includes(requiredKey) === true && !dependants.has(module.key)) {
+          dependants.add(module.key);
+          reach(module.key);
+        }
+      }
+    };
+    reach(key);
+    return [...this.#modules.keys()].filter((moduleKey) => dependants.has(moduleKey));
+  }
+}
+
+/** Every module a module requires is registered, and no module requires itself through others. */
+function assertRequirementsValid(modules: ReadonlyMap<string, ModuleDefinition>): void {
+  for (const module of modules.values()) {
+    for (const required of module.requires ?? []) {
+      if (!modules.has(required)) {
+        throw new ModuleRegistrationError(
+          `Module ${module.key} requires ${JSON.stringify(required)}, which no module is`,
+        );
+      }
+    }
+  }
+  const done = new Set<string>();
+  const visit = (key: string, path: readonly string[]): void => {
+    if (path.includes(key)) {
+      throw new ModuleRegistrationError(
+        `Modules require each other in a cycle: ${[...path, key].join(" → ")}`,
+      );
+    }
+    if (done.has(key)) return;
+    for (const required of modules.get(key)?.requires ?? []) visit(required, [...path, key]);
+    done.add(key);
+  };
+  for (const key of modules.keys()) visit(key, []);
 }
 
 function assertValid(definition: ModuleDefinition): void {

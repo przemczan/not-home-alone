@@ -3,6 +3,7 @@ import enCalendar from "../locales/en/calendar.json" with { type: "json" };
 import enChat from "../locales/en/chat.json" with { type: "json" };
 import enCommon from "../locales/en/common.json" with { type: "json" };
 import enNotes from "../locales/en/notes.json" with { type: "json" };
+import enRewards from "../locales/en/rewards.json" with { type: "json" };
 import enNotifications from "../locales/en/notifications.json" with { type: "json" };
 import enShoppingList from "../locales/en/shopping-list.json" with { type: "json" };
 import enTasks from "../locales/en/tasks.json" with { type: "json" };
@@ -11,6 +12,7 @@ import plCalendar from "../locales/pl/calendar.json" with { type: "json" };
 import plChat from "../locales/pl/chat.json" with { type: "json" };
 import plCommon from "../locales/pl/common.json" with { type: "json" };
 import plNotes from "../locales/pl/notes.json" with { type: "json" };
+import plRewards from "../locales/pl/rewards.json" with { type: "json" };
 import plNotifications from "../locales/pl/notifications.json" with { type: "json" };
 import plShoppingList from "../locales/pl/shopping-list.json" with { type: "json" };
 import plTasks from "../locales/pl/tasks.json" with { type: "json" };
@@ -36,6 +38,7 @@ export const resources = {
     calendar: plCalendar,
     chat: plChat,
     tasks: plTasks,
+    rewards: plRewards,
     notes: plNotes,
   },
   en: {
@@ -46,6 +49,7 @@ export const resources = {
     calendar: enCalendar,
     chat: enChat,
     tasks: enTasks,
+    rewards: enRewards,
     notes: enNotes,
   },
 } as const satisfies Record<Language, Record<string, unknown>>;

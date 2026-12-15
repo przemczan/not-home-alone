@@ -37,7 +37,7 @@ function reminderApi(routes: ApiRoutes = {}) {
   return stubApi({
     "GET /api/v1/session": () => signedInAs(),
     "GET /api/v1/modules": () => ({
-      modules: [{ key: "tasks", on: true, permission: "edit" }],
+      modules: [{ key: "tasks", on: true, requires: [], permission: "edit" }],
     }),
     "GET /api/v1/notifications/push": () => ({
       vapidPublicKey: "BAECAw",

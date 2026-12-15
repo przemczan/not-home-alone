@@ -85,6 +85,7 @@ const task = (overrides: Partial<Task> = {}): Task => ({
   doneBy: null,
   doneAt: null,
   pointsMemberId: null,
+  pointsAdded: 0,
   approvedBy: null,
   approvedAt: null,
   sentBack: null,
@@ -116,7 +117,12 @@ function platform(
 ): ApiRoutes {
   return {
     "GET /api/v1/session": () => signedInAs(member),
-    "GET /api/v1/modules": () => ({ modules: [{ key: "tasks", on: true, permission }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [
+        { key: "tasks", on: true, requires: [], permission },
+        { key: "rewards", on: true, requires: ["tasks"], permission },
+      ],
+    }),
     "GET /api/v1/members": () => ({ members }),
     // The task's screen lists its comments, which these tests leave empty.
     [`GET /api/v1/tasks/${TASK_ID}/comments`]: () => ({ comments: [] }),

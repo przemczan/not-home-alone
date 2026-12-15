@@ -1,18 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { approve, markDone, newTask, type NewTaskDetails, type Task } from "./task.ts";
 import {
-  mayAdjustPoints,
   mayApprove,
-  mayBuyReward,
-  mayDecidePurchase,
   mayDelete,
   mayEdit,
   mayGive,
   mayMake,
-  mayManageRewards,
   mayMarkDone,
-  mayReadPointsOf,
-  mayReadPurchaseOf,
   maySee,
   maySendBack,
   maySetPoints,
@@ -64,7 +58,11 @@ describe("seeing a task", () => {
     expect(mayShare(admin, own)).toBe(false);
     expect(mayMarkDone(admin, own)).toBe(false);
     expect(
-      mayUndoDone(admin, markDone(own, { memberId: "owner", role: "child" }, "child", at).task),
+      mayUndoDone(
+        admin,
+        markDone(own, { memberId: "owner", role: "child" }, "child", true, at).task,
+        0,
+      ),
     ).toBe(false);
     expect(mayApprove(admin, own)).toBe(false);
     expect(maySendBack(admin, own)).toBe(false);
@@ -112,37 +110,47 @@ describe("marking done", () => {
 });
 
 function doneBy(memberId: string, points = 0): Task {
-  return markDone(task({ assigneeId: "child", points }), { memberId, role: "child" }, "child", at)
-    .task;
+  return markDone(
+    task({ assigneeId: "child", points }),
+    { memberId, role: "child" },
+    "child",
+    true,
+    at,
+  ).task;
 }
 
 describe("undoing done", () => {
   it("is for the marker or a Parent while it waits for approval", () => {
     const waiting = doneBy("child", 5);
     expect(waiting.status).toBe("waiting-for-approval");
-    expect(mayUndoDone(actor("child", "view"), waiting)).toBe(true);
-    expect(mayUndoDone(actor("parent", "view", "parent"), waiting)).toBe(true);
-    expect(mayUndoDone(actor("sibling", "edit"), waiting)).toBe(false);
+    expect(mayUndoDone(actor("child", "view"), waiting, 0)).toBe(true);
+    expect(mayUndoDone(actor("parent", "view", "parent"), waiting, 0)).toBe(true);
+    expect(mayUndoDone(actor("sibling", "edit"), waiting, 0)).toBe(false);
   });
 
   it("is a Parent's alone once the points were added, as undoing takes them back", () => {
     const approved = approve(doneBy("child", 5), "parent", at).task;
-    expect(mayUndoDone(actor("child", "edit"), approved)).toBe(false);
-    expect(mayUndoDone(actor("parent", "view", "parent"), approved)).toBe(true);
-    expect(mayUndoDone(actor("parent", "none", "parent"), approved)).toBe(false);
+    expect(mayUndoDone(actor("child", "edit"), approved, 5)).toBe(false);
+    expect(mayUndoDone(actor("parent", "view", "parent"), approved, 5)).toBe(true);
+    expect(mayUndoDone(actor("parent", "none", "parent"), approved, 5)).toBe(false);
+  });
+
+  it("is for the marker too once approved while Rewards was off, as it added no points", () => {
+    const approved = approve(doneBy("child", 5), "parent", at).task;
+    expect(mayUndoDone(actor("child", "view"), approved, 0)).toBe(true);
   });
 
   it("is for the member who marked it done, with view", () => {
-    expect(mayUndoDone(actor("child", "view"), doneBy("child"))).toBe(true);
-    expect(mayUndoDone(actor("child", "none"), doneBy("child"))).toBe(false);
+    expect(mayUndoDone(actor("child", "view"), doneBy("child"), 0)).toBe(true);
+    expect(mayUndoDone(actor("child", "none"), doneBy("child"), 0)).toBe(false);
   });
 
   it("is for any Parent, with view", () => {
-    expect(mayUndoDone(actor("parent", "view", "parent"), doneBy("child"))).toBe(true);
+    expect(mayUndoDone(actor("parent", "view", "parent"), doneBy("child"), 0)).toBe(true);
   });
 
   it("is refused to another Child, even with edit", () => {
-    expect(mayUndoDone(actor("sibling", "edit"), doneBy("child"))).toBe(false);
+    expect(mayUndoDone(actor("sibling", "edit"), doneBy("child"), 0)).toBe(false);
   });
 });
 
@@ -185,41 +193,5 @@ describe("approval and points", () => {
     expect(maySetPoints(actor("parent", "edit", "parent"))).toBe(true);
     expect(maySetPoints(actor("parent", "view", "parent"))).toBe(false);
     expect(maySetPoints(actor("child", "edit"))).toBe(false);
-  });
-
-  it("changing points by hand is a Parent's, with view", () => {
-    expect(mayAdjustPoints(actor("parent", "view", "parent"))).toBe(true);
-    expect(mayAdjustPoints(actor("parent", "none", "parent"))).toBe(false);
-    expect(mayAdjustPoints(actor("child", "edit"))).toBe(false);
-  });
-
-  it("a member reads their own points, a Parent anyone's", () => {
-    expect(mayReadPointsOf(actor("child", "view"), "child")).toBe(true);
-    expect(mayReadPointsOf(actor("child", "edit"), "sibling")).toBe(false);
-    expect(mayReadPointsOf(actor("child", "none"), "child")).toBe(false);
-    expect(mayReadPointsOf(actor("parent", "view", "parent"), "child")).toBe(true);
-  });
-});
-
-describe("rewards", () => {
-  it("making, changing and deleting them, and deciding a purchase, are a Parent's, with view", () => {
-    for (const allowed of [mayManageRewards, mayDecidePurchase]) {
-      expect(allowed(actor("parent", "view", "parent"))).toBe(true);
-      expect(allowed(actor("parent", "none", "parent"))).toBe(false);
-      expect(allowed(actor("child", "edit"))).toBe(false);
-    }
-  });
-
-  it("any member with view buys one", () => {
-    expect(mayBuyReward(actor("child", "view"))).toBe(true);
-    expect(mayBuyReward(actor("parent", "view", "parent"))).toBe(true);
-    expect(mayBuyReward(actor("child", "none"))).toBe(false);
-  });
-
-  it("a member sees their own purchases, a Parent anyone's", () => {
-    expect(mayReadPurchaseOf(actor("child", "view"), "child")).toBe(true);
-    expect(mayReadPurchaseOf(actor("child", "edit"), "sibling")).toBe(false);
-    expect(mayReadPurchaseOf(actor("child", "none"), "child")).toBe(false);
-    expect(mayReadPurchaseOf(actor("parent", "view", "parent"), "child")).toBe(true);
   });
 });

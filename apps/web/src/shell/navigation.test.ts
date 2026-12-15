@@ -69,6 +69,7 @@ describe("navigationFor", () => {
     const modules: ModuleEntry[] = allModules.map(({ key }) => ({
       key,
       on: key !== "calendar",
+      requires: [],
       permission: key === "chat" ? "none" : "edit",
     }));
     const navigation = navigationFor(visibleSurfaces(allModules, modules), true);

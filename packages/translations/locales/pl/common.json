@@ -81,7 +81,25 @@
       "empty": "Nie ma jeszcze żadnych modułów.",
       "loadFailed": "Nie udało się wczytać modułów. Spróbuj ponownie.",
       "forbidden": "Tylko administrator może włączać i wyłączać moduły.",
-      "confirmNeeded": "Potwierdź hasło, aby włączyć lub wyłączyć moduł."
+      "confirmNeeded": "Potwierdź hasło, aby włączyć lub wyłączyć moduł.",
+      "needs_one": "Wymaga modułu {{modules}}",
+      "needs_few": "Wymaga modułów {{modules}}",
+      "needs_many": "Wymaga modułów {{modules}}",
+      "needs_other": "Wymaga modułów {{modules}}",
+      "requiresOff_one": "Najpierw włącz moduł {{modules}}.",
+      "requiresOff_few": "Najpierw włącz moduły {{modules}}.",
+      "requiresOff_many": "Najpierw włącz moduły {{modules}}.",
+      "requiresOff_other": "Najpierw włącz moduły {{modules}}.",
+      "cascade": {
+        "title": "Wyłączyć moduł {{module}}?",
+        "body_one": "Moduł {{modules}} wymaga modułu {{module}}, więc też zostanie wyłączony. Nic nie zostanie usunięte.",
+        "body_few": "Moduły {{modules}} wymagają modułu {{module}}, więc też zostaną wyłączone. Nic nie zostanie usunięte.",
+        "body_many": "Moduły {{modules}} wymagają modułu {{module}}, więc też zostaną wyłączone. Nic nie zostanie usunięte.",
+        "body_other": "Moduły {{modules}} wymagają modułu {{module}}, więc też zostaną wyłączone. Nic nie zostanie usunięte.",
+        "confirm": "Wyłącz",
+        "cancel": "Anuluj",
+        "close": "Zamknij"
+      }
     },
     "family": {
       "intro": "Nazwij rodzinę i ustaw jej strefę czasową. Nazwa jest widoczna w nagłówku aplikacji i w zaproszeniach, nigdy na stronie logowania. Nowe wydarzenia i terminy przyjmują tę strefę czasową; zapisane wcześniej zachowują swoją.",
@@ -538,7 +556,9 @@
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
     "moduleSwitchedOff": "Ten moduł jest wyłączony.",
     "modulePermissionTooLow": "Nie masz do tego uprawnień.",
-    "secondFactorEnrolmentRequired": "Aby działać jako administrator, dodaj klucz dostępu lub aplikację uwierzytelniającą albo zapisz kody odzyskiwania w Koncie › Metody logowania."
+    "secondFactorEnrolmentRequired": "Aby działać jako administrator, dodaj klucz dostępu lub aplikację uwierzytelniającą albo zapisz kody odzyskiwania w Koncie › Metody logowania.",
+    "moduleRequiresModule": "Moduł, którego to wymaga, jest wyłączony.",
+    "pointsNeedRewards": "Punkty wymagają modułu Nagrody, który jest wyłączony. Ustaw 0 punktów."
   },
   "markdownEditor": {
     "toolbar": "Formatowanie",

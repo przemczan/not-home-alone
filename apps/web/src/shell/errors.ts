@@ -17,6 +17,10 @@ export function commonErrorKey(error: unknown): string {
       return "errors.busy";
     case problemTypes.moduleSwitchedOff:
       return "errors.moduleSwitchedOff";
+    case problemTypes.moduleRequiresModule:
+      return "errors.moduleRequiresModule";
+    case problemTypes.pointsNeedRewards:
+      return "errors.pointsNeedRewards";
     case problemTypes.modulePermissionTooLow:
       return "errors.modulePermissionTooLow";
     case problemTypes.secondFactorEnrolmentRequired:

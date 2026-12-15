@@ -2,7 +2,7 @@
 
 The tasks module: things to do, given to members of the family.
 
-- [spec.md](spec.md): what a task holds, who sees and gets it, recurring tasks, approval, points and rewards, reminders, and who may do what.
+- [spec.md](spec.md): what a task holds, who sees and gets it, recurring tasks, approval, reminders, and who may do what. Points and rewards are the [rewards](../rewards/README.md) module's.
 
 ## Decisions
 

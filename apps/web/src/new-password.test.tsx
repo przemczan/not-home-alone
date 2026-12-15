@@ -1,6 +1,7 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sessionQueryKey } from "./api/session.ts";
 import { problem, renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
 
 afterEach(() => {
@@ -78,6 +79,25 @@ describe("replacing a one-time password", () => {
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/sign-in");
+  });
+
+  it("opens the page asked for when only a restored copy still asks for a new password", async () => {
+    stubApi({
+      // Answered a moment later, as a real server is, while the restored copy is all there is.
+      "GET /api/v1/session": async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return signedInAs({ passwordChangeRequired: false });
+      },
+      "GET /api/v1/modules": () => ({ modules: [] }),
+      "GET /api/v1/account/sessions": () => ({ sessions: [] }),
+    });
+    const { router, queryClient } = renderApp("/account/sessions");
+    // As restoring the offline copy does: data from before the password was replaced, out of date.
+    queryClient.setQueryData(sessionQueryKey, signedInAs({ passwordChangeRequired: true }));
+    void queryClient.invalidateQueries({ refetchType: "none" });
+
+    expect(await screen.findByRole("heading", { name: "Sessions", level: 1 })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/account/sessions");
   });
 
   it("goes home when there is nothing to replace", async () => {

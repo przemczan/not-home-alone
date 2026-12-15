@@ -105,7 +105,9 @@ const position = (memberId: string, messageId: string, minute = 0): ChatReadPosi
 function platform(): ApiRoutes {
   return {
     "GET /api/v1/session": () => signedInAs(),
-    "GET /api/v1/modules": () => ({ modules: [{ key: "chat", on: true, permission: "edit" }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "chat", on: true, requires: [], permission: "edit" }],
+    }),
     "GET /api/v1/members": () => ({ members }),
     [`GET ${CONVERSATIONS}`]: () => ({ conversations: [conversation()] }),
     [`GET ${CHAT}/unread-count`]: () => ({ count: 0 }),

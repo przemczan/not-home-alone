@@ -129,7 +129,7 @@ export function dueOn(day: string): string {
 
 /** Opens the rewards screen, live. */
 export async function openRewards(page: Page): Promise<void> {
-  await openLive(page, "/tasks/rewards");
+  await openLive(page, "/rewards");
   await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
 }
 
@@ -161,7 +161,7 @@ export async function addPointsByHand(
   page: Page,
   change: { member: string; points: number; reason: string },
 ): Promise<void> {
-  await openLive(page, "/tasks/points");
+  await openLive(page, "/rewards/points");
   await page.getByLabel("Whose history").selectOption(change.member);
   await page.getByRole("button", { name: "Add or take away points" }).click();
   const dialog = page.getByRole("dialog", { name: "Add or take away points" });

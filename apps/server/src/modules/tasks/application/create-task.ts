@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { PointsNeedRewards } from "../domain/errors.ts";
 import { newSeries, type Repeat } from "../domain/series.ts";
 import { inSeries, newTask, type NewTaskDetails, type Task } from "../domain/task.ts";
 import { mayMake, maySetPoints } from "../domain/task-permissions.ts";
@@ -25,17 +26,29 @@ export class CreateTask {
   }
 
   /**
-   * Throws `TaskActionNotAllowed` without edit or for a Child setting points, `PrivateTaskPoints`
-   * for points on a private task, `AssigneeNotAllowed` for an assignee who may not be
+   * Throws `TaskActionNotAllowed` without edit or for a Child setting points, `PointsNeedRewards`
+   * for points above 0 while Rewards is off, `PrivateTaskPoints` for points on a private task, `AssigneeNotAllowed` for an assignee who may not be
    * given it, `DueTimeNeedsDate`, `InvalidTaskText` and `InvalidRepeat` for fields the rules refuse.
    */
   async execute(actor: Actor, request: NewTaskRequest): Promise<Task> {
-    const { tasks, series, transactions, changes, notifications, members, clock, reminders } =
-      this.#writing;
+    const {
+      tasks,
+      series,
+      rewards,
+      transactions,
+      changes,
+      notifications,
+      members,
+      clock,
+      reminders,
+    } = this.#writing;
     const { repeat, ...details } = request;
     requireAllowed(mayMake(actor));
     // Only a Parent sets points; 0, the default, is no setting, so a Child may send it.
-    if ((details.points ?? 0) !== 0) requireAllowed(maySetPoints(actor));
+    if ((details.points ?? 0) !== 0) {
+      requireAllowed(maySetPoints(actor));
+      if (!rewards.isOn()) throw new PointsNeedRewards();
+    }
     const at = clock.now();
     const plain = newTask(
       { id: randomUUID(), familyId: actor.familyId, ownerId: actor.memberId, stepId: randomUUID },

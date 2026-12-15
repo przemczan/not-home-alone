@@ -1,3 +1,4 @@
+import { InvalidTaskCursor } from "../domain/errors.ts";
 import { inOpenOrder, type Task } from "../domain/task.ts";
 import type { TaskRepository } from "../ports/task-repository.ts";
 import type { Actor } from "./actor.ts";
@@ -39,7 +40,8 @@ export class ListTasks {
   }
 
   #completed(actor: Actor, cursor: string | undefined): TaskPage {
-    const position = cursor === undefined ? undefined : decodeCursor(cursor);
+    const position =
+      cursor === undefined ? undefined : decodeCursor(cursor, () => new InvalidTaskCursor());
     const after = position === undefined ? undefined : { doneAt: position.at, id: position.id };
     const rows = this.#tasks.completedTasks(
       actor.familyId,

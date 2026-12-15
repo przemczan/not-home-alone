@@ -93,6 +93,7 @@ describe("migrate", () => {
         "0043_chat_read_positions",
         "0044_chat_files",
         "0045_chat_image_copies",
+        "0046_rewards_module",
       ],
       snapshot: undefined,
     });
@@ -203,6 +204,7 @@ describe("migrate", () => {
       "0043_chat_read_positions",
       "0044_chat_files",
       "0045_chat_image_copies",
+      "0046_rewards_module",
     ]);
     database.sqlite.close();
   });
@@ -1185,6 +1187,202 @@ describe("migrate", () => {
             VALUES ('missing', 'family', 'files', 1, 'c.pdf', 'application/pdf', 20, 3);
         `),
       ).toThrow(/FOREIGN KEY constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("moves the reward permissions, notifications and switch to the rewards module", async () => {
+      const before = "0046_rewards_module";
+      const previousRelease = join(root, "before-rewards-module");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0), ('other', 0), ('kept', 0);
+        INSERT INTO member_module_permissions (family_id, member_id, module_key, permission, changed_at, changed_by_member_id)
+          VALUES ('family', 'child', 'tasks', 'edit', 5, 'parent'),
+                 ('family', 'child', 'notes', 'none', 6, 'parent');
+        INSERT INTO notification_type_settings (family_id, member_id, type, in_app, push, changed_at)
+          VALUES ('family', 'parent', 'tasks.reward-purchase-waiting', 1, 0, 7),
+                 ('family', 'child', 'tasks.purchase-given', 0, 0, 8),
+                 ('family', 'child', 'tasks.purchase-turned-down', 1, 0, 9),
+                 ('family', 'child', 'tasks.task-given', 0, 1, 10);
+        INSERT INTO notifications (id, family_id, member_id, type, module_key, item_id, namespace, title_key, body_key, params, link, created_at)
+          VALUES ('waiting', 'family', 'parent', 'tasks.reward-purchase-waiting', 'tasks', 'p1', 'tasks',
+                  'notifications.rewardPurchaseWaiting.title', 'notifications.rewardPurchaseWaiting.body', '{"points":5}', '/tasks/rewards', 11),
+                 ('given', 'family', 'child', 'tasks.purchase-given', 'tasks', 'p2', 'tasks',
+                  'notifications.purchaseGiven.title', NULL, '{}', '/tasks/rewards?purchase=p2', 12),
+                 ('turned-down', 'family', 'child', 'tasks.purchase-turned-down', 'tasks', 'p3', 'tasks',
+                  'notifications.purchaseTurnedDown.title', NULL, '{}', '/tasks/points/child', 13),
+                 ('task', 'family', 'child', 'tasks.task-given', 'tasks', 't1', 'tasks',
+                  'notifications.taskGiven.title', NULL, '{}', '/tasks/t1', 14);
+        INSERT INTO module_switches (family_id, module_key, switched_on, changed_at, changed_by_member_id)
+          VALUES ('family', 'tasks', 0, 15, 'admin'),
+                 ('other', 'tasks', 1, 16, 'admin'),
+                 ('kept', 'tasks', 0, 17, 'admin'),
+                 ('kept', 'rewards', 1, 18, 'admin');
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT * FROM member_module_permissions ORDER BY family_id, member_id, module_key",
+          )
+          .all(),
+      ).toEqual([
+        {
+          family_id: "family",
+          member_id: "child",
+          module_key: "notes",
+          permission: "none",
+          changed_at: 6,
+          changed_by_member_id: "parent",
+        },
+        {
+          family_id: "family",
+          member_id: "child",
+          module_key: "rewards",
+          permission: "edit",
+          changed_at: 5,
+          changed_by_member_id: "parent",
+        },
+        {
+          family_id: "family",
+          member_id: "child",
+          module_key: "tasks",
+          permission: "edit",
+          changed_at: 5,
+          changed_by_member_id: "parent",
+        },
+      ]);
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT member_id, type, in_app, push, changed_at FROM notification_type_settings ORDER BY changed_at",
+          )
+          .all(),
+      ).toEqual([
+        {
+          member_id: "parent",
+          type: "rewards.reward-purchase-waiting",
+          in_app: 1,
+          push: 0,
+          changed_at: 7,
+        },
+        { member_id: "child", type: "rewards.purchase-given", in_app: 0, push: 0, changed_at: 8 },
+        {
+          member_id: "child",
+          type: "rewards.purchase-turned-down",
+          in_app: 1,
+          push: 0,
+          changed_at: 9,
+        },
+        { member_id: "child", type: "tasks.task-given", in_app: 0, push: 1, changed_at: 10 },
+      ]);
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT id, type, module_key, item_id, namespace, title_key, body_key, params, link FROM notifications ORDER BY created_at",
+          )
+          .all(),
+      ).toEqual([
+        {
+          id: "waiting",
+          type: "rewards.reward-purchase-waiting",
+          module_key: "rewards",
+          item_id: "p1",
+          namespace: "rewards",
+          title_key: "notifications.rewardPurchaseWaiting.title",
+          body_key: "notifications.rewardPurchaseWaiting.body",
+          params: '{"points":5}',
+          link: "/rewards",
+        },
+        {
+          id: "given",
+          type: "rewards.purchase-given",
+          module_key: "rewards",
+          item_id: "p2",
+          namespace: "rewards",
+          title_key: "notifications.purchaseGiven.title",
+          body_key: null,
+          params: "{}",
+          link: "/rewards?purchase=p2",
+        },
+        {
+          id: "turned-down",
+          type: "rewards.purchase-turned-down",
+          module_key: "rewards",
+          item_id: "p3",
+          namespace: "rewards",
+          title_key: "notifications.purchaseTurnedDown.title",
+          body_key: null,
+          params: "{}",
+          link: "/rewards/points/child",
+        },
+        {
+          id: "task",
+          type: "tasks.task-given",
+          module_key: "tasks",
+          item_id: "t1",
+          namespace: "tasks",
+          title_key: "notifications.taskGiven.title",
+          body_key: null,
+          params: "{}",
+          link: "/tasks/t1",
+        },
+      ]);
+      expect(
+        database.sqlite
+          .prepare("SELECT * FROM module_switches ORDER BY family_id, module_key")
+          .all(),
+      ).toEqual([
+        {
+          family_id: "family",
+          module_key: "rewards",
+          switched_on: 0,
+          changed_at: 15,
+          changed_by_member_id: "admin",
+        },
+        {
+          family_id: "family",
+          module_key: "tasks",
+          switched_on: 0,
+          changed_at: 15,
+          changed_by_member_id: "admin",
+        },
+        {
+          family_id: "kept",
+          module_key: "rewards",
+          switched_on: 1,
+          changed_at: 18,
+          changed_by_member_id: "admin",
+        },
+        {
+          family_id: "kept",
+          module_key: "tasks",
+          switched_on: 0,
+          changed_at: 17,
+          changed_by_member_id: "admin",
+        },
+        {
+          family_id: "other",
+          module_key: "tasks",
+          switched_on: 1,
+          changed_at: 16,
+          changed_by_member_id: "admin",
+        },
+      ]);
       database.sqlite.close();
     });
 

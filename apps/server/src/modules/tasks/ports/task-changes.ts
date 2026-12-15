@@ -19,12 +19,11 @@ export interface TaskChanges {
   taskShown(task: ChangedTask): void;
   /** It was approved or sent back, so its status changed apart from marking done or undoing it. */
   taskStatusChanged(task: ChangedTask): void;
-  /** An entry changed the member's points: they and every Parent see them. */
+  /**
+   * Approving or undoing a task changed the member's points: they and every Parent see them. It is
+   * rewards' event, so it reaches nobody while Rewards is off (docs/rewards/spec.md, Live updates).
+   */
   pointsChanged(memberId: string): void;
-  /** A reward was made, changed or deleted: every member with view refetches the rewards. */
-  rewardChanged(rewardId: string): void;
-  /** A purchase was made, given or turned down: its buyer and every Parent see it. */
-  purchaseChanged(purchaseId: string, memberId: string): void;
   /** A comment was added to the task: everyone who sees the task hears of it. */
   commentAdded(task: ChangedTask, commentId: string): void;
   /** A comment was deleted from the task: everyone who sees the task hears of it. */

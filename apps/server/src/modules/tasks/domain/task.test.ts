@@ -17,7 +17,7 @@ import {
   needsApproval,
   newTask,
   nextCopyOf,
-  pointsAdded,
+  pointsToAdd,
   pointsMemberOf,
   sendBack,
   share,
@@ -299,6 +299,7 @@ describe("marking done and undoing it", () => {
       task({ checklist: [{ text: "Toys" }] }),
       kid("child"),
       "child",
+      true,
       later(5),
     );
     expect(changed).toBe(true);
@@ -310,15 +311,15 @@ describe("marking done and undoing it", () => {
   });
 
   it("keeps the first to mark it done, reported unchanged", () => {
-    const first = markDone(task(), kid("first"), "child", later(5)).task;
-    expect(markDone(first, kid("second"), "child", later(6))).toEqual({
+    const first = markDone(task(), kid("first"), "child", true, later(5)).task;
+    expect(markDone(first, kid("second"), "child", true, later(6))).toEqual({
       task: first,
       changed: false,
     });
   });
 
   it("opens a done task again, and refuses an open one", () => {
-    const done = markDone(task(), kid("child"), "child", later(5)).task;
+    const done = markDone(task(), kid("child"), "child", true, later(5)).task;
     const { task: undone, changed } = undoDone(done, later(6));
     expect(changed).toBe(true);
     expect(undone).toEqual({ ...task(), updatedAt: later(6) });
@@ -349,8 +350,8 @@ describe("approval", () => {
     (marker, pointsMember, points, waits) => {
       const given = task({ assigneeId: "assignee", points });
       const by = { memberId: "marker", role: marker } as const;
-      expect(needsApproval(given, by, pointsMember)).toBe(waits);
-      const { task: marked } = markDone(given, by, pointsMember, later(5));
+      expect(needsApproval(given, by, pointsMember, true)).toBe(waits);
+      const { task: marked } = markDone(given, by, pointsMember, true, later(5));
       expect(marked.status).toBe(waits ? "waiting-for-approval" : "done");
       expect(marked.done).toEqual({ by: "marker", at: later(5) });
       expect(marked.pointsMemberId).toBe("assignee");
@@ -363,21 +364,32 @@ describe("approval", () => {
   it("gives the points to the assignee, or to whoever marks an anyone task done", () => {
     expect(pointsMemberOf(task({ assigneeId: "assignee" }), "marker")).toBe("assignee");
     expect(pointsMemberOf(task({ assigneeId: null }), "marker")).toBe("marker");
-    const anyone = markDone(task({ points: 5 }), kid("marker"), "child", later(5)).task;
+    const anyone = markDone(task({ points: 5 }), kid("marker"), "child", true, later(5)).task;
     expect(anyone).toMatchObject({ status: "waiting-for-approval", pointsMemberId: "marker" });
   });
 
   it("keeps a waiting task as it is when marked done again", () => {
-    const waiting = markDone(task({ points: 5 }), kid("child"), "child", later(5)).task;
-    expect(markDone(waiting, parent("parent"), "child", later(6))).toEqual({
+    const waiting = markDone(task({ points: 5 }), kid("child"), "child", true, later(5)).task;
+    expect(markDone(waiting, parent("parent"), "child", true, later(6))).toEqual({
       task: waiting,
       changed: false,
     });
   });
 
-  it("is approved by a Parent: done, with the approver, and the points counted added", () => {
-    const waiting = markDone(task({ points: 5 }), kid("child"), "child", later(5)).task;
-    expect(pointsAdded(waiting)).toBe(false);
+  it.each([
+    ["a Child", kid("marker")],
+    ["a Parent", parent("marker")],
+  ])("never waits, nor counts as approval, while Rewards is off: marked by %s", (_who, by) => {
+    const given = task({ assigneeId: "assignee", points: 5 });
+    expect(needsApproval(given, by, "child", false)).toBe(false);
+    const { task: marked } = markDone(given, by, "child", false, later(5));
+    expect(marked).toMatchObject({ status: "done", approval: null, points: 5 });
+    expect(pointsToAdd(marked, false)).toBe(0);
+  });
+
+  it("is approved by a Parent: done, with the approver, and its points to add while Rewards is on", () => {
+    const waiting = markDone(task({ points: 5 }), kid("child"), "child", true, later(5)).task;
+    expect(pointsToAdd(waiting, true)).toBe(0);
     const { task: approved, changed } = approve(waiting, "parent", later(6));
     expect(changed).toBe(true);
     expect(approved).toEqual({
@@ -386,12 +398,13 @@ describe("approval", () => {
       approval: { by: "parent", at: later(6) },
       updatedAt: later(6),
     });
-    expect(pointsAdded(approved)).toBe(true);
+    expect(pointsToAdd(approved, true)).toBe(5);
+    expect(pointsToAdd(approved, false)).toBe(0);
   });
 
   it("is sent back by a Parent: open again with the reason, done and the next copy cleared", () => {
     const waiting = {
-      ...markDone(task({ points: 5 }), kid("child"), "child", later(5)).task,
+      ...markDone(task({ points: 5 }), kid("child"), "child", true, later(5)).task,
       nextCopyId: "next",
     };
     const { task: sent } = sendBack(waiting, "parent", "  Not tidy yet ", later(6));
@@ -401,11 +414,11 @@ describe("approval", () => {
       updatedAt: later(6),
     });
     // Marking it done again clears it.
-    expect(markDone(sent, kid("child"), "child", later(7)).task.sentBack).toBeNull();
+    expect(markDone(sent, kid("child"), "child", true, later(7)).task.sentBack).toBeNull();
   });
 
   it("refuses approving or sending back a task that isn't waiting", () => {
-    const done = markDone(task({ points: 5 }), parent("parent"), "child", later(5)).task;
+    const done = markDone(task({ points: 5 }), parent("parent"), "child", true, later(5)).task;
     for (const notWaiting of [task({ points: 5 }), done]) {
       expect(() => approve(notWaiting, "parent", later(6))).toThrow(TaskStateChanged);
       expect(() => sendBack(notWaiting, "parent", "Again", later(6))).toThrow(TaskStateChanged);
@@ -413,7 +426,7 @@ describe("approval", () => {
   });
 
   it("is cleared, with who gets the points, by undoing done, waiting or approved", () => {
-    const waiting = markDone(task({ points: 5 }), kid("child"), "child", later(5)).task;
+    const waiting = markDone(task({ points: 5 }), kid("child"), "child", true, later(5)).task;
     const approved = approve(waiting, "parent", later(6)).task;
     for (const marked of [waiting, approved]) {
       expect(undoDone(marked, later(7)).task).toEqual({
@@ -437,7 +450,7 @@ describe("points", () => {
       task: { ...open, points: 10, updatedAt: later(5) },
       changed: true,
     });
-    const waiting = markDone(open, kid("child"), "child", later(5)).task;
+    const waiting = markDone(open, kid("child"), "child", true, later(5)).task;
     expect(edit(waiting, { points: 0 }, stepIds(), later(6)).task.points).toBe(0);
     const done = approve(waiting, "parent", later(6)).task;
     expect(() => edit(done, { points: 10 }, stepIds(), later(7))).toThrow(TaskStateChanged);
@@ -453,13 +466,14 @@ describe("points", () => {
 
   it("are copied to the next copy, which gets no points member, approval or sending back", () => {
     const sent = sendBack(
-      markDone(task({ points: 5, dueDate: "2026-03-01" }), kid("child"), "child", later(5)).task,
+      markDone(task({ points: 5, dueDate: "2026-03-01" }), kid("child"), "child", true, later(5))
+        .task,
       "parent",
       "Again",
       later(6),
     ).task;
     const done = approve(
-      markDone(sent, kid("child"), "child", later(7)).task,
+      markDone(sent, kid("child"), "child", true, later(7)).task,
       "parent",
       later(8),
     ).task;
@@ -560,6 +574,7 @@ describe("the next copy of a recurring task", () => {
       ).task,
       kid("child"),
       "child",
+      true,
       later(10),
     ).task;
     return { ...done, nextCopyId: "older-copy" };
@@ -660,6 +675,6 @@ describe("the next copy of a recurring task", () => {
       { id: "copy", dueDate: "2026-03-02", stepId: stepIds(), assigneeAllowed: true },
       copyAt,
     );
-    expect(isUnchangedCopy(markDone(copy, kid("child"), "child", copyAt).task)).toBe(false);
+    expect(isUnchangedCopy(markDone(copy, kid("child"), "child", true, copyAt).task)).toBe(false);
   });
 });

@@ -2,9 +2,9 @@ import type { Clock } from "../ports/clock.ts";
 import type { CommentRepository } from "../ports/comment-repository.ts";
 import type { FamilyCalendar } from "../ports/family-calendar.ts";
 import type { Members } from "../ports/members.ts";
-import type { PointsRepository } from "../ports/points-repository.ts";
-import type { RewardRepository } from "../ports/reward-repository.ts";
+import type { RewardsSwitch } from "../ports/rewards-switch.ts";
 import type { TaskChanges } from "../ports/task-changes.ts";
+import type { TaskPoints } from "../ports/task-points.ts";
 import type { TaskNotifications } from "../ports/task-notifications.ts";
 import type { SeriesRepository } from "../ports/series-repository.ts";
 import type { TaskRepository } from "../ports/task-repository.ts";
@@ -15,8 +15,9 @@ import type { TaskReminders } from "./task-reminders.ts";
 export interface TaskWriting {
   readonly tasks: TaskRepository;
   readonly series: SeriesRepository;
-  readonly points: PointsRepository;
-  readonly rewards: RewardRepository;
+  readonly points: TaskPoints;
+  /** Whether Rewards is on, which approval and points follow. */
+  readonly rewards: RewardsSwitch;
   readonly comments: CommentRepository;
   readonly transactions: TransactionRunner;
   readonly changes: TaskChanges;

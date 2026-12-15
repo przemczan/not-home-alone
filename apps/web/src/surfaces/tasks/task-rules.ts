@@ -12,7 +12,10 @@ export interface TaskViewer {
   readonly permission: Exclude<Permission, "none">;
 }
 
-type TaskFacts = Pick<Task, "assigneeId" | "ownerId" | "private" | "status" | "doneBy" | "points">;
+type TaskFacts = Pick<
+  Task,
+  "assigneeId" | "ownerId" | "private" | "status" | "doneBy" | "points" | "pointsAdded"
+>;
 
 /** Whether the task is the viewer's own to do: given to them, or to anyone. */
 function forViewer(viewer: TaskViewer, task: TaskFacts): boolean {
@@ -25,15 +28,14 @@ export function mayMarkDone(viewer: TaskViewer, task: TaskFacts): boolean {
 }
 
 /**
- * A task waiting for approval, or done without points, is opened again by whoever marked it done
- * or by a Parent; a done task whose points were added, by a Parent alone, as the undo takes them
- * back (tasks 0003).
+ * A task that added no points, waiting or done, is opened again by whoever marked it done or by a
+ * Parent; a done task whose points were added, by a Parent alone, as the undo takes them back
+ * (tasks 0003). A task with points done while Rewards was off added none (docs/rewards/spec.md).
  */
 export function mayUndoDone(viewer: TaskViewer, task: TaskFacts): boolean {
   if (task.status === "open") return false;
   if (viewer.role === "parent") return true;
-  const pointsAdded = task.status === "done" && task.points > 0;
-  return !pointsAdded && task.doneBy === viewer.memberId;
+  return task.pointsAdded === 0 && task.doneBy === viewer.memberId;
 }
 
 /** A Parent approves a task waiting for approval, or sends it back. */
@@ -52,16 +54,8 @@ export function maySetPoints(
   return viewer.role === "parent" && !task.private && task.status !== "done";
 }
 
-/** A Parent sees every member's points and adds or takes them away by hand; a Child their own. */
-export function mayManagePoints(viewer: Pick<TaskViewer, "role">): boolean {
-  return viewer.role === "parent";
-}
-
-/**
- * A Parent makes, changes, switches off and deletes rewards, and gives or turns down the purchases
- * waiting; every member buys them.
- */
-export function mayManageRewards(viewer: Pick<TaskViewer, "role">): boolean {
+/** A Parent filters the All view to the tasks waiting for their approval. */
+export function mayFilterWaiting(viewer: Pick<TaskViewer, "role">): boolean {
   return viewer.role === "parent";
 }
 

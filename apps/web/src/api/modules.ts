@@ -20,7 +20,10 @@ export interface ModuleSwitch {
   readonly on: boolean;
 }
 
-/** Switches a module on or off for the whole instance. Admins only, with a recent sign-in. */
+/**
+ * Switches a module on or off for the whole instance. Admins only, with a recent sign-in. The
+ * modules are refetched too, as switching one off switches off those that require it (0016).
+ */
 export function useSwitchModule() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -36,6 +39,7 @@ export function useSwitchModule() {
               ),
             },
       );
+      return queryClient.invalidateQueries({ queryKey: modulesQueryKey });
     },
   });
 }

@@ -131,7 +131,9 @@ function addedId(call: ApiCall): string {
 function platform(permission: Permission = "edit"): ApiRoutes {
   return {
     "GET /api/v1/session": () => signedInAs(),
-    "GET /api/v1/modules": () => ({ modules: [{ key: "shopping-list", on: true, permission }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "shopping-list", on: true, requires: [], permission }],
+    }),
     "GET /api/v1/members": () => ({ members }),
     "GET /api/v1/shopping-list/category-order": () => ({ categories: [...CATEGORY_KEYS] }),
   };
@@ -655,7 +657,7 @@ describe("an item's details", () => {
 function platformView(): ApiRoutes {
   return {
     "GET /api/v1/modules": () => ({
-      modules: [{ key: "shopping-list", on: true, permission: "view" }],
+      modules: [{ key: "shopping-list", on: true, requires: [], permission: "view" }],
     }),
   };
 }

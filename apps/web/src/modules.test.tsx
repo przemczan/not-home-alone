@@ -12,11 +12,25 @@ afterEach(() => {
 const fixture = (on: boolean, permission: Permission = "edit"): ModuleEntry => ({
   key: FIXTURE_KEY,
   on,
+  requires: [],
   permission,
 });
 
 /** A module with no web surface, which Settings › Modules names by its key. */
-const bare: ModuleEntry = { key: "bare-module", on: false, permission: "edit" };
+const bare: ModuleEntry = { key: "bare-module", on: false, requires: [], permission: "edit" };
+
+const tasks = (on: boolean): ModuleEntry => ({
+  key: "tasks",
+  on,
+  requires: [],
+  permission: "edit",
+});
+const rewards = (on: boolean): ModuleEntry => ({
+  key: "rewards",
+  on,
+  requires: ["tasks"],
+  permission: "edit",
+});
 
 describe("a module's navigation entry", () => {
   it.each(["edit", "view"] as const)(
@@ -82,10 +96,14 @@ describe("a module's pages", () => {
 
 describe("Settings › Modules", () => {
   it("lets an admin switch each module", async () => {
+    let on = true;
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
-      "GET /api/v1/modules": () => ({ modules: [fixture(true), bare] }),
-      [`PUT /api/v1/modules/${FIXTURE_KEY}/switch`]: () => fixture(false),
+      "GET /api/v1/modules": () => ({ modules: [fixture(on), bare] }),
+      [`PUT /api/v1/modules/${FIXTURE_KEY}/switch`]: () => {
+        on = false;
+        return fixture(on);
+      },
     });
     const { user } = renderApp("/", [fixtureSurface]);
 
@@ -112,7 +130,7 @@ describe("Settings › Modules", () => {
     let confirmed = false;
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
-      "GET /api/v1/modules": () => ({ modules: [bare] }),
+      "GET /api/v1/modules": () => ({ modules: [{ ...bare, on: confirmed }] }),
       "POST /api/v1/session/confirm": () => {
         confirmed = true;
         return signedInAs();
@@ -159,5 +177,109 @@ describe("Settings › Modules", () => {
     expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("names each module, and says what a module needs while it is off", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/modules": () => ({ modules: [tasks(false), rewards(false)] }),
+    });
+    renderApp("/settings/modules");
+
+    const list = await screen.findByRole("list", { name: "Modules" });
+    expect(within(list).getByRole("switch", { name: "Tasks" })).toBeEnabled();
+    const rewardsSwitch = within(list).getByRole("switch", { name: "Rewards" });
+    expect(rewardsSwitch).not.toBeChecked();
+    expect(rewardsSwitch).toBeDisabled();
+    expect(rewardsSwitch).toHaveAccessibleDescription("Needs Tasks");
+  });
+
+  it("asks before switching off a module others need, naming them, then switches", async () => {
+    let switched = false;
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/modules": () => ({
+        modules: switched ? [tasks(false), rewards(false)] : [tasks(true), rewards(true)],
+      }),
+      "PUT /api/v1/modules/tasks/switch": () => {
+        switched = true;
+        return tasks(false);
+      },
+    });
+    const { user } = renderApp("/settings/modules");
+
+    await user.click(await screen.findByRole("switch", { name: "Tasks" }));
+    const dialog = await screen.findByRole("dialog", { name: "Switch off Tasks?" });
+    expect(dialog).toHaveAccessibleDescription(
+      "Rewards needs Tasks, so it is switched off too. Nothing is deleted.",
+    );
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+
+    await user.click(within(dialog).getByRole("button", { name: "Switch off" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(calls.filter((call) => call.method === "PUT")).toEqual([
+      expect.objectContaining({ path: "/api/v1/modules/tasks/switch", body: { on: false } }),
+    ]);
+    // The modules are read again, so Rewards, switched off with Tasks, shows off too.
+    await waitFor(() => {
+      expect(screen.getByRole("switch", { name: "Rewards" })).not.toBeChecked();
+    });
+    expect(screen.getByRole("switch", { name: "Tasks" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Rewards" })).toHaveAccessibleDescription(
+      "Needs Tasks",
+    );
+  });
+
+  it("switches nothing when the admin cancels", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/modules": () => ({ modules: [tasks(true), rewards(true)] }),
+    });
+    const { user } = renderApp("/settings/modules");
+
+    await user.click(await screen.findByRole("switch", { name: "Tasks" }));
+    const dialog = await screen.findByRole("dialog", { name: "Switch off Tasks?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(screen.getByRole("switch", { name: "Tasks" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Rewards" })).toBeChecked();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("switches off a module nothing on needs without asking", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/modules": () => ({ modules: [tasks(true), rewards(false)] }),
+      "PUT /api/v1/modules/tasks/switch": () => tasks(false),
+    });
+    const { user } = renderApp("/settings/modules");
+
+    await user.click(await screen.findByRole("switch", { name: "Tasks" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "PUT")).toBe(true);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says which module to switch on first when the server refuses", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      // Tasks went off meanwhile, unseen by this screen.
+      "GET /api/v1/modules": () => ({ modules: [tasks(true), rewards(false)] }),
+      "PUT /api/v1/modules/rewards/switch": () =>
+        problem(problemTypes.moduleRequiresModule, 409, { reasons: ["tasks"] }),
+    });
+    const { user } = renderApp("/settings/modules");
+
+    await user.click(await screen.findByRole("switch", { name: "Rewards" }));
+
+    expect(await screen.findByText("Switch on Tasks first.")).toBeVisible();
   });
 });

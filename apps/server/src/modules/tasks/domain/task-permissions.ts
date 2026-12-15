@@ -1,4 +1,4 @@
-import { pointsAdded, type Task } from "./task.ts";
+import type { Task } from "./task.ts";
 
 /** A member's permission on tasks (docs/modules/decisions/0010-permissions-and-role-defaults.md). */
 export type TaskPermission = "none" | "view" | "edit";
@@ -54,14 +54,15 @@ export function mayMarkDone(actor: TaskActor, task: Task): boolean {
 }
 
 /**
- * Undoing done, with view: a waiting task, or a done one with 0 points, by the member who marked it
- * done or a Parent; a done task whose points were added only by a Parent, as undoing it takes the
- * points back (docs/tasks/decisions/0011-approval-and-points-as-built.md).
+ * Undoing done, with view: a task that added no points, waiting or done, by the member who marked
+ * it done or a Parent; one whose points were added only by a Parent, as undoing it takes the points
+ * back (docs/tasks/decisions/0011-approval-and-points-as-built.md). `pointsAdded` is what its points
+ * history shows it added, which is none for a task done while Rewards was off.
  */
-export function mayUndoDone(actor: TaskActor, task: Task): boolean {
+export function mayUndoDone(actor: TaskActor, task: Task, pointsAdded: number): boolean {
   if (!maySee(actor, task) || !hasView(actor)) return false;
   if (isParent(actor)) return true;
-  return !pointsAdded(task) && task.done?.by === actor.memberId;
+  return pointsAdded === 0 && task.done?.by === actor.memberId;
 }
 
 /** Approving a task waiting for approval is a Parent's, with view (accounts 0018). */
@@ -80,39 +81,6 @@ export function maySendBack(actor: TaskActor, task: Task): boolean {
  */
 export function maySetPoints(actor: TaskActor): boolean {
   return hasEdit(actor) && isParent(actor);
-}
-
-/** Adding or taking away a member's points by hand is a Parent's, with view (accounts 0018). */
-export function mayAdjustPoints(actor: TaskActor): boolean {
-  return hasView(actor) && isParent(actor);
-}
-
-/** A member sees their own points total and history; a Parent sees every member's. */
-export function mayReadPointsOf(actor: TaskActor, memberId: string): boolean {
-  return hasView(actor) && (memberId === actor.memberId || isParent(actor));
-}
-
-/**
- * Making, editing, switching off and on, and deleting rewards is a Parent's, with view
- * (accounts 0018); so is seeing a switched-off reward.
- */
-export function mayManageRewards(actor: TaskActor): boolean {
-  return hasView(actor) && isParent(actor);
-}
-
-/** Any member with view buys a reward (docs/tasks/decisions/0004-rewards.md). */
-export function mayBuyReward(actor: TaskActor): boolean {
-  return hasView(actor);
-}
-
-/** Marking a purchase given or turning it down is a Parent's, with view (accounts 0018). */
-export function mayDecidePurchase(actor: TaskActor): boolean {
-  return hasView(actor) && isParent(actor);
-}
-
-/** A member sees their own purchases; a Parent sees every member's. */
-export function mayReadPurchaseOf(actor: TaskActor, buyerId: string): boolean {
-  return hasView(actor) && (buyerId === actor.memberId || isParent(actor));
 }
 
 /**

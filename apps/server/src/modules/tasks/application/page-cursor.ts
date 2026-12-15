@@ -1,5 +1,3 @@
-import { InvalidTaskCursor } from "../domain/errors.ts";
-
 /** Where a page newest first starts: after the row of `at`, ties broken by `id`. */
 export interface PagePosition {
   readonly at: Date;
@@ -14,8 +12,11 @@ export function encodeCursor(position: PagePosition): string {
   return Buffer.from(JSON.stringify([position.at.getTime(), position.id])).toString("base64url");
 }
 
-/** The position a cursor names; throws `InvalidTaskCursor` for one this module never answered. */
-export function decodeCursor(cursor: string): PagePosition {
+/**
+ * The position a cursor names; throws `invalid()` for one never answered, each list its own error.
+ * Rewards' points history pages by it too.
+ */
+export function decodeCursor(cursor: string, invalid: () => Error): PagePosition {
   try {
     const decoded: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
     if (Array.isArray(decoded) && decoded.length === 2) {
@@ -27,5 +28,5 @@ export function decodeCursor(cursor: string): PagePosition {
   } catch {
     // Not base64url JSON: as invalid as any other made-up cursor.
   }
-  throw new InvalidTaskCursor();
+  throw invalid();
 }

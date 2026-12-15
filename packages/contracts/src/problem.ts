@@ -43,6 +43,11 @@ export const problemTypes = {
   moduleNotFound: "/problems/module-not-found",
   /** The route's module is switched off for the instance; it answers again once switched on. */
   moduleSwitchedOff: "/problems/module-switched-off",
+  /**
+   * The module can't go on while a module it requires is off; `reasons` holds the keys of those
+   * modules (docs/modules/decisions/0016-required-modules.md). Answered with 409.
+   */
+  moduleRequiresModule: "/problems/module-requires-module",
   /** The member's permission on the route's module is none, or view on a route that needs edit. */
   modulePermissionTooLow: "/problems/module-permission-too-low",
   /**
@@ -119,6 +124,11 @@ export const problemTypes = {
    * waiting for approval, undoing an open task, or changing a done task's points. Answered with 409.
    */
   taskStateChanged: "/problems/task-state-changed",
+  /**
+   * A task can't have points above 0 while the rewards module is off, as nothing would add them
+   * (docs/rewards/spec.md). Answered with 409.
+   */
+  pointsNeedRewards: "/problems/points-need-rewards",
   /** The reward costs more than the buyer's points total. Answered with 409. */
   notEnoughPoints: "/problems/not-enough-points",
   /** The reward is switched off, so nobody may buy it. Answered with 409. */

@@ -43,7 +43,7 @@ const fiveSurfaces = [
 ];
 
 const allOn = (surfaces: readonly WebSurface[]): { modules: ModuleEntry[] } => ({
-  modules: surfaces.map(({ key }) => ({ key, on: true, permission: "edit" })),
+  modules: surfaces.map(({ key }) => ({ key, on: true, requires: [], permission: "edit" })),
 });
 
 function signedInWith(surfaces: readonly WebSurface[], session = signedInAs()) {
@@ -204,6 +204,7 @@ describe("the bottom bar", () => {
         modules: fiveSurfaces.map(({ key }) => ({
           key,
           on: true,
+          requires: [],
           permission: key === "shelf-two" ? "none" : "view",
         })),
       }),

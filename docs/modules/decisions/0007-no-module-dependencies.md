@@ -3,7 +3,8 @@
 Every module works on its own. A part that needs another module is hidden
 while that module is off.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: module contract and switching modules on or off](/tasks/0045fe92-cfde-47fd-abb1-c0e552ceff76).
+- **Status:** Superseded by [0016](0016-required-modules.md), 2026-12-15. Agreed
+  2026-12-12, in [Grilling: module contract and switching modules on or off](/tasks/0045fe92-cfde-47fd-abb1-c0e552ceff76).
 
 ## Context
 

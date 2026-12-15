@@ -95,6 +95,9 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     if (redirect === undefined) return <Outlet />;
     if (redirect.to === "/setup") return <Navigate to="/setup" replace />;
     if (redirect.to === "/account/new-password") {
+      // A restored offline copy may still ask for a password the member has since chosen: the
+      // server's answer, being read again now, decides, or the page asked for would be lost.
+      if (session.isFetching) return null;
       return <Navigate to="/account/new-password" replace />;
     }
     return (

@@ -35,7 +35,9 @@ afterEach(() => {
 /** The server's answers every screen needs: Anna, a Parent, with edit on the calendar. */
 const platform: ApiRoutes = {
   "GET /api/v1/session": () => signedInAs(),
-  "GET /api/v1/modules": () => ({ modules: [{ key: "calendar", on: true, permission: "edit" }] }),
+  "GET /api/v1/modules": () => ({
+    modules: [{ key: "calendar", on: true, requires: [], permission: "edit" }],
+  }),
   "GET /api/v1/members": () => ({ members: [] }),
   "GET /api/v1/calendar/participants": () => ({ participants: [] }),
 };

@@ -1,5 +1,6 @@
 import {
   problemTypes,
+  REWARDS_MODULE_KEY,
   SEND_BACK_REASON_MAX_LENGTH,
   type DeleteScope,
   type Task,
@@ -33,6 +34,7 @@ import {
   type DoneOutcome,
 } from "../../api/tasks.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { useModuleOn } from "../../shell/use-module-on.ts";
 import { tasksPath } from "./paths.ts";
 import { TaskComments } from "./task-comments.tsx";
 import { TaskForm } from "./task-form.tsx";
@@ -493,10 +495,12 @@ function useAnnounceNextCopy(): (outcome: DoneOutcome) => void {
 }
 
 /**
- * Whom it is for, its category, priority, due date and repeat, who made it, and its description.
+ * Whom it is for, its category, priority, due date, points while the member may use Rewards, and
+ * repeat, who made it, and its description.
  */
 function TaskFacts({ task }: { readonly task: Task }) {
   const { t, i18n } = useTranslation("tasks");
+  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
   const nameOf = useMemberNameOf();
   const madeBy = nameOf(task.ownerId);
 
@@ -514,7 +518,7 @@ function TaskFacts({ task }: { readonly task: Task }) {
             { label: t("task.category"), value: t(`categories.${task.category}`) },
             { label: t("task.priority"), value: <PriorityBadge priority={task.priority} /> },
             { label: t("task.dueLabel"), value: dueText(task, t, i18n.language) },
-            ...(task.points > 0
+            ...(rewardsOn && task.points > 0
               ? [{ label: t("task.pointsLabel"), value: <PointsMark points={task.points} /> }]
               : []),
             ...(task.repeat === null

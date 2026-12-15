@@ -79,7 +79,19 @@
       "empty": "No modules yet.",
       "loadFailed": "Couldn't load the modules. Try again.",
       "forbidden": "Only an admin can switch modules on or off.",
-      "confirmNeeded": "Confirm your password to switch a module on or off."
+      "confirmNeeded": "Confirm your password to switch a module on or off.",
+      "needs_one": "Needs {{modules}}",
+      "needs_other": "Needs {{modules}}",
+      "requiresOff_one": "Switch on {{modules}} first.",
+      "requiresOff_other": "Switch on {{modules}} first.",
+      "cascade": {
+        "title": "Switch off {{module}}?",
+        "body_one": "{{modules}} needs {{module}}, so it is switched off too. Nothing is deleted.",
+        "body_other": "{{modules}} need {{module}}, so they are switched off too. Nothing is deleted.",
+        "confirm": "Switch off",
+        "cancel": "Cancel",
+        "close": "Close"
+      }
     },
     "family": {
       "intro": "Name your family and set its time zone. The name shows in the app's header and on invitations, never on the sign-in page. New events and due times take the time zone; ones saved before keep theirs.",
@@ -532,7 +544,9 @@
     "generic": "Something went wrong. Try again.",
     "moduleSwitchedOff": "This module is switched off.",
     "modulePermissionTooLow": "You don't have permission for this.",
-    "secondFactorEnrolmentRequired": "Add a passkey or an authenticator app, or save your recovery codes, in Account › Sign-in methods to act as an admin."
+    "secondFactorEnrolmentRequired": "Add a passkey or an authenticator app, or save your recovery codes, in Account › Sign-in methods to act as an admin.",
+    "moduleRequiresModule": "A module this needs is switched off.",
+    "pointsNeedRewards": "Points need Rewards, which is switched off. Set the points to 0."
   },
   "markdownEditor": {
     "toolbar": "Formatting",

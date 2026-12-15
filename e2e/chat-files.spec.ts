@@ -259,6 +259,9 @@ test("a file over the size limit an admin lowered shows the limit in the compose
   await sizeLimit.fill("1");
   await save.click();
   await expect(saved).toBeVisible();
+  // Dismissed, so the toast of the save that gives the limit back stands alone.
+  await admin.getByRole("button", { name: "Dismiss" }).click();
+  await expect(saved).toBeHidden();
   try {
     await openChat(anna);
     await openConversation(anna, GENERAL);

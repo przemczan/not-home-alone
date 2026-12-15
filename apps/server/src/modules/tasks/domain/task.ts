@@ -343,35 +343,43 @@ export function pointsMemberOf(task: Task, markerId: string): string {
 }
 
 /**
- * Whether marking the task done waits for a Parent's approval: it has points, a Child marks it
- * done, and the member who gets the points is not a Parent. A removed or unknown points member,
- * `undefined` here, counts as not a Parent, so a doubt waits rather than adds points (tasks 0011).
+ * Whether marking the task done waits for a Parent's approval: Rewards is on, the task has points,
+ * a Child marks it done, and the member who gets the points is not a Parent. A removed or unknown
+ * points member, `undefined` here, counts as not a Parent, so a doubt waits rather than adds points
+ * (tasks 0011). While Rewards is off nothing adds points, so nothing waits (docs/rewards/spec.md).
  */
 export function needsApproval(
   task: Task,
   marker: Marker,
   pointsMemberRole: MemberRole | undefined,
+  rewardsOn: boolean,
 ): boolean {
-  return task.points > 0 && marker.role === "child" && pointsMemberRole !== "parent";
+  return rewardsOn && task.points > 0 && marker.role === "child" && pointsMemberRole !== "parent";
 }
 
 /**
  * Marks an open task done by the marker, whatever its steps (tasks 0001): waiting for approval when
  * {@link needsApproval} says so, otherwise done at once. A Parent marking a Child's task with
- * points done counts as approving it, so they are recorded as its approver. A done or waiting task
- * keeps who marked it done first, so two members marking it at once both see who did it first.
- * `pointsMemberRole` is the role of {@link pointsMemberOf}'s member, undefined for one removed.
+ * points done counts as approving it, so they are recorded as its approver, while Rewards is on.
+ * A done or waiting task keeps who marked it done first, so two members marking it at once both see
+ * who did it first. `pointsMemberRole` is the role of {@link pointsMemberOf}'s member, undefined for
+ * one removed.
  */
 export function markDone(
   task: Task,
   marker: Marker,
   pointsMemberRole: MemberRole | undefined,
+  rewardsOn: boolean,
   at: Date,
 ): TaskChange {
   if (task.status !== "open") return { task, changed: false };
-  const waits = needsApproval(task, marker, pointsMemberRole);
+  const waits = needsApproval(task, marker, pointsMemberRole, rewardsOn);
   const approvedNow =
-    !waits && task.points > 0 && marker.role === "parent" && pointsMemberRole !== "parent";
+    rewardsOn &&
+    !waits &&
+    task.points > 0 &&
+    marker.role === "parent" &&
+    pointsMemberRole !== "parent";
   return {
     task: {
       ...task,
@@ -387,11 +395,12 @@ export function markDone(
 }
 
 /**
- * Whether the task's points were added to its points member: it is done with points. The points
- * lock keeps a done task's points as they were added, so undoing it takes the same back.
+ * The points a task just done, at once or by approval, adds to its points member: its points while
+ * Rewards is on, none while it is off (docs/rewards/spec.md). Undoing it takes back what its points
+ * history shows it added, not this, as Rewards may have been switched since.
  */
-export function pointsAdded(task: Task): boolean {
-  return task.status === "done" && task.points > 0;
+export function pointsToAdd(task: Task, rewardsOn: boolean): number {
+  return rewardsOn && task.status === "done" ? task.points : 0;
 }
 
 /**
@@ -430,8 +439,8 @@ export function sendBack(task: Task, by: string, reason: string, at: Date): Task
 
 /**
  * Opens a done or waiting task again, clearing who marked it done, who gets its points, its
- * approval and the next copy it made, which the application takes back or keeps; its points, if
- * added, are the application's to take back. An open task is `TaskStateChanged`.
+ * approval and the next copy it made, which the application takes back or keeps; the points it
+ * added, if any, are the application's to take back. An open task is `TaskStateChanged`.
  */
 export function undoDone(task: Task, at: Date): TaskChange {
   if (task.status === "open") throw new TaskStateChanged("An open task isn't done.");

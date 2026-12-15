@@ -45,7 +45,9 @@ const existing = (overrides: Partial<CalendarFeedLink> = {}): CalendarFeedLink =
 /** The server's answers every screen needs; the member is an admin unless told otherwise. */
 const platform = (isAdmin = true): ApiRoutes => ({
   "GET /api/v1/session": () => signedInAs({ isAdmin }),
-  "GET /api/v1/modules": () => ({ modules: [{ key: "calendar", on: true, permission: "edit" }] }),
+  "GET /api/v1/modules": () => ({
+    modules: [{ key: "calendar", on: true, requires: [], permission: "edit" }],
+  }),
   "GET /api/v1/members": () => ({ members: [] }),
 });
 

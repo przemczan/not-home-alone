@@ -4,6 +4,7 @@ import {
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
+  REWARDS_MODULE_KEY,
   SHOPPING_LIST_MODULE_KEY,
   TASKS_MODULE_KEY,
   type ProblemType,
@@ -71,6 +72,7 @@ const childDefaults = [
   { key: CALENDAR_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
   { key: CHAT_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
   { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
+  { key: REWARDS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
   { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
   { key: FIXTURE_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
 ];
@@ -104,6 +106,7 @@ describe("GET and PUT /api/v1/members/:memberId/permissions", () => {
         { key: CALENDAR_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
         { key: CHAT_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
         { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
+        { key: REWARDS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
         { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
         { key: FIXTURE_MODULE_KEY, permission: "edit", roleDefault: "view", overridden: true },
       ],
@@ -284,12 +287,13 @@ describe("a changed permission", () => {
     const modules = await get("/api/v1/modules", child.cookie);
     expect(modules.json()).toEqual({
       modules: [
-        { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
-        { key: CALENDAR_MODULE_KEY, on: true, permission: "view" },
-        { key: CHAT_MODULE_KEY, on: true, permission: "edit" },
-        { key: TASKS_MODULE_KEY, on: true, permission: "view" },
-        { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
-        { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },
+        { key: SHOPPING_LIST_MODULE_KEY, on: true, requires: [], permission: "edit" },
+        { key: CALENDAR_MODULE_KEY, on: true, requires: [], permission: "view" },
+        { key: CHAT_MODULE_KEY, on: true, requires: [], permission: "edit" },
+        { key: TASKS_MODULE_KEY, on: true, requires: [], permission: "view" },
+        { key: REWARDS_MODULE_KEY, on: true, requires: [TASKS_MODULE_KEY], permission: "view" },
+        { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" },
+        { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "none" },
       ],
     });
     expectProblem(

@@ -85,61 +85,22 @@ export class TaskStateChanged extends TasksError {
   }
 }
 
+/**
+ * Points above 0 on a task while Rewards is off, as nothing would add them
+ * (docs/rewards/spec.md, While Rewards is off).
+ */
+export class PointsNeedRewards extends TasksError {
+  override readonly name = "PointsNeedRewards";
+  constructor() {
+    super("A task can't have points while Rewards is off.");
+  }
+}
+
 /** A private task always has 0 points, its owner a Parent too (tasks 0011). */
 export class PrivateTaskPoints extends TasksError {
   override readonly name = "PrivateTaskPoints";
   constructor() {
     super("A private task has no points.");
-  }
-}
-
-/** A change to points by hand the rules refuse: 0, beyond ±1000, or without a reason. */
-export class InvalidPointsAdjustment extends TasksError {
-  override readonly name = "InvalidPointsAdjustment";
-}
-
-/** No member with the id who isn't removed, so their points can't be changed by hand. */
-export class MemberNotFound extends TasksError {
-  override readonly name = "MemberNotFound";
-  constructor() {
-    super("There is no such member.");
-  }
-}
-
-/** A reward's name, description or cost the rules refuse (docs/tasks/spec.md, Rewards). */
-export class InvalidReward extends TasksError {
-  override readonly name = "InvalidReward";
-}
-
-/** No reward with the id in the caller's family, or a switched-off one a Child can't see. */
-export class RewardNotFound extends TasksError {
-  override readonly name = "RewardNotFound";
-  constructor() {
-    super("There is no such reward.");
-  }
-}
-
-/** No purchase with the id that the caller may see: a Child sees only their own. */
-export class PurchaseNotFound extends TasksError {
-  override readonly name = "PurchaseNotFound";
-  constructor() {
-    super("There is no such purchase.");
-  }
-}
-
-/** The reward is switched off, so nobody buys it. */
-export class RewardSwitchedOff extends TasksError {
-  override readonly name = "RewardSwitchedOff";
-  constructor() {
-    super("The reward is switched off.");
-  }
-}
-
-/** The reward costs more than the buyer's points total, which may already be below 0. */
-export class NotEnoughPoints extends TasksError {
-  override readonly name = "NotEnoughPoints";
-  constructor() {
-    super("You don't have enough points for this reward.");
   }
 }
 
@@ -172,14 +133,6 @@ export class UnknownMention extends TasksError {
   override readonly name = "UnknownMention";
   constructor() {
     super("The comment mentions someone who isn't a member of the family.");
-  }
-}
-
-/** The purchase was already given or turned down, most often by another Parent first. */
-export class PurchaseAlreadyDecided extends TasksError {
-  override readonly name = "PurchaseAlreadyDecided";
-  constructor() {
-    super("The purchase was already given or turned down.");
   }
 }
 

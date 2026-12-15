@@ -2,8 +2,6 @@ import {
   commentAddedEvent,
   commentDeletedEvent,
   pointsChangedEvent,
-  purchaseChangedEvent,
-  rewardChangedEvent,
   taskChangedEvent,
   taskCreatedEvent,
   taskDeletedEvent,
@@ -11,6 +9,7 @@ import {
   taskShownEvent,
   taskStatusChangedEvent,
   taskUndoneEvent,
+  type LiveEventPayload,
   type TasksLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
@@ -21,15 +20,21 @@ import type { ChangedTask, TaskChanges } from "../../ports/task-changes.ts";
 const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
 
 /**
+ * The events tasks publishes: its own, and rewards' `points-changed` when approving or undoing a
+ * task changes a member's points. The stream reads an event's module from its type, so that one is
+ * gated by Rewards' switch and permission, not tasks'.
+ */
+type TaskLiveEvent = TasksLiveEvent | LiveEventPayload<typeof pointsChangedEvent>;
+
+/**
  * Sends the module's changes to open screens as its live events: a private task's, and its
- * comments', to its owner alone, and a member's points and purchases to them and every Parent,
- * who alone see them. Every member with view sees the rewards.
+ * comments', to its owner alone, and a member's points to them and every Parent, who alone see them.
  */
 export class LiveTaskChanges implements TaskChanges {
-  readonly #events: LiveEvents<TasksLiveEvent>;
+  readonly #events: LiveEvents<TaskLiveEvent>;
   readonly #members: Pick<Members, "parents">;
 
-  constructor(events: LiveEvents<TasksLiveEvent>, members: Pick<Members, "parents">) {
+  constructor(events: LiveEvents<TaskLiveEvent>, members: Pick<Members, "parents">) {
     this.#events = events;
     this.#members = members;
   }
@@ -62,21 +67,12 @@ export class LiveTaskChanges implements TaskChanges {
     this.#events.publish({ type: taskStatusChangedEvent.type, taskId: task.id }, audienceOf(task));
   }
 
+  /** Rewards' audience for it: the member and every Parent, each once. */
   pointsChanged(memberId: string): void {
+    const parentIds = this.#members.parents().map((parent) => parent.memberId);
     this.#events.publish(
       { type: pointsChangedEvent.type, memberId },
-      this.#memberAndParents(memberId),
-    );
-  }
-
-  rewardChanged(rewardId: string): void {
-    this.#events.publish({ type: rewardChangedEvent.type, rewardId }, everyoneWithView);
-  }
-
-  purchaseChanged(purchaseId: string, memberId: string): void {
-    this.#events.publish(
-      { type: purchaseChangedEvent.type, purchaseId, memberId },
-      this.#memberAndParents(memberId),
+      { audience: { kind: "members", memberIds: [...new Set([memberId, ...parentIds])] } },
     );
   }
 
@@ -92,12 +88,6 @@ export class LiveTaskChanges implements TaskChanges {
       { type: commentDeletedEvent.type, taskId: task.id, commentId },
       audienceOf(task),
     );
-  }
-
-  /** The member and every Parent, each once. */
-  #memberAndParents(memberId: string): PublishOptions {
-    const parentIds = this.#members.parents().map((parent) => parent.memberId);
-    return { audience: { kind: "members", memberIds: [...new Set([memberId, ...parentIds])] } };
   }
 }
 

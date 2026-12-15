@@ -104,7 +104,9 @@ function platform(
 ): ApiRoutes {
   return {
     "GET /api/v1/session": () => signedInAs({}, { name: null, timeZone: familyZone }),
-    "GET /api/v1/modules": () => ({ modules: [{ key: "calendar", on: true, permission }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "calendar", on: true, requires: [], permission }],
+    }),
     "GET /api/v1/members": () => ({ members }),
     "GET /api/v1/calendar/occurrences": () => ({ occurrences: occurrences() }),
     "GET /api/v1/calendar/birthdays": () => ({ birthdays: [] }),

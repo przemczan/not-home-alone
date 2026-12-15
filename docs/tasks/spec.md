@@ -1,8 +1,8 @@
 # Tasks spec
 
 Tasks is a module for things to do in the family: what a task holds, who sees
-and gets it, recurring tasks, approval, points and rewards, comments,
-reminders, and who may do what. Open questions are in the [README](README.md#open-questions).
+and gets it, recurring tasks, approval, comments, reminders, and who may do
+what. Points and rewards are the [rewards](../rewards/spec.md) module's. Open questions are in the [README](README.md#open-questions).
 
 ## The module
 
@@ -113,46 +113,19 @@ the next one.
   back ([0008](decisions/0008-edit-and-delete.md)).
 - **Points:** only a Parent sets or changes a task's points, 0 to 100; a task
   a Child makes has 0. A task's points change only while it is open or
-  waiting. A Parent may add or take away points from a member's total by
-  hand, with a reason.
-- **Who sees points:** each member sees their own total and history; a Parent
-  sees everyone's. A total may go below zero.
-- **Points history:** every change to a member's points is kept: approvals,
-  undone approvals, changes by hand and rewards bought. An entry keeps the
-  task's title and stays when the task is deleted.
+  waiting.
+- Points totals, the points history and changes by hand are in
+  [rewards](../rewards/spec.md#points).
+- **While Rewards is off** ([rewards](../rewards/spec.md#while-rewards-is-off)):
+  marking done never waits for approval and adds no points; a task with
+  points above 0 can't be made or changed (409 `points-need-rewards`); tasks
+  already waiting stay waiting, and a Parent may approve them, adding no
+  points, or send them back; undo takes back only the points the history
+  shows were added for that task.
 
 ## Rewards
 
-From [0004](decisions/0004-rewards.md):
-
-- Parents create, edit, switch off and delete rewards: a name, a description
-  and a cost in points.
-- Any member spends points on an active reward they can afford; the points
-  are taken at once.
-- A Child's purchase waits until a Parent marks it given, or turns it down
-  and the points come back. A Parent's is given at once.
-- **Limits:** a reward's name is 1–80 characters once trimmed, its
-  description up to 500, and its cost a whole number of points from 1 to
-  10,000.
-- **Switched off:** a switched-off reward can't be bought. Members see only
-  active rewards; Parents see switched-off ones too, marked as off.
-- **Can afford:** a member's total is at least the cost. A total may already
-  be below zero after an undo, and then nothing is affordable. Buying checks
-  the total and takes the points in one transaction, so two purchases can't
-  spend the same points.
-- **A purchase keeps** the reward's name and cost from when it was bought.
-  Editing a reward never changes its purchases; deleting it keeps them, no
-  longer linked to it, and one still waiting may still be given or turned
-  down.
-- **Turning down** needs no reason; the purchase's own points go back.
-  Deciding a purchase already given or turned down is refused.
-- **Who sees purchases:** a member sees their own; a Parent sees everyone's.
-- **Points history:** buying writes a `reward-bought` entry taking the cost,
-  and turning down a `reward-refunded` entry giving it back, each naming the
-  purchase.
-- **Removed members:** their purchases stay in the history. A waiting one
-  leaves the Parents' waiting list, and the Parents' notifications about it
-  are withdrawn.
+Moved to the [rewards](../rewards/spec.md#rewards-and-purchases) module.
 
 ## Comments
 
@@ -237,17 +210,8 @@ As built ([0012](decisions/0012-reminders-as-built.md)):
 - Each of the three is visible only while the member may see the task, and is
   withdrawn when the task is deleted. Approving or sending back withdraws
   nothing ([0011](decisions/0011-approval-and-points-as-built.md)).
-- **`tasks.reward-purchase-waiting`**, "A Child's reward purchase is
-  waiting": sent to every Parent when a Child buys a reward, with the
-  Child's name, the reward and its points. Withdrawn once the purchase is
-  given or turned down, or its buyer is removed. A Parent's own purchase,
-  given at once, sends nothing.
-- **`tasks.purchase-given`**, "Your purchase was given": sent to the Child
-  when a Parent marks their purchase given.
-- **`tasks.purchase-turned-down`**, "Your purchase was turned down": sent to
-  the Child, with the points given back.
-- The three rewards notifications link to the Rewards screen and are visible
-  only to the buyer and Parents.
+- The reward purchase notifications are the
+  [rewards](../rewards/spec.md#notifications) module's.
 - **`tasks.mentioned`**, "Someone mentioned you in a comment": sent to each
   member a comment mentions, once however often they are mentioned, never to
   its author, with the author's name and the task's title, never the
@@ -262,17 +226,12 @@ As built ([0012](decisions/0012-reminders-as-built.md)):
 
 - Events, ids only: `tasks.task-created`, `task-changed` (fields, checklist,
   giving, ticking a step), `task-done`, `task-undone`, `task-deleted`,
-  `task-shown`, `task-status-changed` (approve and send back),
-  `points-changed`, `reward-changed` (a reward made, changed, switched off or
-  on, or deleted), `purchase-changed` (bought, given or turned down), and
+  `task-shown`, `task-status-changed` (approve and send back), and
   `comment-added` and `comment-deleted`, each with the task's and the
-  comment's ids ([live-updates](../live-updates/spec.md)).
+  comment's ids ([live-updates](../live-updates/spec.md)). The points, reward
+  and purchase events are [rewards](../rewards/spec.md#live-updates)'.
 - **Audiences:** a private task's events, its comments' too, reach only its
-  owner; a shared task's reach every member with view. `points-changed` reaches the member
-  whose points changed and every Parent
-  ([0011](decisions/0011-approval-and-points-as-built.md)). `reward-changed`
-  reaches every member with view; `purchase-changed` reaches the buyer and
-  every Parent.
+  owner; a shared task's reach every member with view.
 - Sharing a private task sends `task-shown` to every member with view. A
   shared task never turns private, so no event hides one.
 - A repeated done, tick or share changes nothing and sends nothing.
@@ -294,8 +253,9 @@ Tasks departs from the default meaning of edit and delete
 | Delete a comment | its author, a Parent or an admin |
 | Delete a task | its owner, a Parent or an admin |
 | Set a task's points; approve or send back; undo an approval | a Parent |
-| Add or take away points by hand | a Parent |
-| Manage rewards; mark a purchase given or turn it down | a Parent |
+
+Points by hand, rewards and purchases are in
+[rewards](../rewards/spec.md#who-may-do-what).
 
 A private task is seen and changed only by its owner
 ([0007](decisions/0007-private-tasks.md)). The Parent-only actions are rows of

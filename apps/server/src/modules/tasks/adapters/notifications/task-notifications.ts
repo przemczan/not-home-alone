@@ -1,7 +1,6 @@
 import { TASKS_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModuleMembers, ModulePlatform } from "../../../../platform/modules/index.ts";
 import type { TaskComment } from "../../domain/comment.ts";
-import type { Purchase } from "../../domain/reward-purchase.ts";
 import type { TaskNotifications } from "../../ports/task-notifications.ts";
 
 // The notification types' names, `tasks.<name>` in full, as tasks.module.ts declares them.
@@ -9,13 +8,7 @@ export const TASK_GIVEN = "task-given";
 export const TASK_WAITING_FOR_APPROVAL = "task-waiting-for-approval";
 export const TASK_APPROVED = "task-approved";
 export const TASK_SENT_BACK = "task-sent-back";
-export const REWARD_PURCHASE_WAITING = "reward-purchase-waiting";
-export const PURCHASE_GIVEN = "purchase-given";
-export const PURCHASE_TURNED_DOWN = "purchase-turned-down";
 export const MENTIONED = "mentioned";
-
-/** The app's path of the rewards, which a notification of a purchase opens. */
-export const REWARDS_PATH = "/tasks/rewards";
 
 /** The app's path of a task, which a notification of it opens. */
 export function taskPath(taskId: string): string {
@@ -25,21 +18,19 @@ export function taskPath(taskId: string): string {
 /**
  * Sends tasks' notifications through the platform's notifications port, each opening its task:
  * `task-given` with the giver's name, `task-waiting-for-approval` with the marker's name and the
- * points, `task-approved` with the points and `task-sent-back` with the reason. The bodies with
- * points are plural, so they get `count` besides `points`
- * (docs/tasks/decisions/0011-approval-and-points-as-built.md). A purchase's open the rewards, its
- * id their item: `reward-purchase-waiting` with the buyer's name, the reward's name and the points,
- * `purchase-given` with the reward's name and `purchase-turned-down` with the points given back.
- * `mentioned` opens its task too, but its item is the comment's id, so deleting the comment takes
- * it back; it carries the author's name and the task's title, never the comment's text.
+ * points, `task-approved` with the points it added and `task-sent-back` with the reason. The
+ * bodies with points are plural, so they get `count` besides `points`
+ * (docs/tasks/decisions/0011-approval-and-points-as-built.md). `mentioned` opens its task too, but
+ * its item is the comment's id, so deleting the comment takes it back; it carries the author's name
+ * and the task's title, never the comment's text. Purchases' notifications are rewards'.
  */
 export class PlatformTaskNotifications implements TaskNotifications {
   readonly #notifications: ModulePlatform["notifications"];
-  readonly #members: Pick<ModuleMembers, "find" | "parents">;
+  readonly #members: Pick<ModuleMembers, "find">;
 
   constructor(
     notifications: ModulePlatform["notifications"],
-    members: Pick<ModuleMembers, "find" | "parents">,
+    members: Pick<ModuleMembers, "find">,
   ) {
     this.#notifications = notifications;
     this.#members = members;
@@ -101,44 +92,6 @@ export class PlatformTaskNotifications implements TaskNotifications {
     this.#notifications.withdraw({ moduleKey: TASKS_MODULE_KEY, itemId: taskId });
   }
 
-  async rewardPurchaseWaiting(purchase: Purchase, parentIds: readonly string[]): Promise<void> {
-    if (parentIds.length === 0) return;
-    await this.#notifyOfPurchase(REWARD_PURCHASE_WAITING, purchase.id, parentIds, {
-      memberName: this.#nameOf(purchase.memberId),
-      rewardName: purchase.rewardName,
-      points: purchase.points,
-      count: purchase.points,
-    });
-  }
-
-  async purchaseGiven(purchase: Purchase): Promise<void> {
-    await this.#notifyOfPurchase(PURCHASE_GIVEN, purchase.id, [purchase.memberId], {
-      rewardName: purchase.rewardName,
-    });
-  }
-
-  async purchaseTurnedDown(purchase: Purchase): Promise<void> {
-    await this.#notifyOfPurchase(PURCHASE_TURNED_DOWN, purchase.id, [purchase.memberId], {
-      rewardName: purchase.rewardName,
-      points: purchase.points,
-      count: purchase.points,
-    });
-  }
-
-  /**
-   * Withdraws by item, so only the Parents' are taken: the buyer's own notification of the same
-   * purchase, that it was given or turned down, stays.
-   */
-  purchaseWaitingTakenBack(purchaseId: string): void {
-    const parentIds = this.#members.parents().map((parent) => parent.memberId);
-    if (parentIds.length === 0) return;
-    this.#notifications.withdraw({
-      moduleKey: TASKS_MODULE_KEY,
-      itemId: purchaseId,
-      memberIds: parentIds,
-    });
-  }
-
   async mentioned(
     comment: Pick<TaskComment, "id" | "authorId">,
     task: { readonly id: string; readonly title: string },
@@ -170,21 +123,6 @@ export class PlatformTaskNotifications implements TaskNotifications {
       itemId: taskId,
       params,
       link: taskPath(taskId),
-    });
-  }
-
-  async #notifyOfPurchase(
-    name: string,
-    purchaseId: string,
-    memberIds: readonly string[],
-    params: Record<string, string | number>,
-  ): Promise<void> {
-    await this.#notifications.notify({
-      type: `${TASKS_MODULE_KEY}.${name}`,
-      recipients: { kind: "members", memberIds: [...memberIds] },
-      itemId: purchaseId,
-      params,
-      link: REWARDS_PATH,
     });
   }
 

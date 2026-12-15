@@ -1,4 +1,4 @@
-import { taskViews, type Task, type TaskView } from "@nothomealone/contracts";
+import { REWARDS_MODULE_KEY, taskViews, type Task, type TaskView } from "@nothomealone/contracts";
 import {
   Alert,
   Button,
@@ -16,8 +16,10 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCompletedTasks, useTasks } from "../../api/tasks.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
-import { newTaskPath, pointsPath, rewardsPath, taskPath } from "./paths.ts";
-import { mayEdit, mayManagePoints } from "./task-rules.ts";
+import { useModuleOn } from "../../shell/use-module-on.ts";
+import { pointsPath, rewardsPath } from "../../shell/rewards-paths.ts";
+import { newTaskPath, taskPath } from "./paths.ts";
+import { mayEdit, mayFilterWaiting } from "./task-rules.ts";
 import {
   Assignee,
   checklistProgress,
@@ -46,6 +48,7 @@ export function TasksPage() {
   const { t } = useTranslation("tasks");
   const tabsId = useId();
   const viewer = useTaskViewer();
+  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
   const [view, setView] = useState<TaskView>("mine");
 
   return (
@@ -54,20 +57,24 @@ export function TasksPage() {
         title={t("list.title")}
         actions={
           <>
-            <RouterButtonLink
-              to={pointsPath}
-              variant="secondary"
-              iconLeft={<Icon name="activity" size={14} />}
-            >
-              {t("list.points")}
-            </RouterButtonLink>
-            <RouterButtonLink
-              to={rewardsPath}
-              variant="secondary"
-              iconLeft={<Icon name="shopping-cart" size={14} />}
-            >
-              {t("list.rewards")}
-            </RouterButtonLink>
+            {rewardsOn ? (
+              <>
+                <RouterButtonLink
+                  to={pointsPath}
+                  variant="secondary"
+                  iconLeft={<Icon name="activity" size={14} />}
+                >
+                  {t("list.points")}
+                </RouterButtonLink>
+                <RouterButtonLink
+                  to={rewardsPath}
+                  variant="secondary"
+                  iconLeft={<Icon name="shopping-cart" size={14} />}
+                >
+                  {t("list.rewards")}
+                </RouterButtonLink>
+              </>
+            ) : null}
             {viewer !== undefined && mayEdit(viewer) ? (
               <RouterButtonLink to={newTaskPath} iconLeft={<Icon name="plus" size={14} />}>
                 {t("list.addTask")}
@@ -93,7 +100,7 @@ export function TasksPage() {
         ) : (
           <OpenTasks
             view={view}
-            filterable={view === "all" && viewer !== undefined && mayManagePoints(viewer)}
+            filterable={view === "all" && viewer !== undefined && mayFilterWaiting(viewer)}
           />
         )}
       </TabPanel>
@@ -185,6 +192,7 @@ function TaskCards({
   readonly empty?: keyof typeof emptyKeys;
 }) {
   const { t } = useTranslation("tasks");
+  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
   if (tasks.length === 0) {
     return (
       <Card padding="none">
@@ -197,7 +205,7 @@ function TaskCards({
       <ul aria-label={t(`views.${view}`)} className="m-0 flex list-none flex-col p-0">
         {tasks.map((task) => (
           <li key={task.id} className="border-t border-solid border-border first:border-t-0">
-            <TaskCard task={task} />
+            <TaskCard task={task} showPoints={rewardsOn} />
           </li>
         ))}
       </ul>
@@ -205,8 +213,11 @@ function TaskCards({
   );
 }
 
-/** The whole row is the link: its name starts with the task's title. */
-function TaskCard({ task }: { readonly task: Task }) {
+/**
+ * The whole row is the link: its name starts with the task's title. Its points show only while
+ * the member may use Rewards.
+ */
+function TaskCard({ task, showPoints }: { readonly task: Task; readonly showPoints: boolean }) {
   const { t, i18n } = useTranslation("tasks");
   const due = dueText(task, t, i18n.language);
   const progress = checklistProgress(task, t);
@@ -247,7 +258,7 @@ function TaskCard({ task }: { readonly task: Task }) {
               {progress}
             </span>
           )}{" "}
-          {task.points > 0 ? (
+          {showPoints && task.points > 0 ? (
             <>
               <PointsMark points={task.points} />{" "}
             </>

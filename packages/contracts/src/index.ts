@@ -312,6 +312,7 @@ export * from "./calendar/index.ts";
 export * from "./chat/index.ts";
 export * from "./notes/index.ts";
 export * from "./repeat.ts";
+export * from "./rewards/index.ts";
 export * from "./shopping-list/index.ts";
 export * from "./tasks/index.ts";
 export {

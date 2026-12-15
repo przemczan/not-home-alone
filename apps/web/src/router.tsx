@@ -96,7 +96,7 @@ function createRouteTree(
   const modulesSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/modules",
-    component: () => <ModulesSettingsPage surfaces={surfaces} />,
+    component: ModulesSettingsPage,
   });
   const familySettingsRoute = createRoute({
     getParentRoute: () => rootRoute,

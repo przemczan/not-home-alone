@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { approvalUndoneEntry, type PointsEntry } from "../domain/points.ts";
-import { pointsAdded, undoDone, type Task } from "../domain/task.ts";
+import { approvalUndoneEntry, type TaskPointsEntry } from "../domain/task-points.ts";
+import { undoDone, type Task } from "../domain/task.ts";
 import { mayUndoDone } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { removeUnchangedNextCopy, type NextCopyOutcome } from "./series-copies.ts";
@@ -17,7 +17,10 @@ export interface UndoneDone {
 /**
  * Opens a done or waiting task again (docs/tasks/decisions/0011-approval-and-points-as-built.md):
  * before its points were added, the member who marked it done or a Parent may; after, only a
- * Parent, and an `approval-undone` entry takes them back in the same transaction. The next copy
+ * Parent, and an `approval-undone` entry takes them back in the same transaction. What it takes
+ * back is what the task's points history shows it added, so a task approved while Rewards was off
+ * takes back nothing, and one approved before Rewards went off takes its points back all the same
+ * (docs/rewards/spec.md, While Rewards is off). The next copy
  * marking it done made is removed while nobody has changed it, and kept otherwise. Undoing an open
  * task is `TaskStateChanged`: the client shows it as done, so another member undid it first.
  */
@@ -38,13 +41,13 @@ export class UndoTaskDone {
       const found = visibleTask(tasks, actor, taskId);
       const at = clock.now();
       const change = undoDone(found, at);
-      requireAllowed(mayUndoDone(actor, found));
+      const added = points.addedFor(actor.familyId, found.id);
+      requireAllowed(mayUndoDone(actor, found, added));
       const removed = removeUnchangedNextCopy(this.#writing, actor.familyId, found.nextCopyId, at);
       tasks.update(change.task);
       reminders.syncTask(change.task);
-      const taken: PointsEntry | null = pointsAdded(found)
-        ? approvalUndoneEntry(found, actor.memberId, randomUUID(), at)
-        : null;
+      const taken: TaskPointsEntry | null =
+        added === 0 ? null : approvalUndoneEntry(found, added, actor.memberId, randomUUID(), at);
       if (taken !== null) points.add(taken);
       return { task: change.task, removal: removed, entry: taken };
     });

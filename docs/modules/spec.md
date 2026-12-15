@@ -9,7 +9,9 @@ the rules for switching one. Open questions are in the [README](README.md#open-q
 - The initial modules: [shopping list](../shopping-list/spec.md),
   [notes](../notes/spec.md), [chat](../chat/spec.md),
   [tasks](../tasks/spec.md) and [calendar](../calendar/spec.md); later ones are
-  in [product](../product/spec.md#later-modules).
+  in [product](../product/spec.md#later-modules). [Rewards](../rewards/spec.md)
+  was split out of tasks and requires it
+  ([0016](decisions/0016-required-modules.md)).
 - A module is code in the monorepo, built into every release; third-party
   plugins are out of scope ([0002](decisions/0002-built-in-modules.md)).
 - A server module has four layers and one public `index.ts`
@@ -28,6 +30,8 @@ platform's ports, and its web surface; it never imports a module's internals.
 **Module definition (server, data plus handlers)**
 
 - [ ] **Key and name**, the name translated in its namespace.
+- [ ] **Required modules**, if any: `requires`, the keys of the modules it
+  can't work without ([0016](decisions/0016-required-modules.md)).
 - [ ] **Permissions:** a default of edit, view or none for each role, Parent
   and Child; no permissions of its own
   ([0010](decisions/0010-permissions-and-role-defaults.md)).
@@ -84,8 +88,9 @@ platform's ports, and its web surface; it never imports a module's internals.
 - [ ] Where it departs from the default meaning of edit and delete, and
   whether it shares items with chosen members
   ([0011](decisions/0011-edit-and-delete-default.md)).
-- [ ] Which of its parts need another module, hidden while that one is off
-  ([0007](decisions/0007-no-module-dependencies.md)).
+- [ ] The modules it requires, and which of its parts need another module,
+  hidden while that one is off
+  ([0016](decisions/0016-required-modules.md)).
 
 ## Permissions and items
 
@@ -136,19 +141,43 @@ platform's ports, and its web surface; it never imports a module's internals.
   - its navigation entry, Today cards, search results and notifications
     disappear, and its live update events aren't sent;
   - its scheduled reminders are skipped, not caught up later;
-  - parts of other modules that need it are hidden
-    ([0007](decisions/0007-no-module-dependencies.md));
+  - parts of other modules that need it are hidden, and the modules that
+    require it are off too ([0016](decisions/0016-required-modules.md));
   - links into it show "*Module* is switched off" and can't be opened, and
     actions that would make one are hidden
     ([0008](decisions/0008-links-between-modules.md)).
-- **Clients:** `GET /api/v1/modules` returns each module with whether it is on
-  and the calling member's permission; a live event tells open clients when a
-  module is switched ([0003](decisions/0003-switching-at-run-time.md)).
+- **Clients:** `GET /api/v1/modules` returns each module with whether it is on,
+  the calling member's permission and `requires`, the keys of the modules it
+  requires (`[]` for none); a live `module-switched` event tells open clients
+  when a module is switched ([0003](decisions/0003-switching-at-run-time.md),
+  [0016](decisions/0016-required-modules.md)).
 - **Data** ([0006](decisions/0006-data-of-a-switched-off-module.md)): kept,
   hidden, with no time limit, and in backups. Switched back on, the module
   shows it as it was.
 - **Deleting a module's data**: an admin action, only on a switched-off
   module, confirmed, with a recent sign-in and recorded in the audit log. The
   module's delete-data handler removes its rows; files go after the commit.
-- No module requires another, so a switch is never refused or cascaded
-  ([0007](decisions/0007-no-module-dependencies.md)).
+
+## Required modules
+
+From [0016](decisions/0016-required-modules.md), which supersedes
+[0007](decisions/0007-no-module-dependencies.md):
+
+- A module definition may declare `requires`, the keys of the modules it
+  needs. At start-up the registry checks that each is a registered module and
+  that no module requires itself, directly or through others.
+- **Switching on** a module while a module it requires is off is refused with
+  409 `module-requires-module`; the problem's `reasons` are the required keys
+  that are off.
+- **Switching off** a module also switches off every module that requires it,
+  transitively, in the same transaction. Each one switched off has its
+  `accessLost` hook called, gets its own audit log row and sends its own live
+  `module-switched` event.
+- **Switching on never cascades:** switching a module on switches no other
+  on. Turning Tasks back on leaves Rewards off until an admin switches it on.
+- **The cascade is never silent.** In Settings › Modules, switching off a
+  module others require opens a confirm dialog naming every module that will
+  go off with it. While a required module is off, the switch of a module that
+  needs it is disabled and says so, such as "Needs Tasks".
+- Rewards requires Tasks ([rewards](../rewards/spec.md)); no other module
+  requires one.

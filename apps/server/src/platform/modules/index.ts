@@ -24,6 +24,7 @@ export {
   type ModuleRoute,
   type ModuleSearch,
   type ModuleSettings,
+  type ModuleSwitchStates,
   type ModuleTimeZones,
   type ModuleTodayCard,
   type Permission,
@@ -58,7 +59,7 @@ export {
 } from "./module-permissions.ts";
 export { ModuleRegistrationError, ModuleRegistry } from "./module-registry.ts";
 export { ModuleSwitched } from "./module-switched.ts";
-export { ModuleSwitches } from "./module-switches.ts";
+export { ModuleRequiresModule, ModuleSwitches } from "./module-switches.ts";
 export {
   createModulesPlatform,
   type ModulesPlatform,

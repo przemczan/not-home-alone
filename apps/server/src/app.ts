@@ -278,6 +278,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       deps.familyId,
     ),
     instanceOrigin: origin,
+    // The switches are built below, from the modules; a module asks only once serving.
+    modules: { isOn: (moduleKey) => modules.switches.isOn(moduleKey) },
   };
   const modules = createModulesPlatform({
     modules: deps.modules.map((createModule) => createModule(platform)),

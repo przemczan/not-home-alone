@@ -118,7 +118,9 @@ const firstVersion: NoteVersionDetails = {
 function platform(permission: Permission = "edit"): ApiRoutes {
   return {
     "GET /api/v1/session": () => signedInAs(),
-    "GET /api/v1/modules": () => ({ modules: [{ key: "notes", on: true, permission }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "notes", on: true, requires: [], permission }],
+    }),
     "GET /api/v1/members": () => ({ members }),
     "GET /api/v1/notes/folders": () => ({ folders: [] }),
     [`GET ${NOTE}/checklist-items`]: () => ({ items: [] }),

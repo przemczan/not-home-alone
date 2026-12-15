@@ -143,7 +143,9 @@ function platform(
   return {
     "GET /api/v1/session": () => signedInAs({}, { name: null, timeZone: WARSAW }),
     "GET /api/v1/modules": () => ({
-      modules: [{ key: "calendar", on: true, permission: options.permission ?? "edit" }],
+      modules: [
+        { key: "calendar", on: true, requires: [], permission: options.permission ?? "edit" },
+      ],
     }),
     "GET /api/v1/members": () => ({ members }),
     "GET /api/v1/calendar/participants": () => ({ participants: [] }),

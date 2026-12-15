@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import {
   COMPLETED_PAGE_SIZE,
   pointsChangedEvent,
-  POINTS_HISTORY_PAGE_SIZE,
   problemMediaType,
   problemTypes,
   TASKS_MODULE_KEY,
@@ -16,7 +15,6 @@ import {
   type MarkTaskDoneResult,
   type NotificationPage,
   type Permission,
-  type PointsEntry,
   type PointsHistoryPage,
   type PointsTotal,
   type PointsTotals,
@@ -127,15 +125,11 @@ const calls = {
     url: `/api/v1/tasks/${taskId}/send-back`,
     payload: { reason },
   }),
-  totals: (): Call => ({ method: "GET", url: "/api/v1/tasks/points" }),
-  history: (memberId: string, cursor?: string): Call => ({
+  // Rewards' routes, which read the points approving a task adds.
+  totals: (): Call => ({ method: "GET", url: "/api/v1/rewards/points" }),
+  history: (memberId: string): Call => ({
     method: "GET",
-    url: `/api/v1/tasks/points/${memberId}/history${cursor === undefined ? "" : `?cursor=${cursor}`}`,
-  }),
-  adjust: (memberId: string, payload: object): Call => ({
-    method: "POST",
-    url: `/api/v1/tasks/points/${memberId}/adjustments`,
-    payload,
+    url: `/api/v1/rewards/points/${memberId}/history`,
   }),
 };
 
@@ -257,6 +251,7 @@ describe("the tasks routes", () => {
       doneBy: null,
       doneAt: null,
       pointsMemberId: null,
+      pointsAdded: 0,
       approvedBy: null,
       approvedAt: null,
       sentBack: null,
@@ -569,9 +564,6 @@ describe("permissions", () => {
       { name: "listTasks", call: calls.list("all") },
       { name: "createTask", call: calls.create({ title: "x" }) },
       { name: "listTaskAssignees", call: calls.assignees() },
-      { name: "listPointsTotals", call: calls.totals() },
-      { name: "getPointsHistory", call: calls.history(child.member.id) },
-      { name: "adjustPoints", call: calls.adjust(child.member.id, { amount: 1, reason: "x" }) },
     ];
     for (const route of routes) {
       expectProblem(
@@ -1526,7 +1518,7 @@ describe("approval and points", () => {
     });
   });
 
-  it("are a Parent's: a Child may not approve, send back, set points or change them by hand", async () => {
+  it("are a Parent's: a Child may not approve, send back or set points", async () => {
     const { family, parent, child, task } = await withChildTask();
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     await setPermission(family, admin, child, "edit");
@@ -1537,8 +1529,6 @@ describe("approval and points", () => {
       calls.sendBack(task.id, "Again"),
       calls.create({ title: "Mine", points: 3 }),
       calls.change(task.id, { points: 6 }),
-      calls.adjust(child.member.id, { amount: 10, reason: "Please" }),
-      calls.history(parent.member.id),
     ]) {
       expectProblem(await call(family, child, request), 403, problemTypes.forbidden);
     }
@@ -1633,13 +1623,19 @@ describe("approval and points", () => {
     );
 
     await markedDone(family, child, task.id);
-    await answered(call(family, parent, calls.approve(task.id)));
+    expect(await answered<Task>(call(family, parent, calls.approve(task.id)))).toMatchObject({
+      pointsAdded: 5,
+    });
+    expect(await answered<Task>(call(family, child, calls.get(task.id)))).toMatchObject({
+      pointsAdded: 5,
+    });
     expectProblem(await call(family, child, calls.undo(task.id)), 403, problemTypes.forbidden);
     family.clock.advance({ minutes: 1 });
     expect(await undone(family, parent, task.id)).toMatchObject({
       status: "open",
       doneBy: null,
       pointsMemberId: null,
+      pointsAdded: 0,
       approvedBy: null,
       approvedAt: null,
     });
@@ -1747,7 +1743,7 @@ describe("approval and points", () => {
     }
   });
 
-  it("publish a status change to the task's audience, and points to the member and every Parent", async () => {
+  it("publish a status change to the task's audience, and rewards' points to the member and every Parent", async () => {
     const { family, parent, other, child, task } = await withChildTask();
     await markedDone(family, child, task.id);
     family.published.splice(0);
@@ -1756,10 +1752,6 @@ describe("approval and points", () => {
     await undone(family, parent, task.id);
     await markedDone(family, child, task.id);
     await answered(call(family, parent, calls.sendBack(task.id, "Again")));
-    await answered(
-      call(family, parent, calls.adjust(child.member.id, { amount: 3, reason: "Extra" })),
-      201,
-    );
 
     const toModule: PublishOptions = { audience: { kind: "module" } };
     const points: Published = {
@@ -1778,113 +1770,12 @@ describe("approval and points", () => {
       points,
       { event: { type: taskDoneEvent.type, taskId: task.id }, options: toModule },
       { event: { type: taskStatusChangedEvent.type, taskId: task.id }, options: toModule },
-      points,
     ]);
     // Every Parent once, the founding admin too, and the member.
     const audience = family.published[1]?.options.audience;
     const memberIds = audience?.kind === "members" ? audience.memberIds : [];
     expect(new Set(memberIds).size).toBe(memberIds.length);
     expect(memberIds).toHaveLength(4);
-  });
-
-  it("change a member's points by hand, below 0 too, for a member who isn't removed", async () => {
-    const { family, parent, child } = await withChildTask();
-    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
-    const gone = await family.makeSignedInMember({ role: "child" });
-
-    const entry = await answered<PointsEntry>(
-      call(
-        family,
-        parent,
-        calls.adjust(child.member.id, { amount: -12, reason: "  Broke a cup " }),
-      ),
-      201,
-    );
-    expect(entry).toEqual({
-      id: expect.any(String),
-      memberId: child.member.id,
-      kind: "by-hand",
-      amount: -12,
-      reason: "Broke a cup",
-      byMemberId: parent.member.id,
-      createdAt: family.clock.now().toISOString(),
-    });
-    expect(await totalOf(family, parent, child)).toBe(-12);
-
-    for (const payload of [
-      { amount: 0, reason: "Nothing" },
-      { amount: 1001, reason: "Too much" },
-      { amount: 5, reason: " " },
-    ]) {
-      expectProblem(
-        await call(family, parent, calls.adjust(child.member.id, payload)),
-        400,
-        problemTypes.validationFailed,
-      );
-    }
-    await answered(
-      call(family, parent, calls.adjust(gone.member.id, { amount: 2, reason: "Before" })),
-      201,
-    );
-    await removeMember(family, admin, gone);
-    for (const memberId of [gone.member.id, randomUUID()]) {
-      expectProblem(
-        await call(family, parent, calls.adjust(memberId, { amount: 5, reason: "Gone" })),
-        404,
-        problemTypes.notFound,
-      );
-    }
-    // A removed member's history stays for a Parent, and they leave the totals.
-    const kept = await answered<PointsHistoryPage>(
-      call(family, parent, calls.history(gone.member.id)),
-    );
-    expect(kept.entries.map((each) => each.amount)).toEqual([2]);
-    expect((await totalsOf(family, parent)).map((each) => each.memberId)).not.toContain(
-      gone.member.id,
-    );
-  });
-
-  it("list every member's total for a Parent by display name, and page a history newest first", async () => {
-    const { family, parent, other, child } = await withChildTask();
-    const amounts = Array.from({ length: POINTS_HISTORY_PAGE_SIZE + 2 }, (_, index) => index + 1);
-    for (const amount of amounts) {
-      await answered(
-        call(family, parent, calls.adjust(child.member.id, { amount, reason: "Step" })),
-        201,
-      );
-      family.clock.advance({ ms: 1000 });
-    }
-
-    const totals = await totalsOf(family, parent);
-    expect(totals.map((each) => each.displayName)).toEqual(
-      totals.map((each) => each.displayName).toSorted((a, b) => a.localeCompare(b)),
-    );
-    expect(totals).toEqual(
-      expect.arrayContaining([
-        { memberId: child.member.id, displayName: "Kid", points: amounts.reduce((a, b) => a + b) },
-        { memberId: other.member.id, displayName: "Mum", points: 0 },
-      ]),
-    );
-
-    const first = await answered<PointsHistoryPage>(
-      call(family, child, calls.history(child.member.id)),
-    );
-    expect(first.entries.map((each) => each.amount)).toEqual(
-      amounts.toReversed().slice(0, POINTS_HISTORY_PAGE_SIZE),
-    );
-    expect(first.nextCursor).not.toBeNull();
-    const second = await answered<PointsHistoryPage>(
-      call(family, child, calls.history(child.member.id, first.nextCursor ?? "")),
-    );
-    expect(second).toEqual({
-      entries: [expect.objectContaining({ amount: 2 }), expect.objectContaining({ amount: 1 })],
-      nextCursor: null,
-    });
-    expectProblem(
-      await call(family, child, calls.history(child.member.id, "made-up")),
-      400,
-      problemTypes.badRequest,
-    );
   });
 
   it("keep the points given once the done task is deleted, with its title", async () => {

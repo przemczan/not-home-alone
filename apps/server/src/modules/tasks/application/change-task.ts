@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { InvalidRepeat } from "../domain/errors.ts";
+import { InvalidRepeat, PointsNeedRewards } from "../domain/errors.ts";
 import { newSeries, reruled, sameRepeat, type Repeat } from "../domain/series.ts";
 import {
   edit,
@@ -41,21 +41,24 @@ export class ChangeTask {
 
   /**
    * Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` without edit or
-   * for a Child changing points, `TaskStateChanged` for a done task's points, `PrivateTaskPoints`
+   * for a Child changing points, `PointsNeedRewards` for changing them to above 0 while Rewards is
+   * off, `TaskStateChanged` for a done task's points, `PrivateTaskPoints`
    * for points on a private task, `AssigneeNotAllowed` for an assignee who may not be given it or
    * any other on a private task, `ChecklistStepNotFound` for a step the task lacks, and
    * `DueTimeNeedsDate`, `InvalidTaskText` and `InvalidRepeat` for fields the rules refuse.
    */
   async execute(actor: Actor, taskId: string, request: TaskChangeRequest): Promise<Task> {
-    const { tasks, transactions, changes, notifications, members, clock, reminders } =
+    const { tasks, rewards, transactions, changes, notifications, members, clock, reminders } =
       this.#writing;
     const { assigneeId, repeat, ...fields } = request;
     const { before, task, changed } = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayEdit(actor, found));
       // Only a Parent changes points; sending the value the task has changes nothing, so is fine.
+      // While Rewards is off a task keeps the points it has, and may lose them, but gains none.
       if (fields.points !== undefined && fields.points !== found.points) {
         requireAllowed(maySetPoints(actor));
+        if (fields.points > 0 && !rewards.isOn()) throw new PointsNeedRewards();
       }
       const at = clock.now();
       const edited = edit(found, fields, randomUUID, at);

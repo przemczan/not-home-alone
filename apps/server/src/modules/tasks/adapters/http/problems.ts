@@ -7,19 +7,12 @@ import {
   CommentNotFound,
   DueTimeNeedsDate,
   InvalidComment,
-  InvalidPointsAdjustment,
   InvalidReminderSetting,
   InvalidRepeat,
-  InvalidReward,
   InvalidTaskCursor,
   InvalidTaskText,
-  MemberNotFound,
-  NotEnoughPoints,
+  PointsNeedRewards,
   PrivateTaskPoints,
-  PurchaseAlreadyDecided,
-  PurchaseNotFound,
-  RewardNotFound,
-  RewardSwitchedOff,
   TaskActionNotAllowed,
   TaskNotFound,
   TasksError,
@@ -33,9 +26,6 @@ export function problemOf(error: unknown): unknown {
   if (
     error instanceof TaskNotFound ||
     error instanceof ChecklistStepNotFound ||
-    error instanceof MemberNotFound ||
-    error instanceof RewardNotFound ||
-    error instanceof PurchaseNotFound ||
     error instanceof CommentNotFound
   ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
@@ -52,22 +42,12 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof TaskStateChanged) {
     return new HttpProblem(409, problemTypes.taskStateChanged, { detail: error.message });
   }
-  if (error instanceof NotEnoughPoints) {
-    return new HttpProblem(409, problemTypes.notEnoughPoints, { detail: error.message });
-  }
-  if (error instanceof RewardSwitchedOff) {
-    return new HttpProblem(409, problemTypes.rewardSwitchedOff, { detail: error.message });
-  }
-  if (error instanceof PurchaseAlreadyDecided) {
-    return new HttpProblem(409, problemTypes.purchaseAlreadyDecided, { detail: error.message });
+  if (error instanceof PointsNeedRewards) {
+    return new HttpProblem(409, problemTypes.pointsNeedRewards, { detail: error.message });
   }
   // The schemas can't see whether the task is private, which a change keeps.
   if (error instanceof PrivateTaskPoints) {
     return new HttpProblem(422, problemTypes.validationFailed, { reasons: [error.message] });
-  }
-  // The schemas check the amount and reason first, so this answers only a rule they lack.
-  if (error instanceof InvalidPointsAdjustment) {
-    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
   // The schemas can't see the task's due date a change keeps, so this one is the domain's alone.
   if (error instanceof DueTimeNeedsDate) {
@@ -79,10 +59,6 @@ export function problemOf(error: unknown): unknown {
   }
   // The schemas check each rule's own fields; whether it fits the task's due date is the domain's.
   if (error instanceof InvalidRepeat) {
-    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
-  }
-  // The contract's schemas check a reward's texts and cost first, so this answers only a rule they lack.
-  if (error instanceof InvalidReward) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }
   // A comment's body is checked here alone, so an empty or too long one answers 422 as an unknown

@@ -4,7 +4,6 @@ import {
   mayDelete,
   mayDeleteComment,
   mayEdit,
-  mayManagePoints,
   mayMarkDone,
   maySetPoints,
   mayShare,
@@ -33,6 +32,7 @@ const task = (
   status: "open",
   doneBy: null,
   points: 0,
+  pointsAdded: 0,
   ...overrides,
 });
 
@@ -66,10 +66,16 @@ describe("undoing done", () => {
   });
 
   it("is for a Parent alone once the task's points were added", () => {
-    const approved = task({ status: "done", doneBy: ME, points: 10 });
+    const approved = task({ status: "done", doneBy: ME, points: 10, pointsAdded: 10 });
     expect(mayUndoDone(viewer(), approved)).toBe(false);
     expect(mayUndoDone(viewer({ permission: "edit" }), approved)).toBe(false);
     expect(mayUndoDone(viewer({ role: "parent" }), approved)).toBe(true);
+  });
+
+  it("is for whoever marked it done when its points weren't added, as while Rewards was off", () => {
+    const doneWhileOff = task({ status: "done", doneBy: ME, points: 10, pointsAdded: 0 });
+    expect(mayUndoDone(viewer(), doneWhileOff)).toBe(true);
+    expect(mayUndoDone(viewer(), { ...doneWhileOff, doneBy: OTHER })).toBe(false);
   });
 
   it("is never for an open task", () => {
@@ -95,11 +101,6 @@ describe("approval and points", () => {
     expect(maySetPoints(viewer({ role: "parent" }), { private: true })).toBe(false);
     expect(maySetPoints(viewer({ role: "parent" }), task({ status: "done" }))).toBe(false);
     expect(maySetPoints(viewer({ permission: "edit" }), { private: false })).toBe(false);
-  });
-
-  it("sees everyone's points and changes them by hand as a Parent alone", () => {
-    expect(mayManagePoints(viewer({ role: "parent" }))).toBe(true);
-    expect(mayManagePoints(viewer({ permission: "edit", isAdmin: true }))).toBe(false);
   });
 });
 

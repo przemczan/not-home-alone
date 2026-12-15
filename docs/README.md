@@ -60,6 +60,7 @@ later; the design only keeps it possible.
 - [notes](notes/README.md): the notes module.
 - [chat](chat/README.md): the chat module, with file and image sharing.
 - [tasks](tasks/README.md): the tasks module.
+- [rewards](rewards/README.md): the rewards module: points earned by doing tasks and rewards to spend them on; requires tasks.
 - [calendar](calendar/README.md): the Calendar module and its events.
 - [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.

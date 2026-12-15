@@ -149,7 +149,9 @@ const ben = {
 function platform(permission: Permission = "edit", session = signedInAs()): ApiRoutes {
   return {
     "GET /api/v1/session": () => session,
-    "GET /api/v1/modules": () => ({ modules: [{ key: "notes", on: true, permission }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "notes", on: true, requires: [], permission }],
+    }),
     "GET /api/v1/members": () => ({ members }),
     [`GET ${FOLDERS}`]: () => ({ folders: [] }),
     [`GET ${NOTES}/${NOTE_ID}/checklist-items`]: () => ({ items: [] }),
@@ -174,12 +176,13 @@ function liveServer() {
   return { createClient, send };
 }
 
-it("is the app's registered surface, after the shopping list, the calendar, chat and tasks", () => {
+it("is the app's registered surface, after the shopping list, the calendar, chat, tasks and rewards", () => {
   expect(surfaces.map((surface) => surface.key)).toEqual([
     "shopping-list",
     "calendar",
     "chat",
     "tasks",
+    "rewards",
     "notes",
   ]);
   expect(surfaces).toContain(notesSurface);

@@ -73,6 +73,7 @@ const task = (overrides: Partial<Task> = {}): Task => ({
   doneBy: null,
   doneAt: null,
   pointsMemberId: null,
+  pointsAdded: 0,
   approvedBy: null,
   approvedAt: null,
   sentBack: null,
@@ -118,7 +119,9 @@ function taskApi(
 ): ApiRoutes {
   return {
     "GET /api/v1/session": () => signedInAs(signedIn),
-    "GET /api/v1/modules": () => ({ modules: [{ key: "tasks", on: true, permission }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "tasks", on: true, requires: [], permission }],
+    }),
     "GET /api/v1/members": () => ({ members }),
     "GET /api/v1/tasks/assignees": () => ({
       assignees: [

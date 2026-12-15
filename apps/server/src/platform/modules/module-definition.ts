@@ -179,6 +179,12 @@ export interface ModuleDefinition {
   readonly nameKey: string;
   readonly roleDefaults: RoleDefaults;
   /**
+   * The keys of the modules it can only be on with (docs/modules/decisions/0016-required-modules.md):
+   * switching it on while one of them is off is refused, and switching one of them off switches it
+   * off too, in the same transaction.
+   */
+  readonly requires?: readonly string[];
+  /**
    * Every route of the module; each names this module and needs view or edit, or is a GET with
    * secret-link access, which answers with no session and checks the secret in its path itself
    * (docs/modules/decisions/0015-secret-link-access.md).
@@ -294,6 +300,14 @@ export interface ModuleTimeZones {
   ofMember(tx: Db, memberId: string): string;
 }
 
+/**
+ * Whether a module is on, for a module whose rules change with another one's switch, such as tasks
+ * adding no points while rewards is off (docs/modules/decisions/0016-required-modules.md).
+ */
+export interface ModuleSwitchStates {
+  isOn(moduleKey: string): boolean;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
@@ -318,6 +332,8 @@ export interface ModulePlatform {
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */
   readonly members: ModuleMembers;
+  /** Whether each module is switched on for the family, read at the moment it is asked. */
+  readonly modules: ModuleSwitchStates;
   /**
    * Where members reach the instance, such as `https://family.example`, for a link a module gives
    * out to be opened elsewhere, such as the calendar's feed link.

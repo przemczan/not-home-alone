@@ -72,6 +72,7 @@ test("from desktop width the side bar holds every destination", async ({ browser
     "Kalendarz",
     "Czat",
     "Zadania",
+    "Nagrody",
     "Notatki",
     "Osoby",
     "Ustawienia",

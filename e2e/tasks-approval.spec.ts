@@ -43,7 +43,7 @@ test("a Child's task with points waits for a Parent, who approves one, sends ano
   });
 
   await test.step("the Child's total is 0 on the Points page", async () => {
-    await openLive(child, "/tasks/points");
+    await openLive(child, "/rewards/points");
     await expect(child.getByRole("heading", { name: "Points", level: 1 })).toBeVisible();
     await expect(totalOf(child, childName)).toContainText("0 points");
     await expect(child.getByText("No points yet.")).toBeVisible();
@@ -103,7 +103,7 @@ test("a Child's task with points waits for a Parent, who approves one, sends ano
   });
 
   await test.step("the Parent adds points by hand, which shows in the history", async () => {
-    await openLive(parent, "/tasks/points");
+    await openLive(parent, "/rewards/points");
     await expect(totalOf(parent, childName)).toContainText("10 points");
     await parent.getByLabel("Whose history").selectOption(childName);
     const history = parent.getByRole("list", { name: "History" });

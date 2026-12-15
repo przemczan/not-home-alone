@@ -54,7 +54,7 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
     await expect(row).toContainText(`${childName} bought a reward`);
     await expect(row).toContainText(`${reward} is waiting for you to hand it over, for 15 points`);
     await row.getByRole("button").click();
-    await expect(parent).toHaveURL(/\/tasks\/rewards$/);
+    await expect(parent).toHaveURL(/\/rewards$/);
     await expect(parent.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
 
     const waiting = rewardsRow(parent, "Waiting to hand over", reward);
@@ -90,7 +90,7 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
     await expect(rewardsRow(child, "My purchases", reward).last()).toContainText("Given");
     await expect(child.getByText("You have 25 points")).toBeVisible();
 
-    await openLive(child, "/tasks/points");
+    await openLive(child, "/rewards/points");
     const history = child.getByRole("list", { name: "History" }).getByRole("listitem");
     await expect(history.nth(0)).toContainText("Reward refunded");
     await expect(history.nth(0)).toContainText(reward);

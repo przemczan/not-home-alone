@@ -27,6 +27,7 @@ void i18n.use(initReactI18next).init({
     "calendar",
     "chat",
     "tasks",
+    "rewards",
     "notes",
   ],
   interpolation: { escapeValue: false },

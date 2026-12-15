@@ -2,6 +2,7 @@ import {
   CHECKLIST_MAX_STEPS,
   CHECKLIST_STEP_MAX_LENGTH,
   problemTypes,
+  REWARDS_MODULE_KEY,
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_POINTS_MAX,
   TASK_TITLE_MAX_LENGTH,
@@ -36,6 +37,7 @@ import {
   type RepeatDraft,
 } from "../../shell/repeat/repeat-draft.ts";
 import { RepeatFields } from "../../shell/repeat/repeat-fields.tsx";
+import { useModuleOn } from "../../shell/use-module-on.ts";
 import { useMemberNameOf } from "./task-parts.tsx";
 import { maySetPoints } from "./task-rules.ts";
 import { useTaskViewer } from "./use-task-viewer.ts";
@@ -179,8 +181,11 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
   const [focusedStep, setFocusedStep] = useState<number | undefined>(undefined);
   const [pointsChecked, setPointsChecked] = useState(false);
   const viewer = useTaskViewer();
-  // A Parent sets points, never on a private task, nor on a done one, whose points are locked.
+  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
+  // A Parent sets points while the family uses Rewards, never on a private task, nor on a done
+  // one, whose points are locked.
   const showsPoints =
+    rewardsOn &&
     viewer !== undefined &&
     maySetPoints(viewer, {
       private: draft.private,

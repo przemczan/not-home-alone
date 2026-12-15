@@ -22,15 +22,7 @@ import {
 } from "../../domain/task.ts";
 import type { Repeat } from "../../domain/series.ts";
 import type { CompletedPosition, TaskRepository } from "../../ports/task-repository.ts";
-import {
-  taskChecklistSteps,
-  taskComments,
-  taskPointsEntries,
-  taskRewardPurchases,
-  taskRewards,
-  tasks,
-  taskSeries,
-} from "./schema.ts";
+import { taskChecklistSteps, taskComments, tasks, taskSeries } from "./schema.ts";
 import { repeatOf } from "./sqlite-series-repository.ts";
 
 type TaskRow = typeof tasks.$inferSelect;
@@ -229,15 +221,12 @@ export class SqliteTaskRepository implements TaskRepository {
 }
 
 /**
- * Deletes every points entry, reward, purchase, task, step, comment and series of the family
- * through `db`, the platform's open transaction: entries, steps and comments first, as they point
- * at their tasks and purchases, and series last, as tasks point at them.
+ * Deletes every task, step, comment and series of the family through `db`, the platform's open
+ * transaction: steps and comments first, as they point at their tasks, and series last, as tasks
+ * point at them. The points history is rewards' data and stays: its entries' foreign key sets their
+ * `task_id` to null, and they keep the task's title (docs/rewards/spec.md, Points).
  */
 export function deleteTasksData(db: Db, familyId: string): void {
-  // Entries point at purchases, and purchases at rewards, so each goes before what it points at.
-  db.delete(taskPointsEntries).where(eq(taskPointsEntries.familyId, familyId)).run();
-  db.delete(taskRewardPurchases).where(eq(taskRewardPurchases.familyId, familyId)).run();
-  db.delete(taskRewards).where(eq(taskRewards.familyId, familyId)).run();
   db.delete(taskChecklistSteps).where(eq(taskChecklistSteps.familyId, familyId)).run();
   db.delete(taskComments).where(eq(taskComments.familyId, familyId)).run();
   db.delete(tasks).where(eq(tasks.familyId, familyId)).run();

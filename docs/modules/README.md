@@ -13,7 +13,7 @@ or off for the whole instance, and the contract every module follows.
 - [0004-who-switches.md](decisions/0004-who-switches.md): only admins switch, with a recent sign-in, audited.
 - [0005-modules-on-in-a-new-instance.md](decisions/0005-modules-on-in-a-new-instance.md): every module is on in a new instance.
 - [0006-data-of-a-switched-off-module.md](decisions/0006-data-of-a-switched-off-module.md): data kept until an admin deletes it.
-- [0007-no-module-dependencies.md](decisions/0007-no-module-dependencies.md): no module requires another.
+- [0007-no-module-dependencies.md](decisions/0007-no-module-dependencies.md): no module requires another. Superseded by 0016.
 - [0008-links-between-modules.md](decisions/0008-links-between-modules.md): links resolved by the target module, kept across switches.
 - [0009-none-hides-the-module.md](decisions/0009-none-hides-the-module.md): "none" hides the module from that member everywhere.
 - [0010-permissions-and-role-defaults.md](decisions/0010-permissions-and-role-defaults.md): only edit, view and none, with a default per role.
@@ -22,6 +22,7 @@ or off for the whole instance, and the contract every module follows.
 - [0013-module-contract-as-built.md](decisions/0013-module-contract-as-built.md): the contract as the walking skeleton built it, and where it departs from the spec.
 - [0014-member-change-hooks.md](decisions/0014-member-change-hooks.md): modules hear of member changes through one hook per kind of change.
 - [0015-secret-link-access.md](decisions/0015-secret-link-access.md): a module GET may be opened by a secret in its link, with no session.
+- [0016-required-modules.md](decisions/0016-required-modules.md): a module may require another; switching one off switches off those that need it, never silently.
 
 ## Research
 

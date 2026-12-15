@@ -6,6 +6,7 @@ import {
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
+  REWARDS_MODULE_KEY,
   SHOPPING_LIST_MODULE_KEY,
   TASKS_MODULE_KEY,
   type ModuleRouteDefinition,
@@ -193,12 +194,17 @@ describe("starting with modules", () => {
 
 /** The calendar module as GET /api/v1/modules lists it for a caller with this permission. */
 function calendar(permission: string): object {
-  return { key: CALENDAR_MODULE_KEY, on: true, permission };
+  return { key: CALENDAR_MODULE_KEY, on: true, requires: [], permission };
 }
 
 /** The tasks module as GET /api/v1/modules lists it for a caller with this permission. */
 function tasks(permission: string): object {
-  return { key: TASKS_MODULE_KEY, on: true, permission };
+  return { key: TASKS_MODULE_KEY, on: true, requires: [], permission };
+}
+
+/** The rewards module, which requires tasks, as GET /api/v1/modules lists it. */
+function rewards(permission: string, on = true): object {
+  return { key: REWARDS_MODULE_KEY, on, requires: [TASKS_MODULE_KEY], permission };
 }
 
 describe("GET /api/v1/modules", () => {
@@ -215,17 +221,23 @@ describe("GET /api/v1/modules", () => {
         await family.app.inject({ method: "GET", url: "/api/v1/modules", headers: { cookie } })
       ).json();
 
-    const shoppingList = { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" };
-    const chat = { key: CHAT_MODULE_KEY, on: true, permission: "edit" };
-    const notes = { key: NOTES_MODULE_KEY, on: true, permission: "edit" };
+    const shoppingList = {
+      key: SHOPPING_LIST_MODULE_KEY,
+      on: true,
+      requires: [],
+      permission: "edit",
+    };
+    const chat = { key: CHAT_MODULE_KEY, on: true, requires: [], permission: "edit" };
+    const notes = { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" };
     expect(await listed(admin.cookie)).toEqual({
       modules: [
         shoppingList,
         calendar("edit"),
         chat,
         tasks("edit"),
+        rewards("edit"),
         notes,
-        { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
+        { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
     expect(await listed(parent.cookie)).toEqual({
@@ -234,8 +246,9 @@ describe("GET /api/v1/modules", () => {
         calendar("edit"),
         chat,
         tasks("edit"),
+        rewards("edit"),
         notes,
-        { key: FIXTURE_MODULE_KEY, on: true, permission: "edit" },
+        { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
     expect(await listed(child.cookie)).toEqual({
@@ -244,8 +257,9 @@ describe("GET /api/v1/modules", () => {
         calendar("view"),
         chat,
         tasks("view"),
+        rewards("view"),
         notes,
-        { key: FIXTURE_MODULE_KEY, on: true, permission: "none" },
+        { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "none" },
       ],
     });
   });
@@ -271,11 +285,21 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
 
     const off = await switchModule(family, admin.cookie, false);
     expect(off.statusCode, off.body).toBe(200);
-    expect(off.json()).toEqual({ key: FIXTURE_MODULE_KEY, on: false, permission: "edit" });
+    expect(off.json()).toEqual({
+      key: FIXTURE_MODULE_KEY,
+      on: false,
+      requires: [],
+      permission: "edit",
+    });
     expectProblem(await list(), 404, problemTypes.moduleSwitchedOff);
 
     const on = await switchModule(family, admin.cookie, true);
-    expect(on.json()).toEqual({ key: FIXTURE_MODULE_KEY, on: true, permission: "edit" });
+    expect(on.json()).toEqual({
+      key: FIXTURE_MODULE_KEY,
+      on: true,
+      requires: [],
+      permission: "edit",
+    });
     expect((await list()).json()).toEqual({ notes: [] });
   });
 
@@ -413,6 +437,65 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
     expect(auditEntries(family, "module.switched")).toEqual([]);
   });
 
+  it("refuses switching a module on while one it requires is off, naming it", async () => {
+    const family = await familyWith();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const switchTo = async (key: string, on: boolean): Promise<InjectResponse> =>
+      family.app.inject({
+        method: "PUT",
+        url: `/api/v1/modules/${key}/switch`,
+        headers: { ...apiHeaders, cookie: admin.cookie },
+        payload: { on },
+      });
+    expect((await switchTo(TASKS_MODULE_KEY, false)).statusCode).toBe(200);
+    const rowsBefore = auditEntries(family, "module.switched").length;
+
+    const refused = await switchTo(REWARDS_MODULE_KEY, true);
+
+    expectProblem(refused, 409, problemTypes.moduleRequiresModule);
+    expect(refused.json()).toMatchObject({ reasons: [TASKS_MODULE_KEY] });
+    expect(auditEntries(family, "module.switched")).toHaveLength(rowsBefore);
+    // Switching the required one back on leaves the one needing it off, until it is switched on.
+    expect((await switchTo(TASKS_MODULE_KEY, true)).json()).toEqual(tasks("edit"));
+    expect((await switchTo(REWARDS_MODULE_KEY, true)).json()).toEqual(rewards("edit"));
+  });
+
+  it("switches the modules requiring one off with it, each with its audit row and its event", async () => {
+    const events = new DomainEventBus(silentLogger);
+    const published: { moduleKey: string; on: boolean }[] = [];
+    events.subscribe(ModuleSwitched, ({ moduleKey, on }) => {
+      published.push({ moduleKey, on });
+    });
+    const family = await familyWith({ events });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const off = await family.app.inject({
+      method: "PUT",
+      url: `/api/v1/modules/${TASKS_MODULE_KEY}/switch`,
+      headers: { ...apiHeaders, cookie: admin.cookie },
+      payload: { on: false },
+    });
+
+    expect(off.statusCode, off.body).toBe(200);
+    expect(off.json()).toEqual({ ...tasks("edit"), on: false });
+    expect(published).toEqual([
+      { moduleKey: TASKS_MODULE_KEY, on: false },
+      { moduleKey: REWARDS_MODULE_KEY, on: false },
+    ]);
+    expect(auditEntries(family, "module.switched").map((entry) => entry.details)).toEqual([
+      { module: TASKS_MODULE_KEY, on: false },
+      { module: REWARDS_MODULE_KEY, on: false },
+    ]);
+    const listed = await family.app.inject({
+      method: "GET",
+      url: "/api/v1/modules",
+      headers: { cookie: admin.cookie },
+    });
+    expect(listed.json<{ modules: unknown[] }>().modules).toEqual(
+      expect.arrayContaining([{ ...tasks("edit"), on: false }, rewards("edit", false)]),
+    );
+  });
+
   it("keeps the switch across a restart", async () => {
     const family = await familyWith();
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
@@ -441,12 +524,13 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
       });
       expect(listed.json()).toEqual({
         modules: [
-          { key: SHOPPING_LIST_MODULE_KEY, on: true, permission: "edit" },
+          { key: SHOPPING_LIST_MODULE_KEY, on: true, requires: [], permission: "edit" },
           calendar("edit"),
-          { key: CHAT_MODULE_KEY, on: true, permission: "edit" },
+          { key: CHAT_MODULE_KEY, on: true, requires: [], permission: "edit" },
           tasks("edit"),
-          { key: NOTES_MODULE_KEY, on: true, permission: "edit" },
-          { key: FIXTURE_MODULE_KEY, on: false, permission: "edit" },
+          rewards("edit"),
+          { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" },
+          { key: FIXTURE_MODULE_KEY, on: false, requires: [], permission: "edit" },
         ],
       });
     } finally {

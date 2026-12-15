@@ -22,6 +22,7 @@ import { passkeysRoutes } from "./passkeys.ts";
 import { platformRoutes } from "./platform.ts";
 import { profileRoutes } from "./profile.ts";
 import type { RouteDefinition } from "./route.ts";
+import { rewardsRoutes } from "./rewards/routes.ts";
 import { shoppingListRoutes } from "./shopping-list/routes.ts";
 import { tasksRoutes } from "./tasks/routes.ts";
 import { updatesRoutes } from "./updates.ts";
@@ -57,6 +58,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(calendarRoutes),
   ...Object.values(calendarFeedRoutes),
   ...Object.values(tasksRoutes),
+  ...Object.values(rewardsRoutes),
   ...Object.values(notesRoutes),
   ...Object.values(chatRoutes),
 ];

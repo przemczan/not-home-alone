@@ -189,7 +189,9 @@ const posts = (calls: readonly ApiCall[]) =>
 function platform(permission: Permission = "edit"): ApiRoutes {
   return {
     "GET /api/v1/session": () => signedInAs(),
-    "GET /api/v1/modules": () => ({ modules: [{ key: "chat", on: true, permission }] }),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "chat", on: true, requires: [], permission }],
+    }),
     "GET /api/v1/members": () => ({ members }),
     [`GET ${CONVERSATIONS}`]: () => ({ conversations: [general()] }),
   };
@@ -252,6 +254,7 @@ it("is the app's registered surface, after the calendar and before tasks", () =>
     "calendar",
     "chat",
     "tasks",
+    "rewards",
     "notes",
   ]);
   expect(surfaces).toContain(chatSurface);

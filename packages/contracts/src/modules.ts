@@ -23,6 +23,11 @@ export const moduleEntrySchema = z
   .strictObject({
     key: moduleKeySchema,
     on: z.boolean().describe("Whether the module is switched on for the whole instance."),
+    requires: z
+      .array(moduleKeySchema)
+      .describe(
+        "The keys of the modules it can only be on with: it can't go on while one is off, and goes off with any of them.",
+      ),
     permission: permissionSchema.describe("The calling member's permission on the module."),
   })
   .describe("A module of the instance, as the calling member sees it.");
@@ -51,7 +56,7 @@ export const modulesRoutes = {
     path: "/api/v1/modules/:key/switch",
     operationId: "switchModule",
     description:
-      "Switches a module on or off for the whole instance, at once and with no restart. Admins only, with a recent sign-in; an unknown key is `module-not-found`.",
+      "Switches a module on or off for the whole instance, at once and with no restart. Admins only, with a recent sign-in; an unknown key is `module-not-found`. Switching on a module while one it requires is off is `module-requires-module`; switching a module off also switches off every module that requires it, in one change.",
     access: "admin",
     recentSignIn: true,
     request: {

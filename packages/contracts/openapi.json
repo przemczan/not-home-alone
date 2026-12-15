@@ -10407,13 +10407,22 @@
                             "type": "boolean",
                             "description": "Whether the module is switched on for the whole instance."
                           },
+                          "requires": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                              "description": "The module's key, in kebab-case, such as `shopping-list`."
+                            },
+                            "description": "The keys of the modules it can only be on with: it can't go on while one is off, and goes off with any of them."
+                          },
                           "permission": {
                             "type": "string",
                             "enum": ["edit", "view", "none"],
                             "description": "The calling member's permission on the module."
                           }
                         },
-                        "required": ["key", "on", "permission"],
+                        "required": ["key", "on", "requires", "permission"],
                         "additionalProperties": false,
                         "description": "A module of the instance, as the calling member sees it."
                       },
@@ -10471,7 +10480,7 @@
     "/api/v1/modules/{key}/switch": {
       "put": {
         "operationId": "switchModule",
-        "description": "Switches a module on or off for the whole instance, at once and with no restart. Admins only, with a recent sign-in; an unknown key is `module-not-found`.",
+        "description": "Switches a module on or off for the whole instance, at once and with no restart. Admins only, with a recent sign-in; an unknown key is `module-not-found`. Switching on a module while one it requires is off is `module-requires-module`; switching a module off also switches off every module that requires it, in one change.",
         "x-access": "admin",
         "x-recent-sign-in": true,
         "parameters": [
@@ -10517,13 +10526,22 @@
                       "type": "boolean",
                       "description": "Whether the module is switched on for the whole instance."
                     },
+                    "requires": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                        "description": "The module's key, in kebab-case, such as `shopping-list`."
+                      },
+                      "description": "The keys of the modules it can only be on with: it can't go on while one is off, and goes off with any of them."
+                    },
                     "permission": {
                       "type": "string",
                       "enum": ["edit", "view", "none"],
                       "description": "The calling member's permission on the module."
                     }
                   },
-                  "required": ["key", "on", "permission"],
+                  "required": ["key", "on", "requires", "permission"],
                   "additionalProperties": false,
                   "description": "The module as it is now."
                 }
@@ -31776,6 +31794,12 @@
                             ],
                             "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                           },
+                          "pointsAdded": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                          },
                           "approvedBy": {
                             "anyOf": [
                               {
@@ -32198,6 +32222,7 @@
                           "doneBy",
                           "doneAt",
                           "pointsMemberId",
+                          "pointsAdded",
                           "approvedBy",
                           "approvedAt",
                           "sentBack",
@@ -32816,6 +32841,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -33235,6 +33266,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -33691,6 +33723,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -34110,6 +34148,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -34732,6 +34771,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -35151,6 +35196,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -35424,6 +35470,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -35843,6 +35895,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -36043,6 +36096,12 @@
                         { "type": "null" }
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
                     },
                     "approvedBy": {
                       "anyOf": [
@@ -36475,6 +36534,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -36674,6 +36734,12 @@
                         { "type": "null" }
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
+                    },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
                     },
                     "approvedBy": {
                       "anyOf": [
@@ -37099,6 +37165,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -37313,6 +37380,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -37732,6 +37805,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -37943,6 +38017,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -38362,6 +38442,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -38563,6 +38644,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -38982,6 +39069,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -39205,6 +39293,12 @@
                       ],
                       "description": "The member who gets the task's points: its assignee, or whoever marked an `anyone` task done; null while it is open."
                     },
+                    "pointsAdded": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it."
+                    },
                     "approvedBy": {
                       "anyOf": [
                         {
@@ -39624,6 +39718,7 @@
                     "doneBy",
                     "doneAt",
                     "pointsMemberId",
+                    "pointsAdded",
                     "approvedBy",
                     "approvedAt",
                     "sentBack",
@@ -39634,1429 +39729,6 @@
                   ],
                   "additionalProperties": false,
                   "description": "The task as it is now."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/points": {
-      "get": {
-        "operationId": "listPointsTotals",
-        "description": "Lists points totals: the caller's own for a Child, every member's who isn't removed for a Parent.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "responses": {
-          "200": {
-            "description": "Points totals.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "totals": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "memberId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The member's id."
-                          },
-                          "displayName": {
-                            "type": "string",
-                            "description": "The member's display name."
-                          },
-                          "points": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991,
-                            "description": "The sum of the member's points entries; may be below 0."
-                          }
-                        },
-                        "required": ["memberId", "displayName", "points"],
-                        "additionalProperties": false,
-                        "description": "A member's points total."
-                      },
-                      "description": "The caller's own total for a Child; every member's, by display name, for a Parent."
-                    }
-                  },
-                  "required": ["totals"],
-                  "additionalProperties": false,
-                  "description": "Points totals."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/points/{memberId}/history": {
-      "get": {
-        "operationId": "getPointsHistory",
-        "description": "Lists a member's points entries, newest first, 30 a page. A Child sees only their own; a Parent sees every member's, a removed member's too.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "memberId",
-            "in": "path",
-            "description": "The member's id.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The member's id."
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts, from `nextCursor`.",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 200,
-              "description": "Where the page starts, from `nextCursor`."
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of a member's points history.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "entries": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The entry's id."
-                          },
-                          "memberId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The member whose points changed."
-                          },
-                          "kind": {
-                            "type": "string",
-                            "enum": [
-                              "task-approved",
-                              "approval-undone",
-                              "by-hand",
-                              "reward-bought",
-                              "reward-refunded"
-                            ],
-                            "description": "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change; `reward-bought`, a reward's cost taken; `reward-refunded`, a purchase turned down and its points given back."
-                          },
-                          "amount": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991,
-                            "description": "How many points were added, or taken away when below 0."
-                          },
-                          "reason": {
-                            "description": "A change by hand's reason.",
-                            "type": "string"
-                          },
-                          "taskId": {
-                            "description": "The task the points were for, while it still exists; left out for none.",
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "taskTitle": {
-                            "description": "The task's title when the points changed, kept once the task is deleted.",
-                            "type": "string"
-                          },
-                          "purchaseId": {
-                            "description": "The purchase a `reward-bought` or `reward-refunded` entry is for.",
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "rewardName": {
-                            "description": "The reward's name when it was bought, for a `reward-bought` or `reward-refunded` entry.",
-                            "type": "string"
-                          },
-                          "byMemberId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "Who made the change: the approving Parent, the Parent who undid it, who changed it by hand, the buyer, or the Parent who turned the purchase down."
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                            "description": "When the points changed."
-                          }
-                        },
-                        "required": ["id", "memberId", "kind", "amount", "byMemberId", "createdAt"],
-                        "additionalProperties": false,
-                        "description": "A change to a member's points."
-                      },
-                      "description": "The member's points entries, newest first."
-                    },
-                    "nextCursor": {
-                      "description": "Pass as `cursor` for the next page; null when this is the last.",
-                      "type": ["string", "null"]
-                    }
-                  },
-                  "required": ["entries", "nextCursor"],
-                  "additionalProperties": false,
-                  "description": "A page of a member's points history."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/points/{memberId}/adjustments": {
-      "post": {
-        "operationId": "adjustPoints",
-        "description": "Adds points to a member's total, or takes them away, by hand with a reason. Only a Parent may, for a member who isn't removed.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "memberId",
-            "in": "path",
-            "description": "The member's id.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The member's id."
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "description": "A change to a member's points by hand.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "integer",
-                    "minimum": -1000,
-                    "maximum": 1000,
-                    "description": "Points to add, or to take away when below 0: −1000 to 1000, not 0."
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200,
-                    "description": "Why the points change, 1–200 characters once trimmed."
-                  }
-                },
-                "required": ["amount", "reason"],
-                "additionalProperties": false,
-                "description": "A change to a member's points by hand."
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The entry the change made.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The entry's id."
-                    },
-                    "memberId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member whose points changed."
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "task-approved",
-                        "approval-undone",
-                        "by-hand",
-                        "reward-bought",
-                        "reward-refunded"
-                      ],
-                      "description": "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change; `reward-bought`, a reward's cost taken; `reward-refunded`, a purchase turned down and its points given back."
-                    },
-                    "amount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "How many points were added, or taken away when below 0."
-                    },
-                    "reason": { "description": "A change by hand's reason.", "type": "string" },
-                    "taskId": {
-                      "description": "The task the points were for, while it still exists; left out for none.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "taskTitle": {
-                      "description": "The task's title when the points changed, kept once the task is deleted.",
-                      "type": "string"
-                    },
-                    "purchaseId": {
-                      "description": "The purchase a `reward-bought` or `reward-refunded` entry is for.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "rewardName": {
-                      "description": "The reward's name when it was bought, for a `reward-bought` or `reward-refunded` entry.",
-                      "type": "string"
-                    },
-                    "byMemberId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "Who made the change: the approving Parent, the Parent who undid it, who changed it by hand, the buyer, or the Parent who turned the purchase down."
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                      "description": "When the points changed."
-                    }
-                  },
-                  "required": ["id", "memberId", "kind", "amount", "byMemberId", "createdAt"],
-                  "additionalProperties": false,
-                  "description": "The entry the change made."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/rewards": {
-      "get": {
-        "operationId": "listRewards",
-        "description": "Lists the family's active rewards, by name; a Parent's list has the switched-off ones too.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "responses": {
-          "200": {
-            "description": "The family's rewards.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "rewards": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The reward's id."
-                          },
-                          "name": { "type": "string", "description": "The reward's name." },
-                          "description": {
-                            "type": "string",
-                            "description": "What the reward is; empty for none."
-                          },
-                          "cost": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991,
-                            "description": "What the reward costs, in points."
-                          },
-                          "active": {
-                            "type": "boolean",
-                            "description": "Whether members may buy it; a switched-off reward shows only to Parents."
-                          },
-                          "createdBy": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The Parent who made the reward."
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                            "description": "When the reward was made."
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "name",
-                          "description",
-                          "cost",
-                          "active",
-                          "createdBy",
-                          "createdAt"
-                        ],
-                        "additionalProperties": false,
-                        "description": "A reward members buy with their points."
-                      },
-                      "description": "The active rewards, by name; a Parent's list has the switched-off ones too."
-                    }
-                  },
-                  "required": ["rewards"],
-                  "additionalProperties": false,
-                  "description": "The family's rewards."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "createReward",
-        "description": "Makes a reward, active. Only a Parent may.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "requestBody": {
-          "required": true,
-          "description": "The new reward, active.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80,
-                    "description": "The reward's name, 1–80 characters once trimmed."
-                  },
-                  "description": {
-                    "description": "What the reward is; empty by default.",
-                    "type": "string",
-                    "maxLength": 500
-                  },
-                  "cost": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 10000,
-                    "description": "What the reward costs, in points: 1–10,000."
-                  }
-                },
-                "required": ["name", "cost"],
-                "additionalProperties": false,
-                "description": "The new reward, active."
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The new reward.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The reward's id."
-                    },
-                    "name": { "type": "string", "description": "The reward's name." },
-                    "description": {
-                      "type": "string",
-                      "description": "What the reward is; empty for none."
-                    },
-                    "cost": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "What the reward costs, in points."
-                    },
-                    "active": {
-                      "type": "boolean",
-                      "description": "Whether members may buy it; a switched-off reward shows only to Parents."
-                    },
-                    "createdBy": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The Parent who made the reward."
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                      "description": "When the reward was made."
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "description",
-                    "cost",
-                    "active",
-                    "createdBy",
-                    "createdAt"
-                  ],
-                  "additionalProperties": false,
-                  "description": "The new reward."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/rewards/{rewardId}": {
-      "patch": {
-        "operationId": "changeReward",
-        "description": "Changes a reward's name, description or cost, or switches it off or on. Only a Parent may; purchases already made keep the name and cost they had.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "rewardId",
-            "in": "path",
-            "description": "The reward's id.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The reward's id."
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "description": "What changes; a field left out stays as it is.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80,
-                    "description": "The reward's name, 1–80 characters once trimmed."
-                  },
-                  "description": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "description": "What the reward is, up to 500 characters once trimmed; empty for none."
-                  },
-                  "cost": {
-                    "description": "The new cost; purchases already made keep what they cost.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 10000
-                  },
-                  "active": {
-                    "description": "Switches the reward on, true, or off, false.",
-                    "type": "boolean"
-                  }
-                },
-                "additionalProperties": false,
-                "description": "What changes; a field left out stays as it is."
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The reward as it is now.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The reward's id."
-                    },
-                    "name": { "type": "string", "description": "The reward's name." },
-                    "description": {
-                      "type": "string",
-                      "description": "What the reward is; empty for none."
-                    },
-                    "cost": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "What the reward costs, in points."
-                    },
-                    "active": {
-                      "type": "boolean",
-                      "description": "Whether members may buy it; a switched-off reward shows only to Parents."
-                    },
-                    "createdBy": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The Parent who made the reward."
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                      "description": "When the reward was made."
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "description",
-                    "cost",
-                    "active",
-                    "createdBy",
-                    "createdAt"
-                  ],
-                  "additionalProperties": false,
-                  "description": "The reward as it is now."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteReward",
-        "description": "Deletes a reward. Only a Parent may. Its purchases stay, with their name and cost, and one still waiting may still be given or turned down.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "rewardId",
-            "in": "path",
-            "description": "The reward's id.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The reward's id."
-            }
-          }
-        ],
-        "responses": {
-          "204": { "description": "The reward is deleted." },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/rewards/{rewardId}/purchases": {
-      "post": {
-        "operationId": "buyReward",
-        "description": "Buys an active reward the caller can afford: its cost is taken from their total at once with a `reward-bought` entry. A Child's purchase waits for a Parent; a Parent's is given at once. A switched-off reward is `reward-switched-off`, and one costing more than the caller's total is `not-enough-points`.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "rewardId",
-            "in": "path",
-            "description": "The reward's id.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The reward's id."
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "The purchase.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The purchase's id."
-                    },
-                    "rewardId": {
-                      "description": "The reward bought, while it still exists; left out once it is deleted.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "rewardName": {
-                      "type": "string",
-                      "description": "The reward's name when it was bought."
-                    },
-                    "points": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "The points it cost when it was bought, taken from the buyer."
-                    },
-                    "memberId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who bought it."
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["waiting", "given", "turned-down"],
-                      "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
-                    },
-                    "boughtAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                      "description": "When it was bought."
-                    },
-                    "decidedBy": {
-                      "description": "The Parent who gave it or turned it down; left out while it waits.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "decidedAt": {
-                      "description": "When it was given or turned down; left out while it waits.",
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    }
-                  },
-                  "required": ["id", "rewardName", "points", "memberId", "status", "boughtAt"],
-                  "additionalProperties": false,
-                  "description": "The purchase."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/purchases": {
-      "get": {
-        "operationId": "listPurchases",
-        "description": "Lists purchases, newest first: a Child's own, or every member's for a Parent. A removed member's waiting purchases are left out of `waiting`.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "description": "Only purchases in this status.",
-            "required": false,
-            "schema": {
-              "description": "Only purchases in this status.",
-              "type": "string",
-              "enum": ["waiting", "given", "turned-down"]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Purchases of rewards.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "purchases": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The purchase's id."
-                          },
-                          "rewardId": {
-                            "description": "The reward bought, while it still exists; left out once it is deleted.",
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "rewardName": {
-                            "type": "string",
-                            "description": "The reward's name when it was bought."
-                          },
-                          "points": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991,
-                            "description": "The points it cost when it was bought, taken from the buyer."
-                          },
-                          "memberId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The member who bought it."
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": ["waiting", "given", "turned-down"],
-                            "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
-                          },
-                          "boughtAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                            "description": "When it was bought."
-                          },
-                          "decidedBy": {
-                            "description": "The Parent who gave it or turned it down; left out while it waits.",
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "decidedAt": {
-                            "description": "When it was given or turned down; left out while it waits.",
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "rewardName",
-                          "points",
-                          "memberId",
-                          "status",
-                          "boughtAt"
-                        ],
-                        "additionalProperties": false,
-                        "description": "A reward a member bought."
-                      },
-                      "description": "The caller's own purchases for a Child, every member's for a Parent, newest first; a removed member's waiting purchases are left out of `waiting`."
-                    }
-                  },
-                  "required": ["purchases"],
-                  "additionalProperties": false,
-                  "description": "Purchases of rewards."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/purchases/{purchaseId}/given": {
-      "put": {
-        "operationId": "givePurchase",
-        "description": "Marks a waiting purchase given. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "purchaseId",
-            "in": "path",
-            "description": "The purchase's id.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The purchase's id."
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The purchase as it is now.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The purchase's id."
-                    },
-                    "rewardId": {
-                      "description": "The reward bought, while it still exists; left out once it is deleted.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "rewardName": {
-                      "type": "string",
-                      "description": "The reward's name when it was bought."
-                    },
-                    "points": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "The points it cost when it was bought, taken from the buyer."
-                    },
-                    "memberId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who bought it."
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["waiting", "given", "turned-down"],
-                      "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
-                    },
-                    "boughtAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                      "description": "When it was bought."
-                    },
-                    "decidedBy": {
-                      "description": "The Parent who gave it or turned it down; left out while it waits.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "decidedAt": {
-                      "description": "When it was given or turned down; left out while it waits.",
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    }
-                  },
-                  "required": ["id", "rewardName", "points", "memberId", "status", "boughtAt"],
-                  "additionalProperties": false,
-                  "description": "The purchase as it is now."
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error, as RFC 9457 problem details.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "description": "The problem's stable type, one of the `/problems/…` paths."
-                    },
-                    "title": {
-                      "type": "string",
-                      "description": "A short summary of the problem type, in English."
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": 400,
-                      "maximum": 599,
-                      "description": "The HTTP status code."
-                    },
-                    "detail": {
-                      "description": "What went wrong this time, in English.",
-                      "type": "string"
-                    },
-                    "reasons": {
-                      "description": "Every reason the request was refused, so a client can show them all at once.",
-                      "type": "array",
-                      "items": { "type": "string" }
-                    }
-                  },
-                  "required": ["type", "title", "status"],
-                  "additionalProperties": false,
-                  "description": "An error, as RFC 9457 problem details."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tasks/purchases/{purchaseId}/turned-down": {
-      "put": {
-        "operationId": "turnDownPurchase",
-        "description": "Turns a waiting purchase down: a `reward-refunded` entry gives its points back. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
-        "x-module": "tasks",
-        "x-access": "view",
-        "parameters": [
-          {
-            "name": "purchaseId",
-            "in": "path",
-            "description": "The purchase's id.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "description": "The purchase's id."
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The purchase as it is now.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The purchase's id."
-                    },
-                    "rewardId": {
-                      "description": "The reward bought, while it still exists; left out once it is deleted.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "rewardName": {
-                      "type": "string",
-                      "description": "The reward's name when it was bought."
-                    },
-                    "points": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "The points it cost when it was bought, taken from the buyer."
-                    },
-                    "memberId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who bought it."
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["waiting", "given", "turned-down"],
-                      "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
-                    },
-                    "boughtAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                      "description": "When it was bought."
-                    },
-                    "decidedBy": {
-                      "description": "The Parent who gave it or turned it down; left out while it waits.",
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "decidedAt": {
-                      "description": "When it was given or turned down; left out while it waits.",
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    }
-                  },
-                  "required": ["id", "rewardName", "points", "memberId", "status", "boughtAt"],
-                  "additionalProperties": false,
-                  "description": "The purchase as it is now."
                 }
               }
             }
@@ -41376,6 +40048,1429 @@
         ],
         "responses": {
           "204": { "description": "The comment is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/points": {
+      "get": {
+        "operationId": "listPointsTotals",
+        "description": "Lists points totals: the caller's own for a Child, every member's who isn't removed for a Parent.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "Points totals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member's id."
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "description": "The member's display name."
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "The sum of the member's points entries; may be below 0."
+                          }
+                        },
+                        "required": ["memberId", "displayName", "points"],
+                        "additionalProperties": false,
+                        "description": "A member's points total."
+                      },
+                      "description": "The caller's own total for a Child; every member's, by display name, for a Parent."
+                    }
+                  },
+                  "required": ["totals"],
+                  "additionalProperties": false,
+                  "description": "Points totals."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/points/{memberId}/history": {
+      "get": {
+        "operationId": "getPointsHistory",
+        "description": "Lists a member's points entries, newest first, 30 a page. A Child sees only their own; a Parent sees every member's, a removed member's too.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Where the page starts, from `nextCursor`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Where the page starts, from `nextCursor`."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of a member's points history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The entry's id."
+                          },
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member whose points changed."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "task-approved",
+                              "approval-undone",
+                              "by-hand",
+                              "reward-bought",
+                              "reward-refunded"
+                            ],
+                            "description": "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change; `reward-bought`, a reward's cost taken; `reward-refunded`, a purchase turned down and its points given back."
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "How many points were added, or taken away when below 0."
+                          },
+                          "reason": {
+                            "description": "A change by hand's reason.",
+                            "type": "string"
+                          },
+                          "taskId": {
+                            "description": "The task the points were for, while it still exists; left out for none.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "taskTitle": {
+                            "description": "The task's title when the points changed, kept once the task is deleted.",
+                            "type": "string"
+                          },
+                          "purchaseId": {
+                            "description": "The purchase a `reward-bought` or `reward-refunded` entry is for.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "rewardName": {
+                            "description": "The reward's name when it was bought, for a `reward-bought` or `reward-refunded` entry.",
+                            "type": "string"
+                          },
+                          "byMemberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "Who made the change: the approving Parent, the Parent who undid it, who changed it by hand, the buyer, or the Parent who turned the purchase down."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the points changed."
+                          }
+                        },
+                        "required": ["id", "memberId", "kind", "amount", "byMemberId", "createdAt"],
+                        "additionalProperties": false,
+                        "description": "A change to a member's points."
+                      },
+                      "description": "The member's points entries, newest first."
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null when this is the last.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": ["entries", "nextCursor"],
+                  "additionalProperties": false,
+                  "description": "A page of a member's points history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/points/{memberId}/adjustments": {
+      "post": {
+        "operationId": "adjustPoints",
+        "description": "Adds points to a member's total, or takes them away, by hand with a reason. Only a Parent may, for a member who isn't removed.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A change to a member's points by hand.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": -1000,
+                    "maximum": 1000,
+                    "description": "Points to add, or to take away when below 0: −1000 to 1000, not 0."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Why the points change, 1–200 characters once trimmed."
+                  }
+                },
+                "required": ["amount", "reason"],
+                "additionalProperties": false,
+                "description": "A change to a member's points by hand."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The entry the change made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The entry's id."
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member whose points changed."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "task-approved",
+                        "approval-undone",
+                        "by-hand",
+                        "reward-bought",
+                        "reward-refunded"
+                      ],
+                      "description": "What changed the points: `task-approved`, a task's points added; `approval-undone`, taken back as a done task was undone; `by-hand`, a Parent's change; `reward-bought`, a reward's cost taken; `reward-refunded`, a purchase turned down and its points given back."
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "How many points were added, or taken away when below 0."
+                    },
+                    "reason": { "description": "A change by hand's reason.", "type": "string" },
+                    "taskId": {
+                      "description": "The task the points were for, while it still exists; left out for none.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "taskTitle": {
+                      "description": "The task's title when the points changed, kept once the task is deleted.",
+                      "type": "string"
+                    },
+                    "purchaseId": {
+                      "description": "The purchase a `reward-bought` or `reward-refunded` entry is for.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "rewardName": {
+                      "description": "The reward's name when it was bought, for a `reward-bought` or `reward-refunded` entry.",
+                      "type": "string"
+                    },
+                    "byMemberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "Who made the change: the approving Parent, the Parent who undid it, who changed it by hand, the buyer, or the Parent who turned the purchase down."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the points changed."
+                    }
+                  },
+                  "required": ["id", "memberId", "kind", "amount", "byMemberId", "createdAt"],
+                  "additionalProperties": false,
+                  "description": "The entry the change made."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards": {
+      "get": {
+        "operationId": "listRewards",
+        "description": "Lists the family's active rewards, by name; a Parent's list has the switched-off ones too.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "responses": {
+          "200": {
+            "description": "The family's rewards.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rewards": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The reward's id."
+                          },
+                          "name": { "type": "string", "description": "The reward's name." },
+                          "description": {
+                            "type": "string",
+                            "description": "What the reward is; empty for none."
+                          },
+                          "cost": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "What the reward costs, in points."
+                          },
+                          "active": {
+                            "type": "boolean",
+                            "description": "Whether members may buy it; a switched-off reward shows only to Parents."
+                          },
+                          "createdBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The Parent who made the reward."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the reward was made."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description",
+                          "cost",
+                          "active",
+                          "createdBy",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A reward members buy with their points."
+                      },
+                      "description": "The active rewards, by name; a Parent's list has the switched-off ones too."
+                    }
+                  },
+                  "required": ["rewards"],
+                  "additionalProperties": false,
+                  "description": "The family's rewards."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReward",
+        "description": "Makes a reward, active. Only a Parent may.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "requestBody": {
+          "required": true,
+          "description": "The new reward, active.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "The reward's name, 1–80 characters once trimmed."
+                  },
+                  "description": {
+                    "description": "What the reward is; empty by default.",
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "cost": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "What the reward costs, in points: 1–10,000."
+                  }
+                },
+                "required": ["name", "cost"],
+                "additionalProperties": false,
+                "description": "The new reward, active."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new reward.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The reward's id."
+                    },
+                    "name": { "type": "string", "description": "The reward's name." },
+                    "description": {
+                      "type": "string",
+                      "description": "What the reward is; empty for none."
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "What the reward costs, in points."
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "Whether members may buy it; a switched-off reward shows only to Parents."
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The Parent who made the reward."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the reward was made."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "cost",
+                    "active",
+                    "createdBy",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The new reward."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/{rewardId}": {
+      "patch": {
+        "operationId": "changeReward",
+        "description": "Changes a reward's name, description or cost, or switches it off or on. Only a Parent may; purchases already made keep the name and cost they had.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "rewardId",
+            "in": "path",
+            "description": "The reward's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The reward's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "What changes; a field left out stays as it is.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "The reward's name, 1–80 characters once trimmed."
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "What the reward is, up to 500 characters once trimmed; empty for none."
+                  },
+                  "cost": {
+                    "description": "The new cost; purchases already made keep what they cost.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  },
+                  "active": {
+                    "description": "Switches the reward on, true, or off, false.",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What changes; a field left out stays as it is."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reward as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The reward's id."
+                    },
+                    "name": { "type": "string", "description": "The reward's name." },
+                    "description": {
+                      "type": "string",
+                      "description": "What the reward is; empty for none."
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "What the reward costs, in points."
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "Whether members may buy it; a switched-off reward shows only to Parents."
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The Parent who made the reward."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the reward was made."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "cost",
+                    "active",
+                    "createdBy",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The reward as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteReward",
+        "description": "Deletes a reward. Only a Parent may. Its purchases stay, with their name and cost, and one still waiting may still be given or turned down.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "rewardId",
+            "in": "path",
+            "description": "The reward's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The reward's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The reward is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/{rewardId}/purchases": {
+      "post": {
+        "operationId": "buyReward",
+        "description": "Buys an active reward the caller can afford: its cost is taken from their total at once with a `reward-bought` entry. A Child's purchase waits for a Parent; a Parent's is given at once. A switched-off reward is `reward-switched-off`, and one costing more than the caller's total is `not-enough-points`.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "rewardId",
+            "in": "path",
+            "description": "The reward's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The reward's id."
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The purchase.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The purchase's id."
+                    },
+                    "rewardId": {
+                      "description": "The reward bought, while it still exists; left out once it is deleted.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "rewardName": {
+                      "type": "string",
+                      "description": "The reward's name when it was bought."
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "The points it cost when it was bought, taken from the buyer."
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who bought it."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["waiting", "given", "turned-down"],
+                      "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
+                    },
+                    "boughtAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was bought."
+                    },
+                    "decidedBy": {
+                      "description": "The Parent who gave it or turned it down; left out while it waits.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "decidedAt": {
+                      "description": "When it was given or turned down; left out while it waits.",
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": ["id", "rewardName", "points", "memberId", "status", "boughtAt"],
+                  "additionalProperties": false,
+                  "description": "The purchase."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/purchases": {
+      "get": {
+        "operationId": "listPurchases",
+        "description": "Lists purchases, newest first: a Child's own, or every member's for a Parent. A removed member's waiting purchases are left out of `waiting`.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only purchases in this status.",
+            "required": false,
+            "schema": {
+              "description": "Only purchases in this status.",
+              "type": "string",
+              "enum": ["waiting", "given", "turned-down"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Purchases of rewards.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "purchases": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The purchase's id."
+                          },
+                          "rewardId": {
+                            "description": "The reward bought, while it still exists; left out once it is deleted.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "rewardName": {
+                            "type": "string",
+                            "description": "The reward's name when it was bought."
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "The points it cost when it was bought, taken from the buyer."
+                          },
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who bought it."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["waiting", "given", "turned-down"],
+                            "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
+                          },
+                          "boughtAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was bought."
+                          },
+                          "decidedBy": {
+                            "description": "The Parent who gave it or turned it down; left out while it waits.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "decidedAt": {
+                            "description": "When it was given or turned down; left out while it waits.",
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rewardName",
+                          "points",
+                          "memberId",
+                          "status",
+                          "boughtAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A reward a member bought."
+                      },
+                      "description": "The caller's own purchases for a Child, every member's for a Parent, newest first; a removed member's waiting purchases are left out of `waiting`."
+                    }
+                  },
+                  "required": ["purchases"],
+                  "additionalProperties": false,
+                  "description": "Purchases of rewards."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/purchases/{purchaseId}/given": {
+      "put": {
+        "operationId": "givePurchase",
+        "description": "Marks a waiting purchase given. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "purchaseId",
+            "in": "path",
+            "description": "The purchase's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The purchase's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The purchase as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The purchase's id."
+                    },
+                    "rewardId": {
+                      "description": "The reward bought, while it still exists; left out once it is deleted.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "rewardName": {
+                      "type": "string",
+                      "description": "The reward's name when it was bought."
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "The points it cost when it was bought, taken from the buyer."
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who bought it."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["waiting", "given", "turned-down"],
+                      "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
+                    },
+                    "boughtAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was bought."
+                    },
+                    "decidedBy": {
+                      "description": "The Parent who gave it or turned it down; left out while it waits.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "decidedAt": {
+                      "description": "When it was given or turned down; left out while it waits.",
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": ["id", "rewardName", "points", "memberId", "status", "boughtAt"],
+                  "additionalProperties": false,
+                  "description": "The purchase as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/purchases/{purchaseId}/turned-down": {
+      "put": {
+        "operationId": "turnDownPurchase",
+        "description": "Turns a waiting purchase down: a `reward-refunded` entry gives its points back. Only a Parent may; a purchase already given or turned down is `purchase-already-decided`.",
+        "x-module": "rewards",
+        "x-access": "view",
+        "parameters": [
+          {
+            "name": "purchaseId",
+            "in": "path",
+            "description": "The purchase's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The purchase's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The purchase as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The purchase's id."
+                    },
+                    "rewardId": {
+                      "description": "The reward bought, while it still exists; left out once it is deleted.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "rewardName": {
+                      "type": "string",
+                      "description": "The reward's name when it was bought."
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "The points it cost when it was bought, taken from the buyer."
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who bought it."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["waiting", "given", "turned-down"],
+                      "description": "A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back."
+                    },
+                    "boughtAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was bought."
+                    },
+                    "decidedBy": {
+                      "description": "The Parent who gave it or turned it down; left out while it waits.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "decidedAt": {
+                      "description": "When it was given or turned down; left out while it waits.",
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": ["id", "rewardName", "points", "memberId", "status", "boughtAt"],
+                  "additionalProperties": false,
+                  "description": "The purchase as it is now."
+                }
+              }
+            }
+          },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
