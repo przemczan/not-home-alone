@@ -123,7 +123,8 @@ file, a bearer token on the same sessions, the same live updates socket and
 tus uploads ([0006](decisions/0006-api-shape-and-versioning.md#how-a-native-mobile-app-uses-it)).
 At start it checks `GET /api/meta` and tells the member to update the app or
 the server when they share no API version. Its stack and how it does each of
-these is in [mobile-app/spec.md](../mobile-app/spec.md).
+these is in [mobile-app/spec.md](../mobile-app/spec.md); how push reaches it
+is in [notifications 0008](../notifications/decisions/0008-mobile-app-push.md).
 
 ## Extension points, later
 

@@ -33,7 +33,7 @@ app.
 - [Docs index](../README.md)
 - [architecture › The mobile app](../architecture/spec.md#the-mobile-app), with [0006](../architecture/decisions/0006-api-shape-and-versioning.md), [0007](../architecture/decisions/0007-mobile-app-authentication.md), [0008](../architecture/decisions/0008-file-storage.md), [0012](../architecture/decisions/0012-translations.md) and [0014](../architecture/decisions/0014-telling-old-apps-to-update.md).
 - [live-updates › The mobile app](../live-updates/spec.md#the-mobile-app) and the shopping list's offline [0007](../live-updates/decisions/0007-shopping-list-offline-queue.md) and [0008](../live-updates/decisions/0008-shopping-list-offline-merge.md).
-- [notifications › Later: mobile app](../notifications/README.md#later-mobile-app): the push question, which the flavors of 0011 constrain.
+- [notifications 0008](../notifications/decisions/0008-mobile-app-push.md): how push reaches the app, with Google's part in the `play` flavor of 0011.
 - [design-system](../design-system/README.md): the tokens, sizes and phone navigation the app follows.
 - Tasks that build on this: [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8) and [Set up apps/mobile](/tasks/0c018b58-7739-4eee-a170-a7a4405cb2a8), in the [Native mobile app](/work/initiatives/0f0fec75-8c9f-4a67-8fba-62a9203f5480) Initiative.
 
